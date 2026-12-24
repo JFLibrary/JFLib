@@ -9,7 +9,7 @@
 // hills and everything between are new.
 
 use physics::math::sincos;
-use render3d::{Air, Clouds, Fog, FogBand};
+use render3d::{Air, CloudBody, Clouds, Fog, FogBand};
 
 /// the time of day
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,6 +19,8 @@ pub enum Tageszeit {
     Abend,
     /// the sun has just gone down: the sky alone lights the land
     Daemmerung,
+    /// (the region) a moon high in the sky, stars
+    Nacht,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -26,16 +28,35 @@ pub enum Wetter {
     Klar,
     Dunstig,
     Nebel,
+    /// (the region) heaped clouds in groups with their shadows on the land; a grey sheet over all of it; heavy clouds with rain under them
+    Quellwolken,
+    Bedeckt,
+    Gewitter,
 }
+
+/// (the region) the skies one begins under: their names, time of day and weather
+pub const HIMMEL: [(&str, &str, Tageszeit, Wetter); 7] = [
+    ("Quellwolken", "quellwolken", Tageszeit::Morgen, Wetter::Quellwolken),
+    ("Klarer Tag", "klar", Tageszeit::Morgen, Wetter::Klar),
+    ("Morgen mit Talnebel", "talnebel", Tageszeit::Morgen, Wetter::Nebel),
+    ("Bedeckt", "bedeckt", Tageszeit::Mittag, Wetter::Bedeckt),
+    ("Schauer und Gewitter", "gewitter", Tageszeit::Mittag, Wetter::Gewitter),
+    ("Abend", "abend", Tageszeit::Abend, Wetter::Quellwolken),
+    ("Mondnacht", "nacht", Tageszeit::Nacht, Wetter::Quellwolken),
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ort {
     Stadt,
     Heide,
+    /// (the region) the training area with a hundred kilometres of land about it: one sees far, from high up too
+    Land,
 }
 
 impl Tageszeit {
     pub const ALLE: [Tageszeit; 4] = [Tageszeit::Morgen, Tageszeit::Mittag, Tageszeit::Abend, Tageszeit::Daemmerung];
+    /// (the region)
+    pub const LAND: [Tageszeit; 5] = [Tageszeit::Morgen, Tageszeit::Mittag, Tageszeit::Abend, Tageszeit::Daemmerung, Tageszeit::Nacht];
 
     /// its name for the player (the catalogue's key), and for an argument or a file
     pub fn name(self) -> &'static str {
@@ -44,6 +65,7 @@ impl Tageszeit {
             Tageszeit::Mittag => "Mittag",
             Tageszeit::Abend => "Abend",
             Tageszeit::Daemmerung => "Dämmerung",
+            Tageszeit::Nacht => "Nacht",
         }
     }
 
@@ -53,27 +75,33 @@ impl Tageszeit {
             Tageszeit::Mittag => "mittag",
             Tageszeit::Abend => "abend",
             Tageszeit::Daemmerung => "daemmerung",
+            Tageszeit::Nacht => "nacht",
         }
     }
 
     pub fn aus(s: &str) -> Option<Tageszeit> {
-        Tageszeit::ALLE.into_iter().find(|t| t.kurz() == s)
+        Tageszeit::LAND.into_iter().find(|t| t.kurz() == s)
     }
 
     /// the evening's people, sounds and traffic
     pub fn abends(self) -> bool {
-        matches!(self, Tageszeit::Abend | Tageszeit::Daemmerung)
+        matches!(self, Tageszeit::Abend | Tageszeit::Daemmerung | Tageszeit::Nacht)
     }
 }
 
 impl Wetter {
     pub const ALLE: [Wetter; 3] = [Wetter::Klar, Wetter::Dunstig, Wetter::Nebel];
+    /// (the region)
+    pub const LAND: [Wetter; 6] = [Wetter::Quellwolken, Wetter::Klar, Wetter::Dunstig, Wetter::Nebel, Wetter::Bedeckt, Wetter::Gewitter];
 
     pub fn name(self) -> &'static str {
         match self {
             Wetter::Klar => "Klar",
             Wetter::Dunstig => "Dunstig",
             Wetter::Nebel => "Nebel",
+            Wetter::Quellwolken => "Quellwolken",
+            Wetter::Bedeckt => "Bedeckt",
+            Wetter::Gewitter => "Gewitter",
         }
     }
 
@@ -82,12 +110,27 @@ impl Wetter {
             Wetter::Klar => "klar",
             Wetter::Dunstig => "dunstig",
             Wetter::Nebel => "nebel",
+            Wetter::Quellwolken => "quellwolken",
+            Wetter::Bedeckt => "bedeckt",
+            Wetter::Gewitter => "gewitter",
         }
     }
 
     pub fn aus(s: &str) -> Option<Wetter> {
-        Wetter::ALLE.into_iter().find(|w| w.kurz() == s)
+        Wetter::LAND.into_iter().find(|w| w.kurz() == s)
     }
+}
+
+/// the height under which a fifth of these heights lie (a thousand of them looked at)
+pub fn talhoehe(v: &[f32]) -> f64 {
+    let mut h: alloc::vec::Vec<f32> = v.iter().step_by((v.len() / 1000).max(1)).copied().filter(|h| h.is_finite()).collect();
+    h.sort_unstable_by(f32::total_cmp);
+    h.get(h.len() / 5).map_or(18.0, |h| f64::from(*h).max(0.0))
+}
+
+/// (the pictures' and measurements' tools) the weather of `--wetter`, else the region's fair clouds or a clear sky
+pub fn wetter_arg() -> Wetter {
+    crate::arg("--wetter").and_then(|s| Wetter::aus(&s)).unwrap_or(if crate::arg("--landstrich").is_some() || crate::flag("--landstrich") { Wetter::Quellwolken } else { Wetter::Klar })
 }
 
 /// the light of a place, a time of day and a weather
@@ -152,6 +195,8 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
         // low evening light from the west, 12 degrees up
         (_, Tageszeit::Abend) => [-0.75, 0.21, 0.62],
         (_, Tageszeit::Daemmerung) => richtung(-3.6, 152.0),
+        // the moon, a little west of south
+        (_, Tageszeit::Nacht) => richtung(38.0, 118.0),
     };
     let mut l = Licht { sonne, luft, kraft: [1.0 / HELL; 3], himmel: [1.75, 1.5, 1.1], boden: [1.35, 1.3, 1.15], glanz: [1.75, 1.5, 1.1], belichtung: Some(1.0), stufe: 0.7, schluessel: 0.26, spanne: [0.7, 2.2], waerme: 0.06, farbe: 1.1, wind: game2_core::nebel::WIND.map(|v| v as f32) };
     let mut wolken = Clouds::new(0.22);
@@ -178,9 +223,10 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
             (l.belichtung, l.spanne) = (None, [0.7, 1.6]);
             wolken.shadow = 0.45;
         }
+        Ort::Land => return land(l, zeit, wetter),
     }
     match wetter {
-        Wetter::Klar => {}
+        Wetter::Klar | Wetter::Quellwolken | Wetter::Bedeckt | Wetter::Gewitter => {}
         Wetter::Dunstig => {
             (l.luft.haze, l.luft.haze_height) = (6.5e-4, 500.0);
             (wolken.cover, wolken.shadow, wolken.sharpness) = (0.26, 0.3, 0.35);
@@ -215,9 +261,11 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
             (l.himmel, l.glanz) = ([1.4; 3], [1.4; 3]);
             (l.schluessel, l.waerme, l.farbe) = (0.13, 0.0, 0.9);
         }
+        // (the region's alone)
+        Tageszeit::Nacht => {}
     }
     // (over open land nothing stands in the light: the picture is as bright as the heath has been)
-    if ort == Ort::Heide && zeit != Tageszeit::Daemmerung && wetter != Wetter::Nebel {
+    if ort != Ort::Stadt && zeit != Tageszeit::Daemmerung && wetter != Wetter::Nebel {
         l.schluessel *= 1.4;
     }
     l.stufe = match (ort, zeit, wetter) {
@@ -228,5 +276,112 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
         _ => 0.7,
     };
     l.luft.clouds = (wolken.cover > 0.0).then_some(wolken);
+    l
+}
+
+/// (the region, Ort::Land) one sees far and flies through its clouds.  How bright its sky is painted against the light on the land: less overdone than over
+/// the heath, from high up all of the air lies between the eye and the land
+const HELL_LAND: f32 = 1.2;
+
+fn land(mut l: Licht, zeit: Tageszeit, wetter: Wetter) -> Licht {
+    let a = &mut l.luft;
+    a.sun = SONNE.map(|v| v * HELL_LAND);
+    // (the land beyond what is drawn is as bright as the land's map is on the whole: no edge where it ends)
+    a.land = [0.15, 0.155, 0.065];
+    // clear air, thin and blue over many kilometres: a range of hills forty kilometres off stands before the sky as a shadow, from three thousand metres the
+    // fields below keep their colours; towards the sun it is brighter and warmer.  It swallows hardly any light: away from the sun, too, the sky pales down
+    // to the horizon instead of ending in a brown band
+    (a.haze, a.haze_height, a.haze_forward, a.haze_albedo) = (8.0e-5, 1000.0, 0.62, 0.99);
+    a.haze_tint = [0.92, 1.0, 1.08];
+    // (a little thinner air than the earth's: the woods below one's wings stay green instead of navy blue)
+    a.rayleigh = 0.78;
+    l.kraft = [1.0 / HELL_LAND; 3];
+    (l.belichtung, l.farbe, l.stufe) = (None, 1.12, 0.74);
+    // (what falls into the shade: of a sky with white clouds, not of a blue one alone, and what the sunlit fields throw back.  In the model's light every shade was
+    // blue: heath and meadows violet, woods against the sun black)
+    (l.himmel, l.boden, l.glanz) = ([3.6, 2.4, 1.48], [1.9, 1.8, 1.5], [2.1, 1.75, 1.25]);
+    let mut w = Clouds::new(0.25);
+    let mut k = CloudBody::new();
+    // heaped clouds in groups and rows, 1350 m over the land, the highest reach 2700 m
+    (w.size, w.height, w.thickness, w.shadow, w.drift, w.light) = (2600.0, 1350.0, 1500.0, 0.56, 2.6, 0.70 / HELL_LAND);
+    // (the rows run with the wind)
+    (k.along, k.veil, k.breath) = (0.46, 0.35, 90.0);
+    // (from 6500 m, where the free camera ends, one looks over them to the haze)
+    k.far = 110_000.0;
+    match wetter {
+        Wetter::Quellwolken => {}
+        // a few small ones, a veil
+        Wetter::Klar => {
+            (w.cover, w.size, w.thickness) = (0.06, 1300.0, 520.0);
+            (k.veil, k.towers, k.groups) = (0.45, 0.35, 0.8);
+            (l.himmel, l.stufe) = ([3.1, 2.2, 1.4], 0.82);
+        }
+        Wetter::Dunstig => {
+            (a.haze, a.haze_height, a.haze_forward) = (3.0e-4, 700.0, 0.5);
+            l.stufe = 0.62;
+            (w.cover, w.size, w.thickness, w.shadow) = (0.24, 2000.0, 800.0, 0.45);
+            (k.veil, k.soft) = (0.2, 60.0);
+            (l.himmel, l.glanz) = ([2.0, 1.65, 1.2], [1.5, 1.4, 1.1]);
+        }
+        // mist in the hollows and over the rivers, the hills stand out of it; hardly a cloud
+        Wetter::Nebel => {
+            (a.haze, a.haze_height, a.haze_forward) = (1.1e-4, 600.0, 0.45);
+            (w.cover, w.size, w.thickness) = (0.05, 1500.0, 420.0);
+            (k.veil, k.towers) = (0.35, 0.3);
+            let mut f = Fog::new(420.0, 18.0, 17.0);
+            (f.banks, f.size, f.light) = (0.8, 260.0, 0.66 / HELL_LAND);
+            // (szene.rs lays it into this land's own valleys.  The fog's light is white already; the sun has just come up)
+            (l.himmel, l.boden, l.glanz, l.stufe) = ([1.7, 1.5, 1.2], [1.3; 3], [1.4, 1.3, 1.1], 0.62);
+            if zeit == Tageszeit::Morgen {
+                (l.sonne, l.stufe) = (richtung(16.0, 34.0), 0.46);
+            }
+            a.fog = Some(f);
+        }
+        // one grey sheet with a swelling floor; above it the sun shines on a sea of clouds
+        Wetter::Bedeckt => {
+            (a.haze, a.haze_height) = (1.5e-4, 900.0);
+            (w.cover, w.size, w.height, w.thickness, w.shadow) = (0.97, 3600.0, 1150.0, 620.0, 0.93);
+            (k.towers, k.groups, k.rows, k.heaps, k.veil, k.breath) = (0.12, 0.0, 0.15, 1.5, 0.0, 0.0);
+            k.far = 190_000.0;
+            // (all the light comes from above, white, and only a little less of it than there is shade under a blue sky)
+            (l.himmel, l.boden, l.glanz) = ([5.2, 3.4, 2.1], [1.1, 1.05, 0.95], [0.5, 0.5, 0.5]);
+            (l.farbe, l.stufe, w.light) = (1.05, 0.86, 0.66 / HELL_LAND);
+        }
+        // towers with rain under them, clear lanes between
+        Wetter::Gewitter => {
+            (a.haze, a.haze_height) = (1.1e-4, 1100.0);
+            (w.cover, w.size, w.height, w.thickness, w.shadow) = (0.42, 6400.0, 1000.0, 5200.0, 0.85);
+            (k.towers, k.groups, k.rows, k.heaps, k.veil, k.rain) = (0.9, 0.85, 0.1, 1.5, 0.6, 1.0);
+            l.himmel = [3.4, 2.3, 1.45];
+        }
+    }
+    match zeit {
+        Tageszeit::Morgen => l.waerme = 0.04,
+        Tageszeit::Mittag => l.waerme = 0.03,
+        // nine degrees over the horizon: gold on the western sides of everything, long shadows
+        Tageszeit::Abend => {
+            l.sonne = richtung(9.0, 146.0);
+            a.sun = a.sun.map(|v| 1.25 * v);
+            (a.haze_tint, w.light) = ([0.92, 1.0, 1.10], 0.68 * w.light);
+            (l.waerme, l.farbe, l.stufe) = (0.08, 1.08, 0.72);
+            l.himmel = [2.2, 1.8, 1.25];
+        }
+        Tageszeit::Daemmerung => {
+            (l.himmel, l.glanz) = ([1.7, 1.45, 1.1], [1.7, 1.4, 1.0]);
+            (a.haze_tint, a.ozone) = ([0.95, 1.0, 1.05], 0.75);
+            (l.waerme, l.farbe, l.stufe) = (0.05, 0.80, 0.55);
+        }
+        Tageszeit::Nacht => {
+            // (the moon's light is the sun's, some hundred thousandth of it: the picture shows a thirtieth, bluish as the eye sees at night)
+            a.sun = [0.80, 1.0, 1.30].map(|v| 0.17 * v);
+            (a.disc, a.disc_light, a.stars, a.moon) = (0.020, 14.0, 0.05, 1.0);
+            (w.light, w.shadow) = (0.70 * w.light, 0.5);
+            (l.himmel, l.boden, l.glanz) = ([3.0, 2.5, 1.9], [1.7, 1.7, 1.7], [1.7, 1.7, 1.7]);
+            (l.waerme, l.farbe, l.stufe) = (-0.03, 0.72, 0.40);
+        }
+    }
+    w.body = Some(k);
+    // (`--ohne-wolken`: the measurements' of colours from far off, --wald --farben: nothing drifts before what they look at)
+    a.clouds = (!crate::flag("--ohne-wolken")).then_some(w);
     l
 }

@@ -1,0 +1,72 @@
+// (Landstrich) Ein Transporter mit offener Pritsche und Bordwänden: die Kabine aus ihrer Tabelle (ziv_bau.jfs), Rahmen und Ladefläche dazu.
+let mat = import("ziv_material.jfs")
+let bau = import("ziv_bau.jfs")
+mat.all()
+
+let W = {
+  L: 2.98, B: 1.00, hoch: 2.28, grund: 0.215, rad: 0.352, radb: 0.225, spur: 0.860, achsen: [-1.78, 1.90], lauf: [1.90], mitte: 1.10, bogen: 0.408, felge: 0.60, speichen: 6, doppelt: false,
+  umriss: [[0.0, 2.98], [0.38, 2.962], [0.68, 2.890], [0.85, 2.750], [0.945, 2.520], [0.988, 2.220], [1.00, 1.75], [1.00, 1.10], [1.00, 0.55], [0.995, 0.36], [0.95, 0.26], [0.68, 0.225], [0.30, 0.220], [0.0, 0.22]],
+  seite: [[0.20, 0.075], [0.30, 0.028], [0.46, 0.008], [0.62, 0.0], [0.70, 0.0], [0.74, 0.016], [0.95, 0.014], [1.10, 0.014], [1.22, 0.018], [1.35, 0.028]],
+  bug: [[0.20, 0.11], [0.30, 0.040], [0.42, 0.006], [0.62, 0.0], [0.82, 0.014], [0.96, 0.042], [1.05, 0.085], [1.14, 0.160]],
+  heck: [[0.20, 0.02], [0.40, 0.0], [1.30, 0.0]],
+  reihen: [0.215, 0.33, 0.380, 0.50, 0.62, 0.70, 0.74, 0.92, 1.08, 1.212],
+  schulter: [[0.20, 1.215], [1.00, 1.212], [1.70, 1.185], [2.20, 1.115], [2.55, 1.040], [2.80, 0.982], [2.98, 0.955]],
+  schwarz: [0.33, 0.50, 0.33], laufkante: "ziv_schwarz", griffe: "ziv_schwarz",
+  haube: {ecke: 0.88, ende: 1.98, z0: 2.24, mitte: [[0.0, 1.262], [0.30, 1.240], [0.65, 1.162], [0.90, 1.045], [1.0, 0.955]]},
+  saeulen: [
+    {u: ["mitte"], o: [0.0, 2.180, 1.360], bis: "v", n: 6},
+    {u: ["wurzel", 0.92], o: [0.770, 2.145, 1.240], bis: "lack", n: 1},
+    {u: [1.840], o: [0.830, 2.130, 1.140], bis: "l", n: 4},
+    {u: [0.700], o: [0.870, 2.160, 0.660], bis: "lack", n: 2},
+    {u: ["heck", 0.88], o: [0.800, 2.140, 0.330], bis: "lack", n: 1},
+    {u: ["heck", 0.70], o: [0.700, 2.150, 0.310], bis: "h", n: 3},
+    {u: ["heck", 0.0], o: [0.0, 2.185, 0.300]},
+  ],
+  hausmitte: 1.0, bauch: 0.012,
+  dach: [[0.0, 2.180], [0.30, 2.255], [0.60, 2.268], [0.85, 2.235], [1.0, 2.185]],
+  tueren: [[1.560, 0.560]], tuer_u: 0.380, griff: 1.080,
+  spiegel: [0.945, 1.240, 1.660, 0.26], flosse: false,
+  front: [
+    {s: [0.0, 0.60], u: [0.640, 0.655], o: [0.880, 0.905], mat: "ziv_schwarz", vor: 0.004, ns: 5, ny: 2, ab: 2},
+    {s: [0.0, 0.56], u: [0.690, 0.703], o: [0.706, 0.719], mat: "ziv_schwarzglanz", vor: 0.012, ns: 5, ny: 1},
+    {s: [0.0, 0.56], u: [0.750, 0.763], o: [0.766, 0.779], mat: "ziv_schwarzglanz", vor: 0.012, ns: 5, ny: 1},
+    {s: [0.0, 0.56], u: [0.810, 0.823], o: [0.826, 0.839], mat: "ziv_schwarzglanz", vor: 0.012, ns: 5, ny: 1},
+    {s: [0.62, 1.12], u: [0.660, 0.740], o: [0.920, 1.020], mat: "ziv_lampe", vor: 0.004, ns: 7, ny: 4, ab: 2},
+    {s: [0.66, 0.86], u: [0.700, 0.725], o: [0.850, 0.885], mat: "ziv_licht", vor: 0.010, ns: 4, ny: 3, ab: 2},
+    {s: [0.92, 1.06], u: [0.780, 0.805], o: [0.940, 0.975], mat: "ziv_orange", vor: 0.010, ns: 3, ny: 3},
+    {s: [0.0, 0.70], u: [0.270, 0.280], o: [0.400, 0.395], mat: "ziv_fuge", vor: 0.004, ns: 5, ny: 1, ab: 1},
+    {s: [0.0, 0.26], u: [0.515, 0.515], o: [0.625, 0.625], mat: "ziv_schild", vor: 0.012, ns: 2, ny: 1, ab: 1},
+  ],
+  hinten: [],
+  innen: {vorn: 1.96, hinten: 0.45, brett: 1.205, sitze: [[0.46, 0.92, 0.72, 0.52, 0.66], [0.0, 0.92, 0.72, 0.30, 0.58]]},
+  extra: fn(add, E) {
+    let K = fn(b, h, d, f) { return E.nr == 0 ? geom.box(b, h, d).bevel(f, 1) : geom.box(b, h, d) }
+    // (der Rahmen, der Boden der Pritsche, die Bordwände mit ihren Rungen und Verschlüssen)
+    add(bau.spiegeln(geom.box(0.09, 0.16, 3.10).move(0.42, 0.56, -1.36)), "ziv_dunkel", "karosse rahmen")
+    add(K(2.02, 0.07, 3.08, 0.008).move(0, 0.80, -1.40), "ziv_holz", "karosse ladeboden")
+    let H = 0.40
+    add(bau.spiegeln(K(0.032, H, 3.06, 0.006).move(1.005, 0.875, -1.40)), "ziv_blech", "karosse bordwand")
+    add(geom.merge(K(2.04, H, 0.032, 0.006).move(0, 0.875, -2.945), K(2.04, H, 0.032, 0.006).move(0, 0.875, 0.140)), "ziv_blech", "karosse bordwand")
+    // (vorn ein Gestell bis über die Kabine)
+    let g = [geom.box(0.05, 1.30, 0.05).move(x, 0.90, 0.120) for x in [-0.96, 0.96]]
+    for y in (E.nr == 0 ? [1.45, 1.62, 1.79, 1.96, 2.15] : [1.60, 2.15]) { g.push(geom.box(1.94, 0.035, 0.035).move(0, y, 0.120)) }
+    add(geom.merge(g), "ziv_blech", "karosse gestell")
+    // (Kotflügel, Leuchten, Unterfahrschutz, zweite Reihe Räder innen)
+    add(bau.spiegeln(geom.box(0.30, 0.03, 0.90).move(0.845, 0.755, -1.78)), "ziv_schwarz", "karosse schutzblech")
+    add(bau.spiegeln(K(0.26, 0.11, 0.05, 0.006).move(0.80, 0.555, -2.93)), "ziv_rot", "karosse licht h")
+    add(K(1.80, 0.09, 0.05, 0.010).move(0, 0.44, -2.90), "ziv_schwarz", "karosse unterfahrschutz")
+    if E.nr > 0 { return nil }
+    let r = []
+    for z in [-2.90, -1.90, -0.90, 0.09] { r.push(geom.box(0.020, H + 0.03, 0.055).move(1.026, 0.865, z)) }
+    for z in [-2.40, -1.40, -0.40] { r.push(geom.box(0.026, 0.12, 0.035).move(1.028, 0.885, z)) }
+    add(bau.spiegeln(geom.merge(r)), "ziv_stahl", "karosse rungen")
+    add(geom.merge([bau.spiegeln(geom.box(0.018, 0.016, 3.04).move(1.024, y, -1.40)) for y in [0.98, 1.10, 1.20]]), "ziv_stahl", "karosse sicken")
+    add(geom.box(0.26, 0.11, 0.012).move(-0.52, 0.55, -2.93), "ziv_schild", "karosse schild")
+    add(bau.spiegeln(geom.box(0.10, 0.05, 0.056).move(0.84, 0.585, -2.932)), "ziv_orange", "karosse licht h")
+    // (vergessene Ladung: ein paar Bretter, eine Rolle Plane)
+    add(geom.merge([geom.box(0.14, 0.03, 2.30).rotate_y(3.0 * k - 4.0).move(-0.45 + 0.13 * k, 0.872 + 0.031 * (k % 2), -1.60) for k in 0..5]), "ziv_holz", "karosse ladung")
+    add(bau.um_x([[0.0, -0.55], [0.13, -0.55], [0.13, 0.55], [0.0, 0.55]], 12, 30).rotate_y(82).move(0.52, 1.00, -0.75), "ziv_plane", "karosse ladung")
+    return nil
+  },
+}
+bau.bauen(W, "Pritschenwagen")

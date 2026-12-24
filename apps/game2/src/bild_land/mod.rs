@@ -1,28 +1,32 @@
 // bild_land -- the region of 100 x 60 km as one sees it (the crate landstrich says what lies where)
 //
-//   mod        the squares: far ones of 2 km that are always there (one picture of the whole land over them, 22 m a texel, beyond the region's
-//              edge the same land mirrored), detail squares of 1 km within WEIT of the eye, made on the pool's threads while one moves, a few put
-//              into the scene with each picture; the ground near by (Quelle, render3d's terrain); the second airfield (verdoppeln)
-//   haeuser    the buildings, the grounds, fences, things and trees of a place (haeuser/mod.rs: with squares of its own near by)
-//   grund      the ground's colours beyond its four layers, what grows on it by itself
+//   karte      the ground, from the wheel to the horizon: one terrain with one map from above on it, eleven levels about the eye
+//   schlange   whatever has to be made is made in one order: what one would miss most first
+//   mod        the land's heights (Quelle, render3d's terrain); squares of 1 km with what stands out from it from afar; the second airfield
+//              (verdoppeln)
+//   haeuser    the buildings, fences, things and trees of a place (haeuser/mod.rs: with squares of its own near by)
+//   grund      what grows on the ground by itself
+//   heide      what grows on the heath
 //   feines     what is there only near by: squares of 250 m of their own
-//   wege       streets, roads, tracks, railways, bridges (wege/mod.rs)
-//   untergrund the far view's sheets made to fit banks, cuttings, river beds
-//   felder     the open land: fields with their rows, meadows, heath
-//   wald       the woods: single trees about the eye, a roof of crowns beyond (wald/mod.rs); baeume the trees' models
+//   wege       streets, roads, tracks, railways, bridges (wege/mod.rs): near by meshes on the ground, beyond them the map shows them
+//   felder     the crops' colours; near by their plants
+//   wald       the woods' trees about the eye (wald/mod.rs); beyond them the ground itself is as high as their crowns; baeume the trees' models
 //   wasser     rivers, streams, lakes: their surface; ufer: banks, shores, reeds, dams, locks, jetties
 //
-// Each of these modules has its materials (`stoffe`) and puts its part of a square into a Bau (`bauen`).  A mesh is shown always, only from
-// afar (Wann::Fern: it lies a little over the ground, whose coarse faces must not come through) or only near by where the eye is low
-// (Wann::Nah: at its true height on the terrain itself).
+// The modules with meshes have their materials (`stoffe`) and put their part of a square into a Bau (`bauen`).  A mesh is there always, only near by, or
+// as long as something finer is not (Wann).
 
 pub mod baeume;
 pub mod feines;
 pub mod felder;
 pub mod grund;
+pub mod autos;
 pub mod haeuser;
+pub mod heide;
+pub mod karte;
+pub mod schlange;
 pub mod ufer;
-pub mod untergrund;
+pub mod vorwald;
 pub mod wald;
 pub mod wasser;
 pub mod wege;
@@ -34,34 +38,26 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game2_core::flugplatz::{self, Land, KRONEN, OST};
+use game2_core::flugplatz::{self, Land, OST};
+use game2_core::fluss;
 use game2_core::munster::{self, stufe, Gelaende, HALB};
-use landstrich::typen::{Decke, Frucht};
 use landstrich::Landstrich;
 use physics::math::{clamp, sqrt};
 use physics::Vec3;
-use render3d::{Detail, Instance, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, Renderer, Sampling, Scene, TerrainCut, TerrainSource, TextureData, TextureRef, Transform};
+use render3d::{Detail, Instance, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, MeshViews, PlantKind, Renderer, Sampling, Scene, TerrainHole, TerrainSource, TextureData, TextureRef, Transform};
 use rt::sync::SpinLock;
 
 use crate::bild_weite::{self as weite, Netz};
+use schlange::{Art, Blick, Schlange, Strom, Zeitmass};
 
 pub const KACHEL: f64 = 1000.0;
-/// detail within so far of the eye, gone beyond
+/// what stands out from the land within so far of the eye (the houses of a place: 10 m are a pixel there), gone beyond
 const WEIT: f64 = 9500.0;
 const FORT: f64 = 10_900.0;
-/// the ground itself where a square is nearer than this and the eye lower over the ground
-const NAH: f64 = 450.0;
-const NAH_HOCH: f64 = 60.0;
-/// so much higher the fields lie that are seen from afar.  (It was 1.5 m, so that the coarse ground stayed under them; now the ground itself is
-/// left out where they lie: Teile::zuschnitt)
-pub const HUB: f64 = 0.0;
-/// the far squares, the picture's pieces (m), its texels a side
-const BLOCK: f64 = 2000.0;
-const BILD_M: f64 = 22_000.0;
-const BILD_N: usize = 1024;
-/// the land mirrored so far beyond the region's edge, its squares
-const SPIEGEL: f64 = 32_000.0;
-const RAHMEN: f64 = 8000.0;
+/// the ways as meshes on the ground: there before one is so near, shown nearer than the second, gone beyond the third
+const NAH: [f64; 3] = [700.0, 480.0, 950.0];
+/// how long putting things up may take in a picture, right after a jump (µs)
+const MASS: [u64; 2] = [2000, 9000];
 
 pub(crate) const X0: f64 = (landstrich::X0 - landstrich::RAND) as f64;
 pub(crate) const X1: f64 = (landstrich::X1 + landstrich::RAND) as f64;
@@ -83,6 +79,8 @@ pub struct Stoffbild {
     pub beidseitig: bool,
     /// texels whose alpha is below a half are holes
     pub maske: bool,
+    /// its alpha lets through what lies behind it (it is drawn after everything else, without a shadow)
+    pub misch: bool,
     pub metall: f32,
     /// it takes the texture of this one of its module's list, which comes before it
     pub gleich: Option<usize>,
@@ -114,7 +112,7 @@ impl Stoffbild {
     }
 
     pub fn farbe(farbe: [f32; 3], rau: f32) -> Stoffbild {
-        Stoffbild { n: 0, rgba: Vec::new(), farbe, rau, beidseitig: false, maske: false, metall: 0.0, gleich: None, fein: None, glanz: None, licht: None, leuchtet: [0.0; 3] }
+        Stoffbild { n: 0, rgba: Vec::new(), farbe, rau, beidseitig: false, maske: false, misch: false, metall: 0.0, gleich: None, fein: None, glanz: None, licht: None, leuchtet: [0.0; 3] }
     }
 
     /// with the texture of number `nr` of its list
@@ -138,13 +136,13 @@ impl Stoffbild {
 }
 
 /// the modules' materials, in the order of their numbers
-const STOFFE: [fn() -> Vec<Stoffbild>; 8] = [haeuser::stoffe, wege::stoffe, felder::stoffe, wald::stoffe, wasser::stoffe, haeuser::fassaden_a, haeuser::fassaden_b, haeuser::gruende];
+pub(crate) const STOFFE: [fn() -> Vec<Stoffbild>; 8] = [haeuser::stoffe, wege::stoffe, autos::stoffe::stoffe, Vec::new, wasser::stoffe, haeuser::fassaden_a, haeuser::fassaden_b, haeuser::gruende];
 
 /// when a mesh of a square is shown
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Wann {
     Immer,
-    Fern,
+    /// only near by, on the ground itself: from afar the map shows it
     Nah,
     /// as long as the buildings of its kilometre are not there in the nearer stage (haeuser/zellen.rs)
     Weit,
@@ -158,84 +156,110 @@ pub fn offen(l: &'static Landstrich, x: f64, z: f64) -> f64 {
     if u.abs().max(z.abs()) < 2500.0 { munster::fern(Some(Land(l)), x, z) } else { l.offen(x as f32, z as f32) as f64 }
 }
 
+/// how far beyond the region's edge (m; less than 0: inside)
+pub(crate) fn hinaus(x: f64, z: f64) -> f64 {
+    (X0 - x).max(x - X1).max(Z0 - z).max(z - Z1)
+}
+
+/// so far beyond the edge the ground is what it is at the edge (nobody comes farther: the game turns one round), from there on there are hills
+const DRAUSSEN: [f64; 2] = [4300.0, 11_000.0];
+
+/// beyond the region's edge the land goes on as it is at its edge: the nearest place inside; far out not along straight lines any more
+pub(crate) fn im_land(x: f64, z: f64) -> [f64; 2] {
+    let d = hinaus(x, z);
+    let (mut x, mut z) = (x, z);
+    if d > DRAUSSEN[0] {
+        let k = 2600.0 * stufe(DRAUSSEN[0], 3.0 * DRAUSSEN[1], d);
+        let (a, b) = ((x / 9000.0) as f32, (z / 9000.0) as f32);
+        x += k * (landstrich::noise::grad(a, b, 0x51A1) + 0.4 * landstrich::noise::grad(3.1 * a, 3.1 * b, 0x51A2)) as f64;
+        z += k * (landstrich::noise::grad(a, b, 0x51A3) + 0.4 * landstrich::noise::grad(3.1 * a, 3.1 * b, 0x51A4)) as f64;
+    }
+    [clamp(x, X0, X1 - 0.5), clamp(z, Z0, Z1 - 0.5)]
+}
+
+/// far beyond the edge a range of hills stands before the sky, with gaps: how high it is (m), 0 on the first 13 km
+pub(crate) fn kamm(salz: u32, x: f64, z: f64) -> f32 {
+    let d = hinaus(x, z);
+    if d < 13_000.0 {
+        return 0.0;
+    }
+    let n = |je: f64, s: u32| landstrich::noise::grad((x / je) as f32, (z / je) as f32, salz ^ s);
+    let grat = |v: f32| { let v = (1.0 - 1.7 * v.abs()).max(0.0); v * v };
+    let da = stufe(-0.30, 0.25, n(31_000.0, 0x7E1) as f64 + 0.15) * stufe(13_000.0, 27_000.0, d);
+    da as f32 * (150.0 + 430.0 * grat(n(11_000.0, 0x7E2)) + 210.0 * grat(n(4300.0, 0x7E3)) + 60.0 * n(1700.0, 0x7E4))
+}
+
+/// the ground out there: `rand`: at the nearest place inside (`innen`)
+fn draussen(l: &Landstrich, x: f64, z: f64, innen: [f64; 2], rand: f64) -> f64 {
+    let d = hinaus(x, z);
+    if d <= DRAUSSEN[0] {
+        return rand;
+    }
+    // (the sea stays the sea)
+    let meer = l.wasser.see_nr(innen[0] as f32, innen[1] as f32).filter(|s| l.wasser.seen[s.1 as usize].art == landstrich::seen::Seeart::Meer).map_or(1.0, |s| stufe(0.0, 1500.0, s.0 as f64));
+    let n = |je: f64, s: u32| landstrich::noise::grad((x / je) as f32, (z / je) as f32, l.salz ^ s) as f64;
+    let huegel = 55.0 + 38.0 * n(5200.0, 0x7D1) + 17.0 * n(1900.0, 0x7D2) + 6.0 * n(700.0, 0x7D3) + kamm(l.salz, x, z) as f64;
+    rand + (huegel - rand) * meer * stufe(DRAUSSEN[0], DRAUSSEN[1], d)
+}
+
 /// the ground as it is, with beds and banks
 pub fn boden(l: &'static Landstrich, x: f64, z: f64) -> f64 {
     munster::fern(Some(Land(l)), x, z)
 }
 
-// ---- the ground near by
-
-/// what grows and what lies bare there: heather, grass, sand, earth
-fn gewichte(w: &Welt, x: f64, z: f64) -> [u8; 4] {
-    let l = w.l;
-    let (fx, fz) = (x as f32, z as f32);
-    // (nothing grows through a road or a pavement: all small, the ground looks the same)
-    if w.plan.nah(x, z) < 0.15 || l.netz.nah(fx, fz, 0.0) < 0.3 {
-        return [0, 0, 14, 44];
-    }
-    // (the way on a dyke's crest; a wall of concrete)
-    if l.wasser.wallfuss(fx, fz).is_some_and(|q| match q.0 { landstrich::wasser::Wallart::Deich => q.1 < 1.35, landstrich::wasser::Wallart::Staumauer => q.1 < 14.0, _ => false }) {
-        return [0, 0, 14, 44];
-    }
-    if let Some(g) = haeuser::bewuchs(w, x, z) {
-        return g;
-    }
-    let d = l.fluren.decke(fx, fz);
-    let mut g: [f32; 4] = match d {
-        Decke::Nadelwald => [40.0, 70.0, 0.0, 145.0],
-        Decke::Mischwald => [25.0, 85.0, 0.0, 145.0],
-        Decke::Laubwald => [15.0, 95.0, 0.0, 145.0],
-        Decke::Kahlschlag => [40.0, 120.0, 40.0, 55.0],
-        Decke::Ort => [0.0, 215.0, 25.0, 15.0],
-        Decke::Wasser => [0.0, 0.0, 120.0, 135.0],
-        Decke::Fels => [0.0, 40.0, 150.0, 65.0],
-        _ => match l.fluren.feld(fx, fz).map(|f| f.frucht) {
-            Some(Frucht::Stoppel) => [0.0, 65.0, 185.0, 5.0],
-            Some(Frucht::Acker | Frucht::Kartoffeln | Frucht::Rueben | Frucht::Spargel | Frucht::Kohl) => [0.0, 15.0, 125.0, 115.0],
-            Some(Frucht::Mais | Frucht::Sonnenblumen) => [0.0, 120.0, 65.0, 70.0],
-            Some(Frucht::Weizen | Frucht::Gerste | Frucht::Roggen | Frucht::Hafer | Frucht::Raps) => [0.0, 105.0, 110.0, 40.0],
-            Some(Frucht::Heide) => [200.0, 45.0, 10.0, 0.0],
-            Some(Frucht::Moor) => [70.0, 110.0, 0.0, 75.0],
-            Some(Frucht::Heu | Frucht::Brache) => [15.0, 190.0, 45.0, 5.0],
-            _ => [10.0, 245.0, 0.0, 0.0],
-        },
-    };
-    // (at a shore what it is made of)
-    if let Some((art, d, _)) = l.wasser.ufer(fx, fz) {
-        use landstrich::wasser::Ufer;
-        let meer = l.wasser.see_nr(fx, fz).is_some_and(|s| s.1 == 0 && s.0 < 40.0 && l.wasser.seen[0].art == landstrich::seen::Seeart::Meer);
-        let (breit, was) = match art {
-            Ufer::Sand => (if meer { 24.0 } else { 6.0 }, [0.0, 0.0, 225.0, 10.0]),
-            Ufer::Kies => (4.5, [0.0, 0.0, 130.0, 60.0]),
-            Ufer::Fels => (3.5, [0.0, 0.0, 60.0, 80.0]),
-            Ufer::Schilf => (2.4, [0.0, 40.0, 20.0, 150.0]),
-            _ => (1.8, [0.0, 45.0, 60.0, 120.0]),
-        };
-        let k = (1.0 - (d - 0.45 * breit) / (0.55 * breit)).clamp(0.0, 1.0);
-        for (a, b) in g.iter_mut().zip(was) {
-            *a += (b - *a) * k;
-        }
-    }
-    // (a track is two ruts)
-    let p = l.fluren.pfad(fx, fz);
-    if p < 0.0 {
-        g = if p > -0.75 || p < -1.35 { [0.0, 60.0, 14.0, 6.0] } else { [0.0, 5.0, 40.0, 18.0] };
-    }
-    g.map(|v| v as u8)
-}
+// ---- the ground's heights
 
 /// (public to bild_munster.rs) the ground as the renderer asks for it: both airfields' maps, the region between
 pub struct Quelle {
     pub g: Arc<Gelaende>,
     pub erde: Arc<munster::Erde>,
     pub land: Land,
-    pub welt: Arc<Welt>,
+}
+
+/// on what level the ground is as high as the woods on it are (16 m from point to point: one is a kilometre away; there the last trees end)
+const KRONEN_AB: u32 = 4;
+
+/// how high the woods' roof lies over the ground at a place for points `je` m apart: nothing where a clearing, a road, a field is that near
+fn dachhoehe(l: &'static Landstrich, x: f64, z: f64, je: f64) -> f64 {
+    let (fx, fz) = (x as f32, z as f32);
+    if am_platz(x, z) {
+        return platzdach(x - flugplatz::platz(x), z);
+    }
+    if let Some((wald, _)) = karte::malen::aussen(l.salz, fx, fz) {
+        return 19.0 * wald as f64;
+    }
+    let d = l.fluren.decke(fx, fz);
+    if !d.wald() {
+        return 0.0;
+    }
+    let r = 0.36 * je.min(48.0) as f32;
+    if [(r, 0.0), (-r, 0.0), (0.0, r), (0.0, -r)].iter().any(|q| !l.fluren.decke(fx + q.0, fz + q.1).wald()) || l.netz.nah(fx, fz, 0.0) < 3.0 + 0.2 * je.min(20.0) as f32 {
+        return 0.0;
+    }
+    0.90 * landstrich::baeume::bestand(l, fx, fz, d).dach() as f64
+}
+
+/// the ground of a coarse level beside and in water: under its surface, or the straight faces between two banks would stand out of the river
+fn unter_wasser(l: &'static Landstrich, x: f64, z: f64, je: f64, h: f64) -> f64 {
+    let (fx, fz) = (x as f32, z as f32);
+    let r = 0.75 * je.min(60.0) as f32;
+    let mut h = h;
+    if let Some([d, y, halb]) = l.wasser.fluss(fx, fz) && d < r && halb > 1.5 {
+        h = h.min(y as f64 - 0.5 - 0.02 * je);
+    }
+    if let Some((d, y)) = l.wasser.see(fx, fz) && d < r {
+        h = h.min(y as f64 - 0.5 - 0.03 * je);
+    }
+    h
 }
 
 impl Quelle {
     fn punkt(&self, level: u32, x: f64, z: f64) -> (f32, [u8; 4]) {
+        let (wx, wz) = (x, z);
+        let [x, z] = im_land(x, z);
         let u = x - flugplatz::platz(x);
         let r = u.abs().max(z.abs());
+        let je = (1u64 << level) as f64;
         if r <= HALB {
             let (i, k) = (u as i64, z as i64);
             let (mut h, mut w) = self.g.bild(i, k);
@@ -250,13 +274,31 @@ impl Quelle {
                     }
                 }
             }
+            if level >= KRONEN_AB {
+                h += platzdach(u, z) as f32;
+            }
+            // (its river: the same as for the region's)
+            if level >= 2 && fluss::ufer(u, z, 0.75 * je).is_some_and(|q| !q.bach && q.d < 0.75 * je) {
+                h = h.min((fluss::SPIEGEL - 0.5 - 0.02 * je) as f32);
+            }
             return (h, w);
         }
-        // (the coarse levels lie deeper: over them are the parcels)
-        let tief = [0.0, 0.0, 0.0, 0.0, 0.0, 5.0, 14.0, 34.0][level.min(7) as usize] * stufe(1740.0, 1900.0, r);
-        let h = munster::fern(Some(self.land), x, z) - tief;
-        let w = if r < 2000.0 { self.g.boden(x, z) } else { gewichte(&self.welt, x, z) };
-        (h as f32, w)
+        let l = self.land.0;
+        let mut h = if level > KRONEN_AB && r > 3000.0 { l.feld.spline(x as f32, z as f32) as f64 } else { munster::fern(Some(self.land), x, z) };
+        if [wx, wz] != [x, z] {
+            h = draussen(l, wx, wz, [x, z], h);
+        }
+        if level >= 2 {
+            h = unter_wasser(l, x, z, je, h);
+            if r < 2000.0 && fluss::draussen(u, z).is_some_and(|q| q.d < 0.75 * je) {
+                h = h.min(fluss::SPIEGEL - 0.5 - 0.02 * je);
+            }
+        }
+        if level >= KRONEN_AB {
+            h += dachhoehe(l, wx, wz, je);
+        }
+        // (what it is made of says the map; the layers are the airfields' own)
+        (h as f32, if r < 2000.0 { self.g.boden(x, z) } else { [0, 255, 0, 0] })
     }
 }
 
@@ -289,8 +331,8 @@ impl TerrainSource for Quelle {
 // ---- meshes
 
 /// room in the meshes' pools for what comes and goes while one plays (vertices, 16-bit, 32-bit indices: what the largest town of the region with the
-/// land round it took, and an eighth more).  A full pool doubles: twice as much memory as it needs, and copying it holds a picture up
-const PLATZ: [u32; 3] = [17_000_000, 36_000_000, 6_000_000];
+/// land round it took, 6.7 million vertices, and a third more: game2 --messen laden, the pools' most).  A full pool doubles: twice as much memory as it needs, and copying it holds a picture up
+const PLATZ: [u32; 3] = [9_000_000, 26_000_000, 5_000_000];
 
 /// what the vehicles, the area and the weapons take of the pools before the region comes (measured: game2 --speicher, "im Netzbecken")
 const VORHER: [u32; 3] = [46_000_000, 178_000_000, 7_000_000];
@@ -298,8 +340,24 @@ const VORHER: [u32; 3] = [46_000_000, 178_000_000, 7_000_000];
 /// before anything is loaded: the pools at once as large as they will be.  Growing by doubling needs the old buffer beside the new one: with the
 /// region that no longer went into a card of 8 GB
 pub fn platz_vorab(r: &mut Renderer) -> gpu::Result<()> {
-    r.reserve_meshes(VORHER[0] + PLATZ[0], VORHER[1] + PLATZ[1], VORHER[2] + PLATZ[2])
+    // (--leicht, for pictures: three vehicles instead of all of them)
+    let v = if crate::flag("--leicht") { VORHER.map(|v| v / 6) } else { VORHER };
+    r.reserve_meshes(v[0] + PLATZ[0], v[1] + PLATZ[1], v[2] + PLATZ[2])
 }
+
+/// the picture's threads share jobs (render3d Scene::set_hands: a new origin sends every instance anew, at a jet's speed every nine seconds)
+fn haende(jobs: Vec<alloc::boxed::Box<dyn FnOnce() + Send + '_>>) {
+    let v: Vec<rt::sync::SpinLock<Option<alloc::boxed::Box<dyn FnOnce() + Send + '_>>>> = jobs.into_iter().map(|f| rt::sync::SpinLock::new(Some(f))).collect();
+    let _ = plat::parallel_for(v.len(), &|i, _| {
+        let f = v[i].lock().take();
+        if let Some(f) = f {
+            f()
+        }
+    });
+}
+
+/// room for so many instances from the beginning
+const INSTANZEN: u32 = 1_300_000;
 
 /// after loading: the texture arrays cut to size, the pools as well, but with their room for the region (made now where VORHER was too little)
 pub fn platz(r: &mut Renderer) -> gpu::Result<u64> {
@@ -382,9 +440,10 @@ pub struct Inhalt {
     pub baeume: Vec<(u32, u32)>,
     pub zaeune: Vec<(u32, u32)>,
     pub dinge: Vec<(u32, u32)>,
-    /// (line, point) of Welt::plan: roads and streets; where they meet; (track, point), bridges, tunnels (by their middles), level crossings
+    /// (edge, point) of Landstrich::wege: roads and streets; where they meet; where slip roads part from motorways; (track, point), bridges, tunnels (by their middles), level crossings
     pub wege: Vec<(u32, u32)>,
     pub knoten: Vec<u32>,
+    pub zwickel: Vec<u32>,
     pub pfade: Vec<(u32, u32)>,
     pub bruecken: Vec<u32>,
     pub tunnel: Vec<u32>,
@@ -411,10 +470,12 @@ impl Inhalt {
 
 pub struct Welt {
     pub l: &'static Landstrich,
+    /// the airfields' own ground (None, in tools: it is left out of the map)
+    pub platz: Option<Arc<Gelaende>>,
     pub nx: i32,
     pub nz: i32,
     pub inhalt: Vec<Inhalt>,
-    /// every road and street as a line, and where they meet
+    /// what the picture adds to the net of roads and streets (Landstrich::wege)
     pub plan: wege::linien::Netzplan,
     /// every track, the region's lines and the places' own
     pub schienen: wege::schienen::Schienen,
@@ -422,22 +483,24 @@ pub struct Welt {
     pub ufer: ufer::Uferplan,
     /// boxes in which the ground is left out for tunnels
     pub tunnelloecher: Vec<render3d::TerrainHole>,
-    /// where bridges begin and end, tunnels open: by squares of 100 m
-    pub bauwerke: BTreeMap<(i32, i32), Vec<[f64; 2]>>,
     /// by squares of feines.rs the bridges in them (number, one of a place's streets)
     pub feinbruecken: BTreeMap<(i32, i32), Vec<(u32, bool)>>,
+    /// the boards with names on them
+    pub tafeln: wege::tafeln::Tafeln,
     /// for each place what the picture has to know of it
     pub ortsbild: Vec<haeuser::Ortsbild>,
     /// the places by where their grounds reach (the crate's own index goes by their radius)
     pub orte: landstrich::Verzeichnis,
     /// the walls that were run over: place, wall, its piece (they change while one plays; whoever builds takes them as they are then)
     pub platt: SpinLock<Arc<alloc::collections::BTreeSet<(u16, u32, u32)>>>,
+    /// what was knocked over beside the region's roads
+    pub rand: SpinLock<Arc<game2_core::land_boden::Rand>>,
 }
 
 impl Welt {
     pub fn neu(l: &'static Landstrich) -> Welt {
         let (nx, nz) = (((X1 - X0) / KACHEL) as i32, ((Z1 - Z0) / KACHEL) as i32);
-        let mut w = Welt { l, nx, nz, inhalt: (0..nx * nz).map(|_| Inhalt::default()).collect(), plan: wege::linien::Netzplan::neu(l), schienen: wege::schienen::Schienen::neu(l), ufer: ufer::Uferplan::default(), tunnelloecher: wege::tunnel::alle_loecher(l), bauwerke: wege::bauwerke(l), feinbruecken: BTreeMap::new(), ortsbild: Vec::new(), orte: Default::default(), platt: SpinLock::new(Arc::default()) };
+        let mut w = Welt { l, platz: None, nx, nz, inhalt: (0..nx * nz).map(|_| Inhalt::default()).collect(), plan: wege::linien::Netzplan::neu(l), schienen: wege::schienen::Schienen::neu(l), ufer: ufer::Uferplan::default(), tunnelloecher: wege::tunnel::alle_loecher(l), feinbruecken: BTreeMap::new(), tafeln: wege::tafeln::Tafeln::neu(l), ortsbild: Vec::new(), orte: Default::default(), platt: SpinLock::new(Arc::default()), rand: SpinLock::new(Arc::default()) };
         w.feinbruecken = wege::feinbruecken(l, &w.plan);
         w.ufer = ufer::Uferplan::neu(l, &w.plan);
         let nr = |x: f32, z: f32| {
@@ -509,13 +572,17 @@ impl Welt {
         for (i, u) in l.netz.uebergaenge.iter().enumerate() {
             w.inhalt[nr(u.ort.0, u.ort.1)].uebergaenge.push(i as u32);
         }
-        for (n, li) in w.plan.linien.iter().enumerate() {
-            for (q, p) in li.p.windows(2).enumerate() {
-                w.inhalt[nr(0.5 * (p[0][0] + p[1][0]) as f32, 0.5 * (p[0][1] + p[1][1]) as f32)].wege.push((n as u32, q as u32 + 1));
+        for (n, k) in l.wege.kanten.iter().enumerate() {
+            for (q, p) in k.punkte.windows(2).enumerate() {
+                w.inhalt[nr(k.um.0 + 0.5 * (p[0].0 + p[1].0), k.um.1 + 0.5 * (p[0].1 + p[1].1))].wege.push((n as u32, q as u32 + 1));
             }
         }
-        for (n, k) in w.plan.knoten.iter().enumerate().filter(|k| k.1.arme.len() > 2) {
-            w.inhalt[nr(k.ort[0] as f32, k.ort[1] as f32)].knoten.push(n as u32);
+        for (n, k) in l.wege.knoten.iter().enumerate().filter(|k| k.1.r > 0.0) {
+            w.inhalt[nr(k.um.0 + k.p.0, k.um.1 + k.p.1)].knoten.push(n as u32);
+        }
+        for (n, z) in l.wege.zwickel.iter().enumerate() {
+            let m = z[z.len() / 2][0].0;
+            w.inhalt[nr(m.0, m.1)].zwickel.push(n as u32);
         }
         for (s, st) in l.wasser.stroeme.iter().enumerate() {
             for (q, p) in st.punkte.windows(2).enumerate() {
@@ -550,22 +617,26 @@ impl Welt {
         [X0 + i as f64 * KACHEL, Z0 + k as f64 * KACHEL]
     }
 
+    pub fn rand(&self) -> Arc<game2_core::land_boden::Rand> {
+        self.rand.lock().clone()
+    }
+
     pub fn an(&self, i: i32, k: i32) -> &Inhalt {
         &self.inhalt[(k * self.nx + i) as usize]
     }
 
-    /// the meshes of a square
-    fn bauen(&self, i: i32, k: i32) -> ([f64; 2], Vec<Teil>) {
+    /// the meshes of a square: what stands out from the land, or (`nah`) the ways as they lie on it
+    fn bauen(&self, i: i32, k: i32, nah: bool) -> ([f64; 2], Vec<Teil>) {
         let e = self.ecke(i, k);
         let mut b = Bau { um: [e[0] + 0.5 * KACHEL, e[1] + 0.5 * KACHEL], teile: Vec::new() };
-        felder::bauen(self, &mut b, i, k);
-        haeuser::bauen(self, &mut b, i, k);
-        untergrund::einpassen(self, &mut b, i, k);
+        if !nah {
+            haeuser::bauen(self, &mut b, i, k);
+        }
         wege::bauen(self, &mut b, i, k);
-        wasser::bauen(self, &mut b, i, k);
+        ufer::grob(self, &mut b, i, k);
         let um = b.um;
         let mut teile = b.teile;
-        teile.retain(|t| !t.2.3.is_empty());
+        teile.retain(|t| !t.2.3.is_empty() && (t.1 == Wann::Nah) == nah);
         for t in &mut teile {
             // (faces without area, as at a gable's top, are nothing to turn)
             weite::richten(&mut t.2);
@@ -579,60 +650,15 @@ pub fn am_platz(x: f64, z: f64) -> bool {
     (x - flugplatz::platz(x)).abs().max(z.abs()) < flugplatz::FLUR_AB
 }
 
+/// how high the crowns of an airfield's own woods are over the ground, from afar (`u`: from its middle)
+fn platzdach(u: f64, z: f64) -> f64 {
+    10.5 * stufe(0.45, 0.70, munster::wald(u, z))
+}
+
 /// a place on such a map itself, not in the wood round it: through that the region's road goes to the barracks
 pub fn auf_karte(x: f64, z: f64) -> bool {
     (x - flugplatz::platz(x)).abs().max(z.abs()) < HALB
 }
-
-// ---- the far land
-
-/// a place beyond the edge as the place inside it mirrors
-pub(crate) fn gespiegelt(v: f64, a: f64, b: f64) -> f64 {
-    if v < a { 2.0 * a - v } else if v > b { 2.0 * b - v } else { v }
-}
-
-/// a far square: its corner, its side, faces a side
-fn fernnetz(l: &'static Landstrich, x0: f64, z0: f64, seite: f64, n: usize) -> ([f64; 2], usize, Netz) {
-    let um = [x0 + 0.5 * seite, z0 + 0.5 * seite];
-    let (mx, mz) = (gespiegelt(um[0], X0, X1), gespiegelt(um[1], Z0, Z1));
-    let (bi, bk) = (((mx - X0) / BILD_M) as usize, ((mz - Z0) / BILD_M) as usize);
-    let innen = um[0] == mx && um[1] == mz;
-    let h = |x: f64, z: f64| {
-        let (gx, gz) = (gespiegelt(x, X0, X1), gespiegelt(z, Z0, Z1));
-        let r = (gx - flugplatz::platz(gx)).abs().max(gz.abs());
-        let wald = if l.fluren.decke(gx as f32, gz as f32).wald() { 0.8 * KRONEN } else { 0.0 };
-        // (under the airfields' maps it hides)
-        l.feld.spline(gx as f32, gz as f32) as f64 + wald - 3.0 - if innen { 60.0 * stufe(2300.0, 1900.0, r) } else { 0.0 }
-    };
-    let mut m = Netz::default();
-    let je = seite / n as f64;
-    let reihe = n as u32 + 3;
-    // (one row more on each side, straight down: no gap to a neighbour)
-    for b in 0..n + 3 {
-        for a in 0..n + 3 {
-            let rand = a == 0 || b == 0 || a == n + 2 || b == n + 2;
-            let (i, k) = (a.clamp(1, n + 1) - 1, b.clamp(1, n + 1) - 1);
-            let (x, z) = (x0 + i as f64 * je, z0 + k as f64 * je);
-            let y = h(x, z) - if rand { 0.12 * je + 12.0 } else { 0.0 };
-            let d = 0.6 * je;
-            let v = Vec3::new(h(x - d, z) - h(x + d, z), 2.0 * d, h(x, z - d) - h(x, z + d)).normalize_or_zero();
-            m.0.push([(x - um[0]) as f32, y as f32, (z - um[1]) as f32]);
-            m.1.push([v.x as f32, v.y as f32, v.z as f32]);
-            let (u, w) = ((gespiegelt(x, X0, X1) - X0) / BILD_M - bi as f64, (gespiegelt(z, Z0, Z1) - Z0) / BILD_M - bk as f64);
-            m.2.push([clamp(u, 0.0005, 0.9995) as f32, clamp(w, 0.0005, 0.9995) as f32]);
-        }
-    }
-    for b in 0..reihe - 1 {
-        for a in 0..reihe - 1 {
-            let o = b * reihe + a;
-            m.3.extend([o, o + reihe, o + 1, o + 1, o + reihe, o + reihe + 1]);
-        }
-    }
-    (um, bk * BILDER_X + bi, m)
-}
-
-const BILDER_X: usize = ((X1 - X0) / BILD_M + 0.999) as usize;
-const BILDER_Z: usize = ((Z1 - Z0) / BILD_M + 0.999) as usize;
 
 // ---- the squares in the scene
 
@@ -642,39 +668,34 @@ struct Kachel {
     um: [f64; 2],
 }
 
-struct Fern {
-    mesh: MeshId,
-    bild: usize,
-    um: [f64; 2],
-    da: Option<InstanceId>,
+/// squares of 1 km in the scene: those of what stands out from the land, those of the ways near by
+struct Kacheln {
+    da: BTreeMap<(i32, i32), Kachel>,
+    strom: Strom<([f64; 2], Vec<Teil>)>,
+    /// the one that is going up: which, its meshes still to come, those that are up
+    gerade: Option<((i32, i32), Vec<Teil>, Kachel)>,
+    nah: bool,
 }
-
-type Fertig = Arc<SpinLock<Vec<((i32, i32), [f64; 2], Vec<Teil>)>>>;
 
 pub struct Teile {
     welt: Arc<Welt>,
     stoffe: Vec<Vec<MaterialId>>,
-    bilder: Vec<MaterialId>,
-    fern: Vec<Fern>,
-    bx: i32,
-    kacheln: BTreeMap<(i32, i32), Kachel>,
-    arbeit: plat::Job,
-    im_bau: Vec<(i32, i32)>,
-    fertig: Fertig,
-    warten: Vec<((i32, i32), [f64; 2], Vec<Teil>)>,
-    tief: bool,
-    dach: [InstanceId; 2],
-    dach_da: f64,
+    schlange: Schlange,
+    karte: karte::Bodenkarte,
+    kacheln: [Kacheln; 2],
     haeuser: haeuser::zellen::Zellen,
+    autos: autos::Autos,
     waldung: wald::waldung::Waldung,
-    farbgrund: grund::Farbgrund,
-    bestellung: felder::nah::Bestellung,
+    /// all that grows in the region, the fields about the eye
+    kraut: Vec<PlantKind>,
+    beete: felder::beete::Beete,
     kleinkram: wald::kleines::Kleinkram,
-    /// (for the measurements) what the last picture's parts took (µs): squares, town, near things, waters, trees, crops, small things, ground
-    pub zeiten: [u64; 8],
-    /// what grows at the airfields and in the region, whether the scene has the region's
-    kraut: [Vec<PlantKind>; 2],
-    kraut_land: bool,
+    /// the young trees round the airfields' clearings (bild_munster.rs)
+    pub vorwald: Option<vorwald::Vorwald>,
+    /// (for the measurements) what the last picture's parts took (µs): map, squares, town, near things, waters, trees, crops and small things, waking
+    /// the queue, what is shown, the rest
+    pub zeiten: [u64; 10],
+
     /// the light's own exposure, what it is under trees (their product as it was set last)
     belichtung: [f32; 3],
     /// the materials with windows that shine in the evening, how much they do
@@ -688,201 +709,57 @@ pub struct Teile {
     abend: f32,
     wasser: wasser::Karten,
     feines: feines::Feines,
-    /// where the ground itself is not drawn now
-    zuschnitt: Option<TerrainCut>,
+    /// the tunnels' mouths where the ground is open now
+    loecher: Vec<TerrainHole>,
     /// for the measurements: triangles in the squares that are there
     pub dreiecke: usize,
+    /// the eye of the last picture, when that was, whether it jumped a little while ago (pictures)
+    blick: Option<(Blick, u64)>,
+    sprung: u32,
+}
+
+/// (for the measurements) counts what is missing: `da(n)` of the squares of `seite` m that reach within `weit` of the eye; how many within 1 km, 3 km, at all
+pub(crate) fn zaehlen(auge: Vec3, seite: f64, weit: f64, hoch: f64, da: &dyn Fn((i32, i32)) -> bool) -> [usize; 3] {
+    let mut out = [0; 3];
+    for n in ringe(auge, weit, seite) {
+        let (x, z) = (X0 + n.0 as f64 * seite, Z0 + n.1 as f64 * seite);
+        let (p, q) = ((x - auge.x).max(auge.x - x - seite).max(0.0), (z - auge.z).max(auge.z - z - seite).max(0.0));
+        let d = sqrt(p * p + q * q);
+        if sqrt(d * d + hoch * hoch) < weit && !da(n) {
+            out[2] += 1;
+            out[1] += usize::from(d < 3000.0);
+            out[0] += usize::from(d < 1000.0);
+        }
+    }
+    out
+}
+
+/// the squares of `seite` m that may reach within `weit` of a place
+pub(crate) fn ringe(auge: Vec3, weit: f64, seite: f64) -> impl Iterator<Item = (i32, i32)> {
+    let n = (weit / seite) as i32 + 1;
+    let (a, b) = (((auge.x - X0) / seite) as i32, ((auge.z - Z0) / seite) as i32);
+    let (nx, nz) = (((X1 - X0) / seite) as i32, ((Z1 - Z0) / seite) as i32);
+    ((b - n).max(0)..=(b + n).min(nz - 1)).flat_map(move |k| ((a - n).max(0)..=(a + n).min(nx - 1)).map(move |i| (i, k)))
 }
 
 pub(crate) fn netz_hin(r: &mut Renderer, m: &Netz) -> gpu::Result<MeshId> {
     r.add_mesh(&MeshData { positions: &m.0, normals: &m.1, uvs: &m.2, indices: &m.3 })
 }
 
-impl Teile {
-    /// everything that is always there: the far land, its picture, the materials
-    /// (`fertig`: the training area's own pines, birches, junipers)
-    pub fn neu(r: &mut Renderer, s: &mut Scene, g: &Gelaende, land: Land, klasse: render3d::GpuClass, fertig: [Vec<baeume::Fertig>; 3]) -> gpu::Result<Teile> {
-        let l = land.0;
-        let t0 = plat::time_us();
-        let welt = Arc::new(Welt::neu(l));
-        // ---- the far squares: inside the region in 2 km, beyond it in 8 km (each of squares of 2 km again, coarser)
-        let mut auftrag: Vec<(f64, f64, bool)> = Vec::new();
-        let (bx, bz) = (((X1 - X0) / BLOCK) as i32, ((Z1 - Z0) / BLOCK) as i32);
-        for k in 0..bz {
-            for i in 0..bx {
-                auftrag.push((X0 + i as f64 * BLOCK, Z0 + k as f64 * BLOCK, false));
-            }
-        }
-        let innen = auftrag.len();
-        let mut z = Z0 - SPIEGEL;
-        while z < Z1 + SPIEGEL {
-            let mut x = X0 - SPIEGEL;
-            while x < X1 + SPIEGEL {
-                auftrag.push((x, z, true));
-                x += RAHMEN;
-            }
-            z += RAHMEN;
-        }
-        let (netze, bilder, texturen) = (SpinLock::new(Vec::new()), SpinLock::new(Vec::new()), SpinLock::new(Vec::new()));
-        let (nb, na) = (BILDER_X * BILDER_Z, auftrag.len());
-        let _ = plat::parallel_for(nb + na + STOFFE.len(), &|n, _| {
-            if n < nb {
-                let (x, z) = (X0 + (n % BILDER_X) as f64 * BILD_M, Z0 + (n / BILDER_X) as f64 * BILD_M);
-                let b = landstrich::karte::malen_so(l, [x as f32, z as f32, (x + BILD_M) as f32, (z + BILD_M) as f32], BILD_N, true);
-                bilder.lock().push((n, b.px));
-            } else if n < nb + na {
-                let a = auftrag[n - nb];
-                if a.2 {
-                    // (each picture a mesh)
-                    let mut v: Vec<([f64; 2], usize, Netz)> = Vec::new();
-                    let um = [a.0 + 0.5 * RAHMEN, a.1 + 0.5 * RAHMEN];
-                    let je = (RAHMEN / BLOCK) as usize;
-                    for q in 0..je * je {
-                        let (x, z) = (a.0 + (q % je) as f64 * BLOCK, a.1 + (q / je) as f64 * BLOCK);
-                        if x >= X0 && x < X1 && z >= Z0 && z < Z1 || x >= X1 + SPIEGEL || z >= Z1 + SPIEGEL {
-                            continue;
-                        }
-                        let (o, bild, m) = fernnetz(l, x, z, BLOCK, 4);
-                        let i = v.iter().position(|e| e.1 == bild).unwrap_or_else(|| { v.push((um, bild, Netz::default())); v.len() - 1 });
-                        let e = &mut v[i].2;
-                        let k = e.0.len() as u32;
-                        e.0.extend(m.0.iter().map(|p| [p[0] + (o[0] - um[0]) as f32, p[1], p[2] + (o[1] - um[1]) as f32]));
-                        e.1.extend(m.1);
-                        e.2.extend(m.2);
-                        e.3.extend(m.3.iter().map(|i| i + k));
-                    }
-                    netze.lock().extend(v.into_iter().map(|m| (n - nb, m)));
-                } else {
-                    let m = fernnetz(l, a.0, a.1, BLOCK, 16);
-                    netze.lock().push((n - nb, m));
-                }
-            } else {
-                let n = n - nb - na;
-                let t = STOFFE[n]();
-                texturen.lock().push((n, t));
-            }
-        });
-        let mut bilder = core::mem::take(&mut *bilder.lock());
-        bilder.sort_unstable_by_key(|b| b.0);
-        let mut netze = core::mem::take(&mut *netze.lock());
-        netze.sort_unstable_by_key(|b| b.0);
-        let mut texturen = core::mem::take(&mut *texturen.lock());
-        texturen.sort_unstable_by_key(|b| b.0);
-        let t1 = plat::time_us();
-        let vorher = r.texture_bytes();
-        let mut bild_stoffe = Vec::new();
-        for (_, px) in &bilder {
-            let t = r.add_texture(&TextureData { width: BILD_N as u32, height: BILD_N as u32, rgba: px, srgb: true, nearest: false })?;
-            let mut m = Material::textured(TextureRef { texture: t, sampling: Sampling::LINEAR });
-            m.roughness = 1.0;
-            bild_stoffe.push(r.add_material(&m)?);
-        }
-        let mut stoffe = Vec::new();
-        let mut leuchten = Vec::new();
-        for (_, liste) in &texturen {
-            let mut v: Vec<MaterialId> = Vec::new();
-            let mut da: Vec<Option<TextureRef>> = Vec::new();
-            for t in liste {
-                let mut bild = |n: usize, rgba: &[u8], srgb: bool| -> gpu::Result<TextureRef> { Ok(TextureRef { texture: r.add_texture(&TextureData { width: n as u32, height: n as u32, rgba, srgb, nearest: false })?, sampling: Sampling::LINEAR }) };
-                let textur = match t.gleich {
-                    Some(k) => da[k],
-                    None if t.n > 0 => Some(bild(t.n, &t.rgba, true)?),
-                    None => None,
-                };
-                da.push(textur);
-                let mut m = Material::color(t.farbe[0], t.farbe[1], t.farbe[2]);
-                (m.base_color_texture, m.roughness, m.metallic, m.emissive) = (textur, t.rau, t.metall, t.leuchtet);
-                if let Some((n, g)) = &t.glanz {
-                    (m.metallic_roughness_texture, m.metallic) = (Some(bild(*n, g, false)?), 1.0);
-                }
-                if let Some((n, g)) = &t.licht {
-                    m.emissive_texture = Some(bild(*n, g, true)?);
-                } else if t.leuchtet != [0.0; 3] {
-                    // (what shines has its own picture in its light: a tunnel's walls)
-                    m.emissive_texture = textur;
-                }
-                if t.maske {
-                    m.alpha_cutoff = Some(0.5);
-                }
-                let mut d = MaterialDesc::new(m);
-                d.double_sided = t.beidseitig;
-                if let Some(f) = &t.fein {
-                    let mut q = Detail::new(f.mal);
-                    (q.albedo, q.normal, q.strength, q.fade) = (Some(bild(f.n, &f.farbe, false)?), Some(bild(f.n, &f.normal, false)?), f.stark, f.bis);
-                    d.detail = Some(q);
-                }
-                let id = r.add_material_desc(&d)?;
-                if t.licht.is_some() {
-                    leuchten.push((id, d));
-                }
-                v.push(id);
-            }
-            stoffe.push(v);
-        }
-        let mut fern = Vec::with_capacity(innen);
-        let mut dreiecke = 0;
-        for (n, (um, bild, m)) in netze {
-            let mesh = netz_hin(r, &m)?;
-            dreiecke += m.3.len() / 3;
-            let da = s.add(Instance { mesh, material: bild_stoffe[bild], transform: Transform::at([um[0], 0.0, um[1]]) })?;
-            if n < innen {
-                fern.push(Fern { mesh, bild, um, da: Some(da) });
-            }
-        }
-        // ---- the airfields' own woods from above
-        let m = weite::kronendach(g);
-        let mesh = netz_hin(r, &m)?;
-        let mut dach = |x: f64| s.add(Instance { mesh, material: stoffe[wald::DACH.0 as usize][wald::DACH.1 as usize], transform: Transform::at([x, -900.0, 0.0]) });
-        let dach = [dach(0.0)?, dach(OST)?];
-        crate::out(&format!("  der Landstrich von fern: {dreiecke} Dreiecke, {nb} Bilder; {:.1} s gerechnet, {:.1} s zur Karte\n", (t1 - t0) as f64 / 1e6, (plat::time_us() - t1) as f64 / 1e6));
-        let waldung = wald::waldung::Waldung::neu(r, fertig)?;
-        let mut haeuser = haeuser::zellen::Zellen::default();
-        haeuser.laden(r, waldung.baeume.clone())?;
-        let bestellung = felder::nah::Bestellung::neu(r)?;
-        let kleinkram = wald::kleines::Kleinkram::neu(r, waldung.baeume.blaetter, wald::kleines::RINDEN.map(|n| waldung.baeume.rinden[n as usize]))?;
-        crate::out(&format!("  Texturen des Landstrichs: {:.0} MB auf der Karte\n", (r.texture_bytes() - vorher) as f64 / 1e6));
-        Ok(Teile { welt, stoffe, bilder: bild_stoffe, fern, bx, kacheln: BTreeMap::new(), arbeit: plat::Job::new(), im_bau: Vec::new(), fertig: Arc::new(SpinLock::new(Vec::new())), warten: Vec::new(), tief: false, dach, dach_da: 0.0, haeuser, waldung, farbgrund: Default::default(), bestellung, kleinkram, zeiten: [0; 8], kraut: Default::default(), kraut_land: false, belichtung: [0.0, 1.0, 0.0], leuchten, haelt: 0, becken: Default::default(), becken_hoch: [0; 3], abend: 0.0, wasser: wasser::Karten::neu(g, klasse, wege::im_strom(l)), feines: feines::Feines::default(), zuschnitt: None, dreiecke: 0 })
+impl Kacheln {
+    fn neu(nah: bool) -> Kacheln {
+        Kacheln { da: BTreeMap::new(), strom: Strom::neu(if nah { Art::Wege } else { Art::Quadrat }, 0), gerade: None, nah }
     }
 
-    fn hinein(&mut self, r: &mut Renderer, s: &mut Scene, ((i, k), um, teile): ((i32, i32), [f64; 2], Vec<Teil>)) -> gpu::Result<()> {
-        let mut v = Vec::with_capacity(teile.len());
-        for (stoff, wann, m) in &teile {
-            let mesh = netz_hin(r, m)?;
-            if *wann == Wann::Weit {
-                r.set_far_caster(mesh, true)?;
-            }
-            v.push((mesh, *stoff, *wann, None));
-            self.dreiecke += m.3.len() / 3;
-        }
-        let _ = s;
-        self.kacheln.insert((i, k), Kachel { teile: v, um });
-        Ok(())
-    }
-
-    /// what is to be seen from there: squares come and go; `sofort`: all at once
-    /// what fell and what was run over in the places (game2_core land_boden.rs)
-    pub fn gefallen(&mut self, s: &mut Scene, faelle: &[game2_core::land_boden::Landfall], platt: &[(u16, bool, u32, u32)]) -> gpu::Result<()> {
-        self.haeuser.gefallen(s, &self.welt, faelle, platt)
-    }
-
-    pub fn setzen(&mut self, r: &mut Renderer, s: &mut Scene, auge: Vec3, sofort: bool, gefallen: &[game2_core::land_boden::Landfall]) -> gpu::Result<()> {
-        let mut t = plat::time_us();
-        let mut zeiten = [0u64; 8];
-        let mut lap = |n: usize| { let j = plat::time_us(); zeiten[n] = j - t; t = j; };
-        let l = self.welt.l;
-        // ---- how low the eye is
-        let hoch = auge.y - boden(l, auge.x, auge.z);
-        self.tief = hoch < if self.tief { NAH_HOCH + 15.0 } else { NAH_HOCH };
-        let weg = |i: i32, k: i32| {
-            // (from the eye to the square's nearest point)
-            let (x, z) = (X0 + i as f64 * KACHEL, Z0 + k as f64 * KACHEL);
-            let (a, b) = ((x - auge.x).max(auge.x - x - KACHEL).max(0.0), (z - auge.z).max(auge.z - z - KACHEL).max(0.0));
-            sqrt(a * a + b * b)
-        };
+    /// squares come and go -> triangles that came
+    #[allow(clippy::too_many_arguments)]
+    fn setzen(&mut self, r: &mut Renderer, s: &mut Scene, w: &Arc<Welt>, sch: &Schlange, b: &Blick, sofort: bool, zeit: &Zeitmass, haelt: &mut u64) -> gpu::Result<usize> {
+        let (weit, fort) = if self.nah { (NAH[0], NAH[2]) } else { (WEIT, FORT) };
+        let weg = |n: (i32, i32)| b.weg(X0 + n.0 as f64 * KACHEL, Z0 + n.1 as f64 * KACHEL, KACHEL);
         // ---- what is too far goes
-        let fort: Vec<(i32, i32)> = self.kacheln.keys().copied().filter(|&(i, k)| weg(i, k) > FORT).collect();
-        for q in fort {
-            let Some(t) = self.kacheln.remove(&q) else { continue };
+        let alt: Vec<(i32, i32)> = self.da.keys().copied().filter(|&n| weg(n) > fort).collect();
+        for q in alt {
+            let Some(t) = self.da.remove(&q) else { continue };
             for (mesh, _, _, da) in t.teile {
                 if let Some(id) = da {
                     s.remove(id)?;
@@ -891,132 +768,264 @@ impl Teile {
             }
         }
         // ---- what comes
-        let (ei, ek) = (((auge.x - X0) / KACHEL) as i32, ((auge.z - Z0) / KACHEL) as i32);
-        let n = (WEIT / KACHEL) as i32 + 2;
-        let mut soll: Vec<((i32, i32), f64)> = Vec::new();
-        for k in (ek - n).max(0)..=(ek + n).min(self.welt.nz - 1) {
-            for i in (ei - n).max(0)..=(ei + n).min(self.welt.nx - 1) {
-                let d = weg(i, k);
-                if d < WEIT && !self.kacheln.contains_key(&(i, k)) && !self.im_bau.contains(&(i, k)) && !self.warten.iter().any(|w| w.0 == (i, k)) {
-                    soll.push(((i, k), d));
+        let gross = if self.nah { 1.0 } else { 9.0 };
+        let gerade = self.gerade.as_ref().map(|g| g.0);
+        let soll: Vec<((i32, i32), f32)> = ringe(b.auge, weit + 1500.0, KACHEL).filter(|n| !self.da.contains_key(n) && Some(*n) != gerade).filter_map(|n| {
+            let (x, z) = (X0 + n.0 as f64 * KACHEL, Z0 + n.1 as f64 * KACHEL);
+            (b.weg_bald(x, z, KACHEL, 6.0) < weit).then(|| (n, b.fehlt(x, z, KACHEL, gross)))
+        }).collect();
+        let (w, nah) = (w.clone(), self.nah);
+        self.strom.weiter(sch, soll, sofort, move |n| w.bauen(n.0, n.1, nah));
+        // (the nearest first)
+        self.strom.warten.sort_unstable_by(|a, b| weg(b.0).total_cmp(&weg(a.0)));
+        let mut neu = 0;
+        while zeit.frei() {
+            if self.gerade.is_none() {
+                self.gerade = self.strom.warten.pop().map(|(n, (um, teile))| (n, teile, Kachel { teile: Vec::new(), um }));
+            }
+            let Some((n, teile, k)) = &mut self.gerade else { break };
+            let Some((stoff, wann, m)) = teile.pop() else {
+                let n = *n;
+                if let Some((_, _, k)) = self.gerade.take() {
+                    self.da.insert(n, k);
                 }
+                continue;
+            };
+            let t = plat::time_us();
+            let mesh = netz_hin(r, &m)?;
+            if wann == Wann::Weit {
+                r.set_far_caster(mesh, true)?;
             }
-        }
-        soll.sort_unstable_by(|a, b| a.1.total_cmp(&b.1));
-        if sofort && !soll.is_empty() {
-            let fertig = SpinLock::new(Vec::new());
-            let _ = plat::parallel_for(soll.len(), &|n, _| {
-                let (i, k) = soll[n].0;
-                let (um, t) = self.welt.bauen(i, k);
-                fertig.lock().push(((i, k), um, t));
-            });
-            let v = core::mem::take(&mut *fertig.lock());
-            for q in v {
-                self.hinein(r, s, q)?;
+            if wann == Wann::Nah {
+                // (it lies on the ground: the shadow of its frayed edge was a row of black holes beside it)
+                r.set_mesh_views(mesh, MeshViews { camera: true, cascades: [false; 4] })?;
             }
-        } else if self.arbeit.done() || self.im_bau.is_empty() {
-            self.im_bau.clear();
-            self.warten.append(&mut self.fertig.lock());
-            if !soll.is_empty() {
-                let v: Vec<(i32, i32)> = soll.iter().take(12).map(|q| q.0).collect();
-                let (w, f, a) = (self.welt.clone(), self.fertig.clone(), v.clone());
-                self.arbeit.set(v.len() as u64, move |n, _| {
-                    let (i, k) = a[n];
-                    let (um, t) = w.bauen(i, k);
-                    f.lock().push(((i, k), um, t));
-                });
-                if self.arbeit.start() {
-                    self.im_bau = v;
-                }
-            }
+            k.teile.push((mesh, stoff, wann, None));
+            neu += m.3.len() / 3;
+            *haelt = (*haelt).max(plat::time_us() - t);
         }
-        // (one a picture, when many wait two)
-        for _ in 0..if self.warten.len() > 6 { 2 } else { 1 } {
-            if let Some(q) = self.warten.pop() {
-                let t = plat::time_us();
-                self.hinein(r, s, q)?;
-                self.haelt = self.haelt.max(plat::time_us() - t);
-            }
-        }
-        lap(0);
-        // ---- the nearer town
-        let tief = self.tief;
-        self.haeuser.setzen(r, s, &self.welt, &self.stoffe, auge, hoch, sofort, &|(i, k)| tief && weg(i, k) < NAH)?;
-        self.becken = r.pool_use();
-        for (h, b) in self.becken_hoch.iter_mut().zip(self.becken) {
-            *h = (*h).max(b.0);
-        }
-        lap(1);
-        // ---- what is seen only near by
-        self.feines.setzen(r, s, &self.welt, &self.stoffe, auge, hoch, sofort)?;
-        lap(2);
-        // ---- the waters
-        self.wasser.setzen(s, &self.welt, auge, hoch, sofort)?;
-        lap(3);
-        // ---- the trees, the roof of the woods
-        self.waldung.setzen(r, s, &self.welt, auge, hoch, sofort, gefallen)?;
-        lap(4);
-        self.bestellung.setzen(s, &self.welt, auge, hoch, sofort)?;
-        lap(5);
-        self.kleinkram.setzen(s, &self.welt, auge, hoch, sofort)?;
-        lap(6);
-        self.unten(s, auge, hoch, sofort)?;
-        lap(7);
-        self.zeiten = zeiten;
-        // ---- which of their meshes are shown
-        for (&(i, k), t) in &mut self.kacheln {
-            let nah = self.tief && weg(i, k) < NAH && !self.haeuser.boden_fehlt(&self.welt, (i, k));
-            let ort = self.haeuser.da((i, k));
+        Ok(neu)
+    }
+
+    /// which of their meshes are shown
+    fn zeigen(&mut self, s: &mut Scene, stoffe: &[Vec<MaterialId>], b: &Blick, ort: &dyn Fn((i32, i32)) -> bool) -> gpu::Result<()> {
+        for (&n, t) in &mut self.da {
+            let nah = b.weg(X0 + n.0 as f64 * KACHEL, Z0 + n.1 as f64 * KACHEL, KACHEL) < NAH[1];
             for (mesh, stoff, wann, da) in &mut t.teile {
-                let soll = match wann { Wann::Immer => true, Wann::Fern => !nah, Wann::Nah => nah, Wann::Weit => !ort };
+                let soll = match wann { Wann::Immer => true, Wann::Nah => nah, Wann::Weit => !ort(n) };
                 if soll && da.is_none() {
-                    *da = Some(s.add(Instance { mesh: *mesh, material: self.stoffe[stoff.0 as usize][stoff.1 as usize], transform: Transform::at([t.um[0], if *wann == Wann::Fern { HUB } else { 0.0 }, t.um[1]]) })?);
+                    *da = Some(s.add(Instance { mesh: *mesh, material: stoffe[stoff.0 as usize][stoff.1 as usize], transform: Transform::at([t.um[0], 0.0, t.um[1]]) })?);
                 } else if let (false, Some(id)) = (soll, *da) {
                     s.remove(id)?;
                     *da = None;
                 }
             }
         }
-        // ---- the far squares where not all four of the others are
-        for (n, f) in self.fern.iter_mut().enumerate() {
-            let (i, k) = (2 * (n as i32 % self.bx), 2 * (n as i32 / self.bx));
-            let voll = [(0, 0), (1, 0), (0, 1), (1, 1)].iter().all(|(a, b)| self.kacheln.contains_key(&(i + a, k + b)));
-            if voll {
-                if let Some(id) = f.da.take() {
-                    s.remove(id)?;
-                }
-            } else if f.da.is_none() {
-                f.da = Some(s.add(Instance { mesh: f.mesh, material: self.bilder[f.bild], transform: Transform::at([f.um[0], 0.0, f.um[1]]) })?);
-            }
+        Ok(())
+    }
+}
+
+/// a module's materials onto the card; those that shine in the evening into `leuchten`
+pub(crate) fn stoffe_hin(r: &mut Renderer, liste: &[Stoffbild], leuchten: &mut Vec<(MaterialId, MaterialDesc)>) -> gpu::Result<Vec<MaterialId>> {
+    let mut v: Vec<MaterialId> = Vec::new();
+    let mut da: Vec<Option<TextureRef>> = Vec::new();
+    for t in liste {
+        let mut bild = |n: usize, rgba: &[u8], srgb: bool| -> gpu::Result<TextureRef> { Ok(TextureRef { texture: r.add_texture(&TextureData { width: n as u32, height: n as u32, rgba, srgb, nearest: false })?, sampling: Sampling::LINEAR }) };
+        let textur = match t.gleich {
+            Some(k) => da[k],
+            None if t.n > 0 => Some(bild(t.n, &t.rgba, true)?),
+            None => None,
+        };
+        da.push(textur);
+        let mut m = Material::color(t.farbe[0], t.farbe[1], t.farbe[2]);
+        (m.base_color_texture, m.roughness, m.metallic, m.emissive) = (textur, t.rau, t.metall, t.leuchtet);
+        if let Some((n, g)) = &t.glanz {
+            (m.metallic_roughness_texture, m.metallic) = (Some(bild(*n, g, false)?), 1.0);
         }
-        self.zuschneiden(s, auge, &weg)?;
-        // ---- the roof of crowns over the airfields' woods (bild_weite.rs)
-        let da = clamp((auge.y - weite::DACH_AB[0]) / (weite::DACH_AB[1] - weite::DACH_AB[0]), 0.0, 1.0);
-        if (da - self.dach_da).abs() > 0.004 || (da != self.dach_da && (da == 0.0 || da == 1.0)) {
-            self.dach_da = da;
-            for (id, x) in self.dach.iter().zip([0.0, OST]) {
-                s.set_transform(*id, &Transform::at([x, if da > 0.0 { (da - 1.0) * (weite::DACH + 2.0) } else { -900.0 }, 0.0]))?;
-            }
+        if let Some((n, g)) = &t.licht {
+            m.emissive_texture = Some(bild(*n, g, true)?);
+        } else if t.leuchtet != [0.0; 3] {
+            // (what shines has its own picture in its light: a tunnel's walls)
+            m.emissive_texture = textur;
         }
+        if t.maske {
+            m.alpha_cutoff = Some(0.5);
+        }
+        let mut d = MaterialDesc::new(m);
+        (d.double_sided, d.blend) = (t.beidseitig, t.misch);
+        if let Some(f) = &t.fein {
+            let mut q = Detail::new(f.mal);
+            (q.albedo, q.normal, q.strength, q.fade) = (Some(bild(f.n, &f.farbe, false)?), Some(bild(f.n, &f.normal, false)?), f.stark, f.bis);
+            d.detail = Some(q);
+        }
+        let id = r.add_material_desc(&d)?;
+        if t.licht.is_some() {
+            leuchten.push((id, d));
+        }
+        v.push(id);
+    }
+    Ok(v)
+}
+
+impl Teile {
+    /// everything that is always there: the map of the whole land, the materials
+    pub fn neu(r: &mut Renderer, s: &mut Scene, g: &Arc<Gelaende>, land: Land, klasse: render3d::GpuClass, baeume: Arc<baeume::Baeume>) -> gpu::Result<Teile> {
+        let l = land.0;
+        let t0 = plat::time_us();
+        let mut welt = Welt::neu(l);
+        welt.platz = Some(g.clone());
+        let welt = Arc::new(welt);
+        let texturen = SpinLock::new(Vec::new());
+        let _ = plat::parallel_for(STOFFE.len(), &|n, _| {
+            let t = STOFFE[n]();
+            texturen.lock().push((n, t));
+        });
+        let mut texturen = core::mem::take(&mut *texturen.lock());
+        texturen.sort_unstable_by_key(|b| b.0);
+        let texturen: Vec<Vec<Stoffbild>> = texturen.into_iter().map(|t| t.1).collect();
+        crate::out(&format!("  der Landstrich im Bild: {:.1} s, was wo liegt und woraus\n", (plat::time_us() - t0) as f64 / 1e6));
+        let vorher = r.texture_bytes();
+        let karte = karte::Bodenkarte::neu(r, s, &welt, karte::farben::Toene::neu(&texturen))?;
+        let mut stoffe = Vec::new();
+        let mut leuchten = Vec::new();
+        for liste in &texturen {
+            stoffe.push(stoffe_hin(r, liste, &mut leuchten)?);
+        }
+        // (the most there were, in a pine wood: 1.2 million)
+        s.reserve_instances(INSTANZEN);
+        s.set_hands(Some(&haende));
+        let waldung = wald::waldung::Waldung::neu(r, baeume)?;
+        let mut haeuser = haeuser::zellen::Zellen::default();
+        haeuser.laden(r, waldung.baeume.clone())?;
+        let kleinkram = wald::kleines::Kleinkram::neu(r, waldung.baeume.blaetter, wald::kleines::RINDEN.map(|n| waldung.baeume.rinden[n as usize]))?;
+        crate::out(&format!("  Texturen des Landstrichs: {:.0} MB auf der Karte\n", (r.texture_bytes() - vorher) as f64 / 1e6));
+        Ok(Teile { autos: autos::Autos::default(), welt, stoffe, schlange: Schlange::neu(), karte, kacheln: [Kacheln::neu(false), Kacheln::neu(true)], haeuser, waldung, kraut: Vec::new(), beete: Default::default(), kleinkram, vorwald: None, zeiten: [0; 10], belichtung: [0.0, 1.0, 0.0], leuchten, haelt: 0, becken: Default::default(), becken_hoch: [0; 3], abend: 0.0, wasser: wasser::Karten::neu(g, klasse, wege::im_strom(l)), feines: feines::Feines::default(), loecher: Vec::new(), dreiecke: 0, blick: None, sprung: 0 })
+    }
+
+    /// (for the measurements)
+    pub fn autos_zeigen(&self, r: &mut Renderer, wie: f32) -> gpu::Result<()> {
+        self.haeuser.autos_zeigen(r, wie)
+    }
+
+    /// (for the measurements)
+    pub fn autos_stand(&self) -> String {
+        self.autos.stand()
+    }
+
+    /// what fell and what was run over in the places (game2_core land_boden.rs)
+    pub fn gefallen(&mut self, s: &mut Scene, faelle: &[game2_core::land_boden::Landfall], platt: &[(u16, bool, u32, u32)], gekippt: &[(u16, u32, [f64; 2], f64)]) -> gpu::Result<()> {
+        self.haeuser.gefallen(s, &self.welt, faelle, platt, gekippt)
+    }
+
+    /// what was knocked over beside the roads: the squares it stands in are made anew
+    pub fn rand(&mut self, r: &Arc<game2_core::land_boden::Rand>) {
+        let alt = self.welt.rand();
+        if Arc::ptr_eq(&alt, r) || *alt == **r {
+            return;
+        }
+        *self.welt.rand.lock() = r.clone();
+        self.feines.anders(&self.welt, &alt, r);
+    }
+
+    /// the cars that were touched, as they are now (game2_core autos.rs)
+    pub fn autos(&mut self, r: &mut Renderer, s: &mut Scene, st: &[autos::Lage], auge: Vec3, sofort: bool) -> gpu::Result<()> {
+        match self.haeuser.autonetze() {
+            Some(n) => self.autos.setzen(r, s, n, &self.stoffe[autos::stoffe::M as usize], st, auge, sofort),
+            None => Ok(()),
+        }
+    }
+
+    /// the eye as the queue needs it: where, which way it looks, how fast it goes (over some pictures)
+    fn sehen(&mut self, auge: Vec3, hin: Vec3, pixel: f64) -> Blick {
+        let jetzt = plat::time_us();
+        let hoch = auge.y - boden(self.welt.l, auge.x, auge.z);
+        let mut b = Blick { auge, hin, tempo: Vec3::ZERO, hoch, pixel };
+        match &self.blick {
+            Some((alt, t)) if (auge - alt.auge).length() < 400.0 => {
+                let dt = clamp((jetzt - t) as f64 / 1e6, 0.004, 0.25);
+                let v = (auge - alt.auge) * (1.0 / dt);
+                // (a camera that jerks does not send the queue about)
+                b.tempo = alt.tempo + (v - alt.tempo) * clamp(3.0 * dt, 0.0, 1.0);
+                self.sprung = self.sprung.saturating_sub(1);
+            }
+            _ => self.sprung = 180,
+        }
+        self.blick = Some((b, jetzt));
+        b
+    }
+
+    /// what is to be seen from there: things come and go; `sofort`: all at once.  `hin`: which way the eye looks, `pixel`: how wide a pixel is at a distance
+    /// of one
+    #[allow(clippy::too_many_arguments)]
+    pub fn setzen(&mut self, r: &mut Renderer, s: &mut Scene, auge: Vec3, hin: Vec3, pixel: f64, sofort: bool, gefallen: &[game2_core::land_boden::Landfall]) -> gpu::Result<()> {
+        let mut t = plat::time_us();
+        let mut zeiten = [0u64; 10];
+        let mut lap = |n: usize| { let j = plat::time_us(); zeiten[n] = j - t; t = j; };
+        let b = self.sehen(auge, hin, pixel);
+        let hoch = b.hoch;
+        let zeit = Zeitmass::neu(MASS[usize::from(self.sprung > 0)], sofort);
+        // ---- the ground's map
+        self.karte.setzen(s, &self.welt, &self.schlange, &b, sofort, &zeit)?;
+        lap(0);
+        // ---- the squares: what stands out, the ways
+        for k in &mut self.kacheln {
+            self.dreiecke += k.setzen(r, s, &self.welt, &self.schlange, &b, sofort, &zeit, &mut self.haelt)?;
+        }
+        lap(1);
+        // ---- the nearer town
+        self.haeuser.setzen(r, s, &self.welt, &self.stoffe, &self.schlange, &b, sofort, &zeit)?;
+        self.becken = r.pool_use();
+        for (h, b) in self.becken_hoch.iter_mut().zip(self.becken) {
+            *h = (*h).max(b.0);
+        }
+        lap(2);
+        // ---- what is seen only near by
+        self.feines.setzen(r, s, &self.welt, &self.stoffe, &self.schlange, &b, sofort, &zeit)?;
+        lap(3);
+        // ---- the waters
+        self.wasser.setzen(s, &self.welt, &self.schlange, &b, sofort)?;
+        lap(4);
+        // ---- the trees
+        let haeuser = &self.haeuser;
+        // (--ohne-baeume: the land's map alone, to hold it against the trees)
+        if !crate::flag("--ohne-baeume") {
+            self.waldung.setzen(r, s, &self.welt, &self.schlange, &b, sofort, &zeit, gefallen, &|n| haeuser.ganz_da(n))?;
+        }
+        lap(5);
+        if !self.kraut.is_empty() {
+            self.beete.setzen(s, &self.welt, &self.kraut, auge, hoch)?;
+        }
+        self.kleinkram.setzen(s, &self.welt, &self.schlange, &b, sofort, &zeit)?;
+        lap(6);
+        self.schlange.los();
+        lap(7);
+        self.unten(s, auge, hoch, sofort)?;
+        let haeuser = &self.haeuser;
+        for k in &mut self.kacheln {
+            k.zeigen(s, &self.stoffe, &b, &|n| haeuser.da(n))?;
+        }
+        lap(8);
+        // ---- before a tunnel's mouth the ground is open
+        let l = wege::tunnel::loecher(&self.welt, auge);
+        if l != self.loecher {
+            s.set_terrain_holes(&l)?;
+            self.loecher = l;
+        }
+        lap(9);
+        self.zeiten = zeiten;
         Ok(())
     }
 
-    /// (after the airfields' plants are made) what grows in the region
-    pub fn krauten(&mut self, r: &mut Renderer, platz: &[PlantKind]) -> gpu::Result<()> {
-        self.kraut = [platz.to_vec(), grund::kraut_arten(r, platz, self.waldung.baeume.blaetter)?];
+    /// what grows in the region, on its airfields too (which of it is in the scene: felder/beete.rs)
+    pub fn krauten(&mut self, r: &mut Renderer) -> gpu::Result<()> {
+        self.kraut = grund::kraut_arten(r, self.waldung.baeume.blaetter)?;
+        self.kraut.extend(felder::pflanzen::arten(r)?);
         Ok(())
     }
 
-    /// the ground's colours, its plants, the eye that grows used to the dark under trees
+    /// what grows on the ground, the eye that grows used to the dark under trees
     fn unten(&mut self, s: &mut Scene, auge: Vec3, hoch: f64, sofort: bool) -> gpu::Result<()> {
-        self.farbgrund.setzen(s, &self.welt, auge, self.tief || hoch < NAH_HOCH + 20.0, sofort)?;
-        // (the airfields' heath goes on a little into the wood round them)
-        let weit = (auge.x - flugplatz::platz(auge.x)).abs().max(auge.z.abs());
-        let land = weit > if self.kraut_land { 1950.0 } else { 2050.0 };
-        if land != self.kraut_land && !s.plants().is_empty() && !self.kraut[1].is_empty() {
-            self.kraut_land = land;
-            s.set_plants(&self.kraut[usize::from(land)])?;
-        }
+
         // ---- how much of the sky the crowns about the eye take
         let l = self.welt.l;
         let mut zu = 0.0;
@@ -1040,13 +1049,20 @@ impl Teile {
         Ok(())
     }
 
-    /// a vehicle rolled over a place out in the land; `neu`: a new game, everything stands again
-    pub fn walzen(&mut self, s: &mut Scene, x: f64, z: f64, r: f64) -> gpu::Result<()> {
-        self.bestellung.walzen(s, x, z, r)
+    /// a vehicle went over a place: fences, scarecrows, high seats fall (wald/kleines.rs)
+    pub fn ueberfahren(&mut self, s: &mut Scene, x: f64, z: f64, r: f64, hin: [f64; 2]) -> gpu::Result<()> {
+        if let Some(v) = &mut self.vorwald {
+            v.ueberfahren(s, x, z, r, hin)?;
+        }
+        self.kleinkram.ueberfahren(s, x, z, r, hin)
     }
 
+    /// (a new game) they stand again
     pub fn aufrichten(&mut self, s: &mut Scene) -> gpu::Result<()> {
-        self.bestellung.aufrichten(s)
+        if let Some(v) = &mut self.vorwald {
+            v.aufrichten(s)?;
+        }
+        self.kleinkram.aufrichten(s)
     }
 
     /// how much the windows shine (0: day)
@@ -1061,45 +1077,32 @@ impl Teile {
         Ok(())
     }
 
-    /// the ground itself is drawn only where one stands on it (Wann::Nah) and on the airfields' own maps: everywhere else sheets lie in its place
-    fn zuschneiden(&mut self, s: &mut Scene, auge: Vec3, weg: &dyn Fn(i32, i32) -> f64) -> gpu::Result<()> {
-        // (as far as the ground's coarsest level goes)
-        const N: i32 = 40;
-        let (i0, k0) = (((auge.x - X0) / KACHEL) as i32 - N / 2, ((auge.z - Z0) / KACHEL) as i32 - N / 2);
-        let mut hidden = vec![true; (N * N) as usize];
-        if self.tief {
-            for (n, h) in hidden.iter_mut().enumerate() {
-                let (i, k) = (i0 + n as i32 % N, k0 + n as i32 / N);
-                *h = !(self.kacheln.contains_key(&(i, k)) && weg(i, k) < NAH && !self.haeuser.boden_fehlt(&self.welt, (i, k)));
-            }
-        }
-        // (their edges a little out: the sheets there end in steps of 50 m)
-        let platz = |o: f64| { let r = flugplatz::FLUR_AB + 26.0; [o - r, -r, o + r, r] };
-        let c = TerrainCut { corner: [X0 + i0 as f64 * KACHEL, Z0 + k0 as f64 * KACHEL], edge: KACHEL, size: [N as u32; 2], hidden, keep: vec![platz(0.0), platz(OST)], holes: wege::tunnel::loecher(&self.welt, auge) };
-        if self.zuschnitt.as_ref() != Some(&c) {
-            s.set_terrain_cut(Some(&c))?;
-            self.zuschnitt = Some(c);
-        }
-        Ok(())
-    }
-
-    pub fn welt(&self) -> Arc<Welt> {
-        self.welt.clone()
-    }
-
     /// (for the measurements) vertices put up so far
     pub fn hinauf(&self) -> usize {
         self.dreiecke + self.haeuser.hinauf
     }
 
-    /// squares that are not there yet
+    /// (for the measurements) what is missing about the eye
+    pub fn fehlt(&self) -> crate::t_laden::Fehlt {
+        let Some((b, _)) = &self.blick else { return Vec::new() };
+        let (auge, hoch) = (b.auge, b.hoch);
+        let mut v = vec![("Boden: Karte in Bildschärfe", self.karte.fehlt(b)), ("ferne Häuser, Brücken (1 km)", zaehlen(auge, KACHEL, WEIT, 0.0, &|n| self.kacheln[0].da.contains_key(&n))), ("Wege als Netze", zaehlen(auge, KACHEL, NAH[1], hoch, &|n| self.kacheln[1].da.contains_key(&n)))];
+        self.haeuser.fehlt(&self.welt, auge, hoch, &mut v);
+        v.push(("Feines an Wegen und Wasser", self.feines.fehlt(auge, hoch)));
+        self.waldung.fehlt(self.welt.l, auge, hoch, &mut v);
+        v.push(("Kleines im Wald", self.kleinkram.fehlt(auge, hoch)));
+        v.push(("Wasserblätter", [self.wasser.fehlt(auge, hoch); 3]));
+        v
+    }
+
+    /// things that are not there yet
     pub fn wartet(&self) -> usize {
-        self.im_bau.len() + self.warten.len() + self.haeuser.wartet() + self.feines.wartet() + self.waldung.wartet() + self.bestellung.wartet() + self.kleinkram.wartet()
+        self.schlange.wartet() + self.karte.wartet() + self.kacheln.iter().map(|k| k.strom.warten.len() + usize::from(k.gerade.is_some())).sum::<usize>() + self.haeuser.wartet() + self.feines.wartet() + self.waldung.wartet() + self.kleinkram.wartet()
     }
 
     /// for the measurements: squares, those that wait
     pub fn stand(&self) -> String {
-        format!("{} Quadrate, {} warten, {:.1} Mio. Dreiecke gebaut, ein Quadrat hielt höchstens {:.1} ms auf; Netzbecken {:?}, höchstens {:?} belegt; {}; {}; Wasser: {} Blätter, längster Bau {:.0} ms; {}; {}; {} Kleinteile", self.kacheln.len(), self.im_bau.len() + self.warten.len(), self.dreiecke as f64 / 1e6, self.haelt as f64 / 1000.0, self.becken, self.becken_hoch, self.haeuser.stand(), self.feines.stand(), self.wasser.zahl, self.wasser.laengste as f64 / 1000.0, self.waldung.stand(), self.bestellung.stand(), self.kleinkram.zahl())
+        format!("{} Quadrate, {} mit Wegen, {:.1} Mio. Dreiecke gebaut, ein Quadrat hielt höchstens {:.1} ms auf; {}; gebaut: {}; Netzbecken {:?}, höchstens {:?} belegt; {}; {}; Wasser: {} Blätter, längster Bau {:.0} ms; {}; {}; {} Kleinteile", self.kacheln[0].da.len(), self.kacheln[1].da.len(), self.dreiecke as f64 / 1e6, self.haelt as f64 / 1000.0, self.karte.stand(), self.schlange.stand(), self.becken, self.becken_hoch, self.haeuser.stand(), self.feines.stand(), self.wasser.zahl, self.wasser.laengste as f64 / 1000.0, self.waldung.stand(), self.beete.stand(), self.kleinkram.zahl())
     }
 }
 

@@ -1,4 +1,4 @@
-// bild_land/haeuser/zellen -- the nearer town: squares of 200 m (25 to a kilometre), made on the pool's threads, put up a few meshes a picture
+// bild_land/haeuser/zellen -- the nearer town: squares of 200 m (25 to a kilometre), made on the queue's threads (../schlange.rs), put up mesh by mesh
 //
 //   middle    all 25 of a kilometre at once, when the eye comes within MITTE of it; the kilometre's far mesh goes when they are there
 //   near      a square by itself within NAH; its middle one goes meanwhile
@@ -7,7 +7,6 @@ use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use physics::math::sqrt;
 use physics::Vec3;
 use render3d::{Instance, InstanceId, MaterialId, MeshId, Renderer, Scene, Transform};
 use rt::sync::SpinLock;
@@ -15,7 +14,8 @@ use rt::sync::SpinLock;
 use super::form::Bauplatz;
 use super::modelle::{Modelle, Stelle, Zustand};
 use super::{stoffe, Stufe};
-use crate::bild_land::{netz_hin, Stoff, Welt, KACHEL};
+use crate::bild_land::schlange::{Art, Blick, Schlange, Strom, Zeitmass};
+use crate::bild_land::{netz_hin, ringe, Stoff, Welt, KACHEL};
 use crate::bild_weite::{self as weite, Netz};
 use game2_core::land_boden::Landfall;
 
@@ -25,6 +25,9 @@ const SEITE: f64 = KACHEL / TEILE as f64;
 /// from here on nearer: (there, gone again)
 const MITTE: [f64; 2] = [1900.0, 2400.0];
 const NAH: [f64; 2] = [155.0, 215.0];
+/// so far away the middle stage has its dormers, balconies, chimneys; farther than the second it goes on without them (a dormer is less than two
+/// texels there), at half its memory
+const FEIN: [f64; 2] = [720.0, 980.0];
 
 /// `--haus-stufen NEAR,MIDDLE`: other distances (m), to see whether one notices where a stage begins
 fn weiten() -> [[f64; 2]; 2] {
@@ -34,17 +37,12 @@ fn weiten() -> [[f64; 2]; 2] {
         _ => [NAH, MITTE],
     }
 }
-/// vertices put up in a picture
-const JE_BILD: usize = 16_000;
+/// faces narrower than this share their corners (form.rs `kleine`): near by, in the middle distance (m)
+pub const KLEIN: [f32; 2] = [0.36, 1.45];
 /// things and trees put in or taken out in a picture
 const DINGE_JE_BILD: usize = 500;
 
-/// a kilometre's grounds go by the number of its first square, so much further down
-const BODEN: i32 = 1 << 20;
-/// (they are shown within NAH of mod.rs: there before that)
-const BODEN_NAH: [f64; 2] = [700.0, 950.0];
-
-type Teil = (Stoff, Netz);
+pub type Teil = (Stoff, Netz);
 /// a square: its number, the middle its points are about, its meshes, what stands there
 type Fertig = ((i32, i32), [f64; 2], Vec<Teil>, Vec<Stelle>);
 
@@ -63,6 +61,8 @@ struct Platz {
 
 #[derive(Default)]
 struct Kilometer {
+    /// with all it has (FEIN)
+    fein: bool,
     /// how many of its squares are still to be put up
     fehlt: usize,
     zellen: Vec<((i32, i32), Platz)>,
@@ -75,12 +75,9 @@ pub struct Zellen {
     modelle: Option<Modelle>,
     mitte: BTreeMap<(i32, i32), Kilometer>,
     nah: BTreeMap<(i32, i32), Platz>,
-    /// at work: a kilometre, a square
-    arbeit_mitte: plat::Job,
-    arbeit_nah: plat::Job,
-    im_bau_mitte: Vec<(i32, i32)>,
-    im_bau_nah: Vec<(i32, i32)>,
-    fertig: Arc<SpinLock<Vec<(bool, Fertig)>>>,
+    /// (when each was begun, what it is)
+    strom_mitte: Strom<(u64, Vec<Fertig>)>,
+    strom_nah: Strom<(u64, Fertig)>,
     /// made, not yet put up; the one that is just being put up
     warten: Vec<(bool, Fertig)>,
     gerade: Option<(bool, (i32, i32), Platz, Vec<Teil>)>,
@@ -95,9 +92,12 @@ pub struct Zellen {
     liegt: BTreeMap<(i32, i32), ([f64; 2], f64)>,
     platt: BTreeSet<(i32, i32)>,
     platt_zahl: usize,
-    /// squares, kilometres whose walls are no longer as they were made: they are made anew, the old ones stay until then
-    alt_nah: BTreeSet<(i32, i32)>,
-    alt_mitte: BTreeSet<(i32, i32)>,
+    /// those of them that fell over (lamps, signs): which way, since when
+    gekippt: BTreeMap<(i32, i32), ([f64; 2], f64)>,
+    /// squares, kilometres whose walls are no longer as they were made: they are made anew, the old ones stay until
+    /// then; since when (µs: one that was begun before that is out of date already)
+    alt_nah: BTreeMap<(i32, i32), u64>,
+    alt_mitte: BTreeMap<(i32, i32), u64>,
 }
 
 fn ab(v: f64) -> i32 {
@@ -114,27 +114,32 @@ pub fn stelle(p: (f32, f32)) -> (i32, i32) {
 impl Default for Zellen {
     fn default() -> Zellen {
         let [nah_ab, mitte_ab] = weiten();
-        Zellen { nah_ab, mitte_ab, modelle: None, mitte: BTreeMap::new(), nah: BTreeMap::new(), arbeit_mitte: plat::Job::new(), arbeit_nah: plat::Job::new(), im_bau_mitte: Vec::new(), im_bau_nah: Vec::new(), fertig: Arc::new(SpinLock::new(Vec::new())), warten: Vec::new(), gerade: None, punkte: 0, laengste: Arc::new(SpinLock::new([0; 2])), haelt: [0; 3], hinauf: 0, liegt: BTreeMap::new(), platt: BTreeSet::new(), platt_zahl: 0, alt_nah: BTreeSet::new(), alt_mitte: BTreeSet::new() }
+        Zellen { nah_ab, mitte_ab, modelle: None, mitte: BTreeMap::new(), nah: BTreeMap::new(), strom_mitte: Strom::neu(Art::Ort, 0), strom_nah: Strom::neu(Art::OrtNah, 0), warten: Vec::new(), gerade: None, punkte: 0, laengste: Arc::new(SpinLock::new([0; 2])), haelt: [0; 3], hinauf: 0, liegt: BTreeMap::new(), platt: BTreeSet::new(), platt_zahl: 0, gekippt: BTreeMap::new(), alt_nah: BTreeMap::new(), alt_mitte: BTreeMap::new() }
     }
 }
 
 /// a kilometre's squares in the middle stage
-fn mitte_bauen(w: &Welt, i: i32, k: i32) -> Vec<Fertig> {
+fn mitte_bauen(w: &Welt, i: i32, k: i32, fein: bool) -> Vec<Fertig> {
+    let stufe = if fein { Stufe::Mittel } else { Stufe::Weit };
     let e = w.ecke(i, k);
     let mut v: Vec<Fertig> = (0..TEILE * TEILE).map(|n| {
         let (a, b) = (n % TEILE, n / TEILE);
         ((i * TEILE + a, k * TEILE + b), [e[0] + (a as f64 + 0.5) * SEITE, e[1] + (b as f64 + 0.5) * SEITE], Vec::new(), Vec::new())
     }).collect();
-    let mut plaetze: Vec<Bauplatz> = v.iter().map(|z| Bauplatz::neu(z.1)).collect();
+    let mut plaetze: Vec<Bauplatz> = v.iter().map(|z| Bauplatz::sparsam(z.1, KLEIN[1])).collect();
     for &(o, h) in &w.an(i, k).haeuser {
-        super::haus(w, &mut plaetze[in_zelle(w, i, k, o, h) as usize], o as usize, h as usize, Stufe::Mittel);
+        super::haus(w, &mut plaetze[in_zelle(w, i, k, o, h) as usize], o as usize, h as usize, stufe);
     }
     let zelle = |x: f64, z: f64| { let n = |v: f64| ((v / SEITE) as i32).clamp(0, TEILE - 1); (n(z - e[1]) * TEILE + n(x - e[0])) as usize };
     for (n, p) in plaetze.iter_mut().enumerate() {
-        super::zaeune(w, p, i, k, Stufe::Mittel, &|x, z| zelle(x, z) == n);
+        super::zaeune(w, p, i, k, stufe, &|x, z| zelle(x, z) == n);
     }
     // (about each square's own middle)
+    let ohne = ohne();
     super::stellen(w, i, k, [0.0; 2], true, &|_, _| true, &mut |x, z, mut s| {
+        if ohne[if s.was.0 >= 100 { 1 } else { 0 }] {
+            return;
+        }
         let q = &mut v[zelle(x, z)];
         (s.ort[0], s.ort[2]) = ((x - q.1[0]) as f32, (z - q.1[1]) as f32);
         q.3.push(s);
@@ -146,16 +151,49 @@ fn mitte_bauen(w: &Welt, i: i32, k: i32) -> Vec<Fertig> {
     v
 }
 
-/// (for the measurements) what a kilometre costs on this one thread: the middle stage, its grounds near by, its most expensive near square; for each
-/// how long it took (µs), its vertices, its indices
+/// (for the measurements) what a kilometre costs on this one thread: the middle stage, its most expensive near square; for each how
+/// long it took (µs), its vertices, its indices
 pub fn messen(w: &Welt, i: i32, k: i32) -> [(u64, usize, usize); 3] {
     let summe = |t: u64, v: &[Fertig]| (plat::time_us() - t, v.iter().flat_map(|f| &f.2).map(|m| m.1.0.len()).sum(), v.iter().flat_map(|f| &f.2).map(|m| m.1.3.len()).sum());
     let t = plat::time_us();
-    let mitte = summe(t, &mitte_bauen(w, i, k));
+    let mitte = summe(t, &mitte_bauen(w, i, k, true));
     let t = plat::time_us();
-    let boden = summe(t, &[nah_bauen(w, (i * TEILE, BODEN + k * TEILE))]);
+    let weit = summe(t, &mitte_bauen(w, i, k, false));
     let nah = (0..TEILE * TEILE).map(|n| { let t = plat::time_us(); summe(t, &[nah_bauen(w, (i * TEILE + n % TEILE, k * TEILE + n / TEILE))]) }).max().unwrap_or_default();
-    [mitte, boden, nah]
+    [mitte, nah, weit]
+}
+
+/// (for tests) a kilometre's buildings and fences as one sees them from near by: meshes about [f64; 2]
+pub fn proben(w: &Welt, i: i32, k: i32) -> Vec<([f64; 2], Vec<Teil>)> {
+    (0..TEILE * TEILE).map(|n| { let f = nah_bauen(w, (i * TEILE + n % TEILE, k * TEILE + n / TEILE)); (f.1, f.2) }).collect()
+}
+
+/// (without a card: t_malen.rs) a square near by, a kilometre's squares in the middle stage: each its middle, its meshes, what stands there
+#[allow(clippy::type_complexity)]
+pub fn nah_malen(w: &Welt, z: (i32, i32)) -> ([f64; 2], Vec<Teil>, Vec<Stelle>) {
+    let f = nah_bauen(w, z);
+    (f.1, f.2, f.3)
+}
+
+#[allow(clippy::type_complexity)]
+pub fn mitte_malen(w: &Welt, i: i32, k: i32) -> Vec<((i32, i32), [f64; 2], Vec<Teil>, Vec<Stelle>)> {
+    mitte_bauen(w, i, k, true)
+}
+
+/// (for tests) its fences and walls alone: one belongs to the square its first point lies in and may reach far into the next
+pub fn zaeune_proben(w: &Welt, i: i32, k: i32) -> ([f64; 2], Vec<Teil>) {
+    let e = w.ecke(i, k);
+    let um = [e[0] + 500.0, e[1] + 500.0];
+    let mut p = Bauplatz::neu(um);
+    super::zaeune(w, &mut p, i, k, Stufe::Nah, &|_, _| true);
+    (um, fertig(p))
+}
+
+/// (for the measurements) how many vertices a kilometre's fences have in the middle stage
+pub fn zaeune_kosten(w: &Welt, i: i32, k: i32) -> usize {
+    let mut p = Bauplatz::sparsam(w.ecke(i, k), KLEIN[1]);
+    super::zaeune(w, &mut p, i, k, Stufe::Mittel, &|_, _| true);
+    p.teile.iter().map(|t| t.1.0.len()).sum()
 }
 
 fn in_zelle(w: &Welt, i: i32, k: i32, o: u32, h: u32) -> i32 {
@@ -168,16 +206,11 @@ fn in_zelle(w: &Welt, i: i32, k: i32, o: u32, h: u32) -> i32 {
 
 /// a square near by
 fn nah_bauen(w: &Welt, z: (i32, i32)) -> Fertig {
-    if z.1 >= BODEN {
-        let (i, k) = km_von(z);
-        let b = super::grund_nah(w, i, k);
-        return (z, b.um, fertig(b), Vec::new());
-    }
     let (i, k) = (z.0.div_euclid(TEILE), z.1.div_euclid(TEILE));
     let (a, b) = (z.0.rem_euclid(TEILE), z.1.rem_euclid(TEILE));
     let e = w.ecke(i, k);
     let um = [e[0] + (a as f64 + 0.5) * SEITE, e[1] + (b as f64 + 0.5) * SEITE];
-    let mut p = Bauplatz::neu(um);
+    let mut p = Bauplatz::sparsam(um, KLEIN[0]);
     for &(o, h) in &w.an(i, k).haeuser {
         if in_zelle(w, i, k, o, h) == b * TEILE + a {
             super::haus(w, &mut p, o as usize, h as usize, Stufe::Nah);
@@ -185,25 +218,29 @@ fn nah_bauen(w: &Welt, z: (i32, i32)) -> Fertig {
     }
     let hier = |x: f64, y: f64| ((x - e[0]) / SEITE) as i32 == a && ((y - e[1]) / SEITE) as i32 == b;
     super::zaeune(w, &mut p, i, k, Stufe::Nah, &hier);
+    super::netze(w, &mut p, i, k, &hier);
     let mut st = Vec::new();
-    super::stellen(w, i, k, um, false, &hier, &mut |_, _, s| st.push(s));
+    let ohne = ohne();
+    super::stellen(w, i, k, um, false, &hier, &mut |_, _, s| if !ohne[0] { st.push(s) });
     (z, um, fertig(p), st)
+}
+
+/// (for the measurements) `--haus-ohne dinge,baeume,spuren`
+fn ohne() -> [bool; 3] {
+    let a = crate::arg("--haus-ohne").unwrap_or_default();
+    ["dinge", "baeume", "spuren"].map(|n| a.split(',').any(|t| t == n))
 }
 
 fn fertig(p: Bauplatz) -> Vec<Teil> {
     let mut t = p.teile;
+    if ohne()[2] {
+        t.retain(|t| t.0 != super::stoffe::SPUREN);
+    }
     t.retain(|t| !t.1.3.is_empty());
     for t in &mut t {
         weite::richten(&mut t.1);
     }
     t
-}
-
-/// from the eye to a square (its corner, its side)
-fn weg(auge: Vec3, x: f64, z: f64, seite: f64, hoch: f64) -> f64 {
-    let (a, b) = ((x - auge.x).max(auge.x - x - seite).max(0.0), (z - auge.z).max(auge.z - z - seite).max(0.0));
-    let h = (hoch - 12.0).max(0.0);
-    sqrt(a * a + b * b + h * h)
 }
 
 impl Zellen {
@@ -212,13 +249,21 @@ impl Zellen {
         self.mitte.get(&z).is_some_and(|m| m.fehlt == 0)
     }
 
-    /// has it grounds of its own (until they are there the far ones stay)
-    pub fn boden_fehlt(&self, w: &Welt, z: (i32, i32)) -> bool {
-        !w.an(z.0, z.1).flaechen.is_empty() && !self.nah.contains_key(&(z.0 * TEILE, BODEN + z.1 * TEILE))
+    /// the same, and all that stands there is in the scene (its trees: until then the wood's blocks have them, ../wald/waldung.rs)
+    pub fn ganz_da(&self, z: (i32, i32)) -> bool {
+        self.mitte.get(&z).is_some_and(|m| m.fehlt == 0 && m.zellen.iter().all(|(_, p)| p.drin == p.stellen.len()))
+    }
+
+    /// (for the measurements)
+    pub fn fehlt(&self, w: &Welt, auge: Vec3, hoch: f64, v: &mut crate::t_laden::Fehlt) {
+        use crate::bild_land::zaehlen;
+        let h = (hoch - 12.0).max(0.0);
+        v.push(("Häuser, mittlere Stufe", zaehlen(auge, KACHEL, self.mitte_ab[0], h, &|z| w.an(z.0, z.1).leer() || self.da(z))));
+        v.push(("Häuser, nahe Stufe", zaehlen(auge, SEITE, self.nah_ab[0], h, &|z| w.an(z.0 / TEILE, z.1 / TEILE).leer() || self.nah.contains_key(&z))));
     }
 
     pub fn wartet(&self) -> usize {
-        self.im_bau_mitte.len() + self.im_bau_nah.len() + self.warten.len() + self.gerade.is_some() as usize
+        self.strom_mitte.warten.len() + self.strom_nah.warten.len() + self.warten.len() + self.gerade.is_some() as usize
     }
 
     pub fn stand(&self) -> alloc::string::String {
@@ -238,6 +283,16 @@ impl Zellen {
             s.remove(id)?;
         }
         Ok(())
+    }
+
+    /// (for the measurements)
+    pub fn autos_zeigen(&self, r: &mut Renderer, wie: f32) -> gpu::Result<()> {
+        self.modelle.as_ref().map_or(Ok(()), |m| m.autos_zeigen(r, wie))
+    }
+
+    /// the cars' meshes (../autos)
+    pub fn autonetze(&self) -> Option<&crate::bild_land::autos::Netze> {
+        self.modelle.as_ref().map(|m| &m.autos)
     }
 
     /// the models themselves (once)
@@ -267,7 +322,7 @@ impl Zellen {
 
     /// what fell and what was run over: `faelle` the trees, those that fall just now among them; `platt` place, a wall's piece or a thing, its number,
     /// the piece's
-    pub fn gefallen(&mut self, s: &mut Scene, w: &Welt, faelle: &[Landfall], platt: &[(u16, bool, u32, u32)]) -> gpu::Result<()> {
+    pub fn gefallen(&mut self, s: &mut Scene, w: &Welt, faelle: &[Landfall], platt: &[(u16, bool, u32, u32)], gekippt: &[(u16, u32, [f64; 2], f64)]) -> gpu::Result<()> {
         // ---- (a new game: they stand again)
         if faelle.is_empty() && !self.liegt.is_empty() {
             for nr in core::mem::take(&mut self.liegt).into_keys() {
@@ -282,6 +337,19 @@ impl Zellen {
             self.liegt.insert(nr, (f.hin, f.seit));
             self.stellen(s, w, f.stamm.x as f64, f.stamm.z as f64, true, nr, Zustand::Gefallen(f.hin, f.seit))?;
         }
+        // ---- lamps and signs that fall just now
+        if gekippt.is_empty() {
+            self.gekippt.clear();
+        }
+        for &(o, n, hin, seit) in gekippt {
+            let nr = (o as i32, n as i32);
+            if seit > 2.2 && self.gekippt.get(&nr).is_some_and(|k| k.1 > 2.1) {
+                continue;
+            }
+            self.gekippt.insert(nr, (hin, seit));
+            let (ort, d) = (&w.l.orte[o as usize], &w.l.orte[o as usize].bestand.dinge[n as usize]);
+            self.stellen(s, w, (ort.x + d.x) as f64, (ort.z + d.z) as f64, false, nr, Zustand::Gefallen(hin, seit))?;
+        }
         if platt.len() == self.platt_zahl {
             return Ok(());
         }
@@ -292,7 +360,8 @@ impl Zellen {
         for nr in vorher.symmetric_difference(&neu) {
             let o = &w.l.orte[nr.0 as usize];
             let d = &o.bestand.dinge[nr.1 as usize];
-            self.stellen(s, w, (o.x + d.x) as f64, (o.z + d.z) as f64, false, *nr, if neu.contains(nr) { Zustand::Platt } else { Zustand::Steht })?;
+            let wie = if !neu.contains(nr) { Zustand::Steht } else { self.gekippt.get(nr).map_or(Zustand::Platt, |k| Zustand::Gefallen(k.0, k.1)) };
+            self.stellen(s, w, (o.x + d.x) as f64, (o.z + d.z) as f64, false, *nr, wie)?;
         }
         // ---- walls: their squares anew
         let neu: Arc<BTreeSet<(u16, u32, u32)>> = Arc::new(platt.iter().filter(|p| p.1).map(|p| (p.0, p.2, p.3)).collect());
@@ -303,8 +372,9 @@ impl Zellen {
             // (a wall belongs to the square of its first point)
             let Some(p) = o.bestand.zaeune[q.1 as usize].punkte.first() else { continue };
             let z = (ab(((o.x + p.0) as f64 - e[0]) / SEITE), ab(((o.z + p.1) as f64 - e[1]) / SEITE));
-            self.alt_nah.insert(z);
-            self.alt_mitte.insert(km_von(z));
+            let jetzt = plat::time_us();
+            self.alt_nah.insert(z, jetzt);
+            self.alt_mitte.insert(km_von(z), jetzt);
         }
         Ok(())
     }
@@ -341,12 +411,15 @@ impl Zellen {
         Ok(())
     }
 
-    /// `hoch`: the eye over the ground; `sofort`: everything at once; `zu_fuss`: of which kilometres the ground itself is shown
+    /// `sofort`: everything at once
     #[allow(clippy::too_many_arguments)]
-    pub fn setzen(&mut self, r: &mut Renderer, s: &mut Scene, w: &Arc<Welt>, material: &[Vec<MaterialId>], auge: Vec3, hoch: f64, sofort: bool, zu_fuss: &dyn Fn((i32, i32)) -> bool) -> gpu::Result<()> {
-        let km = |z: (i32, i32)| { let e = w.ecke(z.0, z.1); weg(auge, e[0], e[1], KACHEL, hoch) };
-        // (the grounds of a kilometre as one walks on them: a square by itself with a number of its own)
-        let zelle = |z: (i32, i32)| { if z.1 >= BODEN { return if km(km_von(z)) < BODEN_NAH[0] { 0.0 } else if km(km_von(z)) < BODEN_NAH[1] { 0.5 * (self.nah_ab[0] + self.nah_ab[1]) } else { f64::MAX }; } let e = w.ecke(0, 0); weg(auge, e[0] + z.0 as f64 * SEITE, e[1] + z.1 as f64 * SEITE, SEITE, hoch) };
+    pub fn setzen(&mut self, r: &mut Renderer, s: &mut Scene, w: &Arc<Welt>, material: &[Vec<MaterialId>], sch: &Schlange, b: &Blick, sofort: bool, zeit: &Zeitmass) -> gpu::Result<()> {
+        // (as if one were a little lower: what stands there is higher than the ground)
+        let b = Blick { hoch: (b.hoch - 12.0).max(0.0), ..*b };
+        let auge = b.auge;
+        let km = |z: (i32, i32)| { let e = w.ecke(z.0, z.1); b.weg(e[0], e[1], KACHEL) };
+        let e = w.ecke(0, 0);
+        let zelle = |z: (i32, i32)| b.weg(e[0] + z.0 as f64 * SEITE, e[1] + z.1 as f64 * SEITE, SEITE);
         let uhr = plat::time_us();
         // ---- what is too far goes
         let fort: Vec<(i32, i32)> = self.nah.keys().copied().filter(|z| zelle(*z) > self.nah_ab[1]).collect();
@@ -364,112 +437,51 @@ impl Zellen {
             }
         }
         self.haelt[0] = self.haelt[0].max(plat::time_us() - uhr);
-        // ---- what is wanted, the nearest first
-        let e = w.ecke(0, 0);
-        let liste = |je: f64, weit: f64, nx: i32, nz: i32, weg: &dyn Fn((i32, i32)) -> f64, da: &dyn Fn((i32, i32)) -> bool| {
-            let n = (weit / je) as i32 + 1;
-            let (i, k) = (((auge.x - e[0]) / je) as i32, ((auge.z - e[1]) / je) as i32);
-            let mut v: Vec<((i32, i32), f64)> = Vec::new();
-            for b in (k - n).max(0)..=(k + n).min(nz - 1) {
-                for a in (i - n).max(0)..=(i + n).min(nx - 1) {
-                    let d = weg((a, b));
-                    if d < weit && !da((a, b)) {
-                        v.push(((a, b), d));
-                    }
-                }
-            }
-            v.sort_unstable_by(|a, b| a.1.total_cmp(&b.1));
-            v.into_iter().map(|x| x.0).collect::<Vec<_>>()
-        };
-        let soll_mitte = liste(KACHEL, self.mitte_ab[0], w.nx, w.nz, &km, &|z| self.mitte.get(&z).is_some_and(|m| m.fehlt > 0 || !self.alt_mitte.contains(&z)) || self.im_bau_mitte.contains(&z) || self.warten.iter().any(|f| !f.0 && km_von(f.1.0) == z) || w.an(z.0, z.1).leer());
-        let soll_nah = liste(SEITE, self.nah_ab[0], w.nx * TEILE, w.nz * TEILE, &zelle, &|z| (self.nah.contains_key(&z) && !self.alt_nah.contains(&z)) || self.im_bau_nah.contains(&z) || self.warten.iter().any(|f| f.0 && f.1.0 == z) || self.gerade.as_ref().is_some_and(|g| g.0 && g.1 == z) || w.an(z.0 / TEILE, z.1 / TEILE).leer());
-        let mut soll_nah = soll_nah;
-        for z in liste(KACHEL, BODEN_NAH[0], w.nx, w.nz, &km, &|z| { let b = (z.0 * TEILE, BODEN + z.1 * TEILE); self.nah.contains_key(&b) || self.im_bau_nah.contains(&b) || self.warten.iter().any(|f| f.0 && f.1.0 == b) || self.gerade.as_ref().is_some_and(|g| g.0 && g.1 == b) || w.an(z.0, z.1).flaechen.is_empty() }) {
-            soll_nah.insert(0, (z.0 * TEILE, BODEN + z.1 * TEILE));
-        }
-        // (whoever is made now is made of the walls as they stand)
-        let begonnen = |alt: &mut BTreeSet<(i32, i32)>, v: &[(i32, i32)]| if !alt.is_empty() { alt.retain(|z| !v.contains(z)) };
-        if sofort {
-            // (what was begun comes first)
-            while !self.im_bau_mitte.is_empty() || !self.im_bau_nah.is_empty() {
-                if self.arbeit_mitte.done() { self.im_bau_mitte.clear(); }
-                if self.arbeit_nah.done() { self.im_bau_nah.clear(); }
-                plat::sleep_ms(1);
-            }
-            begonnen(&mut self.alt_mitte, &soll_mitte);
-            begonnen(&mut self.alt_nah, &soll_nah);
-            let (aus, laengste) = (&self.fertig, &self.laengste);
-            let _ = plat::parallel_for(soll_mitte.len() + soll_nah.len(), &|n, _| {
+        // ---- what is wanted: storeys and dormers a metre large, then windows and beams (a wall that was run over at once)
+        // (which of them with all it has: those near by; one that has it keeps it a while)
+        let fein = |z: &(i32, i32), m: Option<&Kilometer>| km(*z) < FEIN[if m.is_some_and(|m| m.fein) { 1 } else { 0 }];
+        let mitte_da = |z: &(i32, i32)| self.mitte.get(z).is_some_and(|m| m.fehlt > 0 || !self.alt_mitte.contains_key(z) && m.fein == fein(z, Some(m))) || self.warten.iter().any(|f| !f.0 && km_von(f.1.0) == *z) || self.gerade.as_ref().is_some_and(|g| !g.0 && km_von(g.1) == *z);
+        let soll_mitte: Vec<((i32, i32), f32)> = ringe(auge, self.mitte_ab[0] + 1500.0, KACHEL).filter(|z| !w.an(z.0, z.1).leer() && !mitte_da(z)).filter_map(|z| { let o = w.ecke(z.0, z.1); (b.weg_bald(o[0], o[1], KACHEL, 4.0) < self.mitte_ab[0]).then(|| { let m = self.mitte.get(&z); ((z.0, 2 * z.1 + fein(&z, m) as i32), if self.alt_mitte.contains_key(&z) { 500.0 } else { b.fehlt(o[0], o[1], KACHEL, if m.is_some() { 0.7 } else { 2.5 }) }) }) }).collect();
+        let nah_da = |z: &(i32, i32)| (self.nah.contains_key(z) && !self.alt_nah.contains_key(z)) || self.warten.iter().any(|f| f.0 && f.1.0 == *z) || self.gerade.as_ref().is_some_and(|g| g.0 && g.1 == *z);
+        let soll_nah: Vec<((i32, i32), f32)> = ringe(auge, self.nah_ab[0] + 200.0, SEITE).filter(|z| !w.an(z.0 / TEILE, z.1 / TEILE).leer() && !nah_da(z)).filter_map(|z| { let o = [e[0] + z.0 as f64 * SEITE, e[1] + z.1 as f64 * SEITE]; (b.weg_bald(o[0], o[1], SEITE, 2.0) < self.nah_ab[0]).then(|| (z, if self.alt_nah.contains_key(&z) { 500.0 } else { b.fehlt(o[0], o[1], SEITE, 0.35) })) }).collect();
+        self.alt_mitte.retain(|z, _| self.mitte.contains_key(z));
+        self.alt_nah.retain(|z, _| self.nah.contains_key(z));
+        {
+            let (w1, l1, w2, l2) = (w.clone(), self.laengste.clone(), w.clone(), self.laengste.clone());
+            self.strom_mitte.weiter(sch, soll_mitte, sofort, move |z| {
                 let t = plat::time_us();
-                if n < soll_mitte.len() {
-                    let (i, k) = soll_mitte[n];
-                    let v = mitte_bauen(w, i, k);
-                    aus.lock().extend(v.into_iter().map(|f| (false, f)));
-                } else {
-                    let f = nah_bauen(w, soll_nah[n - soll_mitte.len()]);
-                    aus.lock().push((true, f));
-                }
-                let mut l = laengste.lock();
-                let q = (n >= soll_mitte.len()) as usize;
-                l[q] = l[q].max(plat::time_us() - t);
+                let b = mitte_bauen(&w1, z.0, z.1.div_euclid(2), z.1.rem_euclid(2) == 1);
+                let mut l = l1.lock();
+                l[0] = l[0].max(plat::time_us() - t);
+                (t, b)
             });
-            let neu = core::mem::take(&mut *self.fertig.lock());
-            for z in soll_mitte {
-                let fehlt = neu.iter().filter(|f| !f.0 && km_von(f.1.0) == z).count();
-                self.mitte.entry(z).or_insert(Kilometer { fehlt, zellen: Vec::new() });
+            self.strom_nah.weiter(sch, soll_nah, sofort, move |z| {
+                let t = plat::time_us();
+                let b = nah_bauen(&w2, z);
+                let mut l = l2.lock();
+                l[1] = l[1].max(plat::time_us() - t);
+                (t, b)
+            });
+        }
+        for (z, (t, v)) in self.strom_mitte.warten.drain(..) {
+            let (z, ist_fein) = ((z.0, z.1.div_euclid(2)), z.1.rem_euclid(2) == 1);
+            if self.alt_mitte.get(&z).is_some_and(|a| *a < t) {
+                self.alt_mitte.remove(&z);
             }
-            self.warten.extend(neu);
-        } else {
-            if self.im_bau_mitte.is_empty() || self.arbeit_mitte.done() {
-                let neu: Vec<_> = { let mut f = self.fertig.lock(); let (a, b) = core::mem::take(&mut *f).into_iter().partition(|x| !x.0); *f = b; a };
-                for z in self.im_bau_mitte.drain(..) {
-                    let fehlt = neu.iter().filter(|f| km_von(f.1.0) == z).count();
-                    self.mitte.entry(z).or_insert(Kilometer { fehlt, zellen: Vec::new() });
-                }
-                self.warten.extend(neu);
-                let v: Vec<(i32, i32)> = soll_mitte.into_iter().take(4).collect();
-                if !v.is_empty() {
-                    begonnen(&mut self.alt_mitte, &v);
-                    let (w, f, a, l) = (w.clone(), self.fertig.clone(), v.clone(), self.laengste.clone());
-                    self.arbeit_mitte.set(v.len() as u64, move |n, _| {
-                        let t = plat::time_us();
-                        let b = mitte_bauen(&w, a[n].0, a[n].1);
-                        f.lock().extend(b.into_iter().map(|f| (false, f)));
-                        let mut l = l.lock();
-                        l[0] = l[0].max(plat::time_us() - t);
-                    });
-                    if self.arbeit_mitte.start() {
-                        self.im_bau_mitte = v;
-                    }
-                }
+            self.mitte.entry(z).or_insert(Kilometer { fein: ist_fein, fehlt: v.len(), zellen: Vec::new() }).fein = ist_fein;
+            self.warten.extend(v.into_iter().map(|f| (false, f)));
+        }
+        for (z, (t, f)) in self.strom_nah.warten.drain(..) {
+            if self.alt_nah.get(&z).is_some_and(|a| *a < t) {
+                self.alt_nah.remove(&z);
             }
-            if self.im_bau_nah.is_empty() || self.arbeit_nah.done() {
-                self.im_bau_nah.clear();
-                let neu: Vec<_> = { let mut f = self.fertig.lock(); let (a, b) = core::mem::take(&mut *f).into_iter().partition(|x| x.0); *f = b; a };
-                self.warten.extend(neu);
-                let v: Vec<(i32, i32)> = soll_nah.into_iter().take(6).collect();
-                if !v.is_empty() {
-                    begonnen(&mut self.alt_nah, &v);
-                    let (w, f, a, l) = (w.clone(), self.fertig.clone(), v.clone(), self.laengste.clone());
-                    self.arbeit_nah.set(v.len() as u64, move |n, _| {
-                        let t = plat::time_us();
-                        let b = nah_bauen(&w, a[n]);
-                        f.lock().push((true, b));
-                        let mut l = l.lock();
-                        l[1] = l[1].max(plat::time_us() - t);
-                    });
-                    if self.arbeit_nah.start() {
-                        self.im_bau_nah = v;
-                    }
-                }
-            }
+            self.warten.push((true, f));
         }
         // ---- up with it: the near ones first, no more than a picture bears
         let uhr = plat::time_us();
         self.warten.sort_by_key(|f| !f.0);
-        let mut platz = if sofort { usize::MAX } else { JE_BILD };
         let messen = crate::flag("--messen-punkte");
-        while platz > 0 {
+        while zeit.frei() {
             // (a square mesh by mesh: a large one lasts several pictures)
             if self.gerade.is_none() {
                 if self.warten.is_empty() {
@@ -487,30 +499,31 @@ impl Zellen {
             if let Some((stoff, m)) = teile.pop() {
                 let mesh = netz_hin(r, &m)?;
                 // (the sun's shadows far away are made from above: only roofs count)
-                if z.1 < BODEN && stoffe::dach(stoff) {
+                if stoffe::dach(stoff) {
                     r.set_far_caster(mesh, true)?;
                 }
                 p.teile.push((mesh, stoff, None));
                 self.punkte += m.0.len();
                 p.punkte += m.0.len();
                 if messen {
-                    crate::out(&alloc::format!("    P {} {} {} {} {}\n", if z.1 >= BODEN { "boden" } else if nah { "nah" } else { "mitte" }, stoff.0, stoff.1, m.0.len(), m.3.len()));
+                    crate::out(&alloc::format!("    P {} {} {} {} {}\n", if nah { "nah" } else { "mitte" }, stoff.0, stoff.1, m.0.len(), m.3.len()));
                 }
                 self.hinauf += m.0.len();
-                platz = platz.saturating_sub(m.0.len());
             }
             if !teile.is_empty() {
                 self.gerade = Some((nah, z, p, teile));
             } else if nah {
-                if z.1 < BODEN {
-                    Self::zeigen(s, material, &mut p, true)?;
-                }
+                Self::zeigen(s, material, &mut p, true)?;
                 if let Some(alt) = self.nah.insert(z, p) {
                     Self::weg_damit(r, s, alt, &mut self.punkte)?;
                 }
             } else if let Some(m) = self.mitte.get_mut(&km_von(z)) {
                 if let Some(q) = m.zellen.iter_mut().find(|q| q.0 == z) {
-                    let alt = core::mem::replace(&mut q.1, p);
+                    let mut alt = core::mem::replace(&mut q.1, p);
+                    // (what stands there stays where it is)
+                    if alt.stellen.len() == q.1.stellen.len() {
+                        (q.1.ids, q.1.drin) = (core::mem::take(&mut alt.ids), alt.drin);
+                    }
                     Self::weg_damit(r, s, alt, &mut self.punkte)?;
                 } else {
                     m.zellen.push((z, p));
@@ -523,15 +536,11 @@ impl Zellen {
         }
         let uhr = plat::time_us();
         // ---- a middle square is shown when all of its kilometre are there and no near one stands in its place
-        let mut rest = if sofort { usize::MAX } else { DINGE_JE_BILD };
-        let (liegt, platt) = (&self.liegt, &self.platt);
-        let zustand = |t: &Stelle| if t.was.0 >= 100 { liegt.get(&t.nr).map_or(Zustand::Steht, |l| Zustand::Gefallen(l.0, l.1)) } else if platt.contains(&t.nr) { Zustand::Platt } else { Zustand::Steht };
-        for (z, p) in &mut self.nah {
-            if z.1 >= BODEN {
-                Self::zeigen(s, material, p, zu_fuss(km_von(*z)))?;
-            } else {
-                Self::dinge(&self.modelle, &zustand, s, material, p, true, &mut rest)?;
-            }
+        let mut rest = if sofort { usize::MAX } else if zeit.frei() { DINGE_JE_BILD } else { DINGE_JE_BILD / 5 };
+        let (liegt, platt, gekippt) = (&self.liegt, &self.platt, &self.gekippt);
+        let zustand = |t: &Stelle| if t.was.0 >= 100 { liegt.get(&t.nr).map_or(Zustand::Steht, |l| Zustand::Gefallen(l.0, l.1)) } else if platt.contains(&t.nr) { gekippt.get(&t.nr).map_or(Zustand::Platt, |k| Zustand::Gefallen(k.0, k.1)) } else { Zustand::Steht };
+        for p in self.nah.values_mut() {
+            Self::dinge(&self.modelle, &zustand, s, material, p, true, &mut rest)?;
         }
         for m in self.mitte.values_mut() {
             for (z, p) in &mut m.zellen {
@@ -547,6 +556,5 @@ impl Zellen {
 }
 
 fn km_von(z: (i32, i32)) -> (i32, i32) {
-    let k = if z.1 >= BODEN { z.1 - BODEN } else { z.1 };
-    (z.0.div_euclid(TEILE), k.div_euclid(TEILE))
+    (z.0.div_euclid(TEILE), z.1.div_euclid(TEILE))
 }

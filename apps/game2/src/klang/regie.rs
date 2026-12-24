@@ -153,6 +153,8 @@ pub fn angaben(t: Ton) -> Angaben {
         Ton::Stichflamme => (0.8, inv(14.0, 900.0), K::Eigen, G),
         Ton::Explosion => (1.0, inv(32.0, 4000.0), K::Eigen, G),
         Ton::Aufschlag => (0.85, inv(14.0, 900.0), K::Eigen, G),
+        Ton::Blech => (0.62, inv(9.0, 450.0), K::Eigen, G),
+        Ton::Glas => (0.46, inv(8.0, 260.0), K::Eigen, G),
         Ton::Maschinenkanone => (0.62, inv(18.0, 2000.0), K::Eigen, G),
         Ton::Raketenstart => (0.75, inv(18.0, 1500.0), K::Eigen, G),
     };
@@ -791,6 +793,8 @@ impl Regie {
                 LautArt::Sprengung => Ton::Einschlag,
                 // (the story) the arrival's train
                 LautArt::Lokpfiff => Ton::Lokpfiff,
+                LautArt::Blech => Ton::Blech,
+                LautArt::Glas => Ton::Glas,
             };
             self.spiel(h, post, Wurf::neu(t, l.ort + Vec3::new(0.0, 1.2, 0.0)));
         }

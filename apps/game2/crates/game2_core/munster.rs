@@ -1258,7 +1258,7 @@ impl Karte {
     }
 
     /// what a vehicle pushes down: the trees under a box on the ground: its middle, its way ahead, half its width and length, its speed, its mass
-    pub fn unter(&mut self, sim: &mut Simulation, m: Vec3, vorn: [f64; 2], halb: [f64; 2], v: [f64; 2], masse: f64) -> u32 {
+    pub fn unter(&mut self, sim: &mut Simulation, m: Vec3, vorn: [f64; 2], halb: [f64; 2], v: [f64; 2], masse: f64) -> land_boden::Umgefahren {
         let r = halb[0].max(halb[1]) + 1.0;
         let alle = self.finden(m.x, m.z, r, |b| {
             let (x, z) = (b.ort.x - m.x, b.ort.z - m.z);
@@ -1269,7 +1269,9 @@ impl Karte {
         for &i in &alle {
             self.faellen(sim, i, [v[0] / l, v[1] / l]);
         }
-        alle.len() as u32 + self.land_boden.as_mut().map_or(0, |b| b.unter(sim, m, vorn, halb, v, masse))
+        let mut n = self.land_boden.as_mut().map_or_else(Default::default, |b| b.unter(sim, m, vorn, halb, v, masse));
+        n.baeume += alle.len() as u32;
+        n
     }
 
     /// a jet meets a tree's crown: where, with which wing (0 the left; None: with its middle).  The tree falls

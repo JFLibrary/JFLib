@@ -1,0 +1,6 @@
+#!args --check --teil landflug
+#!timeout 900
+#!independent
+# game2 --check, the part "landflug" (main.rs TEILE), in the console -- the region's trees by themselves, the free camera through all three worlds.
+# What needs the baked training area (game2-munster beside the program) or the baked town says SKIP without it.
+# Groups: baeume spuren spectator

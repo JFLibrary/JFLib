@@ -167,6 +167,8 @@ pub struct Wasser {
     wallkorb: Korb,
 }
 
+crate::ablage::ablegbar!(Wasser { stroeme, baeche, seen, laeufe, korb, baender, laufarten, waelle, schleusen, seekarte, fein, wallstuecke, wallkorb });
+
 /// so far from the bank the running water is known (m)
 pub const WEIT: f32 = 64.0;
 
@@ -206,10 +208,24 @@ impl Wasser {
         if plan.meer.is_some() {
             muenden(&mut out, &fluesse, roh, plan);
         }
-        // ---- the arms the rivers left
-        for f in &fluesse {
-            for a in &f.altarme {
-                if a.halb < 3.5 {
+        // ---- the arms the rivers left: the largest of them, no more than a few on one river; the rest have silted up
+        let mut alte: Vec<(f32, usize, usize)> = Vec::new();
+        for (n, f) in fluesse.iter().enumerate() {
+            for (i, a) in f.altarme.iter().enumerate() {
+                let lang: f32 = a.punkte.windows(2).map(|w| weit(w[0], w[1])).sum();
+                let m = a.punkte[a.punkte.len() / 2];
+                if a.halb > 7.0 && lang * a.halb > 6500.0 && !crate::jenseits(m.0) {
+                    alte.push((lang * a.halb, n, i));
+                }
+            }
+        }
+        alte.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let mut je = vec![0; fluesse.len()];
+        alte.retain(|a| { je[a.1] += 1; je[a.1] <= 7 });
+        alte.truncate(16);
+        for (n, f) in fluesse.iter().enumerate() {
+            for (i, a) in f.altarme.iter().enumerate() {
+                if !alte.iter().any(|q| q.1 == n && q.2 == i) {
                     continue;
                 }
                 let m = a.punkte[a.punkte.len() / 2];
@@ -812,7 +828,7 @@ fn muenden(out: &mut Wasser, fluesse: &[Fluss], roh: &Roh, plan: &Plan) {
             let m = p.len();
             let halb = hier * misch(0.30, 0.65, rand01(a, 5, salz));
             let spiel: Vec<f32> = (0..m).map(|k| (5.0 * halb) * (k.min(m - 1 - k) as f32 / 8.0).min(1.0)).collect();
-            let l = wandern(&p, &spiel, &vec![2.0 * halb; m], 0.7, salz ^ a as u32);
+            let l = wandern(&p, &spiel, &vec![0.0; m], &vec![2.0 * halb; m], 0.7, salz ^ a as u32);
             // (free of its sisters and of the river itself)
             let frei = |q: P| fluss.punkte.iter().zip(&bis).all(|(s, b)| (*b > frei_ab && *b < bis[k] + 2.0 * hier) || weit(*s, q) > 1.4 * hier + halb + 15.0) && arme.iter().all(|b| b.punkte.iter().all(|s| weit(*s, q) > 2.0 * halb + b.halb[0] + 20.0));
             if !l.punkte.iter().enumerate().skip((8.0 * hier / (1.1 * halb)) as usize + 3).step_by(2).all(|(_, q)| frei(*q)) {

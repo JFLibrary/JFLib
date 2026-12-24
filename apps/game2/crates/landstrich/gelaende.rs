@@ -123,6 +123,8 @@ pub struct Landschaft {
     fest: Vec<bool>,
 }
 
+crate::ablage::ablegbar!(Landschaft { plan, gipfel, paesse, aussichten, gegenden, nx, nz, zellen, gestein, hoehen, fest });
+
 impl Landschaft {
     /// the ground at a place
     pub fn boden(&self, x: f32, z: f32) -> Boden {
@@ -194,6 +196,12 @@ impl Landschaft {
                 gegenden.push(Gegend { name: namen.gegend(s.art), art: s.art, x: p.0, z: p.1, hin, l, b, hoch });
             }
         }
+        // (those between the mountains too)
+        for r in &plan.raeume {
+            use crate::landschaft::Raumart as R;
+            let art = match r.art { R::Boerde => Form::Loess, R::Gaeu | R::Huegelland => Form::Huegel, R::Waldberge => Form::Ruecken, R::Moraenen => Form::Bogen, R::Heide => Form::Duenen, R::Niederung => Form::Senke, R::Platte => Form::Rumpf };
+            gegenden.push(Gegend { name: namen.gegend(art), art, x: r.x, z: r.z, hin: r.hin, l: 9000.0 * r.weit, b: 7000.0 * r.weit, hoch: hoehen[raster.nr(r.x, r.z)] });
+        }
         // ---- the waters' names: every river of the plan, every stream that is long, every lake that is more than a pond
         for n in 0..w.baender.len() {
             let b = &w.baender[n];
@@ -243,6 +251,7 @@ fn zelle(s: &Stelle, h: f32, steil: f32, aue: f32, x: f32, z: f32, w: &Wasser, s
     let ufer = (1.0 - smooth(30.0, 260.0, see)).max(w.fluss(x, z).map_or(0.0, |f| 1.0 - smooth(10.0, 64.0, f[0])));
     let mut nass = 0.10 + 0.18 * flach + 0.55 * ufer * (0.4 + 0.6 * flach) + 0.50 * aue * flach + 0.12 * grad(x / 1500.0, z / 1500.0, salz ^ 0xA3);
     nass = misch(nass, 0.12, 0.8 * s.sand.min(1.0) * (1.0 - ufer));
+    nass = nass.max(misch(nass, 0.62 + 0.16 * grad(x / 2100.0, z / 2100.0, salz ^ 0xA6), 0.9 * s.nieder * flach));
     nass = misch(nass, 0.05, 0.8 * s.karst.min(1.0));
     nass = nass.max(0.98 * s.moor);
     // ---- woods stand on what is no good for a plough

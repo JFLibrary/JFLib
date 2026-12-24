@@ -29,6 +29,11 @@ pub fn v3(a: [f32; 3]) -> Vec3 {
 /// a section (to the left, up) drawn along stations: a face between each two of its points, their outsides to the left of the section's way as one
 /// looks along the stations; `je`: metres of the picture
 pub fn zug(b: &mut Bau, stoff: Stoff, wann: Wann, st: &[Station], schnitt: &[(f64, f64)], je: f64) {
+    zug_hoch(b, stoff, wann, st, schnitt, je, &|_, y| y);
+}
+
+/// the same, its heights at a station (m along) as `hoch` says
+pub fn zug_hoch(b: &mut Bau, stoff: Stoff, wann: Wann, st: &[Station], schnitt: &[(f64, f64)], je: f64, hoch: &dyn Fn(f64, f64) -> f64) {
     let mut u = 0.0;
     for k in 1..schnitt.len() {
         let (a, c) = (schnitt[k - 1], schnitt[k]);
@@ -39,7 +44,7 @@ pub fn zug(b: &mut Bau, stoff: Stoff, wann: Wann, st: &[Station], schnitt: &[(f6
         }
         for w in st.windows(2) {
             let (p, q) = (w[0], w[1]);
-            let e = [p.an(a.0, a.1), q.an(a.0, a.1), q.an(c.0, c.1), p.an(c.0, c.1)];
+            let e = [p.an(a.0, hoch(p.s, a.1)), q.an(a.0, hoch(q.s, a.1)), q.an(c.0, hoch(q.s, c.1)), p.an(c.0, hoch(p.s, c.1))];
             let n = (e[1] - e[0]).cross(e[3] - e[0]).normalize_or_zero();
             // (which way it looks: away from the section's inside, which lies to the right of its way)
             let aus = p.links * -dy + Vec3::new(0.0, dx, 0.0);

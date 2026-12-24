@@ -38,6 +38,8 @@ pub const TAFEL: Stoff = Stoff(M, 14);
 pub const LACK: Stoff = Stoff(M, 15);
 pub const LAUBWERK: Stoff = Stoff(M, 16);
 pub const ZAUNBILD: Stoff = Stoff(M, 17);
+/// what years leave on a wall (zierde.rs)
+pub const SPUREN: Stoff = Stoff(M, 18);
 
 pub const G: u8 = 7;
 pub const RASEN: Stoff = Stoff(G, 0);
@@ -45,8 +47,6 @@ pub const WIESE: Stoff = Stoff(G, 1);
 pub const GARTEN: Stoff = Stoff(G, 2);
 pub const NUTZGARTEN: Stoff = Stoff(G, 3);
 pub const PFLASTER: Stoff = Stoff(G, 4);
-/// (slabs: no ground asks for them yet)
-#[allow(dead_code)]
 pub const PLATTEN: Stoff = Stoff(G, 5);
 pub const ASPHALT: Stoff = Stoff(G, 6);
 pub const BETONPLATTE: Stoff = Stoff(G, 7);
@@ -254,6 +254,7 @@ pub fn stoffe() -> Vec<Stoffbild> {
     v.push(mit(None, 0.32, 0.0));
     v.push(laubwerk());
     v.push(zaunbild());
+    v.push(super::zierde::spurenbild());
     v
 }
 
@@ -638,6 +639,13 @@ fn geschosse(atlas: u8) -> Stoffbild {
                     }
                     _ => {}
                 }
+                // (the shade under a sill that stands out, and beside what stands out at an old window)
+                if m.halb > 0.0 && !matches!(f, Fassade::Blech | Fassade::Glas) {
+                    let (d, unter) = ((((x % 32) as f64 + 0.5) / 32.0 - 0.5).abs() - m.halb as f64, (m.unten as f64 - h) * hoehe);
+                    if d * breit < 0.10 && unter > 0.08 && unter < 0.30 {
+                        w = w.map(|c| c * 0.84);
+                    }
+                }
                 let c = core::array::from_fn(|k| sqrt(lin(w[k]) * (1.0 - deckt) + t.0[k]));
                 // (a third of the flats have their light on)
                 let an = if wurf(feld as i64, r as i64, 340 + atlas as u64) < 0.42 { 1.0 } else { 0.0 };
@@ -667,7 +675,12 @@ fn rahmen(art: Art, f: Fassade, farbe: u8, m: fenster::Masse, hoehe: f64, v: u8,
         _ => d < halb && h < oben,
     };
     if drin && h > unten {
-        return Some(fenster::malen(art, v, (u - 0.5) / (2.0 * halb) + 0.5, (h - unten) / (oben - unten)));
+        // (it lies back in the wall: its lintel throws a shade on it, its sides a lesser one)
+        let t = fenster::malen(art, v, (u - 0.5) / (2.0 * halb) + 0.5, (h - unten) / (oben - unten));
+        let tief = match art { Art::Hoch | Art::Loggia => 0.52, Art::Klein | Art::Stall => 0.45, Art::Blech | Art::Glas => 0.0, _ => 0.34 };
+        let ab = |m: f64, weit: f64| clamp(1.0 - m / weit, 0.0, 1.0);
+        let s = (1.0 - tief * ab((oben - h) * hoehe, 0.42)) * (1.0 - 0.5 * tief * ab((halb - d) * breit, 0.16));
+        return Some((t.0.map(|c| c * s), t.1, t.2));
     }
     let (rx, ry) = ((d - halb) * breit, if h > oben { (h - oben) * hoehe } else { (unten - h) * hoehe });
     let hell: Texel = ([0.80, 0.78, 0.71], 0.85, 0.0);
@@ -703,18 +716,6 @@ pub fn fassaden_b() -> Vec<Stoffbild> {
 }
 
 // ---- grounds
-
-/// the metres a ground's picture covers (all of them go into a kilometre whole)
-pub fn weite(s: Stoff) -> f32 {
-    match (s.0, s.1) {
-        (G, 0 | 1) => 50.0,
-        (G, 2) => 25.0,
-        (G, 3 | 14) => 10.0,
-        (G, 11) => 20.0,
-        (G, 13) => 50.0,
-        _ => 20.0,
-    }
-}
 
 /// M 7
 pub fn gruende() -> Vec<Stoffbild> {

@@ -1,0 +1,46 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (the region) the sky one begins under, chosen on the military home screen, and in the pause menu the time of day and the weather of the region
+click "Militär"
+wait 600
+click "Landstrich"
+wait 200
+expect "Himmel: Quellwolken" exists
+size 1280 720
+wait 100
+shot build/himmel_wahl_1280.png
+click "Himmel: Quellwolken"
+wait 100
+expect "Himmel: Klarer Tag" exists
+click "Himmel: Klarer Tag"
+wait 100
+click "Himmel: Morgen mit Talnebel"
+wait 100
+click "Himmel: Bedeckt"
+wait 100
+click "Himmel: Schauer und Gewitter"
+wait 100
+expect "Himmel: Abend" exists
+size 1600 900
+wait 100
+shot build/himmel_wahl.png
+click "Starten"
+wait 9000
+key esc
+wait 800
+expect "Tageszeit: Abend" exists
+expect "Wetter: Quellwolken" exists
+shot build/himmel_abend.png
+click "Tageszeit: Abend"
+wait 800
+click "Tageszeit: Dämmerung"
+wait 800
+expect "Tageszeit: Nacht" exists
+shot build/himmel_nacht.png
+click "Tageszeit: Nacht"
+wait 800
+expect "Tageszeit: Morgen" exists
+click "Wetter: Quellwolken"
+wait 800
+expect "Wetter: Klar" exists
+shot build/himmel_klar.png

@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [ground_paint.rs](#render3dground_paintrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers) · [water.rs](#render3dwaterrs)
+  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [air_body.rs](#render3dair_bodyrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [ground_map.rs](#render3dground_maprs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers) · [tracks.rs](#render3dtracksrs) · [water.rs](#render3dwaterrs)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -23087,6 +23087,8 @@ TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. .
 /// ((engine wave 1) both with the air's block and the clouds' shadows: air_over.wgsl, air_cloud.wgsl)
 LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgs ...
 TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+/// (GAME2, the region) a terrain with a map on it (ground_map.rs) or holes in it: the terrain's look with look_ground.wgsl
+GROUND_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
 HDR_WGSL: &str = include_str!("hdr.wgsl")
 /// (GAME2 engine wave 1) the maps of the sun's shadows beyond the cascades
 FAR_SHADOW_WGSL: &str = include_str!("far_shadow.wgsl")
@@ -23101,6 +23103,10 @@ FS_SKY_SPV: &[u32] = spv::FS_SKY
 FS_AIR_SPV: &[u32] = spv::FS_AIR
 FS_COMPOSE_AIR_SPV: &[u32] = spv::FS_COMPOSE_AIR
 FS_FINAL_AIR_SPV: &[u32] = spv::FS_FINAL_AIR
+/// (GAME2, the region) the clouds' image (air_body.rs)
+FS_BODY_TRACE_SPV: &[u32] = spv::FS_BODY_TRACE
+FS_BODY_RESOLVE_SPV: &[u32] = spv::FS_BODY_RESOLVE
+FS_BODY_MOVED_SPV: &[u32] = spv::FS_BODY_MOVED
 FS_PARTICLE_AIR_SPV: &[u32] = spv::FS_PARTICLE_AIR
 FS_BLEND_LOOK_AIR_SPV: &[u32] = spv::FS_BLEND_LOOK_AIR
 /// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
@@ -23142,8 +23148,8 @@ FS_LOOK_SPLIT_MASK_SPV: &[u32] = spv::FS_LOOK_SPLIT_MASK
 FS_BLEND_LOOK_SPV: &[u32] = spv::FS_BLEND_LOOK
 FS_TERRAIN_LOOK_SPV: &[u32] = spv::FS_TERRAIN_LOOK
 FS_TERRAIN_LOOK_SPLIT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_SPLIT
-FS_TERRAIN_LOOK_CUT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_CUT
-FS_TERRAIN_LOOK_SPLIT_CUT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_SPLIT_CUT
+FS_TERRAIN_GROUND_SPV: &[u32] = spv::FS_TERRAIN_GROUND
+FS_TERRAIN_GROUND_SPLIT_SPV: &[u32] = spv::FS_TERRAIN_GROUND_SPLIT
 VS_HDR_SPV: &[u32] = spv::VS_HDR
 FS_AO_SPV: &[u32] = spv::FS_AO
 FS_AO_BLUR_SPV: &[u32] = spv::FS_AO_BLUR
@@ -23306,14 +23312,30 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   material): both sides of a face are lit with the normal the mesh gives (a crown's outside, not the card's), the sun behind it shines through,
   nothing shines.  Whole numbers in u darken: a card whose u runs from k to k + 1 (the texture repeats) has k steps less light, deep in a crown.
   An impostor drawn with such a material takes its base colour as a tint (tints_impostor; others: none).  Made with `new`, changed field by field (it may
-  grow); the values go to the GPU in steps of 1/255
+  grow); the values go to the GPU in steps of 1/255.
+
+  `cards`: the mesh is made of cards that thin out with the distance (draw.wgsl leaf_card).  Each card has four vertices of its own, one after the
+  other round it, corner 0 to 3; its u is depth (0 ..= 7, whole) + 8 \* corner + the texture's u (0 .. 1, never 0 itself), its v turn (0 ..= 63, whole: which
+  goes when, the highest first) + the texture's v.  As long as a card's diagonal is larger than 1 / CARD_FULL of half the view's height all are there;
+  farther away the share of them falls with that size down to CARD_LEAST, each growing and shrinking about its own middle, and those that are left grow by
+  share ^ -CARD_GROW.  A level with fewer indices (Renderer::add_mesh_level) may leave out the turns above `card_share` of its threshold: nothing is seen of
+  the change
   - `through: f32` -- 0 ..= 1: the share of the sun's light that goes through
   - `step: f32` -- 0 ..= 1: how much darker each whole number in u is
   - `tints_impostor: bool` -- an impostor its instance has become takes the base colour as a tint (false: its picture has that colour already)
+  - `cards: bool` -- the mesh's cards thin out with the distance (above)
 
 **`impl Leaves`**
 
+- **`const CARD_FULL: f32 = 16.0`**
+  (as draw.wgsl has them)
+- **`const CARD_LEAST: f32 = 0.45`**
+- **`const CARD_GROW: f32 = 0.50`**
 - **`const fn new(through: f32, step: f32) -> Leaves`**
+- **`fn card_share(size: f32) -> f32`**
+  the share of a mesh's cards that are there where a card's diagonal is `size` of half the view's height
+- **`fn card_size(turn: u32, share: f32) -> f32`**
+  how large a card of this turn (0 ..= 63) is against itself where this share of them is there (0: gone)
 
 - **`struct MeshInfo`**
   where a mesh lies in the pools, and its bounding sphere in its own coordinates
@@ -23428,6 +23450,10 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   (GAME2, the region's woods) add_impostor with the levels of both atlases given (b's own texels are not looked at): made elsewhere, with as
   much of a crown covered in each level as in the first, as blocks; `broad`: ImpostorBake::broad of the bake with its texels.  Both b.frames \* b.size texels a side, a class's size; the albedo sRGB, the
   normals linear (else Invalid, as for what add_impostor and add_texture_levels do not take)
+- **`fn add_impostor_deep(&mut self, b: &impostor::ImpostorBake, broad: f32, albedo: &TextureLevels, normal: &TextureLevels) -> Result<MeshId>`**
+  (GAME2, the region's trees) add_impostor_levels for a deep impostor: its pictures' depths (the normals' alpha; impostor::bake_fine fills them in
+  where nothing is shown) are looked at as well, so that the four pictures round a view meet in the same place, seen as from the eye's distance, and
+  what is lit is where the crown's surface is.  An instance's material of leaves (Leaves) lets the sun through what is green in the picture alone
 - **`fn is_impostor(&self, mesh: MeshId) -> bool`**
   (GAME2 wave 4b) whether a mesh is an impostor (add_impostor)
 - **`fn remove_mesh(&mut self, id: MeshId) -> Result<()>`**
@@ -23467,6 +23493,12 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   grows to hold every level (cull_sphere).  Scenes send the mesh's instances again with their next frame ((GAME2 before
   wave 5, S32) until then every instance they had).  Invalid for meshes the renderer does not have and thresholds not
   finite, not above 0 or not falling
+- **`fn set_lod_band(&mut self, mesh: MeshId, band: f32) -> Result<()>`**
+  (GAME2, the region's trees) a mesh's own band of the detail levels' cross-fade (Scene::set_lod_fade says what one is): its instances fade over the
+  share `band` (0 to 1.9, in sixteenths) above each threshold in every scene, whether it has one or not; the wider of the two holds.  0: the scene's
+  alone.  Invalid for a mesh the renderer does not have, another band
+- **`fn lod_band(&self, mesh: MeshId) -> f32`**
+  a mesh's own band (set_lod_band)
 - **`fn set_mesh_views(&mut self, mesh: MeshId, v: MeshViews) -> Result<()>`**
   (GAME2 foundation round, S35) in which views of its scenes a mesh's instances are drawn (MeshViews::ALL unless set; a new mesh
   has all).  A scene takes it with its next prepare.  Invalid for a mesh the renderer does not have
@@ -23606,6 +23638,8 @@ densities are exponentials of the height), and the fog.  Blended instances and p
     its banks), steps of the sun's shafts through it (the cascades' shadow map; 0: none)
   - `fog_steps: u32`
   - `shafts: bool`
+  - `stars: f32` -- (GAME2, the region) a night: how bright its stars are (0: none), and 0 ..= 1 how much the sun is a moon (its disc's face)
+  - `moon: f32`
 
 **`impl Air`**
 
@@ -23650,6 +23684,7 @@ densities are exponentials of the height), and the fog.  Blended instances and p
   - `shadow: f32` -- 0 ..= 1: how much of the sun their shadows take from the land
   - `light: f32` -- how bright they are in the sun and the sky against a white surface in the same light
   - `drift: f32` -- how much faster than the wind at the ground they drift
+  - `body: Option<CloudBody>` -- (GAME2, the region) clouds with a body, seen from all sides and flown through; None: a plain layer that stays above the eye
 
 **`impl Clouds`**
 
@@ -23701,6 +23736,50 @@ densities are exponentials of the height), and the fog.  Blended instances and p
   (AirModel::light, kept while the sun stays where it is); None without air
 - **`fn air_model(&self) -> Option<&AirModel>`**
   (engine wave 1) the tables and functions behind the scene's air
+
+### `render3d/air_body.rs`
+
+Source: [`lib/render3d/air_body.rs`](../lib/render3d/air_body.rs)
+
+```text
+air_body -- (GAME2, the region) clouds with a body: Clouds::body (air_body.wgsl, air_trace.wgsl; docs/RENDER3D.md "Wolken mit Körper").
+
+  CloudBody   what a scene chooses: how the clouds stand together, how high they grow against their width, the veil above them
+  map_level   the map of the clouds: 512 x 512 places of a square that comes again, how high the clouds stand over their base there, below 0 how
+              far beside one (it falls by 0.6 m a metre): heaps of domes set one after the other, large ones first, in groups and along the wind,
+              until they cover their share of the sky.  Made anew when the clouds change (10 to 30 ms)
+  shape       a tile of 3D noise, 128^3: round billows in three sizes, a soft swell (some 0.3 s, once a renderer)
+  Images      a scene's image of its clouds: this frame's, and two that take turns as the mean of the frames before
+
+A frame (Renderer::body_passes, before the composition): the rays into the small image, its mean with the frames before; the composition, the water and
+the anti-aliasing over time (body_moved) read that.  Barriers: the images go Undefined -> ColorTarget -> Sampled through their pass, each fully drawn.
+```
+
+- **`struct CloudBody`**
+  (GAME2, the region) clouds with a body (Clouds::body): one sees them from below, from beside and from above, and flies through them.  Clouds::cover,
+  height (their flat base), thickness (how high the highest grow), size (how wide a large one is), shadow, light and drift count as for the plain layer,
+  sharpness does not.  They need no depth buffer of their own and stay calm with any anti-aliasing.  Made with `new` and changed field by field
+  - `seed: u32` -- another number, other clouds
+  - `tile: f32` -- a side of the square after which they come again (m)
+  - `groups: f32` -- 0 ..= 1: how much they gather in groups with clear sky between, how much in rows along `along` (radians from +x towards +z)
+  - `rows: f32`
+  - `along: f32`
+  - `towers: f32` -- 0 ..= 1: how high they grow against their width (0: flat cakes, 1: towers)
+  - `heaps: f32` -- how large the heaps on them are (1; 0: smooth domes)
+  - `dense: f32` -- how fast light goes out in them (1/m), and how soft their edge is (m)
+  - `soft: f32`
+  - `veil: f32` -- 0 ..= 1: a veil of ice clouds high above, `veil_height` metres over the land
+  - `veil_height: f32`
+  - `far: f32` -- how far they are seen (m)
+  - `grown: f32` -- metres added to their height everywhere: they grow, or (below 0) melt away, without other clouds coming; by so many metres they do so of themselves,
+    up and down over some ten minutes (Scene::set_time)
+  - `breath: f32`
+  - `rain: f32` -- 0 ..= 1: grey curtains of rain under the heaviest of them
+
+**`impl CloudBody`**
+
+- **`const fn new() -> CloudBody`**
+  a summer's day's heaped clouds
 
 ### `render3d/detail.rs`
 
@@ -23994,44 +24073,103 @@ SkinnedFigure: from an anim pose).  upload draws such a node as any other, in it
   a primitive has none).  The nodes of `scene` (None: the file's) with a skin come back as figures.  Left out with a note: a
   primitive whose skin has more than SKIN_JOINTS_MAX joints.  Errors as add_skinned_mesh's
 
-### `render3d/ground_paint.rs`
+### `render3d/ground_map.rs`
 
-Source: [`lib/render3d/ground_paint.rs`](../lib/render3d/ground_paint.rs)
+Source: [`lib/render3d/ground_map.rs`](../lib/render3d/ground_map.rs)
 
 ```text
-ground_paint -- (GAME2, the region) what lies on a terrain beyond its four layers: a colour for each place about the eye, and what kind of growth it is
-for the plants (terrain.wgsl ground_at, look_terrain.wgsl, plants.wgsl).  Scene::set_ground_paint
+ground_map -- (GAME2, the region) one picture of the whole land from above, laid on a terrain: what colour each place has, how its face stands,
+how high what grows or stands there is, how wet it is, what it is made of and what grows on it (look_ground.wgsl, plants.wgsl).
+Scene::set_ground_map; docs/RENDER3D.md "Bodenkarte"
 
-Two squares of texels that follow the eye, a fine and a coarse one (GroundPaint::spacing), each a texture that wraps: the texel of the place
-(i, k) times the spacing lies at (i, k) modulo the side.  The app works out what comes into a square when and where it likes (on other threads,
-a strip at a time), writes it (Scene::paint_ground) and says which rectangle is whole now (Scene::show_ground_paint); at its edge the paint
-fades into the coarser one, beyond that the layers stay as they are.
+A clipmap: `levels` squares of texels about the eye, one within the other, each twice as coarse as the one before it, from a few centimetres to
+some dozen metres a texel.  Each is a layer of texture arrays that wrap: tile (i, k) of level k (GROUND_TILE texels a side) lies at (i, k) modulo
+the tiles a side, so when the eye moves on only the tiles that came in are written.  The app works a tile out when and where it likes (on other
+threads), packs it there (GroundTile::pack: four mip levels, block compressed where the GPU reads that), puts it (Scene::put_ground_tile: it goes up
+with the next frame) and says how much of it counts (Scene::fade_ground_tile).  Where a tile is missing or fading in, the next coarser level shows
+instead: a place grows sharper, it never changes its colour.
 
-The colour is what the ground looks like there on the whole: the layers' textures keep their pattern, their mean becomes that colour.
+In the picture (look_ground.wgsl) a point takes the level whose texels are about as large as its pixels, going over into the next one before the
+pixels outgrow it.  The colour is what the ground looks like there on the whole.  Near by its materials (GroundMaterial) give it their pattern, their
+relief and their roughness, meeting in ragged edges where one is higher than the other; as far as they are seen they are the same colour.  Beyond the
+cascades of the sun's shadows the heights throw them (`shadows`): a wood's edge, a house, an avenue.
+
+A texel with share 0 is not the map's: the terrain's own four layers show.
 ```
 
 ```rust
-/// the squares
-GROUND_LEVELS: usize = 2
+/// texels a side of a tile; of a tile's kinds half as many
+GROUND_TILE: usize = 128
+GROUND_KINDS: usize = GROUND_TILE / 2
+/// the most levels, the most tiles a side, the materials
+GROUND_LEVELS_MAX: usize = 12
+GROUND_TILES_MAX: usize = 16
+GROUND_MATERIALS: usize = 16
+/// heights are kept up to here (m)
+GROUND_HIGH: f32 = 64.0
+/// tiles that go up with one frame at the most
+GROUND_TILES_A_FRAME: usize = 96
 ```
 
-- **`struct GroundPaint`**
-  a terrain's paint (Scene::set_ground_paint).  Made with `new`, changed field by field (it may grow)
-  - `size: u32` -- texels a side of each square (a power of two, 64 ..= 4096)
-  - `spacing: [f64; GROUND_LEVELS]` -- metres from texel to texel, the finer square first
-  - `far: [f32; 2]` -- between these distances from the eye (m) a place's `near` goes over into 1
+- **`struct GroundMaterial`**
+  what the ground is made of near by: a material of the renderer (its base colour's pattern about its own mean, the alpha how high each texel stands
+  against its neighbours; its normal map; its roughness)
+  - `material: MaterialId`
+  - `scale: f32` -- metres a repeat of its textures
+  - `own: f32` -- 0 ..= 1: how much of its own colour it has near by instead of the map's (a field from afar has the colour of its crop, near by one sees the soil)
+  - `along: bool` -- its v runs along the direction of the kinds' texel (furrows, setts)
+  - `strength: f32` -- 0 ..= 1: how strong its pattern is
 
-**`impl GroundPaint`**
+**`impl GroundMaterial`**
 
-- **`const fn new(size: u32, spacing: [f64; GROUND_LEVELS]) -> GroundPaint`**
+- **`const fn new(material: MaterialId, scale: f32) -> GroundMaterial`**
 
-- **`struct GroundTexel`**
-  a place's paint
-  - `color: [u8; 3]` -- the square root of the linear colour, in 255ths
-  - `share: u8` -- how much of it (0: the layers alone)
-  - `kind: u8` -- what grows there: a number below 32 (PlantKind::on), and how much of it (255: all)
-  - `grow: u8`
-  - `near: u8` -- how much of the colour one sees near by (what stands there covers the ground from afar, not from above it)
+- **`struct GroundMap`**
+  a terrain's map (Scene::set_ground_map).  Made with `new`, changed field by field (it may grow)
+  - `tiles: u32` -- tiles a side of every level (4, 8 or 16)
+  - `spacing: f64` -- metres from texel to texel of the finest level, how many levels
+  - `levels: u32`
+  - `kinds: u32` -- so many of the finest levels have kinds (GroundTexels::what)
+  - `materials: [Option<GroundMaterial>; GROUND_MATERIALS]` -- 1 ..: numbers in the kinds' first channel; 0: none, the colour alone
+  - `own: [f32; 2]` -- between these distances from the eye (m) a material's own colour goes over into the map's
+  - `shadows: [f32; 2]` -- between these distances the heights begin to throw the sun's shadows; INFINITY: never
+  - `shadow_level: u32` -- the finest level that knows how high things stand (finer ones show the ground between them)
+  - `sharp: f32` -- texels a pixel takes across (0.5: twice as sharp as needed, 1: as sharp as the pixels)
+  - `crowns: Option<GroundCrowns>` -- what woods look like from far away; None: all of it is ground
+
+- **`struct GroundCrowns`**
+  (GroundMap::crowns) woods from far away: where a green texel stands higher than some three metres it is lit as leaves are, without any gloss and with what
+  comes through them (as Leaves::through); and where the terrain itself is raised by a wood (a TerrainSource that adds its height), its steep sides
+  have the colour of a wood's edge, not that of the field before it
+  - `through: f32`
+  - `side: [f32; 3]` -- a wood's edge from beside (linear)
+  - `from: [f32; 2]` -- between these distances from the eye (m) the caller's own trees end.  Seen from beside a wood is lighter or darker than from above (its crowns' lit or
+    shaded sides); nearer than this only closed woods are, not the crowns under single trees
+
+**`impl GroundMap`**
+
+- **`const fn new(spacing: f64, levels: u32) -> GroundMap`**
+- **`const fn size(&self) -> u32`**
+  texels a side of a level
+- **`fn tile(&self, level: u32) -> f64`**
+  metres a tile of a level is wide
+
+- **`struct GroundTexels<'a>`**
+  a tile's texels, row by row (x runs first), GROUND_TILE a side
+  - `color: &'a [[f32; 4]]` -- the colour (linear), the map's share (0: the terrain's layers)
+  - `shape: &'a [[f32; 4]]` -- the face's normal (x, z; its y is up), how high over the ground what is seen there lies (m), how wet it is (1: water)
+  - `what: Option<&'a [[u8; 4]]>` -- (levels with kinds; GROUND_KINDS a side) the material's number, what grows (0 ..= 31: PlantKind::on), how much of it, the direction of its rows
+    (0 ..= 255: half a turn from +x towards +z)
+
+- **`struct GroundTile`**
+  a tile ready to go up
+
+**`impl GroundTile`**
+
+- **`fn pack(t: &GroundTexels, blocks: bool) -> GroundTile`**
+  `blocks`: as Renderer::compressed_textures says.  Panics for slices that are not a tile's
+- **`fn bytes(&self) -> usize`**
+  its bytes (what keeping it costs)
 
 ### `render3d/impostor.rs`
 
@@ -24048,6 +24186,8 @@ drawn far away as one quad facing the camera (draw.wgsl vs_impostor, the fragmen
                                     coverage of 2 x 2 samples per texel), normals in the parts' frame (0 ..= 1; alpha the
                                     depth), MASK parts with their holes; empty texels take the colour of the nearest covered
                                     ones (bilinear filtering at an edge fetches no black)
+  bake_fine(&parts, frames, size, samples)   (the region's trees) the same with finer samples and depths everywhere, for
+                                    Renderer::add_impostor_deep
   Renderer::add_impostor(&bake)     both atlases as textures, a quad of four vertices carrying the impostor (lib.rs): a mesh
                                     like any other for instances and detail levels (the last level of a tree), its lists
                                     drawn by the impostor pipelines
@@ -24105,6 +24245,11 @@ IMPOSTOR_ATLAS_MAX: u32 = 2048
 - **`fn bake(parts: &[ImpostorPart], frames: u32, size: u32) -> Option<ImpostorBake>`**
   the impostor of `parts`: `frames` x `frames` pictures of `size` texels (frames 2 ..= 32, frames \* size at most
   IMPOSTOR_ATLAS_MAX, size at least 8); None for nothing to bake (no triangles) or sizes out of range
+
+- **`fn bake_fine(parts: &[ImpostorPart], frames: u32, size: u32, samples: u32) -> Option<ImpostorBake>`**
+  (GAME2, the region's trees) `bake` for a deep impostor (Renderer::add_impostor_deep): `samples` x `samples` (1 ..= 4) a texel; parts with holes keep their
+  normals as they are given (a crown's outside, whichever face of a leaf one sees), the others turn theirs to the eye; where a picture shows nothing its
+  colour, normal and depth go over smoothly from what it shows round about (a depth's error there would move a crown's edge)
 
 ### `render3d/ktx2.rs`
 
@@ -24529,9 +24674,11 @@ list room for every place of the squares that can be at its distance.
 
 ```rust
 /// the most kinds of a scene's plants, levels of a kind, meshes of a level
-PLANT_KINDS_MAX: usize = 8
+PLANT_KINDS_MAX: usize = 32
 PLANT_LEVELS_MAX: usize = 4
 PLANT_PARTS_MAX: usize = 2
+/// corners of a bed's outline at the most
+PLANT_BED_CORNERS_MAX: usize = 16
 ```
 
 - **`struct PlantLevel`**
@@ -24577,8 +24724,48 @@ PLANT_PARTS_MAX: usize = 2
   - `shadow: Option<u32>` -- it casts into the first two cascades of the sun, with this level: with its parts without holes alone when it has such
     (None: no shadow)
   - `seed: u32` -- the hash's own number: another one, other places
-  - `on: u32` -- (GAME2, the region) where a terrain has a paint (Scene::set_ground_paint): a bit for each GroundTexel::kind it grows on (what is not
+  - `on: u32` -- (GAME2, the region) where a terrain has a map (Scene::set_ground_map): a bit for each number of its kinds' second channel it grows on (what is not
     painted counts as kind 0)
+  - `toned: f32` -- (GAME2, the region) 0 ..= 1: how much of its colour is the ground's map's about it (over some two metres; `tints` are times that then): it has the
+    colour its land has from afar, whatever that is
+  - `broad: f32` -- half its model's breadth (m) when it grows broader, not higher, where it thins out with the distance (0: it grows as `grow` says): what has to stay
+    closed from above, a crop
+  - `falls: f32` -- how a track leaves it (Scene::put_tracks): 0 it is pressed down where it stands (a cushion), 1 it falls over in the way of what rolled over it (stalks)
+  - `rows: Option<PlantRows>` -- it is sown: it grows in the scene's beds of its crop alone (Scene::set_plant_beds), `spacing` metres from plant to plant along a row
+
+- **`struct PlantRows`**
+  (PlantKind::rows) how a crop stands in its beds
+  - `crops: u32` -- a bit for each crop (PlantBed::crop) it grows among
+  - `across: f32` -- metres from row to row
+  - `loose: [f32; 2]` -- how far it stands off its place along the row and across it (0 ..= 1: anywhere in its share of the bed)
+  - `along: bool` -- its model's x runs along the row (else it is turned any way)
+  - `edge: f32` -- only so near the bed's edge (m; 0: all over it)
+
+**`impl PlantRows`**
+
+- **`const fn new(crops: u32, across: f32) -> PlantRows`**
+
+- **`struct PlantBed`**
+  (GAME2, the region) a field with its rows (Scene::set_plant_beds)
+  - `crop: u32` -- its crop's number, 0 ..= 31
+  - `at: [f64; 2]` -- a place of the world (x, z), and its corners from there (m): convex, either way round, 3 ..= PLANT_BED_CORNERS_MAX of them
+  - `corners: Vec<[f32; 2]>`
+  - `along: [f32; 2]` -- the way its rows run (a unit)
+  - `margin: f32` -- so far its plants keep off its edge (m)
+  - `lanes: Option<PlantLanes>` -- where a tractor drives nothing stands
+  - `seed: u32`
+
+- **`struct PlantLanes`**
+  (PlantBed::lanes) a tractor's two wheels along the rows, again and again: metres from lane to lane, where across the rows (from the bed's `at`, to the
+  right of its way as one looks with +z down) the first one's middle lies, half their gauge, half a wheel's breadth
+  - `every: f32`
+  - `first: f32`
+  - `gauge: f32`
+  - `wheel: f32`
+
+**`impl PlantBed`**
+
+- **`const fn new(crop: u32, at: [f64; 2], corners: Vec<[f32; 2]>, along: [f32; 2]) -> PlantBed`**
 
 **`impl PlantKind`**
 
@@ -24615,6 +24802,9 @@ PLANT_PARTS_MAX: usize = 2
   PLANT_KINDS_MAX kinds), placed by the GPU around the camera, the same plants at the same places always, thinning out with
   the distance and bent by the wind (set_wind, by the scene's time: set_time).  None grow where the terrain is not.  Empty:
   no plants.  Invalid for a field out of its range (PlantKind) and a mesh or material the renderer does not have
+- **`fn set_plant_beds(&mut self, beds: &[PlantBed]) -> Result<()>`**
+  (GAME2, the region) the fields the kinds with rows grow in (PlantKind::rows, PlantBed): all of them at once, from the next frame on; they need only be
+  those within the kinds' reach.  The same bed always has the same plants.  Invalid for one out of its range
 - **`fn plants(&self) -> &[PlantKind]`**
 - **`fn set_plant_share(&mut self, share: f32) -> Result<()>`**
   (GAME2 engine wave 1) how many of them a GPU affords (0 ..= 1; 1 at first; Quality::plants): the distances up to which all of them
@@ -24628,10 +24818,10 @@ PLANT_PARTS_MAX: usize = 2
 - **`fn plant_stats(&self) -> PlantStats`**
   (GAME2 engine wave 1) what the last prepare asked the GPU to place
 - **`fn plant_buffers(&self) -> Option<(&Buffer, &Buffer, Vec<(u32, u32, u32)>)>`**
-  (tests) the GPU's plants (48 bytes each: f32 x, y, z relative to the origin, scale; u32: cos and sin of its turn (snorm16),
+  (tests) the GPU's plants (64 bytes each: f32 x, y, z relative to the origin, scale; u32: cos and sin of its turn (snorm16),
   the slope's normal (snorm16 x, z), the wind's bend now and in the last frame (f16 x, z), its colour with the cross-fade's
-  byte, the ground's colour, state, 0), the draws (DrawIndexedIndirect), and per draw its first plant, kind, level (the last
-  one: the shadows')
+  byte, the ground's colour, state, the clouds' light (f32), its breadth (f16 x, z), how it leans (snorm16 x, z), 0, 0), the draws
+  (DrawIndexedIndirect), and per draw its first plant, kind, level (the last one: the shadows')
 
 ### `render3d/far_shadow.rs`
 
@@ -24981,6 +25171,9 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
 - **`struct Scene`**
   instances, camera and sun of one scene of a Renderer
 
+- **`type Hands = &'static (dyn Fn(Vec<Box<dyn FnOnce() + Send + '_>>) + Sync)`**
+  runs jobs side by side and returns when all are done (Scene::set_hands)
+
 **`impl Scene`**
 
 - **`fn new(r: &Renderer) -> Result<Scene>`**
@@ -25050,6 +25243,9 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
 - **`fn origin(&self) -> [f64; 3]`**
 - **`fn set_culling(&mut self, on: bool)`**
   false: every live instance is drawn (a test's comparison, a debugging aid)
+- **`fn reserve_instances(&mut self, n: u32)`**
+  (GAME2, the region's trees) room for so many instances made with the next frame (84 bytes each on the GPU): else it doubles whenever it runs out,
+  and that frame sends every instance anew (a million: some 60 ms).  Less than there is now changes nothing
 - **`fn set_occlusion(&mut self, on: bool)`**
   (G5d) the camera's occlusion test against a depth pyramid in two phases (docs/RENDER3D.md "Verdeckung"): true
   at first.  It runs when the depth attachment can be sampled (the renderer's own can) and culling is on
@@ -25098,6 +25294,9 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
 - **`fn take_pass_detail(&mut self) -> Vec<crate::detail::PassDetail>`**
   (L1) the finished frames' PassDetail since the last call (with set_stats and set_pass_detail on; as take_stats, the
   frames still in flight after collect_stats)
+- **`fn set_hands(&mut self, hands: Option<Hands>)`**
+  (GAME2, the region) who runs many small jobs at once and comes back when all are done (the crate has no threads of its own): where a scene of
+  a million instances sends them all anew, as for a new origin, they share the work.  None (the default): one thread does it
 - **`fn set_cpu_clock(&mut self, clock: Option<fn() -> u64>)`**
   (L2) prepare's CPU time by part, measured with `clock` (microseconds; the crate has no clock of its own); None (the default):
   not measured
@@ -25206,17 +25405,39 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   occlusion test's pyramid) and in the cascades of the sun.  Textures and buffers are made here (on the GPU: two texture
   arrays of texture_size() squared texels per level, 8 bytes each); None: no terrain.  Invalid for a description out of
   range (TerrainDesc's fields)
-- **`fn set_terrain_cut(&mut self, cut: Option<&TerrainCut>) -> Result<()>`**
-  (GAME2, the region) where the terrain is not drawn from the next frame on (TerrainCut): squares other meshes stand in for (what lies wholly in
-  them costs nothing), boxes that are open.  None (at first): all of it is.  Invalid without a terrain and for more than a cut holds
-- **`fn set_ground_paint(&mut self, p: Option<&crate::ground_paint::GroundPaint>) -> Result<()>`**
-  (GAME2, the region) a paint for the terrain (ground_paint.rs): colours and what grows, for two squares of texels about the eye.  None: the layers
-  alone.  Nothing is painted at first (paint_ground, show_ground_paint).  Invalid without a terrain; set_terrain takes it away
-- **`fn paint_ground(&mut self, level: u32, at: [i64; 2], size: [u32; 2], texels: &[crate::ground_paint::GroundTexel]) -> Result<()>`**
-  (GAME2, the region) texels of the paint's square `level` from the place `at` (times the square's spacing: world x, z) on, `size` of them, row by
-  row; they wrap round the square
-- **`fn show_ground_paint(&mut self, level: u32, valid: Option<[i64; 4]>) -> Result<()>`**
-  (GAME2, the region) which of a square's texels are whole: x0, z0, x1, z1 (the last two not with it), as paint_ground counts them; None: none
+- **`fn set_terrain_holes(&mut self, holes: &[TerrainHole]) -> Result<()>`**
+  (GAME2, the region) boxes in which the terrain's faces are left out from the next frame on, at most TERRAIN_HOLES_MAX (TerrainHole); none: all of it
+  is drawn.  Invalid without a terrain, for more of them or one without an extent
+- **`fn set_ground_map(&mut self, r: &Renderer, m: Option<&GroundMap>) -> Result<()>`**
+  (GAME2, the region) a map for the terrain (ground_map.rs, docs/RENDER3D.md "Bodenkarte"): colour, relief, wetness, materials and what grows, in levels
+  about the eye.  None: the layers alone.  Nothing of it is there at first (move_ground, put_ground_tile, fade_ground_tile).  Invalid without a terrain;
+  set_terrain takes it away
+- **`fn move_ground(&mut self, level: u32, first: [i64; 2]) -> Result<()>`**
+  (GAME2, the region) the window of a level begins with this tile (x, z; tile (i, k) lies at the world's (i, k) GroundMap::tile m): what lies outside
+  of it now is gone
+- **`fn put_ground_tile(&mut self, level: u32, tile: [i64; 2], t: &GroundTile, now: bool) -> Result<bool>`**
+  (GAME2, the region) a tile goes up with the next frame, `now`: at once (before the next submission, any number of them); it does not count yet
+  (fade_ground_tile).  false: this frame takes no more (GROUND_TILES_A_FRAME, ground_room)
+- **`fn fade_ground_tile(&mut self, level: u32, tile: [i64; 2], weight: f32) -> Result<()>`**
+  (GAME2, the region) how much a tile counts against the next coarser level (0 ..= 1); nothing for one that is not there
+- **`fn ground_room(&self) -> usize`**
+  (GAME2, the region) how many tiles the next frame still takes
+- **`fn ground_map(&self) -> Option<(GroundMap, u64)>`**
+  (GAME2, the region) the map as it was set, its bytes on the GPU
+- **`fn set_ground_tracks(&mut self, t: Option<&GroundTracks>) -> Result<()>`**
+  (GAME2, the region) what was pressed into the terrain's ground (tracks.rs, docs/RENDER3D.md "Spuren"), in levels about the eye; None: nothing.  There
+  is nothing at first (move_tracks, put_tracks).  Invalid without a terrain; set_terrain takes it away
+- **`fn move_tracks(&mut self, level: u32, first: [i64; 2]) -> Result<()>`**
+  (GAME2, the region) the window of a level begins with this tile (x, z; tile (i, k) lies at the world's (i, k) GroundTracks::tile m): what lies
+  outside of it now is gone, what came in is empty until it is put
+- **`fn put_tracks(&mut self, level: u32, tile: [i64; 2], at: [u32; 2], size: [u32; 2], texels: &[[u8; 4]]) -> Result<()>`**
+  (GAME2, the region) new texels for a rectangle of a tile (`at`: its first texel, row by row), with the next frame; the first of a tile is all of
+  it.  A texel: the way it went times how flat it is (x, z; 128: 0, 255: 1), how flat (about 160: rolled over once, 255: worn down to the soil), how
+  much it was only brushed
+- **`fn clear_tracks(&mut self)`**
+  (GAME2, the region) nothing was ever there
+- **`fn ground_tracks(&self) -> Option<(GroundTracks, u64)>`**
+  (GAME2, the region) the tracks as they were set, their bytes on the GPU
 - **`fn terrain(&self) -> Option<TerrainDesc>`**
   (GAME2 wave 1c) the terrain's description
 - **`fn update_terrain(&mut self, source: &dyn TerrainSource) -> Result<TerrainUpdate>`**
@@ -25689,6 +25910,8 @@ TERRAIN_LAYERS: usize = 4
 TERRAIN_BLOCK_MAX: u32 = 62
 /// the smallest block
 TERRAIN_BLOCK_MIN: u32 = 4
+/// (GAME2, the region) the most boxes in which a terrain's faces are left out (Scene::set_terrain_holes)
+TERRAIN_HOLES_MAX: usize = 8
 ```
 
 - **`struct TerrainLayer`**
@@ -25701,19 +25924,9 @@ TERRAIN_BLOCK_MIN: u32 = 4
 
 - **`const fn new(material: MaterialId, scale: f32) -> TerrainLayer`**
 
-- **`struct TerrainCut`**
-  (GAME2, the region) where a terrain is not drawn (Scene::set_terrain_cut): squares of the land other meshes stand in for, and boxes that are
-  open, a tunnel's mouth.  Whatever asks for its heights goes on as before; shadows are still cast by what is open.  Drawn with look.wgsl's
-  pipelines (a scene with the picture of style 1); without one a terrain is drawn as if there were none of this
-  - `corner: [f64; 2]` -- the first square's corner (x, z), a square's edge (m), how many (x, z): at most 4096 of them
-  - `edge: f64`
-  - `size: [u32; 2]`
-  - `hidden: Vec<bool>` -- row by row (x runs first): it is hidden
-  - `keep: Vec<[f64; 4]>` -- at most two rectangles (x0, z0, x1, z1) where it is drawn all the same
-  - `holes: Vec<TerrainHole>` -- at most eight; the ones that count most first
-
 - **`struct TerrainHole`**
-  (GAME2, the region) a box in which a terrain's faces are left out
+  (GAME2, the region) a box in which a terrain's faces are left out, a tunnel's mouth (Scene::set_terrain_holes).  Whatever asks for its heights goes on
+  as before; its shadows are still cast.  Drawn with look.wgsl's pipelines (a scene with the picture of style 1); without one there is no hole
   - `middle: [f64; 3]`
   - `axes: [[f64; 3]; 3]` -- the ways its edges run (units, square to each other), half its lengths along them
   - `half: [f64; 3]`
@@ -25903,6 +26116,43 @@ CLASS_MAX: u32 = CLASS_MIN << (CLASSES - 1)
   what add_texture uploads, without a device (tools, measurements): the texels resampled to their class's
   size, then each mip level down to 1 x 1; rows of 4 bytes per texel.  Empty when the data is too short
 
+### `render3d/tracks.rs`
+
+Source: [`lib/render3d/tracks.rs`](../lib/render3d/tracks.rs)
+
+```text
+tracks -- (GAME2, the region) what was pressed into the ground of a terrain: where tracks and wheels rolled, where somebody walked, where something
+burst.  Scene::set_ground_tracks; docs/RENDER3D.md "Spuren"
+
+A clipmap about the eye as the ground's map is (ground_map.rs): `levels` squares of TRACK_SIZE texels, each twice as coarse as the one before it, in
+tiles of GROUND_TILE texels that wrap.  A texel has the way it went times how flat it is, how flat (a half: rolled over once; one: worn down to the
+soil), how much it was only brushed (a hull over it, a man's legs).  The app draws them, each edge by how much of a texel it covers, and puts the
+rectangles that changed (put_tracks); a tile nobody ever put is empty and costs nothing.
+
+Three things read it: the plants (plants.wgsl: what is rolled over lies in the way it went, stalk by stalk, and a pixel of a plant far away that
+stands over a track is left out), the ground (look_ground.wgsl: lying stalks, soil, ruts), whatever is seen of it from the air.
+```
+
+```rust
+/// tiles a side of a level, texels a side, the most levels
+TRACK_TILES: usize = 8
+TRACK_SIZE: usize = TRACK_TILES * GROUND_TILE
+TRACK_LEVELS_MAX: usize = 8
+```
+
+- **`struct GroundTracks`**
+  a terrain's tracks (Scene::set_ground_tracks)
+  - `spacing: f64` -- metres from texel to texel of the finest level, how many levels
+  - `levels: u32`
+  - `soil: [f32; 3]` -- the soil that comes out where it is worn (linear), how deep a rut looks (m)
+  - `relief: f32`
+
+**`impl GroundTracks`**
+
+- **`const fn new(spacing: f64, levels: u32) -> GroundTracks`**
+- **`fn tile(&self, level: u32) -> f64`**
+  metres a tile of a level is wide
+
 ### `render3d/water.rs`
 
 Source: [`lib/render3d/water.rs`](../lib/render3d/water.rs)
@@ -25935,7 +26185,9 @@ The ripples are a field of cells around the eye that goes with it, stepped sixty
   - `level: f64` -- the surface's height (y); no water: NAN.  Cells beside each other of one water have the same
   - `flow: [f32; 2]` -- how it runs (x, z; m/s)
   - `foam: f32` -- how much it foams by itself: 0 not, 0.3 in flecks, 1 white
-  - `deep: f32` -- how deep it is over the ground (m; 0: not said).  Waves lie calmer where it is shallow; with this a body just under the surface is no bank
+  - `deep: f32` -- how deep it is over the ground (m; 0: not said).  Waves lie calmer where it is shallow; with this a body just under the surface is no bank.
+    ((GAME2, the region) less than 0: a cell at the shore.  Between the cells' middles 1 + deep goes straight over, and where it is less than a
+    quarter there is no water: so a coarse sheet's shore runs where it should, not along its cells)
   - `skyline: [f32; 8]` -- the sine of how high what stands around rises over the surface, for eight directions from +x towards +z (Water::look_around)
 
 **`impl WaterCell`**
@@ -26003,6 +26255,8 @@ The ripples are a field of cells around the eye that goes with it, stepped sixty
   - `waves: f32` -- times WaterLook::waves, times WaterLook::wind
   - `wind: f32`
   - `swell: f32` -- long waves as well (a sea, a broad lake in the wind): 0 none, 1 a fresh breeze
+  - `glitter: f32` -- how much of the sun its waves throw into the eye: 1 as much as there is (several times as bright as snow: from high up a whole lake is white),
+    less for a picture that shall not be blinded
 
 **`impl WaterKind`**
 
@@ -26011,6 +26265,8 @@ The ripples are a field of cells around the eye that goes with it, stepped sixty
 - **`const fn new(absorb: [f32; 3], body: [f32; 3]) -> WaterKind`**
 - **`const fn moving(self, waves: f32, wind: f32, swell: f32) -> WaterKind`**
   how it moves
+- **`const fn glittering(self, glitter: f32) -> WaterKind`**
+  how much it glitters
 
 ```rust
 /// the kinds of water a sheet has, the most sheets a scene has
@@ -26025,6 +26281,8 @@ WATER_SHEETS: usize = 4
 
 - **`fn new(w: &Water, kinds: &[WaterKind; WATER_KINDS], share: &[[u8; 4]]) -> Result<WaterSheet>`**
   `share`: per cell how much of each kind it is (all 0: as the look says); empty: everywhere the look.  Invalid as Scene::set_water has it
+- **`fn fading(mut self, metres: f64) -> WaterSheet`**
+  over its outermost metres it goes over into what is drawn under it: the largest sheet's, where the ground has the water's colour itself from there on
 - **`fn area(&self) -> [f64; 4]`**
   x0, z0, x1, z1
 - **`fn pieces(&self) -> usize`**

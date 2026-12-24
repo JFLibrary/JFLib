@@ -6,7 +6,6 @@ use super::geo::*;
 use super::haus::*;
 use super::parzellen::Parzelle;
 use super::strassen::*;
-use super::viertel::baumhoehe;
 use crate::rng::Rng;
 use crate::typen::*;
 use alloc::vec;
@@ -142,7 +141,8 @@ pub fn bauernhof(bau: &mut Bau, p: &Parzelle, form: Hofform, vor: f32) -> bool {
     if quer > 4.0 {
         let m = ort(mitte + s * 0.4 * quer, vor + 0.72 * hof.3);
         if !bau.im_haus(m, 2.5) {
-            bau.grund(eckig(m, p.u(), 5.0, 4.0).to_vec(), Grund::Brache);
+            bau.grund(eckig(m, p.u(), 6.0, 5.6).to_vec(), Grund::Beton);
+            bau.ding(m, p.hin, Dingart::Misthaufen);
         }
         if bau.ja(0.5) {
             let q = ort(mitte - s * 0.3 * quer, vor + 0.35 * hof.3);
@@ -185,39 +185,31 @@ pub fn silo(bau: &mut Bau, p: &[P], m: P, h: P) -> bool {
     bau.stelle(p, Hausart::Silo, &x, 0, 0.5, 0.5)
 }
 
-/// behind the buildings: kitchen garden, orchard, a meadow
+/// behind the buildings: a kitchen garden, then an orchard in rows or a meadow, each behind its fence
 pub fn hinterland(bau: &mut Bau, p: &Parzelle, ab: f32) {
+    use super::hofraum::{hofgarten, obstgarten, Recht};
     if p.tief < ab + 6.0 {
         return;
     }
     let teile = |a: f32, b: f32| Bau::stueck_von(p, a, b, 0.0);
-    let m = if p.tief > ab + 34.0 { ab + bau.z(14.0, 24.0) } else { p.tief };
-    let g = bau.einer(&[Grund::Nutzgarten, Grund::Garten, Grund::Obst, Grund::Obst]);
-    bau.grund(teile(ab, m), g);
+    let m = if p.tief > ab + 26.0 { ab + bau.z(12.0, 20.0) } else { p.tief };
     if m < p.tief {
-        let g2 = bau.einer(&[Grund::Obst, Grund::Wiese, Grund::Obst, Grund::Wiese]);
-        bau.grund(teile(m, p.tief), g2);
-    }
-    let art = bau.einer(&[Baumart::Apfel, Baumart::Birne, Baumart::Kirsche, Baumart::Apfel]);
-    let mut d = ab + 4.0;
-    while d < p.tief - 2.0 {
-        let w = p.breit_in(d);
-        let mut x = -0.5 * w + 3.0;
-        while x < 0.5 * w - 2.0 {
-            if bau.ja(0.55) {
-                let a = if bau.ja(0.8) { art } else { bau.einer(&[Baumart::Kirsche, Baumart::Hasel, Baumart::Apfel]) };
-                let h = baumhoehe(&mut bau.rng, a);
-                let q = p.ort(x + bau_streu(&mut bau.rng), d + bau_streu(&mut bau.rng));
-                bau.baum(q, h, a);
-            }
-            x += 8.5;
+        // (the garden ends where the orchard begins)
+        let t = m / p.tief;
+        let garten = Parzelle { e: [p.e[0], p.e[1], mi(p.e[1], p.e[2], t), mi(p.e[0], p.e[3], t)], tief: m, ..*p };
+        hofgarten(bau, &garten, ab, Zaunart::Latten, false);
+        bau.grund(teile(m, p.tief), Grund::Wiese);
+        let b = p.breit_in(m).min(p.breit_in(p.tief)) - 1.6;
+        let r = Recht { m: p.ort(0.0, 0.5 * (m + p.tief)), u: p.u(), a: 0.5 * b, b: 0.5 * (p.tief - m) - 0.8 };
+        let r = if r.a >= r.b { r } else { Recht { u: innen(r.u), a: r.b, b: r.a, ..r } };
+        if r.b > 4.0 && bau.ja(0.62) {
+            obstgarten(bau, &r);
+        } else {
+            bau.zaun(vec![mi(p.e[1], p.e[2], t), p.e[2], p.e[3], mi(p.e[0], p.e[3], t)], Zaunart::Weidezaun, 1.2);
         }
-        d += 9.0;
+    } else {
+        hofgarten(bau, p, ab, Zaunart::Latten, false);
     }
-}
-
-fn bau_streu(r: &mut Rng) -> f32 {
-    r.range_f32(-1.3, 1.3)
 }
 
 /// a house in a village that is no farm: old and small, or of any later time
@@ -258,12 +250,17 @@ pub fn dorfhaus(bau: &mut Bau, p: &Parzelle, zeit: u8) -> bool {
             bau.zaun(vec![p.e[0], p.ort(-1.2, 0.0)], a, 1.1);
             bau.zaun(vec![p.ort(1.2, 0.0), p.e[1]], a, 1.1);
         }
-        let n = (p.breit * p.tief / 260.0) as i32;
-        for _ in 0..n.min(7) {
-            let q = p.ort(bau.z(-0.45, 0.45) * p.breit, bau.z(vor + 11.0, p.tief.max(vor + 12.0)));
-            if drin(&p.e, q) {
-                bau.irgendein_baum(q, 0);
-            }
+        // ---- the path to the door, bins, the garden behind
+        let hinten = x.t.iter().filter(|t| t.ab < 0.1).flat_map(|t| [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|e| -skalar(minus(t.ecke(e.0, e.1), p.vorn()), p.hin))).fold(0.0f32, f32::max);
+        if vor > 1.2 {
+            bau.grund(flecken(p, -0.75, 0.75, 0.0, vor + 0.2), Grund::Pflaster);
+        }
+        if bau.ja(0.4) {
+            bau.ding(p.ort(-s * 2.6, (vor - 0.6).max(0.9)), p.hin, if zeit == 1 { Dingart::Bank } else { Dingart::Muelltonnen });
+        }
+        super::hofraum::hofgarten(bau, p, hinten + 0.3, if zeit == 1 { Zaunart::Latten } else { Zaunart::Hecke }, zeit != 1);
+        if bau.ja(0.5) {
+            bau.irgendein_baum(p.ort(s * 0.42 * p.breit, 0.4 * vor + 0.8), 0);
         }
     }
     ok

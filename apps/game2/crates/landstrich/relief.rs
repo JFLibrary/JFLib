@@ -1,7 +1,7 @@
 //! The land without what men built, as a picture from above: the heights' colours or what grows there, light from the north-west, its waters.
 
 use crate::flusslauf::P;
-use crate::form::{fein, Feld};
+use crate::form::Feld;
 use crate::gelaende::Landschaft;
 use crate::noise::{floor_i, grad, smooth, sqrt_fast};
 use crate::wasser::{Gewaesser, Ufer, Wasser};
@@ -66,8 +66,7 @@ pub fn malen(f: &Feld, w: &Wasser, l: &Landschaft, k: [f32; 4], b: usize, art: A
     // (near by with the beds, from afar the open land)
     let genau = m < 14.0;
     let hoehe = |x: f32, z: f32| {
-        let v = f.spline(x, z);
-        if genau { w.bett(x, z, v + fein(x, z, v, salz)) } else { v }
+        if genau { w.bett(x, z, crate::form::genau(f, x, z, salz)) } else { f.spline(x, z) }
     };
     let mut px = werk.alle(h, &|y| {
         let mut zeile = Vec::with_capacity(b * 4);

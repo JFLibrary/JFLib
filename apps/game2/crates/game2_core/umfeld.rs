@@ -241,6 +241,9 @@ pub enum LautArt {
     Sprengung,
     /// (wave 5, the story) the whistle of the arrival's train
     Lokpfiff,
+    /// (the region) a car's metal gives way, its panes break
+    Blech,
+    Glas,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

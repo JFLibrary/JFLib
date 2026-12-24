@@ -12,7 +12,7 @@ use landstrich::typen::{Bruecke, Brueckenart, Klasse};
 use physics::math::{max, min, sincos, sqrt};
 use physics::Vec3;
 
-use super::bau::{balken, deckel, haut, quader, saeule, stab, v3, zug, Station};
+use super::bau::{balken, deckel, haut, quader, saeule, stab, v3, zug, zug_hoch, Station};
 use super::stoffe::{self as st, lang};
 use crate::bild_land::feines::Zelle;
 use crate::bild_land::{boden, Bau, Stoff, Wann, Welt};
@@ -34,7 +34,7 @@ struct Sicht<'a> {
 
 impl Sicht<'_> {
     fn neu(b: &Bruecke, ort: bool) -> Sicht<'_> {
-        let fahr = if ort { b.halb as f64 - 0.02 } else { b.klasse.halb() as f64 };
+        let fahr = b.halb as f64 - if ort { 0.02 } else if b.klasse == Klasse::Bahn { 0.4 } else { 0.9 };
         let m = b.linie[0].0;
         Sicht { b, lang: b.lang() as f64, ort, halb: b.halb as f64, fahr: min(fahr, b.halb as f64 - 0.35), dick: DECK as f64, zahl: (m.0 * 8.0) as i64 ^ ((m.1 * 8.0) as i64) << 20 }
     }
@@ -68,6 +68,13 @@ impl Sicht<'_> {
             }
         }
         v.push(b);
+        // (where its walls have come up)
+        for t in self.b.brustknicke(self.lang as f32).into_iter().map(|t| t as f64) {
+            if t > a + 0.3 && t < b - 0.3 && v.iter().all(|s| (s - t).abs() > 0.3) {
+                v.push(t);
+            }
+        }
+        v.sort_unstable_by(f64::total_cmp);
         let mut out = Vec::new();
         for t in v.windows(2) {
             let n = ((t[1] - t[0]) / je) as usize + 1;
@@ -83,6 +90,11 @@ impl Sicht<'_> {
         out
     }
 
+    /// a wall's height there: it comes up behind the bridge's ends (`fuss`: what it stands on; `z` > 0: the left one)
+    fn brust(&self, s: f64, y: f64, fuss: f64, z: f64) -> f64 {
+        if y <= fuss { y } else { fuss + (y - fuss) * self.b.brust(s as f32, self.lang as f32, usize::from(z > 0.0)) as f64 }
+    }
+
     /// what stands of it: all, or what the gap leaves
     fn teile(&self) -> Vec<(f64, f64)> {
         match self.b.luecke {
@@ -93,6 +105,8 @@ impl Sicht<'_> {
 
     fn wegbild(&self) -> Stoff {
         match self.b.klasse {
+            // (a slip road)
+            Klasse::Autobahn | Klasse::Haupt | Klasse::Neben if self.fahr < 3.2 => st::RAMPE,
             Klasse::Autobahn => st::AUTOBAHN,
             Klasse::Haupt => st::HAUPT_DURCH,
             Klasse::Neben => st::NEBEN_RAND,
@@ -164,9 +178,17 @@ fn fahrbahn(s: &Sicht, b: &mut Bau) {
         let v = s.stationen(a, e, 12.0);
         // ---- its surface
         if bahn {
-            streifen(b, st::GLEIS, &v, [-2.6, 2.6], 0.0, lang(st::GLEIS));
+            // (two tracks: each its half)
+            let c = if s.fahr > 4.0 { super::schienen::ZWEI } else { 0.0 };
+            let rand = if c > 0.0 { 2.0 * c } else { 2.55 };
+            if c > 0.0 {
+                streifen(b, st::GLEIS, &v, [-2.0 * c, 0.0], 0.0, lang(st::GLEIS));
+                streifen(b, st::GLEIS, &v, [0.0, 2.0 * c], 0.0, lang(st::GLEIS));
+            } else {
+                streifen(b, st::GLEIS, &v, [-2.6, 2.6], 0.0, lang(st::GLEIS));
+            }
             for z in [-1.0, 1.0] {
-                zug(b, st::SCHOTTER, I, &v, &if z > 0.0 { [(2.55, 0.0), (s.halb - 0.25, 0.0)] } else { [(-s.halb + 0.25, 0.0), (-2.55, 0.0)] }, 3.0);
+                zug(b, st::SCHOTTER, I, &v, &if z > 0.0 { [(rand, 0.0), (s.halb - 0.25, 0.0)] } else { [(-s.halb + 0.25, 0.0), (-rand, 0.0)] }, 3.0);
             }
         } else if !s.ort {
             streifen(b, s.wegbild(), &v, [-s.fahr, s.fahr], 0.012, if s.b.art == Brueckenart::Holz { 4.0 } else { lang(s.wegbild()) });
@@ -192,8 +214,9 @@ fn fahrbahn(s: &Sicht, b: &mut Bau) {
                 if z < 0.0 {
                     q.reverse();
                 }
-                zug(b, seite, I, &v, &q, 4.0);
+                zug_hoch(b, seite, I, &v, &q, 4.0, &|t, y| s.brust(t, y, kappe, z));
                 for (t, vor) in [(&v[0], -1.0), (&v[v.len() - 1], 1.0)] {
+                    let hoch = s.brust(t.s, hoch, kappe, z);
                     deckel(b, seite, I, t, s.vor(t.s) * vor, &[(i, 0.0), (i, hoch), (a, hoch), (a, 0.0)], 4.0);
                 }
             }
@@ -816,18 +839,24 @@ pub fn fein(w: &Welt, b: &mut Bau, br: &Bruecke, ort: bool, z: &Zelle) {
                     if !hier((p[0].p + p[1].p) * 0.5) {
                         continue;
                     }
-                    balken(b, farbe, I, p[0].an(q, y), p[1].an(q, y), 0.09, 0.07, Vec3::Y, 1.0);
+                    // (none where another way joins)
+                    if !bahn && p.iter().all(|p| s.brust(p.s, 1.0, 0.0, z) < 0.05) {
+                        continue;
+                    }
+                    let an = |k: usize, h: f64| p[k].an(q, if bahn { h } else { s.brust(p[k].s, h, fuss, z) });
+                    balken(b, farbe, I, an(0, y), an(1, y), 0.09, 0.07, Vec3::Y, 1.0);
                     for h in [0.33, 0.62] {
-                        balken(b, farbe, I, p[0].an(q, fuss + h * (y - fuss)), p[1].an(q, fuss + h * (y - fuss)), 0.035, 0.05, Vec3::Y, 1.0);
+                        let h = fuss + h * (y - fuss);
+                        balken(b, farbe, I, an(0, h), an(1, h), 0.035, 0.05, Vec3::Y, 1.0);
                     }
                 }
                 let n = ((e - a) / 2.0) as usize + 1;
                 for i in 0..=n {
                     let t = s.an(a + 0.1 + (e - a - 0.2) * i as f64 / n as f64);
-                    if !hier(t.p) {
+                    if !hier(t.p) || !bahn && s.brust(t.s, 1.0, 0.0, z) < 0.05 {
                         continue;
                     }
-                    balken(b, farbe, I, t.an(q, fuss - 0.02), t.an(q, y), 0.07, 0.07, s.vor(t.s), 1.0);
+                    balken(b, farbe, I, t.an(q, fuss - 0.02), t.an(q, if bahn { y } else { s.brust(t.s, y, fuss, z) }), 0.07, 0.07, s.vor(t.s), 1.0);
                 }
             }
         }

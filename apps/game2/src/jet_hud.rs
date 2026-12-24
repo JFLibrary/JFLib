@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 
 use game2_core::bauart::Teil;
 use game2_core::beschuss::Ziel;
-use game2_core::flugplatz::{self, BAHN_B};
+use game2_core::flugplatz;
 use game2_core::jet::Jet;
 use game2_core::panzer::{Panzer, Platz, Stand, VORN};
 use game2_core::spiel::Spiel;
@@ -59,7 +59,7 @@ pub fn mitte(h: &mut Hud, s: &Spiel, p: &Panzer, st: &Stand, platz: Platz, b: &B
     }
     if j.anflug || !j.boden && s.karte.is_some() {
         let ziel = p.fang.and_then(|(i, _)| ziele.get(i)).and_then(|z| b.punkt(z.wanne_mitte()));
-        anflug(h, b, st.lage.pos, vorn, j, innen, ziel);
+        anflug(h, b, &flugplatz::anflug_im(s.karte.as_ref().and_then(|k| k.gelaende.land), st.lage.pos, vorn), st.lage.pos, j, innen, ziel);
     }
 }
 
@@ -116,10 +116,9 @@ fn waffe(h: &mut Hud, b: &Blick, s: &Spiel, p: &Panzer, ziele: &[Ziel], v: Vec3)
 }
 
 /// the airfield: a pin over it; with the help the gates of the glide path and how far beside it one is
-fn anflug(h: &mut Hud, b: &Blick, ort: Vec3, vorn: Vec3, j: &Jet, innen: bool, ziel: Option<[f64; 2]>) {
-    let a = flugplatz::anflug(ort, vorn);
+fn anflug(h: &mut Hud, b: &Blick, a: &flugplatz::Anflug, ort: Vec3, j: &Jet, innen: bool, ziel: Option<[f64; 2]>) {
     let [weit, rechts, hoch] = a.ablage(ort);
-    let platz = Vec3::new(flugplatz::BAHN_X, flugplatz::PLATZ_Y, 0.5 * (flugplatz::BAHN_Z[0] + flugplatz::BAHN_Z[1]));
+    let platz = a.schwelle + a.hin * (0.5 * a.lang);
     if !j.anflug {
         let km = (platz - ort).length() / 1000.0;
         if km > 1.5 {
@@ -138,7 +137,7 @@ fn anflug(h: &mut Hud, b: &Blick, ort: Vec3, vorn: Vec3, j: &Jet, innen: bool, z
     let nah = d;
     while d >= 400.0 {
         let m = a.gleitweg(d);
-        let (br, ho) = (BAHN_B + 16.0 * (d / 5600.0), 9.0 + 14.0 * (d / 5600.0));
+        let (br, ho) = (a.halb + 16.0 * (d / 5600.0), 9.0 + 14.0 * (d / 5600.0));
         let ecken = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(x, y)| b.punkt(m + quer * (x * br) + Vec3::new(0.0, y * ho, 0.0)));
         if let [Some(p0), Some(p1), Some(p2), Some(p3)] = ecken {
             if [p0, p1, p2, p3].iter().any(|q| b.drin(q)) {
@@ -147,7 +146,7 @@ fn anflug(h: &mut Hud, b: &Blick, ort: Vec3, vorn: Vec3, j: &Jet, innen: bool, z
         }
         d -= 400.0;
     }
-    if let Some(q) = b.punkt(a.schwelle + a.hin * flugplatz::AUFSETZEN).filter(|q| b.drin(q) && weit > 250.0) {
+    if let Some(q) = b.punkt(a.schwelle + a.hin * a.auf).filter(|q| b.drin(q) && weit > 250.0) {
         // (the place to touch down)
         h.kreuz(q, 5.0, 14.0);
     }

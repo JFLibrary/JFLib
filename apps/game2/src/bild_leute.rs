@@ -174,11 +174,14 @@ impl Stand {
     }
 
     pub fn von(s: &Spiel) -> Stand {
-        let v = s.ansicht();
+        Stand::um(s, &s.ansicht(), s.fokus())
+    }
+
+    /// ... seen from there, those round that place (spectator.rs: the pause menu's camera is not where the player is)
+    pub fn um(s: &Spiel, v: &game::View, fokus: Vec3) -> Stand {
         let mut st = Stand { leute: Vec::new(), auge: v.eye, blick: v.forward };
         let Some(l) = &s.leben else { return st };
         let p = &l.passanten;
-        let fokus = s.fokus();
         let takt = s.takt as f64;
         let figur = (s.modus == game2_core::spiel::Modus::ZuFuss).then_some(s.figur.position);
         // (who talks, where, how long already and still: nobody talks to himself)
@@ -200,7 +203,7 @@ impl Stand {
         // (wave 5, the story) its people, whoever comes into the workshop, a cutscene's figures: their numbers are beyond the town's
         crate::zwischen::gestalten(s, &mut st.leute);
         // (wave 5, part 2: the people of the errands and the taxi's guest, their numbers after all others')
-        st.leute.extend(crate::bild_fahrten::leute(s));
+        st.leute.extend(crate::bild_fahrten::leute(s, fokus));
         st
     }
 

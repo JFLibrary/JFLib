@@ -25,7 +25,7 @@ use crate::terrain::Terrain;
 use crate::{AlphaClass, DRAW_BYTES, MaterialId, MeshId, Renderer, Scene, slot};
 
 /// the most kinds of a scene's plants, levels of a kind, meshes of a level
-pub const PLANT_KINDS_MAX: usize = 8;
+pub const PLANT_KINDS_MAX: usize = 32;
 pub const PLANT_LEVELS_MAX: usize = 4;
 pub const PLANT_PARTS_MAX: usize = 2;
 
@@ -33,14 +33,16 @@ pub const PLANT_PARTS_MAX: usize = 2;
 const LISTS_A_KIND: usize = 2 * PLANT_LEVELS_MAX + 1;
 const LISTS: usize = PLANT_KINDS_MAX * LISTS_A_KIND;
 const DRAWS: usize = LISTS * PLANT_PARTS_MAX;
-const KIND_WORDS: usize = 44;
+const KIND_WORDS: usize = 52;
 const HEAD_WORDS: usize = 56;
 /// plants.wgsl PlantsU
 const BLOCK_WORDS: usize = HEAD_WORDS + PLANT_KINDS_MAX * KIND_WORDS + 4 * LISTS + 8 * DRAWS;
 const BLOCK_BYTES: u64 = BLOCK_WORDS as u64 * 4;
 const CELL_WORDS: usize = 8;
 const CELL_BYTES: u64 = CELL_WORDS as u64 * 4;
-const PLANT_BYTES: u64 = 48;
+const PLANT_BYTES: u64 = 64;
+/// corners of a bed's outline at the most
+pub const PLANT_BED_CORNERS_MAX: usize = 16;
 /// places a side of a square
 const SIDE: f64 = 8.0;
 /// the highest rank of a place (a lattice 2^10 times as wide as the finest)
@@ -122,9 +124,105 @@ pub struct PlantKind {
     pub shadow: Option<u32>,
     /// the hash's own number: another one, other places
     pub seed: u32,
-    /// (GAME2, the region) where a terrain has a paint (Scene::set_ground_paint): a bit for each GroundTexel::kind it grows on (what is not
+    /// (GAME2, the region) where a terrain has a map (Scene::set_ground_map): a bit for each number of its kinds' second channel it grows on (what is not
     /// painted counts as kind 0)
     pub on: u32,
+    /// (GAME2, the region) 0 ..= 1: how much of its colour is the ground's map's about it (over some two metres; `tints` are times that then): it has the
+    /// colour its land has from afar, whatever that is
+    pub toned: f32,
+    /// half its model's breadth (m) when it grows broader, not higher, where it thins out with the distance (0: it grows as `grow` says): what has to stay
+    /// closed from above, a crop
+    pub broad: f32,
+    /// how a track leaves it (Scene::put_tracks): 0 it is pressed down where it stands (a cushion), 1 it falls over in the way of what rolled over it (stalks)
+    pub falls: f32,
+    /// it is sown: it grows in the scene's beds of its crop alone (Scene::set_plant_beds), `spacing` metres from plant to plant along a row
+    pub rows: Option<PlantRows>,
+}
+
+/// (PlantKind::rows) how a crop stands in its beds
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct PlantRows {
+    /// a bit for each crop (PlantBed::crop) it grows among
+    pub crops: u32,
+    /// metres from row to row
+    pub across: f32,
+    /// how far it stands off its place along the row and across it (0 ..= 1: anywhere in its share of the bed)
+    pub loose: [f32; 2],
+    /// its model's x runs along the row (else it is turned any way)
+    pub along: bool,
+    /// only so near the bed's edge (m; 0: all over it)
+    pub edge: f32,
+}
+
+impl PlantRows {
+    pub const fn new(crops: u32, across: f32) -> PlantRows {
+        PlantRows { crops, across, loose: [1.0; 2], along: false, edge: 0.0 }
+    }
+}
+
+/// (GAME2, the region) a field with its rows (Scene::set_plant_beds)
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct PlantBed {
+    /// its crop's number, 0 ..= 31
+    pub crop: u32,
+    /// a place of the world (x, z), and its corners from there (m): convex, either way round, 3 ..= PLANT_BED_CORNERS_MAX of them
+    pub at: [f64; 2],
+    pub corners: Vec<[f32; 2]>,
+    /// the way its rows run (a unit)
+    pub along: [f32; 2],
+    /// so far its plants keep off its edge (m)
+    pub margin: f32,
+    /// where a tractor drives nothing stands
+    pub lanes: Option<PlantLanes>,
+    pub seed: u32,
+}
+
+/// (PlantBed::lanes) a tractor's two wheels along the rows, again and again: metres from lane to lane, where across the rows (from the bed's `at`, to the
+/// right of its way as one looks with +z down) the first one's middle lies, half their gauge, half a wheel's breadth
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlantLanes {
+    pub every: f32,
+    pub first: f32,
+    pub gauge: f32,
+    pub wheel: f32,
+}
+
+impl PlantBed {
+    pub const fn new(crop: u32, at: [f64; 2], corners: Vec<[f32; 2]>, along: [f32; 2]) -> PlantBed {
+        PlantBed { crop, at, corners, along, margin: 0.0, lanes: None, seed: 0 }
+    }
+
+    fn check(&self) -> Result<()> {
+        let fine = self.crop < 32 && self.at.iter().all(|v| v.is_finite()) && (3..=PLANT_BED_CORNERS_MAX).contains(&self.corners.len()) && self.corners.iter().flatten().all(|v| v.is_finite() && v.abs() < 1e5)
+            && (self.along[0] * self.along[0] + self.along[1] * self.along[1] - 1.0).abs() < 1e-3 && self.margin.is_finite() && self.margin >= 0.0
+            && self.lanes.is_none_or(|l| l.every.is_finite() && l.every > 0.0 && l.first.is_finite() && l.gauge.is_finite() && l.wheel.is_finite());
+        if fine { Ok(()) } else { Err(GpuError::Invalid("PlantBed: a crop below 32, 3 ..= 16 corners, a unit along its rows")) }
+    }
+
+    /// a place from `at` in the bed's own frame: along its rows, across them
+    fn frame(&self, p: [f32; 2]) -> [f64; 2] {
+        let (c, s) = (self.along[0] as f64, self.along[1] as f64);
+        [p[0] as f64 * c + p[1] as f64 * s, p[1] as f64 * c - p[0] as f64 * s]
+    }
+
+    /// its edges there: (n, d): a point p lies n.p + d within one
+    fn edges(&self) -> Vec<[f64; 3]> {
+        let p: Vec<[f64; 2]> = self.corners.iter().map(|c| self.frame(*c)).collect();
+        let turn: f64 = (0..p.len()).map(|i| { let (a, b) = (p[i], p[(i + 1) % p.len()]); a[0] * b[1] - b[0] * a[1] }).sum();
+        let way = if turn < 0.0 { -1.0 } else { 1.0 };
+        (0..p.len()).filter_map(|i| {
+            let (a, b) = (p[i], p[(i + 1) % p.len()]);
+            let (x, y) = (b[0] - a[0], b[1] - a[1]);
+            let l = math::sqrt(x * x + y * y);
+            if l < 1e-4 {
+                return None;
+            }
+            let n = [-y / l * way, x / l * way];
+            Some([n[0], n[1], -(n[0] * a[0] + n[1] * a[1])])
+        }).collect()
+    }
 }
 
 impl PlantKind {
@@ -132,7 +230,7 @@ impl PlantKind {
     /// 25 m, none beyond 120 m
     pub fn new(levels: Vec<PlantLevel>, height: f32) -> PlantKind {
         PlantKind { levels, height, spacing: 0.5, density: 1.0, full: 25.0, reach: 120.0, grow: 1.5, layers: [1.0; 4], from: 0.0, to: 0.2, steepest: 1.0, upright: 0.5, size: [0.8, 1.2],
-                    tints: [[1.0; 3]; 2], sway: 0.15, through: 0.4, foot: 0.5, soft: 0.4, patch: 0.0, patches: 0.5, ground: 0.8, lies: 0.8, heights: [f32::NEG_INFINITY, f32::INFINITY], near: 0.0, shadow: None, seed: 1, on: u32::MAX }
+                    tints: [[1.0; 3]; 2], sway: 0.15, through: 0.4, foot: 0.5, soft: 0.4, patch: 0.0, patches: 0.5, ground: 0.8, lies: 0.8, heights: [f32::NEG_INFINITY, f32::INFINITY], near: 0.0, shadow: None, seed: 1, on: u32::MAX, toned: 0.0, broad: 0.0, falls: 0.0, rows: None }
     }
 
     fn check(&self) -> Result<()> {
@@ -146,6 +244,8 @@ impl PlantKind {
             && (0.1..=20.0).contains(&self.grow) && self.layers.iter().all(|v| v.is_finite()) && self.from.is_finite() && self.to.is_finite() && self.from < self.to && pos(self.steepest)
             && part(self.upright) && self.size.iter().all(|v| pos(*v)) && self.size[0] <= self.size[1] && self.tints.iter().flatten().all(|v| (0.0..=4.0).contains(v))
             && (0.0..=10.0).contains(&self.sway) && part(self.through) && part(self.foot) && part(self.soft) && self.patch.is_finite() && self.patch >= 0.0 && part(self.patches)
+            && part(self.toned) && part(self.falls) && (0.0..=20.0).contains(&self.broad)
+            && self.rows.is_none_or(|r| (0.05..=100.0).contains(&r.across) && r.loose.iter().all(|v| part(*v)) && r.edge.is_finite() && r.edge >= 0.0)
             && part(self.ground) && (0.0..=0.98).contains(&self.lies) && self.heights[0] < self.heights[1] && (0.0..=10.0).contains(&self.near) && self.shadow.is_none_or(|l| (l as usize) < self.levels.len());
         if fine { Ok(()) } else { Err(GpuError::Invalid("PlantKind: a field out of its range")) }
     }
@@ -208,6 +308,10 @@ struct Gpu {
     cell_cap: u64,
     plants: Buffer,
     plant_cap: u64,
+    /// the beds as the shader has them, how many vec4 fit, whether they are to be sent
+    beds: Buffer,
+    bed_cap: u64,
+    beds_new: bool,
     smp: Sampler,
     smp_cmp: Sampler,
     none: Texture,
@@ -223,6 +327,7 @@ struct Gpu {
 /// a scene's plants
 pub(crate) struct Plants {
     kinds: Vec<PlantKind>,
+    beds: Vec<Bed>,
     share: f32,
     mask: Option<Mask>,
     /// counts what its groups bind anew: the mask, the buffers
@@ -242,10 +347,40 @@ pub(crate) struct Plants {
     stats: PlantStats,
     /// per draw its list's first place, material, kind, list (tests)
     firsts: Vec<[u32; 4]>,
+    /// so many bytes of beds go up with this frame
+    bed_bytes: u64,
+    /// squares in the camera's view of kinds that close over the ground (PlantKind::broad)
+    close: usize,
 }
+
+/// a kind that thins out by growing broader does so sooner where it only casts a shadow (plants.wgsl plant_full)
+const SHADOW_FULL: f32 = 0.5;
 
 fn frac(v: f64, m: f64) -> f64 {
     v - math::floor(v / m) * m
+}
+
+/// a bed as the CPU looks for its squares: its edges in its own frame, its box there
+struct Bed {
+    of: PlantBed,
+    edges: Vec<[f64; 3]>,
+    min: [f64; 2],
+    max: [f64; 2],
+}
+
+/// the beds' words (plants.wgsl plant_beds), and where each begins (in vec4)
+fn bed_words(beds: &[Bed]) -> (Vec<[u32; 4]>, Vec<u32>) {
+    let (mut w, mut at) = (Vec::new(), Vec::new());
+    for b in beds {
+        let first = w.len() as u32;
+        at.push(first);
+        let l = b.of.lanes.unwrap_or(PlantLanes { every: 0.0, first: 0.0, gauge: 0.0, wheel: 0.0 });
+        w.push([first + 3, b.edges.len() as u32, b.of.margin.to_bits(), b.of.seed]);
+        w.push([b.of.along[0].to_bits(), b.of.along[1].to_bits(), l.every.to_bits(), l.first.to_bits()]);
+        w.push([l.gauge.to_bits(), l.wheel.to_bits(), 0, 0]);
+        w.extend(b.edges.iter().map(|e| [(e[0] as f32).to_bits(), (e[1] as f32).to_bits(), (e[2] as f32).to_bits(), 0]));
+    }
+    (w, at)
 }
 
 /// a square the GPU looks at, as it came out of the quadtree
@@ -262,15 +397,21 @@ struct Square {
 /// what one look for squares needs
 struct Look<'a> {
     planes: [[f32; 4]; 6],
+    /// the eye; in a bed's frame (along, across)
     eye: V3,
+    flat: [f64; 2],
     origin: V3,
     terrain: &'a mut Terrain,
-    /// a plant's reach beyond its place, its height (m)
+    /// a plant's reach beyond its place, its height (m), how much farther it reaches for each `full` it is farther off
     wide: f64,
     high: f64,
-    spacing: f64,
+    broad: f64,
+    /// metres between two places along and across
+    spacing: [f64; 2],
     full: f64,
     reach: f64,
+    /// (a bed) the way of its rows, where its frame begins, its edges
+    bed: Option<(&'a Bed, [f64; 2], [f64; 2])>,
     out: Vec<Square>,
 }
 
@@ -298,19 +439,40 @@ fn in_view(planes: &[[f32; 4]; 6], b: &[f64; 6]) -> Option<bool> {
 impl Look<'_> {
     /// `about`: the least and greatest height of the square around it, and whether all of that one is in view
     fn walk(&mut self, q: [i64; 2], rank: u32, about: Option<((f32, f32), bool)>) {
-        let side = SIDE * self.spacing * (1u64 << rank) as f64;
-        let at = [q[0] as f64 * side, q[1] as f64 * side];
+        let size = self.spacing.map(|s| SIDE * s * (1u64 << rank) as f64);
+        let side = size[0].max(size[1]);
+        let at = [q[0] as f64 * size[0], q[1] as f64 * size[1]];
         let o = self.terrain.desc.origin;
         let gap = |a: f64, b: f64, v: f64| (a - v).max(v - b).max(0.0);
-        let (gx, gz) = (gap(at[0], at[0] + side, self.eye[0]), gap(at[1], at[1] + side, self.eye[2]));
+        let (gx, gz) = (gap(at[0], at[0] + size[0], self.flat[0]), gap(at[1], at[1] + size[1], self.flat[1]));
         if gx * gx + gz * gz >= self.reach * self.reach {
             return;
         }
+        // its box in the world (of a bed: of its turned square), if any of it lies within the bed
+        let mut lo = at;
+        let mut hi = [at[0] + size[0], at[1] + size[1]];
+        if let Some((b, along, from)) = &self.bed {
+            for e in &b.edges {
+                let far = e[0] * if e[0] > 0.0 { hi[0] } else { lo[0] } + e[1] * if e[1] > 0.0 { hi[1] } else { lo[1] } + e[2];
+                if far <= 0.0 {
+                    return;
+                }
+            }
+            let (mut a, mut z) = ([f64::MAX; 2], [f64::MIN; 2]);
+            for (u, v) in [(lo[0], lo[1]), (hi[0], lo[1]), (lo[0], hi[1]), (hi[0], hi[1])] {
+                let p = [from[0] + u * along[0] - v * along[1], from[1] + u * along[1] + v * along[0]];
+                for k in 0..2 {
+                    (a[k], z[k]) = (a[k].min(p[k]), z[k].max(p[k]));
+                }
+            }
+            (lo, hi) = (a, z);
+        }
         // (the finer ground under a coarse sample: a little room)
         let room = 0.3 + 0.03 * side;
-        let seen = |(lo, hi): (f32, f32)| {
-            let (y0, y1) = (o[1] + lo as f64 - room, o[1] + hi as f64 + room + self.high);
-            let b = [at[0] - self.wide - self.origin[0], y0 - self.origin[1], at[1] - self.wide - self.origin[2], at[0] + side + self.wide - self.origin[0], y1 - self.origin[1], at[1] + side + self.wide - self.origin[2]];
+        let wide = self.wide + self.broad * ((math::sqrt(gx * gx + gz * gz) + 1.5 * side) / self.full).min(self.reach / self.full);
+        let seen = |(least, most): (f32, f32)| {
+            let (y0, y1) = (o[1] + least as f64 - room, o[1] + most as f64 + room + self.high);
+            let b = [lo[0] - wide - self.origin[0], y0 - self.origin[1], lo[1] - wide - self.origin[2], hi[0] + wide - self.origin[0], y1 - self.origin[1], hi[1] + wide - self.origin[2]];
             in_view(&self.planes, &b).map(|whole| (y0, y1, whole))
         };
         // (most lie beside the view whatever their height; a small one takes the heights of what it is a part of: looking them up is
@@ -325,7 +487,7 @@ impl Look<'_> {
             return;
         }
         if about.is_none() || (side > 30.0 && !y.is_some_and(|y| y.2)) {
-            own = self.terrain.heights_over([at[0] - o[0], at[1] - o[2]], [at[0] + side - o[0], at[1] + side - o[2]]);
+            own = self.terrain.heights_over([lo[0] - o[0], lo[1] - o[2]], [hi[0] - o[0], hi[1] - o[2]]);
             y = own.and_then(&seen);
         }
         let (Some((y0, y1, whole)), Some(own)) = (y, own) else { return };
@@ -336,24 +498,39 @@ impl Look<'_> {
         }
         if rank > 0 && near < self.full * (1u64 << rank) as f64 {
             // its four quarters, the nearest first
-            let (a, c) = ((self.eye[0] > at[0] + 0.5 * side) as i64, (self.eye[2] > at[1] + 0.5 * side) as i64);
+            let (a, c) = ((self.flat[0] > at[0] + 0.5 * size[0]) as i64, (self.flat[1] > at[1] + 0.5 * size[1]) as i64);
             for (i, k) in [(a, c), (1 - a, c), (a, 1 - c), (1 - a, 1 - c)] {
                 self.walk([2 * q[0] + i, 2 * q[1] + k], rank - 1, Some((own, whole)));
             }
             return;
         }
-        let far = |a: f64, v: f64| (v - a).max(a + side - v);
-        let (fx, fz, fy) = (far(at[0], self.eye[0]), far(at[1], self.eye[2]), (self.eye[1] - y0).max(y1 - self.eye[1]));
+        let far = |a: f64, s: f64, v: f64| (v - a).max(a + s - v);
+        let (fx, fz, fy) = (far(at[0], size[0], self.flat[0]), far(at[1], size[1], self.flat[1]), (self.eye[1] - y0).max(y1 - self.eye[1]));
+        // (its corner in the world)
+        let at = match &self.bed {
+            Some((_, along, from)) => [from[0] + at[0] * along[0] - at[1] * along[1], from[1] + at[0] * along[1] + at[1] * along[0]],
+            None => at,
+        };
         self.out.push(Square { q, rank, at, near, far: math::sqrt(fx * fx + fy * fy + fz * fz) });
     }
 
     /// every square within reach and in view, those near the eye about first
     fn all(&mut self, highest: u32) {
-        let side = SIDE * self.spacing * (1u64 << highest) as f64;
-        let cell = |v: f64| math::floor(v / side) as i64;
-        let (x0, x1) = (cell(self.eye[0] - self.reach), cell(self.eye[0] + self.reach));
-        let (z0, z1) = (cell(self.eye[2] - self.reach), cell(self.eye[2] + self.reach));
-        let (cx, cz) = (cell(self.eye[0]), cell(self.eye[2]));
+        let size = self.spacing.map(|s| SIDE * s * (1u64 << highest) as f64);
+        let cell = |k: usize, v: f64| math::floor(v / size[k]) as i64;
+        let (x0, x1) = (cell(0, self.flat[0] - self.reach), cell(0, self.flat[0] + self.reach));
+        let (z0, z1) = (cell(1, self.flat[1] - self.reach), cell(1, self.flat[1] + self.reach));
+        // (a bed: those it has)
+        if let Some((b, ..)) = &self.bed {
+            let (x0, x1, z0, z1) = (x0.max(cell(0, b.min[0])), x1.min(cell(0, b.max[0])), z0.max(cell(1, b.min[1])), z1.min(cell(1, b.max[1])));
+            for z in z0..=z1 {
+                for x in x0..=x1 {
+                    self.walk([x, z], highest, None);
+                }
+            }
+            return;
+        }
+        let (cx, cz) = (cell(0, self.flat[0]), cell(1, self.flat[1]));
         // (rings around the eye's square)
         let rings = (x1 - cx).max(cx - x0).max(z1 - cz).max(cz - z0);
         for r in 0..=rings {
@@ -381,6 +558,7 @@ impl Plants {
         let (cell_cap, plant_cap) = (1024, 1 << 14);
         Ok(Plants {
             kinds: Vec::new(),
+            beds: Vec::new(),
             share: 1.0,
             mask: None,
             generation: 0,
@@ -393,6 +571,9 @@ impl Plants {
                 cell_cap,
                 plants: buffer(plant_cap * PLANT_BYTES, BufferUsage::STORAGE)?,
                 plant_cap,
+                beds: buffer(16 * 16, BufferUsage::STORAGE)?,
+                bed_cap: 16,
+                beds_new: false,
                 smp: dev.create_sampler(&SamplerDesc { mip: Filter::Nearest, ..SamplerDesc::LINEAR })?,
                 smp_cmp: dev.create_sampler(&SamplerDesc { compare: Some(Compare::GreaterEqual), mip: Filter::Nearest, ..SamplerDesc::LINEAR })?,
                 none,
@@ -414,6 +595,8 @@ impl Plants {
             cascades: 0,
             stats: PlantStats::default(),
             firsts: Vec::new(),
+            bed_bytes: 0,
+            close: 0,
         })
     }
 
@@ -425,6 +608,10 @@ impl Plants {
     /// (Scene::submitted) the frame went out: its wind is the last one's
     pub(crate) fn submitted(&mut self) {
         self.last = Some(self.now);
+        if self.on && self.bed_bytes > 0 {
+            self.gpu.beds_new = false;
+            self.bed_bytes = 0;
+        }
     }
 
     /// the wind's way since the last frame: at the same time the same, a step of a second and more counts as none
@@ -515,7 +702,9 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
             [b(ends[0]), b(ends[1]), b(ends[2]), b(d.ground)],
             [b(if d.patch > 0.0 { 1.0 / d.patch } else { 0.0 }), b(d.patches), b(radius[k] as f32), b(d.soft)],
             [b(d.foot), b(d.lies), b((d.heights[0] as f64 - f.origin[1]).clamp(-1e9, 1e9) as f32), b((d.heights[1] as f64 - f.origin[1]).clamp(-1e9, 1e9) as f32)],
-            [d.on, 0, 0, 0],
+            [d.on, d.rows.is_some() as u32, d.rows.is_some_and(|r| r.along) as u32, 0],
+            d.rows.map_or([0; 4], |r| [b(r.across), b(r.loose[0]), b(r.loose[1]), b(r.edge)]),
+            [b(d.toned), b(d.falls), b(d.broad), 0],
         ];
         for (i, row) in rows.iter().enumerate() {
             let at = HEAD_WORDS + k * KIND_WORDS + 4 * i;
@@ -525,7 +714,9 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
     // ---- the squares of the camera, then of the shadows; per list the places it needs
     let mut cells: Vec<[u32; CELL_WORDS]> = Vec::new();
     let mut need = [0u32; LISTS];
+    let (beds, begins) = bed_words(&p.beds);
     let shadows = f.cascades.len().min(CASCADES);
+    p.close = 0;
     for pass in 0..2 {
         let first = cells.len() as u32;
         if pass == 1 && shadows == 0 {
@@ -535,8 +726,9 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
             if pass == 1 && d.shadow.is_none() {
                 continue;
             }
-            let (full, mut reach) = ((d.full * p.share) as f64, (d.reach * p.share) as f64);
-            let top = highest(full as f32, reach as f32);
+            let sooner = if pass == 1 && d.broad > 0.0 { SHADOW_FULL } else { 1.0 };
+            let (full, mut reach) = ((d.full * p.share * sooner) as f64, (d.reach * p.share) as f64);
+            let top = highest(d.full * p.share, reach as f32);
             let most = d.size[1] as f64 * d.grow.max(1.0) as f64;
             let mut planes = f.planes;
             if pass == 1 {
@@ -544,12 +736,36 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
                 reach = reach.min(1.2 * f.cascades[shadows - 1].1);
             }
             let wide = radius[k] * most + d.sway as f64;
-            let mut look = Look { planes, eye: f.eye, origin: f.origin, terrain: &mut *terrain, wide, high: wide, spacing: d.spacing as f64, full, reach, out: Vec::new() };
-            look.all(top);
+            // (each square with its bed's number)
+            let mut found: Vec<(Square, u32)> = Vec::new();
+            if let Some(rows) = d.rows {
+                for (b, first) in p.beds.iter().zip(&begins).filter(|b| rows.crops >> b.0.of.crop & 1 == 1) {
+                    let along = b.of.along.map(f64::from);
+                    let (x, z) = (f.eye[0] - b.of.at[0], f.eye[2] - b.of.at[1]);
+                    let flat = [x * along[0] + z * along[1], z * along[0] - x * along[1]];
+                    // (a field that is out of reach altogether)
+                    let gap = |k: usize| (b.min[k] - flat[k]).max(flat[k] - b.max[k]).max(0.0);
+                    if gap(0) * gap(0) + gap(1) * gap(1) >= reach * reach {
+                        continue;
+                    }
+                    let mut look = Look { planes, eye: f.eye, flat, origin: f.origin, terrain: &mut *terrain, wide, high: wide, broad: (d.broad * d.size[1]) as f64, spacing: [d.spacing as f64, rows.across as f64], full, reach,
+                                          bed: Some((b, along, b.of.at)), out: Vec::new() };
+                    look.all(top);
+                    found.extend(look.out.into_iter().map(|s| (s, first + 1)));
+                }
+            } else {
+                let mut look = Look { planes, eye: f.eye, flat: [f.eye[0], f.eye[2]], origin: f.origin, terrain: &mut *terrain, wide, high: wide, broad: (d.broad * d.size[1]) as f64, spacing: [d.spacing as f64; 2], full, reach, bed: None,
+                                      out: Vec::new() };
+                look.all(top);
+                found.extend(look.out.into_iter().map(|s| (s, 0)));
+            }
+            if pass == 0 && d.broad > 0.0 {
+                p.close += found.len();
+            }
             let lists = k * LISTS_A_KIND;
             let n = d.levels.len();
-            for c in &look.out {
-                cells.push([((c.at[0] - f.origin[0]) as f32).to_bits(), ((c.at[1] - f.origin[2]) as f32).to_bits(), k as u32, c.rank, (c.q[0] * SIDE as i64) as i32 as u32, (c.q[1] * SIDE as i64) as i32 as u32, pass as u32, 0]);
+            for (c, bed) in &found {
+                cells.push([((c.at[0] - f.origin[0]) as f32).to_bits(), ((c.at[1] - f.origin[2]) as f32).to_bits(), k as u32, c.rank, (c.q[0] * SIDE as i64) as i32 as u32, (c.q[1] * SIDE as i64) as i32 as u32, pass as u32, *bed]);
                 if pass == 1 {
                     need[lists + 2 * n] += 64;
                     continue;
@@ -679,7 +895,15 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
         g.plants = dev.create_buffer(&BufferDesc { size: g.plant_cap * PLANT_BYTES, usage: BufferUsage::STORAGE, memory: MemoryKind::Device })?;
         p.generation += 1;
     }
-    let want = BLOCK_BYTES + cells.len() as u64 * CELL_BYTES;
+    if beds.len() as u64 > g.bed_cap {
+        g.bed_cap = grow(beds.len() as u64, g.bed_cap);
+        g.beds = dev.create_buffer(&BufferDesc { size: g.bed_cap * 16, usage: BufferUsage::STORAGE, memory: MemoryKind::Device })?;
+        g.beds_new = true;
+        p.generation += 1;
+    }
+    let sent = if g.beds_new { beds.len() as u64 * 16 } else { 0 };
+    p.bed_bytes = sent;
+    let want = BLOCK_BYTES + cells.len() as u64 * CELL_BYTES + sent;
     let stage = &mut g.stage[f.slot];
     if stage.as_ref().is_none_or(|b| b.size() < want) {
         *stage = Some(dev.create_buffer(&BufferDesc { size: want.next_power_of_two(), usage: BufferUsage::NONE, memory: MemoryKind::Upload })?);
@@ -687,6 +911,9 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
     if let Some(s) = stage {
         s.write(0, &words)?;
         s.write(BLOCK_BYTES, &cells)?;
+        if sent > 0 {
+            s.write(BLOCK_BYTES + cells.len() as u64 * CELL_BYTES, &beds)?;
+        }
     }
     p.cascades = if p.draws[1].1 > 0 { shadows } else { 0 };
     p.stats = PlantStats { cells: p.cells[0].1, shadow_cells: p.cells[1].1, room, draws: p.draws[0].1, shadow_draws: p.draws[1].1 };
@@ -727,7 +954,8 @@ fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Res
         place.push(dev.create_bind_group(&BindGroupDesc {
             layout: &pl.place_layout,
             entries: &[whole(0, view), tex(11, heights), tex(12, weights), whole(13, ground), whole(16, &g.ubo), whole(17, &g.cells), whole(18, &g.plants), whole(19, &g.counts), whole(20, &g.draws),
-                       tex(21, mask.view()), BindEntry { binding: 22, resource: Resource::Sampler(&g.smp) }, tex(24, &terrain.paint.color_view), tex(25, &terrain.paint.what_view)],
+                       tex(21, mask.view()), BindEntry { binding: 22, resource: Resource::Sampler(&g.smp) }, tex(24, &terrain.map.color_view), whole(26, terrain.map.what()),
+                       tex(27, &terrain.tracks.view), BindEntry { binding: 28, resource: Resource::Sampler(&terrain.tracks.smp) }, whole(29, &g.beds)],
         })?);
     }
     let mut render = Vec::new();
@@ -735,7 +963,8 @@ fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Res
         render.push(dev.create_bind_group(&BindGroupDesc {
             layout: &pl.draw_layout,
             entries: &[whole(0, view), whole(2, f.lights), whole(3, &r.material_buf), whole(5, &r.vertices.buf), crate::scene::look_entry(f.lights), whole(16, &g.ubo), tex(21, mask.view()),
-                       BindEntry { binding: 22, resource: Resource::Sampler(&g.smp) }, whole(23, &g.plants)],
+                       BindEntry { binding: 22, resource: Resource::Sampler(&g.smp) }, whole(23, &g.plants), whole(13, ground), tex(27, &terrain.tracks.view),
+                       BindEntry { binding: 28, resource: Resource::Sampler(&terrain.tracks.smp) }],
         })?);
     }
     g.sun = Some(dev.create_bind_group(&BindGroupDesc { layout: &pl.sun_layout, entries: &[tex(0, r.shadow.map()), BindEntry { binding: 1, resource: Resource::Sampler(&g.smp_cmp) }] })?);
@@ -815,7 +1044,10 @@ impl Pipelines {
             b(21, BindingKind::Texture, cs),
             b(22, BindingKind::Sampler, cs),
             b(24, BindingKind::Texture, cs),
-            b(25, BindingKind::Texture, cs),
+            b(26, BindingKind::StorageBufferRead, cs),
+            b(27, BindingKind::Texture, cs),
+            b(28, BindingKind::Sampler, cs),
+            b(29, BindingKind::StorageBufferRead, cs),
         ])?;
         let draw_layout = dev.create_bind_group_layout(&[
             b(0, BindingKind::UniformBuffer, v | f),
@@ -827,6 +1059,9 @@ impl Pipelines {
             b(21, BindingKind::Texture, v),
             b(22, BindingKind::Sampler, v),
             b(23, BindingKind::StorageBufferRead, v),
+            b(13, BindingKind::UniformBuffer, v | f),
+            b(27, BindingKind::Texture, v | f),
+            b(28, BindingKind::Sampler, v | f),
         ])?;
         let sun_layout = dev.create_bind_group_layout(&[b(0, BindingKind::Texture, v), b(1, BindingKind::Sampler, v)])?;
         let far_layout = dev.create_bind_group_layout(&[b(5, BindingKind::UniformBuffer, cs), b(6, BindingKind::Texture, cs), b(7, BindingKind::Sampler, cs), b(8, BindingKind::Texture, cs), b(10, BindingKind::UniformBuffer, cs)])?;
@@ -867,14 +1102,16 @@ impl Renderer {
         Ok(())
     }
 
-    /// (Scene::prepare) the pipelines the scene's plants draw with in this frame
+    /// (Scene::prepare) the pipelines the scene's plants may draw with: all of them with the first frame, also when none is in sight yet (else the frame
+    /// in which one comes down to them waits for the driver)
     pub(crate) fn plant_variant(&mut self, p: &Plants, v: Variant, moved: bool) -> Result<()> {
-        if !p.on {
+        if p.kinds.is_empty() {
             return Ok(());
         }
+        self.plant_pipelines()?;
         let (dev, color, encode) = (self.dev.clone(), self.desc.color, self.desc.encodes_srgb());
         let Some(pl) = self.plants.as_deref_mut() else { return Ok(()) };
-        for d in &p.list[..p.draws[0].1 as usize] {
+        for d in (0..4).map(|k| Draw { holes: k & 1 != 0, double: k & 2 != 0, wide: false }) {
             let at = &mut pl.main[variant_index(v)][moved as usize][d.holes as usize][d.double as usize];
             if at.is_some() {
                 continue;
@@ -918,6 +1155,9 @@ impl Renderer {
         e.copy_buffer(stage, 0, &p.gpu.ubo, 0, BLOCK_BYTES);
         let n = p.cells[0].1 + p.cells[1].1;
         e.copy_buffer(stage, BLOCK_BYTES, &p.gpu.cells, 0, n as u64 * CELL_BYTES);
+        if p.bed_bytes > 0 {
+            e.copy_buffer(stage, BLOCK_BYTES + n as u64 * CELL_BYTES, &p.gpu.beds, 0, p.bed_bytes);
+        }
         e.fill_buffer(&p.gpu.counts, 0, p.gpu.counts.size(), 0);
     }
 
@@ -1068,9 +1308,37 @@ impl Scene {
         Ok(())
     }
 
+    /// (GAME2, the region) the fields the kinds with rows grow in (PlantKind::rows, PlantBed): all of them at once, from the next frame on; they need only be
+    /// those within the kinds' reach.  The same bed always has the same plants.  Invalid for one out of its range
+    pub fn set_plant_beds(&mut self, beds: &[PlantBed]) -> Result<()> {
+        for b in beds {
+            b.check()?;
+        }
+        if let Some(p) = self.plants_mut(!beds.is_empty())? {
+            p.beds = beds.iter().map(|b| {
+                let edges = b.edges();
+                let (mut min, mut max) = ([f64::MAX; 2], [f64::MIN; 2]);
+                for c in &b.corners {
+                    let q = b.frame(*c);
+                    for k in 0..2 {
+                        (min[k], max[k]) = (min[k].min(q[k]), max[k].max(q[k]));
+                    }
+                }
+                Bed { of: b.clone(), edges, min, max }
+            }).collect();
+            p.gpu.beds_new = true;
+        }
+        Ok(())
+    }
+
     /// the last prepare has plants to place and draw
     pub(crate) fn plants_on(&self) -> bool {
         self.plants.as_deref().is_some_and(|p| p.on)
+    }
+
+    /// (GAME2, the region) so many of them close over the ground in the view that it is worth drawing them before it (hdr.rs)
+    pub(crate) fn plants_close(&self) -> bool {
+        self.plants.as_deref().is_some_and(|p| p.on && p.close >= 48)
     }
 
     pub fn plants(&self) -> &[PlantKind] {
@@ -1130,10 +1398,10 @@ impl Scene {
         self.plants.as_deref().map_or(PlantStats::default(), |p| p.stats)
     }
 
-    /// (tests) the GPU's plants (48 bytes each: f32 x, y, z relative to the origin, scale; u32: cos and sin of its turn (snorm16),
+    /// (tests) the GPU's plants (64 bytes each: f32 x, y, z relative to the origin, scale; u32: cos and sin of its turn (snorm16),
     /// the slope's normal (snorm16 x, z), the wind's bend now and in the last frame (f16 x, z), its colour with the cross-fade's
-    /// byte, the ground's colour, state, 0), the draws (DrawIndexedIndirect), and per draw its first plant, kind, level (the last
-    /// one: the shadows')
+    /// byte, the ground's colour, state, the clouds' light (f32), its breadth (f16 x, z), how it leans (snorm16 x, z), 0, 0), the draws
+    /// (DrawIndexedIndirect), and per draw its first plant, kind, level (the last one: the shadows')
     #[allow(clippy::type_complexity)]
     pub fn plant_buffers(&self) -> Option<(&Buffer, &Buffer, Vec<(u32, u32, u32)>)> {
         let p = self.plants.as_deref().filter(|p| p.on)?;

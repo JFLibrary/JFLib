@@ -13,28 +13,46 @@
 //   gelaende  what the land is like for those who build on it: soil, wetness, rock, woods, peaks, passes, views, names (namen)
 //   relief    the bare land as a picture
 //   orte      where cities, towns, villages, hamlets lie, their names
+//   arten     which kind each city and town is
+//   halden    hills of spoil beside mines
 //   siedlung  what stands in each: streets, quarters, plots, houses, works, stations, the barracks of the towns
-//   netz      motorways, main roads, side roads, routed over the relief, bridges
+//   gitter    motorways, main roads, side roads, railways: who is joined with whom, by which way over the relief; trassen: that as lines
+//   gradiente how a way climbs: the line in height that costs least
+//   netz      the lines with their heights, banks, bridges, tunnels; anschluss: slip roads
+//   wege      all roads and streets as one net: edges, junctions, their surfaces
+//   sperren   where roads leave the region: closed
 //   flur      the parcels: fields, meadows, woods, heath
+//   kai       the level ground behind the walls along the water in places
 //   karte     the map as a picture
 //   baeume    where every tree stands, what lies on the ground of a wood
 //   abfragen  what the game's solid ground asks: trunks, road surfaces, bridges, crowns
+//   ablage    a land as bytes and back
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
 
 pub mod abfragen;
+pub mod abgestellt;
+pub mod ablage;
+pub mod anschluss;
+pub mod arten;
+pub mod ausgleich;
 pub mod baeche;
 pub mod bahn;
 pub mod baeume;
 pub mod bruecken;
 pub mod entwurf;
 pub mod flur;
+pub mod flurdinge;
 pub mod flusslauf;
 pub mod form;
 pub mod gelaende;
 pub mod geo;
+pub mod gitter;
+pub mod gradiente;
+pub mod halden;
+pub mod kai;
 pub mod karte;
 pub mod ladehof;
 pub mod landschaft;
@@ -48,10 +66,13 @@ pub mod relief;
 pub mod rng;
 pub mod seen;
 pub mod siedlung;
+pub mod sperren;
 pub mod stroeme;
+pub mod trassen;
 pub mod typen;
 pub mod umriss;
 pub mod wasser;
+pub mod wege;
 pub mod wildnis;
 
 use alloc::boxed::Box;
@@ -59,11 +80,17 @@ use alloc::vec::Vec;
 use form::Feld;
 
 /// the region (m): the west airfield's map has its middle at (0, 0), the east one's at (OST, 0); -z is north
-pub const X0: f32 = -6000.0;
-pub const X1: f32 = 94_000.0;
+pub const X0: f32 = -8000.0;
+pub const X1: f32 = 96_000.0;
 pub const Z0: f32 = -30_000.0;
 pub const Z1: f32 = 30_000.0;
 pub const OST: f32 = 88_000.0;
+/// what men made lies between these lines (x): behind the two main barracks there is only green land, where aircraft turn; it ends 4 km behind them
+pub const WELT: [f32; 2] = [-1900.0, 89_900.0];
+/// the red lines (x): between them and the barracks lie each side's bases and no town
+pub const ROT: [f32; 2] = [5500.0, 82_500.0];
+/// the front at the beginning (x)
+pub const MITTE: f32 = 44_000.0;
 /// land shaped around it, so that its edge is nothing special
 pub const RAND: f32 = 3000.0;
 /// the airfields' ground: even up to here from their middle, the region's own from there on
@@ -173,6 +200,16 @@ pub fn lot(px: f32, pz: f32, ax: f32, az: f32, bx: f32, bz: f32) -> [f32; 3] {
     [cx * cx + cz * cz, t, ex * (pz - az) - ez * (px - ax)]
 }
 
+/// behind the barracks: nothing but green land there
+pub fn jenseits(x: f32) -> bool {
+    x < WELT[0] || x > WELT[1]
+}
+
+/// how deep in a side's land a place lies, as its enemy sees it (m from the line of the nearer main barracks towards the middle; < 0: behind them)
+pub fn tiefe(x: f32) -> f32 {
+    x.min(OST - x)
+}
+
 /// how far from the nearer airfield's middle
 pub fn vom_platz(x: f32, z: f32) -> f32 {
     let d = |ox: f32| math::sqrt((x - ox) * (x - ox) + z * z);
@@ -228,7 +265,7 @@ impl Land {
         let melde = werk.melde;
         melde(0.0, "Grundplan");
         let plan = match zone {
-            Zone::Mitteleuropa => entwurf::entwerfen(seed, rng, salz),
+            Zone::Mitteleuropa => entwurf::entwerfen(seed, rng, salz, werk),
         };
         let fluesse = stroeme::fluesse(&plan, werk);
         fertig("Flüsse");
@@ -264,7 +301,11 @@ pub struct Landstrich {
     pub landschaft: gelaende::Landschaft,
     pub orte: Vec<orte::Ort>,
     pub netz: netz::Netz,
+    /// the region's roads and the places' streets as one net: what lies where
+    pub wege: wege::Wegenetz,
     pub fluren: flur::Fluren,
+    /// the ground behind the walls along the water in places
+    pub kais: kai::Kais,
     /// the houses' and streets' index: the places' boxes
     pub ortskorb: Verzeichnis,
     /// how long each part took, as the caller's clock says
@@ -272,8 +313,64 @@ pub struct Landstrich {
 }
 
 impl Landstrich {
+    /// the land with its roads and lines, its places no more than circles on it: how Landstrich::neu begins, and enough for whoever only asks who comes where
+    /// (pruefen::spiel)
+    pub fn rohbau(seed: u64, zone: Zone, werk: &Werk, fertig: &mut dyn FnMut(&'static str)) -> Landstrich {
+        let mut rng = rng::Rng::new(seed ^ SAAT);
+        let salz = rng.next_u64() as u32;
+        let land = Land::neu(seed, zone, &mut rng, salz, werk, fertig);
+        Landstrich::darauf(seed, zone, land, rng, salz, werk, fertig)
+    }
+
+    /// the same on a land that is there already (Land::allein of that seed)
+    pub fn rohbau_auf(seed: u64, zone: Zone, land: Land, werk: &Werk, fertig: &mut dyn FnMut(&'static str)) -> Landstrich {
+        let mut rng = rng::Rng::new(seed ^ SAAT);
+        let salz = rng.next_u64() as u32;
+        // (what the ground plan took of it)
+        rng.next_u64();
+        Landstrich::darauf(seed, zone, land, rng, salz, werk, fertig)
+    }
+
+    fn darauf(seed: u64, zone: Zone, land: Land, mut rng: rng::Rng, salz: u32, werk: &Werk, fertig: &mut dyn FnMut(&'static str)) -> Landstrich {
+        let melde = werk.melde;
+        let Land { feld, wasser, landschaft } = land;
+        melde(0.62, "Städte und Dörfer");
+        let (mut orte, mut p) = orte::waehlen(&feld, &wasser, &landschaft, &mut rng, salz, werk);
+        p.orte_eintragen(&orte);
+        fertig("Orte");
+        melde(0.67, "Schienen");
+        p.bahn(&orte, werk);
+        fertig("Schienen");
+        p.bahn_ausgleichen(&orte, werk);
+        fertig("Schienen gleich");
+        melde(0.69, "Autobahnen");
+        p.autobahn(&orte);
+        fertig("Autobahnen");
+        melde(0.71, "Straßen");
+        p.landstrassen(&orte, werk);
+        fertig("Straßen");
+        p.strassen_ausgleichen(&orte, werk);
+        fertig("Straßen gleich");
+        melde(0.74, "Fluren und Wälder");
+        let fluren = flur::Fluren::neu(&feld, &wasser, &landschaft, &orte, &p, salz, werk);
+        fertig("Fluren");
+        melde(0.77, "Waldwege und Hütten");
+        let mut einzel = wildnis::einzelplaetze(&feld, &wasser, &landschaft, &fluren, &orte, salz);
+        for o in &mut einzel {
+            (o.x, o.z) = p.rasten((o.x, o.z));
+        }
+        wildnis::passstrassen(&mut p, &landschaft, &orte);
+        wildnis::waldwege(&mut p, &feld, &wasser, &fluren, &einzel, salz, werk);
+        fertig("Waldwege");
+        melde(0.80, "Brücken");
+        orte.extend(einzel);
+        let netz = p.fertig_ausgeglichen(&mut orte, werk);
+        fertig("Brücken");
+        Landstrich { seed, zone, salz, feld, wasser, landschaft, orte, netz, wege: wege::Wegenetz::default(), fluren, kais: kai::Kais::default(), ortskorb: Verzeichnis::neu(&[]), zeiten: Vec::new() }
+    }
+
     pub fn neu(seed: u64, zone: Zone, werk: &Werk) -> Landstrich {
-        let (uhr, melde) = (werk.uhr, werk.melde);
+        let uhr = werk.uhr;
         let mut zeiten = Vec::new();
         let mut t = uhr();
         let mut fertig = |was: &'static str| {
@@ -281,69 +378,108 @@ impl Landstrich {
             zeiten.push((was, j - t));
             t = j;
         };
-        let mut rng = rng::Rng::new(seed ^ SAAT);
-        let salz = rng.next_u64() as u32;
-        let Land { feld, wasser, landschaft } = Land::neu(seed, zone, &mut rng, salz, werk, &mut fertig);
-        melde(0.62, "Städte und Dörfer");
-        let mut orte = orte::waehlen(&feld, &wasser, &landschaft, &mut rng, salz);
-        fertig("Orte");
-        melde(0.66, "Straßen");
-        let mut fluren;
-        let netz = {
-            let mut p = netz::Planer::neu(&feld, &wasser, &orte, salz);
-            melde(0.67, "Schienen");
-            p.bahn(&orte);
-            melde(0.69, "Autobahnen");
-            p.autobahn(&orte);
-            melde(0.71, "Straßen");
-            p.landstrassen(&orte);
-            fertig("Straßen");
-            melde(0.74, "Fluren und Wälder");
-            fluren = flur::Fluren::neu(&feld, &wasser, &landschaft, &orte, &p, salz, werk);
-            fertig("Fluren");
-            melde(0.77, "Waldwege und Hütten");
-            let mut einzel = wildnis::einzelplaetze(&feld, &wasser, &landschaft, &fluren, &orte, salz);
-            for o in &mut einzel {
-                (o.x, o.z) = p.rasten((o.x, o.z));
-            }
-            wildnis::passstrassen(&mut p, &landschaft, &orte);
-            wildnis::waldwege(&mut p, &feld, &wasser, &fluren, &einzel, salz);
-            fertig("Waldwege");
-            melde(0.80, "Brücken");
-            orte.extend(einzel);
-            p.fertig(&mut orte)
-        };
-        fertig("Brücken");
+        let mut l = Landstrich::rohbau(seed, zone, werk, &mut fertig).ausbauen(werk, &mut fertig);
+        l.zeiten = zeiten;
+        l
+    }
+
+    /// which kind each town is, what its mines have heaped up, what stands in every place
+    pub fn besiedeln(&mut self, werk: &Werk) {
+        arten::verteilen(&mut self.orte, &self.feld, &self.wasser, self.seed);
+        let halden = halden::schuetten(&mut self.feld, &self.wasser, &self.netz, &self.orte, self.salz);
+        orte::planen(&mut self.orte, &halden, &self.feld, &self.wasser, &self.netz, self.seed, self.zone, werk);
+    }
+
+    /// from the net to the last house and field
+    pub fn ausbauen(self, werk: &Werk, fertig: &mut dyn FnMut(&'static str)) -> Landstrich {
+        let melde = werk.melde;
+        let mut l = self;
         melde(0.84, "Häuser");
-        orte::planen(&mut orte, &feld, &wasser, &netz, seed, zone, werk);
-        let hoefe = ladehof::planen(&netz, &feld, &orte);
-        orte.extend(hoefe);
-        let ortskorb = Verzeichnis::neu(&orte.iter().map(|o| o.kasten()).collect::<Vec<_>>());
+        l.besiedeln(werk);
+        let hoefe = ladehof::planen(&l.netz, &l.feld, &l.orte);
+        l.orte.extend(hoefe);
+        let zu = sperren::planen(&l.netz, &l.orte);
+        l.orte.extend(zu);
+        let anschluesse = wege::bauen::landwege(&mut l.netz, &mut l.orte, &l.feld, &l.wasser, l.salz);
+        l.ortskorb = Verzeichnis::neu(&l.orte.iter().map(|o| o.kasten()).collect::<Vec<_>>());
         fertig("Häuser");
         melde(0.92, "Felder und Wälder");
-        fluren.bestellen(&feld, &wasser, &landschaft, &orte, &netz, werk);
+        l.fluren.bestellen(&l.feld, &l.wasser, &l.landschaft, &l.orte, &l.netz, werk);
         fertig("Felder");
+        melde(0.97, "Kreuzungen");
+        l.wege = wege::Wegenetz::neu(&l, &anschluesse, werk);
+        let mehr = l.wege.uebergaenge(&l);
+        // (a truss beside the rails would stand in the way of a street that crosses there as high as they are)
+        for b in l.netz.bruecken.iter_mut().filter(|b| b.klasse == typen::Klasse::Bahn && matches!(b.art, typen::Brueckenart::Fachwerk | typen::Brueckenart::Stahlbogen)) {
+            let lang = b.lang();
+            let quer = (0..=(lang / 2.0) as i32).any(|i| {
+                let (p, y, _) = b.an(2.0 * i as f32);
+                l.wege.korb.an(p.0, p.1).iter().any(|&n| {
+                    let (k, q) = l.wege.stuecke[n as usize];
+                    let k = &l.wege.kanten[k as usize];
+                    let (a, c) = (k.punkte[q as usize - 1], k.punkte[q as usize]);
+                    let t = lot(p.0 - k.um.0, p.1 - k.um.1, a.0, a.1, c.0, c.1);
+                    let h = k.hoehe(k.s[q as usize - 1] + (k.s[q as usize] - k.s[q as usize - 1]) * t[1]);
+                    t[0] < (b.halb + k.breit()) * (b.halb + k.breit()) && (h.is_nan() || (h - y).abs() < 3.0)
+                })
+            });
+            if quer {
+                b.art = typen::Brueckenart::Balken;
+            }
+        }
+        l.netz.uebergaenge.extend(mehr);
+        // (nor a pier on a street below its bridge)
+        let wege = core::mem::take(&mut l.wege);
+        let (feld, wasser, salz) = (&l.feld, &l.wasser, l.salz);
+        let boden = |p: typen::P| wasser.bett(p.0, p.1, form::genau(feld, p.0, p.1, salz));
+        l.netz.pfeiler_frei(&|p, y| wege.an(p.0, p.1).is_some_and(|s| if s.y.is_nan() { boden(p) } else { s.y } < y - 2.5));
+        l.wege = wege;
+        wege::raeumen::raeumen(&mut l, werk);
+        // (the boards at a place's ends have its name on them: wege::schilder)
+        for o in &mut l.orte {
+            o.bestand.dinge.retain(|d| d.art != typen::Dingart::Ortsschild);
+        }
+        sperren::aufstellen(&mut l);
+        l.kais = kai::Kais::neu(&l);
+        baeume::orte_raeumen(&mut l, werk);
+        fertig("Kreuzungen");
+        abgestellt::abstellen(&mut l, werk);
+        fertig("Fahrzeuge");
         melde(1.0, "fertig");
-        Landstrich { seed, zone, salz, feld, wasser, landschaft, orte, netz, fluren, ortskorb, zeiten }
+        l
     }
 
     /// the ground without beds and banks: what fields and woods lie on as one sees them from afar
     pub fn offen(&self, x: f32, z: f32) -> f32 {
-        let g = self.feld.spline(x, z);
-        g + form::fein(x, z, g, self.salz)
+        form::genau(&self.feld, x, z, self.salz)
     }
 
     /// the ground without what men did to it
     pub fn roh(&self, x: f32, z: f32) -> f32 {
-        let h = self.feld.spline(x, z) + form::fein(x, z, self.feld.spline(x, z), self.salz);
-        self.wasser.bett(x, z, h)
+        self.wasser.bett(x, z, form::genau(&self.feld, x, z, self.salz))
     }
 
-    /// the ground: with its river beds and the roads' banks
+    /// the ground: with its river beds and the roads' banks, level under the streets, nowhere above a road
     pub fn hoehe(&self, x: f32, z: f32) -> f32 {
-        let g = self.feld.spline(x, z);
-        let h = self.wasser.bett(x, z, g + form::fein(x, z, g, self.salz));
-        self.netz.damm(x, z, h)
+        self.mit_strassen(x, z).min(self.wege.deckel(x, z))
+    }
+
+    fn mit_strassen(&self, x: f32, z: f32) -> f32 {
+        let h = self.wasser.bett(x, z, form::genau(&self.feld, x, z, self.salz));
+        let h = self.kais.hoehe(x, z, h);
+        let h = self.netz.damm(x, z, h);
+        let s = self.wege.sohle(x, z, h);
+        if h >= s {
+            return s;
+        }
+        // (a street beside a railway does not fill its cutting, nor does the ground at a place's end come up through the region's road that leads down
+        // from it)
+        let k = self.netz.neben_gleis(x, z);
+        if k < 3.6 {
+            return s + (h - s) * (1.0 - noise::smooth(0.6, 3.6, k));
+        }
+        let auf = s > h + 0.03 && self.wege.an(x, z).is_some_and(|q| q.kante != wege::KEINER && !q.y.is_nan() && self.wege.kanten[q.kante as usize].ort == wege::KEINER);
+        if auf { h } else { s }
     }
 
     /// the height something that flies would touch a thing at: crowns, roofs, the ground, the water

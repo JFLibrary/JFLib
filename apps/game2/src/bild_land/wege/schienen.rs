@@ -24,12 +24,16 @@ const I: Wann = Wann::Immer;
 const SPUR: f64 = 0.753;
 /// the bed's top, half as wide; how high it lies over the ground beside it
 const BETT: f64 = 2.15;
+/// two tracks beside each other: each so far from their middle (their beds touch)
+pub const ZWEI: f64 = BETT;
 
 /// a track: its points with their heights (NAN: on the ground), how far along each is
 pub struct Gleis {
     pub p: Vec<V2>,
     pub y: Vec<f32>,
     pub s: Vec<f64>,
+    /// of two tracks each lies so far beside the points (0: there is but one, they have come together before a station, at a line's end)
+    pub zwei: Vec<f64>,
     /// a main line has wires over it
     pub strom: bool,
     /// on a bridge, in a tunnel: from .. to
@@ -45,7 +49,7 @@ impl Gleis {
         for i in 1..p.len() {
             s[i] = s[i - 1] + super::linien::weit(p[i], p[i - 1]);
         }
-        Gleis { p, y, s, strom, hoch: Vec::new(), tunnel: Vec::new(), luecken: Vec::new() }
+        Gleis { zwei: alloc::vec![0.0; p.len()], p, y, s, strom, hoch: Vec::new(), tunnel: Vec::new(), luecken: Vec::new() }
     }
 
     fn quer(&self, i: usize) -> V2 {
@@ -59,6 +63,28 @@ impl Gleis {
         let (a, b, u, v) = (self.p[i - 1], self.p[i], self.quer(i - 1), self.quer(i));
         let m = |a: f64, b: f64| a + (b - a) * t;
         [m(a[0], b[0]) + ab * m(u[0], v[0]), m(a[1], b[1]) + ab * m(u[1], v[1])]
+    }
+
+    /// how far beside the line its tracks lie on piece i
+    fn neben(&self, i: usize, t: f64) -> f64 {
+        self.zwei[i - 1] + (self.zwei[i] - self.zwei[i - 1]) * t
+    }
+
+    /// where there are two: from .. to on the line, at whose ends and beside whose stretches in `eng` they come together
+    fn verdoppeln(&mut self, zusammen: [bool; 2], eng: &[[f64; 2]]) {
+        const WEICHE: f64 = 55.0;
+        // (points close enough for the curve of the switch)
+        let ende = self.s[self.s.len() - 1];
+        for i in 0..self.p.len() {
+            let s = self.s[i];
+            let mut d = f64::MAX;
+            if zusammen[0] { d = d.min(s); }
+            if zusammen[1] { d = d.min(ende - s); }
+            for e in eng {
+                d = d.min((e[0] - s).max(s - e[1]).max(0.0));
+            }
+            self.zwei[i] = ZWEI * game2_core::munster::stufe(0.0, WEICHE, d);
+        }
     }
 
     fn y(&self, w: &Welt, i: usize, t: f64) -> f64 {
@@ -80,9 +106,35 @@ pub struct Schienen {
 }
 
 impl Schienen {
+    /// a piece of a track (or of both that lie beside each other) as one sees it from above, for the land's map; none in a tunnel, over a bridge only
+    /// from high up
+    pub fn von_oben(&self, n: usize, q: usize, hoch: bool) -> Vec<[V2; 2]> {
+        let g = &self.gleise[n];
+        let m = 0.5 * (g.s[q - 1] + g.s[q]);
+        if Gleis::in_(&g.tunnel, m) || Gleis::in_(&g.hoch, m) && !hoch {
+            return Vec::new();
+        }
+        let beide: &[f64] = if g.zwei[q - 1].max(g.zwei[q]) > 0.05 { &[-1.0, 1.0] } else { &[0.0] };
+        beide.iter().map(|z| [g.ort(q, 0.0, z * g.zwei[q - 1]), g.ort(q, 1.0, z * g.zwei[q])]).collect()
+    }
+
     pub fn neu(l: &landstrich::Landstrich) -> Schienen {
         let mut v = Schienen::default();
-        for st in l.netz.strassen.iter().filter(|s| s.klasse == Klasse::Bahn) {
+        // (the places' own tracks: where they run beside a line that has two, those come together)
+        let mut eigene: Vec<landstrich::typen::P> = Vec::new();
+        for o in &l.orte {
+            for g in o.bestand.gleise.iter().filter(|g| g.len() > 1) {
+                eigene.extend(landstrich::siedlung::geo::gleichmaessig(g, 20.0).into_iter().map(|p| (o.x + p.0, o.z + p.1)));
+            }
+        }
+        let mut korb: alloc::collections::BTreeMap<(i32, i32), Vec<u32>> = Default::default();
+        let zelle = |p: (f32, f32)| (super::floor(p.0 as f64 / 50.0) as i32, super::floor(p.1 as f64 / 50.0) as i32);
+        for (n, p) in eigene.iter().enumerate() {
+            korb.entry(zelle(*p)).or_default().push(n as u32);
+        }
+        let am_gleis = |p: (f32, f32)| { let z = zelle(p); (-1..=1).any(|a| (-1..=1).any(|b| korb.get(&(z.0 + a, z.1 + b)).is_some_and(|v| v.iter().any(|&n| { let q = eigene[n as usize]; (q.0 - p.0) * (q.0 - p.0) + (q.1 - p.1) * (q.1 - p.1) < 30.0 * 30.0 })))) };
+        let bahnen: Vec<_> = l.netz.strassen.iter().filter(|s| s.klasse == Klasse::Bahn).collect();
+        for st in &bahnen {
             let mut g = Gleis::neu(st.punkte.iter().map(|p| [p.0 as f64, p.1 as f64]).collect(), st.y.clone(), true);
             for (was, out) in [(&st.bruecke, 0), (&st.tunnel, 1)] {
                 let mut i = 1;
@@ -107,6 +159,19 @@ impl Schienen {
                         g.tunnel.push(e);
                     }
                 }
+            }
+            if st.gleise > 1 {
+                // (does another line with two go on at its end)
+                let weiter = |p: landstrich::typen::P| bahnen.iter().any(|o| !core::ptr::eq(*o, *st) && o.gleise > 1 && [o.punkte[0], o.punkte[o.punkte.len() - 1]].iter().any(|q| (q.0 - p.0).abs() + (q.1 - p.1).abs() < 0.5));
+                let n = st.punkte.len();
+                let mut eng: Vec<[f64; 2]> = Vec::new();
+                for i in (0..n).filter(|&i| am_gleis(st.punkte[i])) {
+                    match eng.last_mut() {
+                        Some(e) if g.s[i] - e[1] < 160.0 => e[1] = g.s[i],
+                        _ => eng.push([g.s[i], g.s[i]]),
+                    }
+                }
+                g.verdoppeln([!weiter(st.punkte[0]), !weiter(st.punkte[n - 1])], &eng);
             }
             v.gleise.push(g);
         }
@@ -163,18 +228,20 @@ pub fn grob(w: &Welt, b: &mut Bau, i: i32, k: i32) {
             if am_platz(g.p[q][0], g.p[q][1]) || Gleis::in_(&g.hoch, m) || Gleis::in_(&g.tunnel, m) || e - a < 1e-3 {
                 continue;
             }
-            for wann in [Wann::Nah, Wann::Fern] {
-                let le = Leger { w, wann };
-                let r: Vec<Reihe> = [0.0, 1.0].iter().map(|t| {
-                    let y = g.y(w, q, *t);
-                    let s = (a + (e - a) * t) / 4.8;
-                    // (the bed's top with the track in its picture, its flanks down to the ground)
-                    [(-BETT - 1.0, -0.42), (-BETT, 0.0), (BETT, 0.0), (BETT + 1.0, -0.42)].iter().map(|x| { let p = g.ort(q, *t, x.0); (p, le.hoehe(p, (y + x.1) as f32, 0.0), [0.5 + x.0 / 5.2, s]) }).collect()
-                }).collect();
-                le.gitter(b, st::GLEIS, &r[..].iter().map(|r| r[1..3].to_vec()).collect::<Vec<_>>());
-                for f in [0usize, 2] {
-                    le.gitter(b, st::SCHOTTER, &r.iter().enumerate().map(|(j, r)| r[f..f + 2].iter().enumerate().map(|(h, x)| (x.0, x.1, [h as f64 * 0.36, (a + (e - a) * j as f64) / 3.0])).collect()).collect::<Vec<_>>());
-                }
+            let le = Leger { w };
+            let r: Vec<Reihe> = [0.0, 1.0].iter().map(|t| {
+                let y = g.y(w, q, *t);
+                let s = (a + (e - a) * t) / 4.8;
+                // (the bed's top with the track in its picture, its flanks down to the ground)
+                let c = g.neben(q, *t);
+                [(-c - BETT - 1.0, -0.42), (-c - BETT, 0.0), (0.0, 0.0), (c + BETT, 0.0), (c + BETT + 1.0, -0.42)].iter().map(|x| { let p = g.ort(q, *t, x.0); (p, le.hoehe(p, (y + x.1) as f32, 0.0), [0.5 + x.0 / 5.2, s]) }).collect()
+            }).collect();
+            // (its right half and its left: each about its own track, one picture where there is but one)
+            for (f, z) in [(1usize, -1.0), (2, 1.0)] {
+                le.gitter(b, st::GLEIS, &r.iter().zip([0.0, 1.0]).map(|(r, t)| r[f..f + 2].iter().map(|x| (x.0, x.1, [x.2[0] - z * g.neben(q, t) / 5.2, x.2[1]])).collect()).collect::<Vec<_>>());
+            }
+            for f in [0usize, 3] {
+                le.gitter(b, st::SCHOTTER, &r.iter().enumerate().map(|(j, r)| r[f..f + 2].iter().enumerate().map(|(h, x)| (x.0, x.1, [h as f64 * 0.36, (a + (e - a) * j as f64) / 3.0])).collect()).collect::<Vec<_>>());
             }
         }
     }
@@ -192,15 +259,37 @@ fn uebergang(w: &Welt, b: &mut Bau, u: &Uebergang) {
     let sinus = (hin[0] * gleis[1] - hin[1] * gleis[0]).abs().max(0.35);
     let halb = u.halb as f64 / sinus + 0.5;
     let links = [gleis[1], -gleis[0]];
-    for wann in [Wann::Nah, Wann::Fern] {
-        let g = Leger { w, wann };
-        let platte = |b: &mut Bau, stoff, x0: f64, x1: f64, hub: f64, je: f64| {
-            let r: Vec<Reihe> = [-halb, halb].iter().map(|s| [x0, x1].iter().map(|x| { let p = plus(plus(o, gleis, *s), links, *x); (p, g.hoehe(p, u.y, hub), [*x / je, *s / je]) }).collect()).collect();
-            g.gitter(b, stoff, &r);
-        };
-        platte(b, st::ASPHALT, SPUR + 0.12, BETT + 1.2, 0.055, 10.0);
-        platte(b, st::ASPHALT, -BETT - 1.2, -SPUR - 0.12, 0.055, 10.0);
-        platte(b, st::SCHWELLE, -SPUR + 0.09, SPUR - 0.09, 0.060, 1.2);
+    let c = w.schienen.neben_an(o);
+    let g = Leger { w };
+    let platte = |b: &mut Bau, stoff, x0: f64, x1: f64, hub: f64, je: f64| {
+        let r: Vec<Reihe> = [-halb, halb].iter().map(|s| [x0, x1].iter().map(|x| { let p = plus(plus(o, gleis, *s), links, *x); (p, g.hoehe(p, u.y, hub), [*x / je, *s / je]) }).collect()).collect();
+        g.gitter(b, stoff, &r);
+    };
+    platte(b, st::ASPHALT, c + SPUR + 0.12, c + BETT + 1.2, 0.055, 10.0);
+    platte(b, st::ASPHALT, -c - BETT - 1.2, -c - SPUR - 0.12, 0.055, 10.0);
+    if c > SPUR + 0.2 {
+        platte(b, st::ASPHALT, -c + SPUR + 0.12, c - SPUR - 0.12, 0.055, 10.0);
+    }
+    for m in if c > 0.05 { &[-1.0, 1.0][..] } else { &[0.0][..] } {
+        platte(b, st::SCHWELLE, m * c - SPUR + 0.09, m * c + SPUR - 0.09, 0.060, 1.2);
+    }
+}
+
+impl Schienen {
+    /// how far beside the line its two tracks lie there (0: it has one)
+    fn neben_an(&self, p: V2) -> f64 {
+        let z = crate::bild_land::feines::zelle(p[0], p[1]);
+        let mut best = (400.0, 0.0);
+        for c in (-1..=1).flat_map(|a| (-1..=1).map(move |b| (z.0 + a, z.1 + b))) {
+            for &(n, q) in self.korb.get(&c).map_or(&[][..], |v| &v[..]) {
+                let (g, q) = (&self.gleise[n as usize], q as usize);
+                let (d, t) = super::linien::lot(p, g.p[q - 1], g.p[q]);
+                if d < best.0 && g.strom {
+                    best = (d, g.neben(q, t));
+                }
+            }
+        }
+        best.1
     }
 }
 
@@ -231,78 +320,84 @@ pub fn fein(w: &Welt, b: &mut Bau, z: &Zelle) {
             continue;
         }
         let y = |t: f64| g.y(w, q, t);
-        let an = |t: f64, ab: f64, h: f64| { let p = g.ort(q, t, ab); Vec3::new(p[0], y(t) + h, p[1]) };
-        // ---- the rails: head, web, foot; none over a gap, there they hang down into it
-        let teil = |s: f64| (s - a) / (e - a);
-        let mut stuecke = alloc::vec![[a, e]];
-        for l in g.luecken.iter().filter(|l| l[0] < e && l[1] > a) {
-            stuecke = stuecke.into_iter().flat_map(|t| [[t[0], t[1].min(l[0])], [t[0].max(l[1]), t[1]]]).filter(|t| t[1] - t[0] > 0.05).collect();
-        }
-        for t in &stuecke {
-            for r in [-SPUR, SPUR] {
-                for (h, breit, hoch) in [(0.125, 0.07, 0.05), (0.065, 0.026, 0.09), (0.018, 0.14, 0.03)] {
-                    balken(b, st::SCHIENE, I, an(teil(t[0]), r, h), an(teil(t[1]), r, h), breit, hoch, Vec3::Y, 2.0);
-                }
+        let r = { let (p, c) = (g.p[q - 1], g.p[q]); let l = super::linien::weit(p, c).max(1e-6); Vec3::new((c[0] - p[0]) / l, 0.0, (c[1] - p[1]) / l) };
+        let beide: &[f64] = if g.zwei[q - 1].max(g.zwei[q]) > 0.05 { &[-1.0, 1.0] } else { &[0.0] };
+        for &gl in beide {
+            let an = |t: f64, ab: f64, h: f64| { let p = g.ort(q, t, ab + gl * g.neben(q, t)); Vec3::new(p[0], y(t) + h, p[1]) };
+            // ---- the rails: head, web, foot; none over a gap, there they hang down into it
+            let teil = |s: f64| (s - a) / (e - a);
+            let mut stuecke = alloc::vec![[a, e]];
+            for l in g.luecken.iter().filter(|l| l[0] < e && l[1] > a) {
+                stuecke = stuecke.into_iter().flat_map(|t| [[t[0], t[1].min(l[0])], [t[0].max(l[1]), t[1]]]).filter(|t| t[1] - t[0] > 0.05).collect();
             }
-        }
-        for l in &g.luecken {
-            for (s, z) in [(l[0], 1.0), (l[1], -1.0)] {
-                if s < a || s >= e {
-                    continue;
-                }
-                let r = { let (p, c) = (g.p[q - 1], g.p[q]); let l = super::linien::weit(p, c).max(1e-6); Vec3::new((c[0] - p[0]) / l, 0.0, (c[1] - p[1]) / l) };
-                for (k, ab) in [-SPUR, SPUR].into_iter().enumerate() {
-                    let w = |j: i64| wurf(s as i64, 7 * k as i64 + j, 0x75);
-                    let mut p = an(teil(s), ab, 0.08);
-                    let mut d = r * z;
-                    let quer = Vec3::new(r.z, 0.0, -r.x) * (0.25 * (w(0) - 0.5));
-                    for _ in 0..6 {
-                        let o = p + d * (0.45 + 0.35 * w(1));
-                        balken(b, st::SCHIENE, I, p, o, 0.09, 0.15, Vec3::Y, 2.0);
-                        p = o;
-                        d = (d + Vec3::new(0.0, -0.10 - 0.16 * w(2), 0.0) + quer).normalize_or_zero();
+            for t in &stuecke {
+                for r in [-SPUR, SPUR] {
+                    for (h, breit, hoch) in [(0.125, 0.07, 0.05), (0.065, 0.026, 0.09), (0.018, 0.14, 0.03)] {
+                        balken(b, st::SCHIENE, I, an(teil(t[0]), r, h), an(teil(t[1]), r, h), breit, hoch, Vec3::Y, 2.0);
                     }
                 }
             }
-        }
-        // ---- the sleepers: concrete, tapered at their middle; on sidings some are of wood
-        let r = { let (p, c) = (g.p[q - 1], g.p[q]); let l = super::linien::weit(p, c).max(1e-6); Vec3::new((c[0] - p[0]) / l, 0.0, (c[1] - p[1]) / l) };
-        let l = Vec3::new(r.z, 0.0, -r.x);
-        let holz = !g.strom && wurf(n as i64, 1, 0x71) < 0.6;
-        let mut s = ((a / 0.6) as i64 + 1) as f64 * 0.6;
-        while s < e {
-            if !Gleis::in_(&g.luecken, s) {
-                quader(b, if holz { st::HOLZ } else { st::SCHWELLE }, I, an(teil(s), 0.0, -0.045), [r, Vec3::Y, l], [0.125, 0.055, 1.28], if holz { 2.0 } else { 1.3 });
+            for l in &g.luecken {
+                for (s, z) in [(l[0], 1.0), (l[1], -1.0)] {
+                    if s < a || s >= e {
+                        continue;
+                    }
+                            for (k, ab) in [-SPUR, SPUR].into_iter().enumerate() {
+                        let w = |j: i64| wurf(s as i64, 7 * k as i64 + j, 0x75);
+                        let mut p = an(teil(s), ab, 0.08);
+                        let mut d = r * z;
+                        let quer = Vec3::new(r.z, 0.0, -r.x) * (0.25 * (w(0) - 0.5));
+                        for _ in 0..6 {
+                            let o = p + d * (0.45 + 0.35 * w(1));
+                            balken(b, st::SCHIENE, I, p, o, 0.09, 0.15, Vec3::Y, 2.0);
+                            p = o;
+                            d = (d + Vec3::new(0.0, -0.10 - 0.16 * w(2), 0.0) + quer).normalize_or_zero();
+                        }
+                    }
+                }
             }
-            s += 0.6;
+            // ---- the sleepers: concrete, tapered at their middle; on sidings some are of wood
+            let r = { let (p, c) = (g.p[q - 1], g.p[q]); let l = super::linien::weit(p, c).max(1e-6); Vec3::new((c[0] - p[0]) / l, 0.0, (c[1] - p[1]) / l) };
+            let l = Vec3::new(r.z, 0.0, -r.x);
+            let holz = !g.strom && wurf(n as i64, 1, 0x71) < 0.6;
+            let mut s = ((a / 0.6) as i64 + 1) as f64 * 0.6;
+            while s < e {
+                if !Gleis::in_(&g.luecken, s) {
+                    quader(b, if holz { st::HOLZ } else { st::SCHWELLE }, I, an(teil(s), 0.0, -0.045), [r, Vec3::Y, l], [0.125, 0.055, 1.28], if holz { 2.0 } else { 1.3 });
+                }
+                s += 0.6;
+            }
+            if !g.strom {
+                break;
+            }
+            // ---- masts every 60 m, their arms and wires
+            let je = 60.0;
+            let mut s = ((a / je) as i64) as f64 * je;
+            let seite = |i: i64| if wurf(n as i64, i / 9, 0x72) < 0.5 { 1.0 } else { -1.0 };
+            while s < e {
+                if s >= a && !Gleis::in_(&g.tunnel, s) && !am_uebergang(w, g.ort(q, (s - a) / (e - a), 0.0)) {
+                    mast(w, b, g, q, (s - a) / (e - a), r, l, if gl == 0.0 { seite((s / je) as i64) } else { gl }, gl);
+                }
+                s += je;
+            }
+            // (the wires from piece to piece: they sag between the masts)
+            if !Gleis::in_(&g.tunnel, m) {
+                let hang = |s: f64| { let t = s / je - (s / je) as i64 as f64; 4.0 * t * (1.0 - t) };
+                let zick = |s: f64| { let t = s / je - (s / je) as i64 as f64; let i = (s / je) as i64; let v = |i: i64| if i % 2 == 0 { 0.3 } else { -0.3 }; v(i) + (v(i + 1) - v(i)) * t };
+                stab(b, st::DRAHT, I, an(0.0, zick(a), 5.55), an(1.0, zick(e), 5.55), 0.012);
+                stab(b, st::DRAHT, I, an(0.0, 0.0, 6.95 - 1.05 * hang(a)), an(1.0, 0.0, 6.95 - 1.05 * hang(e)), 0.012);
+                let t = 0.5;
+                stab(b, st::DRAHT, I, an(t, zick(m), 5.55), an(t, 0.0, 6.95 - 1.05 * hang(m)), 0.007);
+            }
         }
         if !g.strom {
             continue;
-        }
-        // ---- masts every 60 m, their arms and wires
-        let je = 60.0;
-        let mut s = ((a / je) as i64) as f64 * je;
-        let seite = |i: i64| if wurf(n as i64, i / 9, 0x72) < 0.5 { 1.0 } else { -1.0 };
-        while s < e {
-            if s >= a && !Gleis::in_(&g.tunnel, s) && !am_uebergang(w, g.ort(q, (s - a) / (e - a), 0.0)) {
-                mast(w, b, g, q, (s - a) / (e - a), r, l, seite((s / je) as i64));
-            }
-            s += je;
-        }
-        // (the wires from piece to piece: they sag between the masts)
-        if !Gleis::in_(&g.tunnel, m) {
-            let hang = |s: f64| { let t = s / je - (s / je) as i64 as f64; 4.0 * t * (1.0 - t) };
-            let zick = |s: f64| { let t = s / je - (s / je) as i64 as f64; let i = (s / je) as i64; let v = |i: i64| if i % 2 == 0 { 0.3 } else { -0.3 }; v(i) + (v(i + 1) - v(i)) * t };
-            stab(b, st::DRAHT, I, an(0.0, zick(a), 5.55), an(1.0, zick(e), 5.55), 0.012);
-            stab(b, st::DRAHT, I, an(0.0, 0.0, 6.95 - 1.05 * hang(a)), an(1.0, 0.0, 6.95 - 1.05 * hang(e)), 0.012);
-            let t = 0.5;
-            stab(b, st::DRAHT, I, an(t, zick(m), 5.55), an(t, 0.0, 6.95 - 1.05 * hang(m)), 0.007);
         }
         // ---- a signal every 1.4 km, for both ways
         for (je, v) in [(1400.0, 1.0), (1400.0, -1.0)] {
             let s = ((m / je) as i64) as f64 * je + if v > 0.0 { 310.0 } else { 520.0 };
             if s >= a && s < e && !Gleis::in_(&g.tunnel, s) && !Gleis::in_(&g.hoch, s) {
-                signal(w, b, g.ort(q, (s - a) / (e - a), -v * 3.1), r * -v, wurf(n as i64, s as i64, 0x73) < 0.4);
+                signal(w, b, g.ort(q, (s - a) / (e - a), -v * (3.1 + g.neben(q, (s - a) / (e - a)))), r * -v, wurf(n as i64, s as i64, 0x73) < 0.4);
             }
         }
     }
@@ -320,13 +415,13 @@ fn am_uebergang(w: &Welt, p: V2) -> bool {
     nr.0 >= 0 && nr.1 >= 0 && nr.0 < w.nx && nr.1 < w.nz && w.an(nr.0, nr.1).uebergaenge.iter().any(|&n| { let o = w.l.netz.uebergaenge[n as usize].ort; (o.0 as f64 - p[0]).abs() < 8.0 && (o.1 as f64 - p[1]).abs() < 8.0 })
 }
 
-/// a mast of steel lattice beside the track, its arm holds the wires
+/// a mast of steel lattice beside the track, its arm holds the wires (z: on which side; gl: which of two tracks)
 #[allow(clippy::too_many_arguments)]
-fn mast(w: &Welt, b: &mut Bau, g: &Gleis, q: usize, t: f64, r: Vec3, l: Vec3, z: f64) {
+fn mast(w: &Welt, b: &mut Bau, g: &Gleis, q: usize, t: f64, r: Vec3, l: Vec3, z: f64, gl: f64) {
     let y = g.y(w, q, t);
     let auf = Gleis::in_(&g.hoch, g.s[q - 1] + (g.s[q] - g.s[q - 1]) * t);
     let ab = z * if auf { 2.75 } else { 3.3 };
-    let p = g.ort(q, t, ab);
+    let p = g.ort(q, t, ab + gl * g.neben(q, t));
     let o = Vec3::new(p[0], if auf { y - 0.1 } else { boden(w.l, p[0], p[1]).min(y) - 0.4 }, p[1]);
     let oben = y + 7.9;
     // (two channels, bars between them)
@@ -384,7 +479,7 @@ fn schranken(w: &Welt, b: &mut Bau, u: &Uebergang) {
     let offen = wurf(u.ort.0 as i64, u.ort.1 as i64, 0x74) < 0.75;
     for v in [-1.0, 1.0] {
         // (as he comes: his right)
-        let d = (4.2 + 0.8 * halb * (1.0 - sinus)) / sinus;
+        let d = (4.2 + w.schienen.neben_an(o) + 0.8 * halb * (1.0 - sinus)) / sinus;
         let p = plus(plus(o, hin, v * d), links, v * (halb + 0.9));
         let ort = Vec3::new(p[0], max(boden(w.l, p[0], p[1]), u.y as f64 - 0.5), p[1]);
         let nach = Vec3::new(hin[0] * v, 0.0, hin[1] * v);

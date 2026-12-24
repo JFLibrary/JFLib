@@ -35,12 +35,12 @@ fn glatt(x: f64) -> f64 {
 }
 
 /// the people of the errands and the taxi's guest, after all others by their numbers
-pub fn leute(s: &Spiel) -> Vec<Eins> {
+pub fn leute(s: &Spiel, fokus: Vec3) -> Vec<Eins> {
     let Some(f) = &s.fahrten else { return Vec::new() };
     let takt = s.takt as f64;
     f.gestalten(&s.auto_lage(), s.leben.as_ref().map(|l| &*l.bahn.masse), s.takt)
         .into_iter()
-        .filter(|g| (g.ort - s.fokus()).length_sq() < 130.0 * 130.0)
+        .filter(|g| (g.ort - fokus).length_sq() < 130.0 * 130.0)
         .map(|g| {
             let mut x = Geste { tempo: 0.0, weg: 0.0, zeit: takt / 60.0 + g.nr as f64 * 1.37, haltung: None, halt: 1.0, redet: 0.0, sitzt: 0.0, gruss: None, winkt: 0.0, blick: 0.0 };
             let mut sicht = 1.0;

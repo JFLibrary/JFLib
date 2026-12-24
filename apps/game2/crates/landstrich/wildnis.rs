@@ -11,7 +11,7 @@ use crate::orte::{Einzelart, Ort, OrtArt};
 use crate::rng::Rng;
 use crate::typen::*;
 use crate::wasser::Wasser;
-use crate::{vom_platz, X0, X1, Z0, Z1};
+use crate::{vom_platz, Werk, X0, X1, Z0, Z1};
 use alloc::vec::Vec;
 
 /// the country as this module asks for it
@@ -41,7 +41,7 @@ pub fn einzelplaetze(f: &Feld, w: &Wasser, l: &Landschaft, fl: &Fluren, orte: &[
     let mut da: Vec<(P, f32)> = orte.iter().map(|o| ((o.x, o.z), o.radius)).collect();
     let mut out: Vec<Ort> = Vec::new();
     let hin = |out: &mut Vec<Ort>, da: &mut Vec<(P, f32)>, art: Einzelart, p: P, frei: f32| -> bool {
-        if vom_platz(p.0, p.1) < 3600.0 || g.w.nass(p.0, p.1, if art == Einzelart::Muehle { 9.0 } else { 40.0 }) || da.iter().any(|d| { let (a, b) = (d.0.0 - p.0, d.0.1 - p.1); let r = d.1 + frei; a * a + b * b < r * r }) {
+        if vom_platz(p.0, p.1) < 3600.0 || crate::tiefe(p.0) < crate::WELT[0] + 300.0 || g.w.nass(p.0, p.1, if art == Einzelart::Muehle { 9.0 } else { 40.0 }) || da.iter().any(|d| { let (a, b) = (d.0.0 - p.0, d.0.1 - p.1); let r = d.1 + frei; a * a + b * b < r * r }) {
             return false;
         }
         let r = art.radius();
@@ -169,7 +169,7 @@ pub fn passstrassen(p: &mut Planer, l: &Landschaft, orte: &[Ort]) {
     let mut da: Vec<(usize, usize)> = Vec::new();
     for q in l.paesse.iter().filter(|q| q.y < 1500.0) {
         let mut seiten = [(9000.0f32, usize::MAX); 2];
-        for (i, o) in orte.iter().enumerate().filter(|(_, o)| o.art <= OrtArt::Dorf && o.art != OrtArt::Platz) {
+        for (i, o) in orte.iter().enumerate().filter(|(_, o)| o.art <= OrtArt::Dorf && o.art > OrtArt::Stuetzpunkt) {
             let d = (o.x - q.x, o.z - q.z);
             let (vor, l) = (d.0 * q.hin.0 + d.1 * q.hin.1, sqrt(d.0 * d.0 + d.1 * d.1));
             if vor.abs() < 0.5 * l {
@@ -194,34 +194,35 @@ pub fn passstrassen(p: &mut Planer, l: &Landschaft, orte: &[Ort]) {
 }
 
 /// the forest roads: from points all over the woods to the nearest way, then across to a neighbour, so that one can drive round
-pub fn waldwege(p: &mut Planer, f: &Feld, w: &Wasser, fl: &Fluren, einzel: &[Ort], salz: u32) {
+pub fn waldwege(p: &mut Planer, f: &Feld, w: &Wasser, fl: &Fluren, einzel: &[Ort], salz: u32, werk: &Werk) {
     // (first to the huts: their ways are the good ones)
+    let mut w1 = Vec::new();
     for o in einzel {
         let klasse = match o.einzel { Some(Einzelart::Hof | Einzelart::Saegewerk | Einzelart::Umspannwerk | Einzelart::Muehle | Einzelart::Forsthaus) => Klasse::Weg, _ => Klasse::Waldweg };
-        p.zum_netz((o.x, o.z), klasse, 60_000.0);
+        w1.push(p.ans_netz((o.x, o.z), klasse, 60_000.0));
     }
+    p.wege_bauen(&w1, werk);
     let je = 780.0;
     let (nx, nz) = (((X1 - X0) / je) as i32, ((Z1 - Z0) / je) as i32);
     let punkt = |i: i32, k: i32| {
         let q = (X0 + (i as f32 + 0.15 + 0.7 * rand01(i, k, salz ^ 0x4B1)) * je, Z0 + (k as f32 + 0.15 + 0.7 * rand01(i, k, salz ^ 0x4B2)) * je);
         (fl.decke(q.0, q.1).wald() && vom_platz(q.0, q.1) > 3000.0 && !w.nass(q.0, q.1, 25.0) && f.neigung(q.0, q.1, 40.0) < 0.42).then_some(q)
     };
-    for k in 0..nz {
-        for i in 0..nx {
-            if let Some(q) = punkt(i, k) {
-                p.zum_netz(q, Klasse::Waldweg, 14_000.0);
-            }
-        }
-    }
+    let punkte: Vec<Option<P>> = werk.alle((nx * nz) as usize, &|n| punkt(n as i32 % nx, n as i32 / nx));
+    let punkt = |i: i32, k: i32| if i < nx && k < nz { punkte[(k * nx + i) as usize] } else { None };
+    let w1: Vec<_> = punkte.iter().flatten().map(|&q| p.ans_netz(q, Klasse::Waldweg, 14_000.0)).collect();
+    p.wege_bauen(&w1, werk);
+    let mut w1 = Vec::new();
     for k in 0..nz {
         for i in 0..nx {
             let Some(q) = punkt(i, k) else { continue };
             let w = rand01(i, k, salz ^ 0x4B3);
             for (di, dk, chance) in [(1, 0, 0.42), (0, 1, 0.42), (1, 1, 0.14)] {
                 if let (true, Some(r)) = (crate::noise::unit(crate::noise::hash2(i * 3 + di, k * 3 + dk, salz ^ 0x4B4), 0) < chance * (0.6 + 0.8 * w), punkt(i + di, k + dk)) {
-                    p.verbinden(q, r, Klasse::Waldweg, 5200.0);
+                    w1.push(p.zueinander(q, r, Klasse::Waldweg, 5200.0));
                 }
             }
         }
     }
+    p.wege_bauen(&w1, werk);
 }

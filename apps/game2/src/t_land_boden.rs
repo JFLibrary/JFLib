@@ -3,7 +3,7 @@
 //   kachel     a tile's ground is the land's height, neighbours meet without a step, so do the airfields' maps and the land; houses, trunks and
 //              bridges are where the land says; what it costs to make one
 //   quer       a battle tank and a wheeled carrier 20 km across country: they never stop at a tile's edge, never fall through
-//   strasse    the same on its roads, over its bridges
+//   strasse    the same on its roads, 40 km through three towns, over its bridges
 //   landen     a large transport on a field, to a stop, off again; a jet that flies into a house, a wood, the ground at full speed; a helicopter
 //              down beside a village and up again
 //   abwurf     a car and a tank out of that transport onto a meadow: they stand there and drive
@@ -18,6 +18,7 @@
 //   rand       the region's edge: a tank stops at it, a helicopter turns back before it
 //   kosten     what a tick costs with all the vehicles there are: on the training area without a region and with one, across country, into a city
 //   gleich     the same twice gives the same, to the last bit
+//   autos      t_land_autos.rs: the cars that were left behind, guard rails, fences, lamps
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -39,11 +40,16 @@ use crate::Ctx;
 
 const NICHTS: Eingabe = crate::t_jet::NICHTS;
 
-/// `teil`: only this part (None: all of them)
+/// is a part asked for (--teil NAME,NAME; None: all of them)
+pub fn dabei(teil: Option<&str>, n: &str) -> bool {
+    teil.is_none_or(|t| t.split(',').any(|t| t == n))
+}
+
+/// `teil`: only these parts (None: all of them)
 pub fn run(c: &mut Ctx, g: &Arc<Gelaende>, teil: Option<&str>) {
     let Some(land) = g.land else { return };
     let mut lauf = |n: &str, f: &mut dyn FnMut(&mut Ctx) -> Result<(), String>| {
-        if teil.is_none_or(|t| t == n) {
+        if dabei(teil, n) {
             let t0 = plat::time_us();
             if let Err(e) = f(c) {
                 c.check(false, || format!("{n}: {e}"));
@@ -54,7 +60,9 @@ pub fn run(c: &mut Ctx, g: &Arc<Gelaende>, teil: Option<&str>) {
     lauf("kachel", &mut |c| kachel(c, g, land));
     lauf("quer", &mut |c| quer(c, g, land));
     lauf("strasse", &mut |c| strasse(c, g, land));
+    lauf("damm", &mut |c| damm(c, g, land));
     lauf("landen", &mut |c| landen(c, g, land));
+    lauf("lager", &mut |c| landen_lager(c, g, land));
     lauf("abwurf", &mut |c| abwurf(c, g, land));
     lauf("schlag", &mut |c| schlag(c, g, land));
     lauf("wald", &mut |c| wald(c, g, land));
@@ -66,6 +74,7 @@ pub fn run(c: &mut Ctx, g: &Arc<Gelaende>, teil: Option<&str>) {
     lauf("rand", &mut |c| rand(c, g));
     lauf("kosten", &mut |c| kosten(c, g, land));
     lauf("gleich", &mut |c| gleich(c, g, land));
+    lauf("autos", &mut |c| crate::t_land_autos::run(c, g, land));
 }
 
 
@@ -99,11 +108,11 @@ pub fn wo(s: &Spiel, k: usize) -> Vec3 {
 }
 
 /// the yaw towards a place
-fn gier(von: Vec3, nach: [f64; 2]) -> f64 {
+pub(crate) fn gier(von: Vec3, nach: [f64; 2]) -> f64 {
     atan2(-(nach[0] - von.x), -(nach[1] - von.z))
 }
 
-fn boden(s: &mut Spiel) -> &mut land_boden::LandBoden {
+pub(crate) fn boden(s: &mut Spiel) -> &mut land_boden::LandBoden {
     s.karte.as_mut().and_then(|k| k.land_boden.as_mut()).unwrap_or_else(|| unreachable!())
 }
 
@@ -337,6 +346,13 @@ pub struct Fahrt {
     pub ende: [f64; 2],
 }
 
+/// (--spur) the cars about a place
+fn autos_bei(s: &Spiel, o: Vec3) {
+    for (n, w) in s.autos.wagen.iter().filter(|w| (w.1.lage.pos - o).length() < 9.0) {
+        crate::out(&format!("  {n:?} {} {:.2} m hoch, {:.1?}, neigt sich {:.0} Grad, wach {}\n", w.art.mass().name, w.delle.hoechste(), w.lage.inverse_transform_point(o).to_array(), crate::t_panzer::neigung(&w.lage), w.wach));
+    }
+}
+
 /// the player's vehicle to a place, no faster than `tempo`; `folgen`: along these points, else as the land lets it
 fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, ziel: [f64; 2], tempo: f64) -> Fahrt {
     let mut f = Fahrt::default();
@@ -350,7 +366,8 @@ fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, 
     let (mut takte, mut summe) = (0u32, 0u64);
     let mut alle: Vec<u32> = Vec::new();
     boden(s).messen = Some(|| plat::time_us() as u64);
-    let hoechstens = 60 * 60 * 60;
+    // (an hour; for a long way so much longer)
+    let hoechstens = folgen.map_or(3600.0, |p| (p.len() as f64 * 6.0 / 6.5).max(3600.0)) as u32 * 60;
     // (over a bridge he goes slowly: its walls are near)
     let auf_bruecke: Vec<bool> = folgen.map_or(Vec::new(), |p| {
         let enden: Vec<[f64; 2]> = land.0.bruecken().iter().flat_map(|b| b.linie.iter().map(|q| [q.0 .0 as f64, q.0 .1 as f64])).collect();
@@ -451,6 +468,7 @@ fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, 
                 let (v, q) = (p.rot.rotate(Vec3::Z), p.rot.rotate(Vec3::X));
                 let von = |hoch: f64, quer: f64| p.pos + Vec3::Y * hoch + q * quer;
                 let vorn: Vec<String> = [0.3, 0.8, 1.4].iter().map(|h| format!("{:.1} {:.1} {:.1}", strahl(von(*h, -1.4), v), strahl(von(*h, 0.0), v), strahl(von(*h, 1.4), v))).collect();
+                autos_bei(s, wo(s, 0));
                 crate::out(&format!("  steht nach {:.1} km bei {:.1} {:.1} auf {:.2} (Boden {:.2}, Straße {:?}), schaut {:.2} {:.2} {:.2}, will nach {:.1} {:.1} (Punkt {n}); vorn frei {vorn:?}, seitlich {:.1} {:.1}\n", f.weg / 1000.0, p.pos.x, p.pos.z, p.pos.y, g.hoehe(p.pos.x, p.pos.z), land.0.fahrbahn(p.pos.x as f32, p.pos.z as f32), v.x, v.y, v.z, ziel[0], ziel[1], strahl(von(0.6, 0.0), q), strahl(von(0.6, 0.0), q * -1.0)));
             }
             if fest > 180 {
@@ -464,6 +482,12 @@ fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, 
             let unten = s.sim.world().ray_cast(o + Vec3::new(0.0, 2.0, 0.0), -Vec3::Y, 60.0, &filter).map_or(-60.0, |(_, h)| 2.0 - h.t);
             f.unter = f.unter.max(if unten > 0.9 { unten } else { -unten - 1.6 });
             let kippt = physics::math::atan2(sqrt((1.0 - l.rot.rotate(Vec3::Y).y.powi_2()).max(0.0)), l.rot.rotate(Vec3::Y).y) * 57.3;
+            // (--spur: what lies under him where he leans that far)
+            if kippt > 24.0 && kippt > f.kippt && crate::flag("--spur") {
+                let zeile: Vec<String> = (-3..=3).map(|a| (-3..=3).map(|b| { let (x, z) = (o.x + 2.0 * b as f64, o.z + 2.0 * a as f64); let t = s.sim.world().ray_cast(Vec3::new(x, o.y + 6.0, z), -Vec3::Y, 30.0, &filter).map_or(99.0, |(_, h)| h.t); format!("{:.1}/{:.1}", o.y + 6.0 - t, g.hoehe(x, z)) }).collect::<Vec<_>>().join(" ")).collect();
+                autos_bei(s, o);
+                crate::out(&format!("  schief {kippt:.0} Grad bei {:.1} {:.1} {:.1} nach {:.1} km, {:.1} m/s; Körper/Boden:\n    {}\n", o.x, o.y, o.z, f.weg / 1000.0, panzer(s, 0).tempo(&s.sim), zeile.join("\n    ")));
+            }
             if kippt > f.kippt {
                 (f.kippt, f.kippt_bei) = (kippt, [o.x, o.y, o.z]);
             }
@@ -620,125 +644,110 @@ fn quer(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
     Ok(())
 }
 
-/// a way along the region's roads from near one place to near another: points.  Two roads meet where points of them lie closer than 4 m at one height
-pub fn route(land: Land, von: [f64; 2], nach: [f64; 2], frei: impl Fn(Klasse) -> bool) -> Vec<[f64; 2]> {
-    let n = &land.0.netz;
-    let kasten = [von[0].min(nach[0]) - 6000.0, von[1].min(nach[1]) - 6000.0, von[0].max(nach[0]) + 6000.0, von[1].max(nach[1]) + 6000.0];
-    let mut orte: Vec<[f64; 2]> = Vec::new();
-    let mut hoch: Vec<f32> = Vec::new();
-    let mut an: Vec<Vec<(usize, f64)>> = Vec::new();
-    let mut felder: BTreeMap<(i32, i32), Vec<usize>> = BTreeMap::new();
-    // (nobody drives over a bridge that is blown up)
-    let mut kaputt: Vec<[f64; 2]> = Vec::new();
-    for b in land.0.bruecken().iter().filter(|b| b.luecke.is_some()) {
-        kaputt.extend(b.linie.iter().map(|p| [p.0 .0 as f64, p.0 .1 as f64]));
-    }
-    let weit = |a: [f64; 2], b: [f64; 2]| sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
-    // ---- the region's roads; through the places their streets, a point every eight metres
-    let mut linien: Vec<(Vec<((f32, f32), f32)>, f64)> = n.strassen.iter().filter(|s| frei(s.klasse)).map(|s| (s.punkte.iter().copied().zip(s.y.iter().copied()).collect(), 4.0)).collect();
-    for o in land.0.orte.iter().filter(|o| (o.x as f64) > kasten[0] && (o.z as f64) > kasten[1] && (o.x as f64) < kasten[2] && (o.z as f64) < kasten[3]) {
-        for g in o.bestand.gassen.iter().filter(|g| g.halb >= 2.2) {
-            let mut l = Vec::new();
-            for w in g.punkte.windows(2) {
-                let (dx, dz) = (w[1].0 - w[0].0, w[1].1 - w[0].1);
-                let m = (landstrich::math::sqrt(dx * dx + dz * dz) / 8.0) as usize + 1;
-                for q in 0..=m {
-                    let t = q as f32 / m as f32;
-                    let p = (o.x + w[0].0 + dx * t, o.z + w[0].1 + dz * t);
-                    l.push((p, land.0.hoehe(p.0, p.1)));
-                }
-            }
-            linien.push((l, 9.0));
-        }
-    }
-    for (l, nahe) in &linien {
-        let mut vor: Option<usize> = None;
-        for (p, y) in l {
-            let q = [p.0 as f64, p.1 as f64];
-            if !(q[0] > kasten[0] && q[1] > kasten[1] && q[0] < kasten[2] && q[1] < kasten[3]) || kaputt.iter().any(|k| (k[0] - q[0]).abs() + (k[1] - q[1]).abs() < 9.0) {
-                vor = None;
-                continue;
-            }
-            let k = orte.len();
-            orte.push(q);
-            hoch.push(*y);
-            an.push(Vec::new());
-            if let Some(v) = vor {
-                let l = weit(orte[v], q);
-                an[v].push((k, l));
-                an[k].push((v, l));
-            }
-            vor = Some(k);
-            // (who else is near)
-            let f = ((q[0] / 48.0) as i32, (q[1] / 48.0) as i32);
-            for dz in -1..=1 {
-                for dx in -1..=1 {
-                    for &o in felder.get(&(f.0 + dx, f.1 + dz)).map_or(&[][..], |v| v) {
-                        let l = weit(orte[o], q);
-                        if l < *nahe && (hoch[o] - *y).abs() < 1.2 && Some(o) != vor {
-                            an[o].push((k, l));
-                            an[k].push((o, l));
-                        }
-                    }
-                }
-            }
-            felder.entry(f).or_default().push(k);
-        }
-    }
-    let nah = |p: [f64; 2], da: &dyn Fn(usize) -> bool| (0..orte.len()).filter(|&k| da(k)).min_by(|&a, &b| weit(orte[a], p).total_cmp(&weit(orte[b], p)));
-    let Some(start) = nah(von, &|_| true) else { return Vec::new() };
-    let mut lang = alloc::vec![f64::MAX; orte.len()];
-    let mut her = alloc::vec![usize::MAX; orte.len()];
-    let mut haufen = alloc::collections::BinaryHeap::new();
-    lang[start] = 0.0;
-    haufen.push(core::cmp::Reverse((0u64, start)));
-    while let Some(core::cmp::Reverse((d, k))) = haufen.pop() {
-        if d as f64 > lang[k] + 1.0 {
-            continue;
-        }
-        for &(o, l) in &an[k] {
-            if lang[k] + l < lang[o] {
-                (lang[o], her[o]) = (lang[k] + l, k);
-                haufen.push(core::cmp::Reverse((lang[o] as u64, o)));
+/// up a motorway's bank from the field, over both its ways, down on the other side: a tank, a wheeled one, a lorry at fifty places each
+fn damm(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
+    let l = land.0;
+    let weit = 46.0f64;
+    let mut orte: Vec<([f64; 2], [f64; 2], f64)> = Vec::new();
+    for k in l.wege.kanten.iter().filter(|k| k.art == landstrich::wege::Art::Autobahn) {
+        let mut s = 300.0;
+        while s < k.lang() - 300.0 {
+            let (m, r) = (k.ort(s, 0.0), k.richtung(s));
+            let (m, q) = ([(k.um.0 + m.0) as f64, (k.um.1 + m.1) as f64], [-r.1 as f64, r.0 as f64]);
+            let da = s;
+            s += 430.0;
+            // (a bank to climb, nothing else there: open ground on both sides, dry, no bridge, no wood, no other way)
+            let hoch = k.hoehe(da) as f64 - 0.5 * [-weit, weit].map(|d| g.hoehe(m[0] + q[0] * d, m[1] + q[1] * d)).iter().sum::<f64>();
+            let frei = (-26..=26).all(|i| {
+                let (x, z) = (m[0] + q[0] * 2.0 * i as f64, m[1] + q[1] * 2.0 * i as f64);
+                let (fx, fz) = (x as f32, z as f32);
+                g.wasser(x, z) <= 0.0 && l.dach(fx, fz) == 0.0 && !l.fluren.decke(fx, fz).wald() && l.kronen(fx, fz) == 0.0
+                    && l.netz.korb.an(fx, fz).iter().all(|&t| { let t = &l.netz.stuecke[t as usize]; t.klasse == landstrich::typen::Klasse::Autobahn && !t.bruecke && !t.tunnel })
+            });
+            if hoch > 1.2 && hoch < 5.0 && frei && land_boden::im_land(m[0], m[1], 300.0) && !land_boden::auf_karte(m[0], m[1]) {
+                orte.push((m, q, hoch));
             }
         }
     }
-    let Some(mut k) = nah(nach, &|k| lang[k] < f64::MAX) else { return Vec::new() };
-    let mut weg = alloc::vec![orte[k]];
-    while k != start {
-        k = her[k];
-        weg.push(orte[k]);
+    let je = (orte.len() / 50).max(1);
+    let wahl: Vec<_> = orte.iter().step_by(je).take(50).copied().collect();
+    c.check(wahl.len() >= 30, || format!("nur {} Stellen am Autobahndamm", wahl.len()));
+    let arten = [Art::Leopard, Art::Boxer, Art::LkwHx];
+    let mut funde: Vec<String> = Vec::new();
+    let mut zahlen = [(0u32, 0.0f64, 0.0f64); 3];
+    for (n, &(m, q, hoch)) in wahl.iter().enumerate() {
+        for (a, &art) in arten.iter().enumerate() {
+            let an = |d: f64| [m[0] + q[0] * d, m[1] + q[1] * d];
+            let (von, nach) = if n % 2 == 0 { (an(-weit), an(weit + 22.0)) } else { (an(weit), an(-weit - 22.0)) };
+            let mut s = spiel(g, &[(art, von[0], von[1], gier(Vec3::new(von[0], 0.0, von[1]), nach))])?;
+            let punkte: Vec<[f64; 2]> = (0..=19).map(|i| { let t = i as f64 / 19.0; [von[0] + (nach[0] - von[0]) * t, von[1] + (nach[1] - von[1]) * t] }).collect();
+            let f = fahren(&mut s, g, land, Some(&punkte), nach, 9.0);
+            let heil = panzer(&s, 0).schaden.struktur;
+            let z = &mut zahlen[a];
+            (z.0, z.1, z.2) = (z.0 + u32::from(f.da), z.1.max(f.kippt), z.2.max(f.zeit));
+            if !f.da || f.steht > 1.5 || heil < 0.99 {
+                funde.push(format!("{} bei {:.0}, {:.0} ({hoch:.1} m hoch): da {}, steht {:.1} s, {:.0} % heil", art.name(), m[0], m[1], f.da, f.steht, 100.0 * heil));
+            }
+        }
     }
-    weg.reverse();
-    weg.dedup();
-    weg
+    for (a, z) in arten.iter().zip(zahlen) {
+        c.note(&format!("{}: über den Autobahndamm an {} von {} Stellen, höchstens {:.0} Grad geneigt, {:.0} s", a.name(), z.0, wahl.len(), z.1, z.2));
+    }
+    for f in funde.iter().take(12) {
+        c.note(&format!("  {f}"));
+    }
+    c.check(funde.is_empty(), || format!("an {} Stellen kommt ein Fahrzeug nicht glatt über den Autobahndamm", funde.len()));
+    Ok(())
+}
+
+/// the way over the roads and streets through these places in turn, in the lane one drives in, a point every some metres
+pub fn route(land: Land, orte: &[[f64; 2]]) -> Vec<[f64; 2]> {
+    use landstrich::wege::Art as A;
+    let w = &land.0.wege;
+    let frei = |k: &landstrich::wege::Kante| k.strasse() && !matches!(k.art, A::Autobahn | A::Rampe | A::Feldweg | A::Waldweg);
+    let mut alle = Vec::new();
+    for t in orte.windows(2) {
+        let p = |q: [f64; 2]| (q[0] as f32, q[1] as f32);
+        let v = w.route(p(t[0]), p(t[1]), &frei);
+        if v.is_empty() {
+            return Vec::new();
+        }
+        // (no turning round on the spot in the town between two legs)
+        while alle.last().is_some_and(|a: &(u32, bool)| v.first().is_some_and(|b| b.0 == a.0)) {
+            alle.pop();
+        }
+        alle.extend(v);
+    }
+    w.linie(&alle, 6.0).into_iter().map(|p| [p.0 as f64, p.1 as f64]).collect()
 }
 
 fn strasse(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
     let laenge = |w: &[[f64; 2]]| -> f64 { w.windows(2).map(|w| sqrt((w[1][0] - w[0][0]) * (w[1][0] - w[0][0]) + (w[1][1] - w[0][1]) * (w[1][1] - w[0][1]))).sum() };
-    // (from one of the large towns towards the next ones: one of some twenty kilometres)
-    let st: Vec<[f64; 2]> = land.0.orte.iter().filter(|o| o.art == landstrich::orte::OrtArt::Stadt).map(|o| [o.x as f64, o.z as f64]).collect();
+    // (from one of the large towns through two others into a fourth: some forty kilometres)
+    let st: Vec<[f64; 2]> = land.0.orte.iter().filter(|o| matches!(o.art, landstrich::orte::OrtArt::Stadt | landstrich::orte::OrtArt::Grossstadt)).map(|o| [o.x as f64, o.z as f64]).collect();
     let mut weg = Vec::new();
     'alle: for a in &st {
-        for b in &st {
-            let d = laenge(&[*a, *b]);
-            if !(13_000.0..19_000.0).contains(&d) {
-                continue;
-            }
-            let w = route(land, *a, *b, |k| matches!(k, Klasse::Haupt | Klasse::Neben | Klasse::Weg));
-            if laenge(&w) > laenge(&weg) && laenge(&w) < 30_000.0 {
-                weg = w;
-            }
-            if laenge(&weg) > 17_000.0 {
+        let mut kette = alloc::vec![*a];
+        while kette.len() < 4 {
+            let l = kette[kette.len() - 1];
+            let nach = st.iter().filter(|b| !kette.contains(b)).min_by(|x, y| { let d = |q: &[f64; 2]| (laenge(&[l, *q]) - 11_500.0).abs(); d(x).total_cmp(&d(y)) });
+            let Some(b) = nach else { break };
+            kette.push(*b);
+        }
+        let w = route(land, &kette);
+        if (laenge(&w) - 42_000.0).abs() < (laenge(&weg) - 42_000.0).abs() {
+            weg = w;
+            if (38_000.0..48_000.0).contains(&laenge(&weg)) {
                 break 'alle;
             }
         }
     }
     let lang = laenge(&weg);
     c.note(&format!("{lang:.0} m Straße von {:.0?} nach {:.0?}", weg.first(), weg.last()));
-    c.check(lang > 12_000.0, || format!("die Straßen führen nur {lang:.0} m weit"));
+    c.check(lang > 36_000.0, || format!("die Straßen führen nur {lang:.0} m weit"));
     let (Some(a), Some(b), Some(&z)) = (weg.first(), weg.get(2), weg.last()) else { return Err(String::from("kein Weg")) };
-    for (art, tempo) in [(Art::Leopard, 17.0), (Art::Boxer, 22.0)] {
+    // (--wer NAME: only that one)
+    for (art, tempo) in [(Art::Leopard, 17.0), (Art::Boxer, 22.0)].into_iter().filter(|a| crate::arg("--wer").is_none_or(|w| a.0.datei() == w)) {
         let mut s = spiel(g, &[(art, a[0], a[1], gier(Vec3::new(a[0], 0.0, a[1]), *b))])?;
         let f = fahren(&mut s, g, land, Some(&weg), z, tempo);
         erzaehlen(c, &format!("{} auf der Straße", art.name()), &f, &mut s);
@@ -751,9 +760,16 @@ fn strasse(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
 /// open even land: the middle of a strip `lang` x `breit` that lies along north and south, no steeper than `steil` over its length, no bump in it
 /// larger than `rauh` (m from the even line), dry, no wood, no house, no road
 pub fn feld(g: &Gelaende, land: Land, lang: f64, breit: f64, steil: f64, rauh: f64, nr: usize) -> Option<[f64; 2]> {
+    let mut ab = 0;
+    (0..=nr).map(|_| naechstes_feld(g, land, lang, breit, steil, rauh, &mut ab)).last().flatten()
+}
+
+/// the next such field from the throw `ab` on
+fn naechstes_feld(g: &Gelaende, land: Land, lang: f64, breit: f64, steil: f64, rauh: f64, ab: &mut i64) -> Option<[f64; 2]> {
     let l = land.0;
-    let mut n = 0;
-    for k in 0..6000 {
+    while *ab < 200_000 {
+        let k = *ab;
+        *ab += 1;
         let w = |q: u64| munster::wurf(k, 21, 940 + q);
         let (x, z) = (6000.0 + 76_000.0 * w(1), -24_000.0 + 48_000.0 * w(2));
         let (a, b) = (g.hoehe(x, z - 0.5 * lang), g.hoehe(x, z + 0.5 * lang));
@@ -768,11 +784,9 @@ pub fn feld(g: &Gelaende, land: Land, lang: f64, breit: f64, steil: f64, rauh: f
                 (g.hoehe(px, pz) - soll).abs() < rauh && g.wasser(px, pz) <= 0.0 && l.kronen(fx, fz) == 0.0 && l.dach(fx, fz) == 0.0 && l.netz.nah(fx, fz, 0.0) > 6.0
             })
         });
-        if gut {
-            if n == nr {
-                return Some([x, z]);
-            }
-            n += 1;
+        // (nor a tree by itself, a hedge)
+        if gut && l.staemme([(x - 0.5 * breit) as f32, (z - 0.5 * lang) as f32, (x + 0.5 * breit) as f32, (z + 0.5 * lang) as f32]).is_empty() {
+            return Some([x, z]);
         }
     }
     None
@@ -783,10 +797,77 @@ fn anflug(s: &mut Spiel, nr: usize, ort: Vec3, vor: f64, tempo: f64) -> Result<(
     crate::t_abwurf::in_der_luft(s, nr, Vec3::new(ort.x, ort.y + 0.0524 * vor, ort.z + vor), tempo)
 }
 
+/// the transports come down on the lesser bases' short runways and stop on them
+fn landen_lager(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
+    use crate::t_jet::{j, v, zeigen};
+    let bahnen = land.0.landebahnen();
+    c.check(bahnen.len() == 4, || format!("{} Landebahnen", bahnen.len()));
+    // ---- all four: level, dry, nothing on them
+    for b in &bahnen {
+        let (a, e) = (b.enden[0], b.enden[1]);
+        let (mut uneben, mut im_weg) = (0.0f64, 0);
+        for i in 0..=115 {
+            for q in -2..=2 {
+                let (t, s) = (i as f32 / 115.0, q as f32 * 0.45 * b.halb);
+                let l = landstrich::math::sqrt((e.0 - a.0) * (e.0 - a.0) + (e.1 - a.1) * (e.1 - a.1));
+                let (x, z) = (a.0 + (e.0 - a.0) * t - (e.1 - a.1) / l * s, a.1 + (e.1 - a.1) * t + (e.0 - a.0) / l * s);
+                uneben = uneben.max((g.hoehe(x as f64, z as f64) - b.y as f64).abs());
+                im_weg += u32::from(land.0.dach(x, z) > 0.0 || land.0.kronen(x, z) > 0.0 || g.wasser(x as f64, z as f64) > 0.0 || land.0.netz.nah(x, z, 0.0) < 3.0);
+            }
+        }
+        c.check(uneben < 1.5 && im_weg == 0, || format!("die Bahn von {} ist {uneben:.1} m uneben, an {im_weg} Stellen steht etwas", land.0.orte[b.ort].name));
+    }
+    for (b, art) in bahnen.iter().step_by(3).zip([Art::A400M, Art::C160]) {
+        let y = b.y as f64;
+        let [a, e] = b.enden.map(|q| Vec3::new(q.0 as f64, y, q.1 as f64));
+        let hin = (e - a).normalize_or_zero();
+        let rechts = hin.cross(Vec3::Y);
+        let kurs = atan2(hin.x, -hin.z) * 57.3;
+        let mut s = spiel(g, &[(art, -960.0, 190.0, 0.0)])?;
+        let (vor, tempo) = (3400.0, 78.0);
+        let o = a - hin * vor + Vec3::new(0.0, 0.0524 * vor, 0.0);
+        crate::t_abwurf::in_der_luft(&mut s, 0, o, tempo)?;
+        let rot = physics::Quat::from_axis_angle(Vec3::Y, atan2(-hin.x, -hin.z) + core::f64::consts::PI);
+        let (koerper, mitte) = { let p = panzer(&s, 0); (p.koerper, p.bau.mitte) };
+        s.sim.set_iso(koerper, physics::Iso::new(o + rot.rotate(mitte), rot));
+        s.sim.set_velocity(koerper, hin * tempo, Vec3::ZERO);
+        zeigen(&mut s, kurs, 0.0);
+        s.tick(&Eingabe { arbeit: true, ..NICHTS });
+        let ort = |s: &Spiel| { let d = panzer(s, 0).lage(&s.sim).pos - a; (d.dot(hin), d.dot(rechts), d.y) };
+        let mut k = 0;
+        while !j(&s).boden && k < 60 * 120 && !panzer(&s, 0).zerstoert() {
+            let (laengs, quer, hoch) = ort(&s);
+            let soll = (-laengs - 60.0) * 0.0524;
+            zeigen(&mut s, kurs - atan2(quer, 400.0) * 57.3, atan2(soll - hoch, 400.0) * 57.3);
+            let schnell = v(&s).length();
+            s.tick(&Eingabe { vor: if schnell > 68.0 { -1.0 } else if schnell < 63.0 { 1.0 } else { 0.0 }, ..NICHTS });
+            k += 1;
+        }
+        let (auf, _, _) = ort(&s);
+        let t = v(&s).length();
+        let mut rollt = 0;
+        while v(&s).length() > 0.3 && rollt < 60 * 60 {
+            let (_, quer, _) = ort(&s);
+            zeigen(&mut s, kurs - atan2(quer, 120.0) * 57.3, 0.0);
+            s.tick(&Eingabe { bremse: rollt > 20, vor: -1.0, ..NICHTS });
+            rollt += 1;
+        }
+        let (steht, quer, _) = ort(&s);
+        let heil = panzer(&s, 0).schaden.struktur;
+        c.note(&format!("{} auf {}: setzt {auf:.0} m hinter der Schwelle mit {t:.0} m/s auf, steht nach {steht:.0} von 1150 m, {quer:.0} m neben der Mitte, zu {:.0} % heil", art.name(), land.0.orte[b.ort].name, 100.0 * heil));
+        c.check(heil > 0.97 && auf > -30.0 && steht < 1150.0 && quer.abs() < 14.0 && v(&s).length() < 0.5, || format!("{} landet nicht auf {}: aufgesetzt bei {auf:.0} m, steht bei {steht:.0} m, {quer:.0} m daneben, {:.0} %", art.name(), land.0.orte[b.ort].name, 100.0 * heil));
+    }
+    Ok(())
+}
+
 fn landen(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
     use crate::t_jet::{haltung, j, v, zeigen};
     let n = "A400M";
-    let Some([x, z]) = feld(g, land, 1700.0, 60.0, 0.012, 2.4, 0) else { return Err(String::from("kein ebenes Feld im ganzen Land")) };
+    // (one with a free way in from the south, the way out too: no wood before it that is higher than the glide path, no hedge right
+    // before it; so broad that it may turn round on it and begin beside its middle)
+    let frei = |p: &[f64; 2]| (0..120).all(|i| { let d = 25.0 * i as f64; [-30.0, 0.0, 30.0].iter().all(|q| { let (x, z) = (p[0] + q, p[1] + 850.0 + d); let boden = g.hoehe(p[0], p[1] + 650.0); land_boden::hindernis(land, x, z) < boden + 0.5 + (0.030 * (d - 200.0)).max(0.0) + if d < 200.0 { 1.0 } else { 0.0 } }) });
+    let mut ab = 0;
+    let Some([x, z]) = core::iter::from_fn(|| naechstes_feld(g, land, 1700.0, 110.0, 0.012, 2.4, &mut ab)).find(|p| frei(p) && land.0.staemme([p[0] as f32 - 45.0, p[1] as f32 + 850.0, p[0] as f32 + 45.0, p[1] as f32 + 1400.0]).is_empty()) else { return Err(String::from("kein ebenes Feld im ganzen Land")) };
     let schwelle = Vec3::new(x, g.hoehe(x, z + 650.0), z + 650.0);
     // (it begins beside the runway, then it is in the air)
     let mut s = spiel(g, &[(Art::A400M, -960.0, 190.0, 0.0)])?;
@@ -858,7 +939,22 @@ fn landen(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
             zeigen(&mut s, 0.0, -14.0);
             s.tick(&NICHTS);
         }
-        lauf(&mut s, 60 * 12, &NICHTS);
+        // (until it lies still; from a roof it may slide for a while)
+        for _ in 0..4 {
+            // (--spur: how it goes on from there, twice a second)
+            if crate::flag("--spur") {
+                for _ in 0..24 {
+                    let (l, v) = (panzer(&s, 0).lage(&s.sim).pos, s.sim.velocity(panzer(&s, 0).koerper).map_or(Vec3::ZERO, |v| v.0));
+                    crate::out(&format!("    {was}: {:.1} {:.1} {:.1}, {:.1} über dem Boden, {:.1} {:.1} {:.1} m/s\n", l.x, l.y, l.z, l.y - g.hoehe(l.x, l.z), v.x, v.y, v.z));
+                    lauf(&mut s, 30, &NICHTS);
+                }
+            } else {
+                lauf(&mut s, 60 * 12, &NICHTS);
+            }
+            if s.sim.velocity(panzer(&s, 0).koerper).map_or(0.0, |v| v.0.length()) < 0.5 {
+                break;
+            }
+        }
         let l = panzer(&s, 0).lage(&s.sim).pos;
         let ueber = l.y - g.hoehe(l.x, l.z);
         c.note(&format!("{} in {was}: es liegt {ueber:.1} m über dem Boden, {:.2} m/s", jet.name(), s.sim.velocity(panzer(&s, 0).koerper).map_or(0.0, |v| v.0.length())));
@@ -913,7 +1009,9 @@ fn bahn(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let ziele = s.bahn_ziele();
     let hier = s.karte.as_ref().and_then(|k| k.bahn.as_ref()).and_then(|b| b.hier);
     c.check(hier == Some(hof), || format!("auf der Rampe des Verladebahnhofs ({:.1} m hoch gefahren in {:.0} s) weiß die Bahn nichts vom Leopard: {hier:?}", wo(&s, 0).y - unten, n as f64 * DT));
-    c.check(ziele.len() + 2 >= halte.len(), || format!("die Bahn fährt nur zu {} von {} Rampen", ziele.len(), halte.len()));
+    // (not to what the opponent holds)
+    let offen = halte.iter().filter(|h| s.karte.as_ref().and_then(|k| k.kasernen.as_ref()).and_then(|k| k.liste.get(h.kaserne)).is_some_and(|k| k.seite != Some(1))).count();
+    c.check(ziele.len() + 2 >= offen && ziele.len() < halte.len(), || format!("die Bahn fährt nur zu {} von {offen} Rampen ({} im ganzen)", ziele.len(), halte.len()));
     let Some(&(fern, km)) = ziele.last() else { return Ok(()) };
     c.check(s.bahn_fahren(fern), || String::from("der Zug fährt nicht ab"));
     lauf(&mut s, 60 * 6, &NICHTS);
@@ -1118,6 +1216,9 @@ fn tunnel(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
                 if let Some((_, h)) = sim.world().ray_cast(o, d * (1.0 / l), l, &filter) {
                     if zu.last().is_none_or(|z: &(usize, usize, f64, f64)| z.0 != nr) {
                         zu.push((nr, q, h.point.x, h.point.z));
+                        if let Some(korb) = &g.land_korb {
+                            c.note(&format!("  Nr. {nr}, Stück {q}, Seite {seite}: {} bei {:.0}, {:.1}, {:.0}", crate::t_land_waende::wer(land, korb, o, d * (1.0 / l), l), h.point.x, h.point.y, h.point.z));
+                        }
                     }
                 }
             }
@@ -1231,7 +1332,9 @@ fn gewaesser(g: &Gelaende, land: Land, breit: [f64; 2], steil: f64, nr: usize) -
             let (x, z) = (m[0] + q[0] * d, m[1] + q[1] * d);
             let (fx, fz) = (x as f32, z as f32);
             (d.abs() < 0.5 * b + 6.0 || (g.hoehe(x, z) - h).abs() < steil * 60.0 && g.wasser(x, z) <= 0.0) && l.dach(fx, fz) == 0.0 && l.netz.nah(fx, fz, 0.0) > 6.0
-        });
+                // (alders grow along many a brook: no trunk in the lane)
+                && [-6.0, -3.0, 0.0, 3.0, 6.0].iter().all(|s| l.kronen((x - q[1] * s) as f32, (z + q[0] * s) as f32) == 0.0)
+        }) && l.staemme([(m[0] - 60.0) as f32, (m[1] - 60.0) as f32, (m[0] + 60.0) as f32, (m[1] + 60.0) as f32]).iter().all(|t| { let (u, v) = (t.x as f64 - m[0], t.z as f64 - m[1]); (u * q[1] - v * q[0]).abs() > 4.5 });
         if gut {
             if n == nr {
                 return Some((m, q, b));
@@ -1504,7 +1607,7 @@ fn kasernen(s: &Spiel) -> &game2_core::land_kaserne::Kasernen {
 /// (the scripts, `cmd 110 N`) 0: on foot at the first town's flag, a tank and a car beside him; 1: two thirds of the time are over; 2: nearly all of
 /// it; 3: in the tank; 4: the player and the tank on a road's bridge
 pub fn stellen(s: &mut Spiel, was: usize) -> Result<(), String> {
-    let nr = kasernen_oder(s)?.liste.iter().position(|k| !k.haupt).ok_or("keine Kaserne")?;
+    let nr = kasernen_oder(s)?.liste.iter().position(|k| !k.haupt && !k.lager && k.seite != Some(0)).ok_or("keine Kaserne")?;
     match was {
         0 => {
             if !s.an_kaserne(nr, Some(Art::Leopard)) {
@@ -1559,14 +1662,34 @@ fn kaserne(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
     if let Some(gf) = s.gefecht.as_mut() {
         gf.panzer[1].seite = 1;
     }
-    // ---- one for each town, the two large ones held from the beginning
-    let staedte = land.0.orte.iter().filter(|o| matches!(o.art, OrtArt::Stadt | OrtArt::Grossstadt)).count();
+    // ---- one for each town and base: those in the west blue's, those in the east red's, that of the city between them nobody's
+    let staedte = land.0.orte.iter().filter(|o| matches!(o.art, OrtArt::Stadt | OrtArt::Grossstadt | OrtArt::Stuetzpunkt)).count();
     let liste = kasernen(&s).liste.clone();
     let klein: Vec<usize> = (0..liste.len()).filter(|&k| !liste[k].haupt).collect();
     c.note(&format!("{} Kasernen für {staedte} Städte, {} davon Attrappen", klein.len(), liste.iter().filter(|k| k.attrappe).count()));
     c.check(liste.len() == klein.len() + 2 && klein.len() * 10 >= staedte * 9, || format!("nur {} Kasernen für {staedte} Städte", klein.len()));
     let haupt: Vec<Option<u8>> = liste.iter().filter(|k| k.haupt).map(|k| k.seite).collect();
-    c.check(haupt == [Some(0), Some(1)] && klein.iter().all(|&k| liste[k].seite.is_none()), || format!("am Anfang gehören die großen {haupt:?}"));
+    let mitte = landstrich::MITTE as f64;
+    let richtig = |k: &game2_core::land_kaserne::Kaserne| k.seite.is_none_or(|s| s == u8::from(k.fahne.x > mitte));
+    c.check(haupt == [Some(0), Some(1)] && liste.iter().all(richtig) && liste.iter().filter(|k| k.seite.is_none()).count() == 1 && liste.iter().filter(|k| k.lager).count() == 4, || format!("am Anfang gehören die großen {haupt:?}, die anderen {:?}", kasernen(&s).zahl()));
+    // ---- the front: from the northern edge to the southern, what blue holds on its left
+    let auf_seite = |k: &game2_core::land_kaserne::Kasernen| {
+        let front = k.front();
+        let lang = front.iter().map(|l| l.len()).max().unwrap_or(0);
+        let falsch = k.liste.iter().filter(|q| q.seite.is_some()).filter(|q| {
+            let (mut best, mut links) = (f64::MAX, true);
+            for w in front.iter().flat_map(|l| l.windows(2)) {
+                let e = landstrich::lot(q.fahne.x as f32, q.fahne.z as f32, w[0][0] as f32, w[0][1] as f32, w[1][0] as f32, w[1][1] as f32);
+                if (e[0] as f64) < best {
+                    (best, links) = (e[0] as f64, e[2] < 0.0);
+                }
+            }
+            links != (q.seite == Some(0))
+        }).count();
+        (lang, falsch, front.len())
+    };
+    let (lang, falsch, zahl) = auf_seite(kasernen(&s));
+    c.check(lang > 50 && falsch == 0 && zahl == 1, || format!("die Front: {zahl} Linien, die längste mit {lang} Punkten, {falsch} Kasernen auf der falschen Seite"));
     for k in &liste {
         for (o, _) in k.plaetze.iter().copied().chain([(k.fahne, 0.0), (k.landeplatz, 0.0)]) {
             let gut = g.wasser(o.x, o.z) <= 0.0 && land.0.dach(o.x as f32, o.z as f32) == 0.0 && g.steil(o.x, o.z) < 0.2;
@@ -1574,7 +1697,8 @@ fn kaserne(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
         }
     }
     // ---- on foot: whoever leaves too early has nothing, who stays has it
-    let (Some(&a), Some(&b)) = (klein.first(), klein.get(1)) else { return Err(String::from("keine Kasernen")) };
+    let wahl = |s: Option<u8>| klein.iter().copied().find(|&k| liste[k].seite == s && !liste[k].lager);
+    let (Some(a), Some(b)) = (wahl(None), wahl(Some(1))) else { return Err(String::from("keine Kasernen")) };
     s.panzer_aussteigen();
     let f = liste[a].fahne;
     hin(&mut s, g, [f.x + 3.0, f.z + 3.0], [f.x, f.z]);
@@ -1607,7 +1731,21 @@ fn kaserne(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
     c.check(kasernen(&s).liste[b].seite == Some(0), || String::from("im Fahrzeug nimmt man sie nicht ein"));
     // ---- the round goes on: a new game begins there, its vehicles on their places
     let runde = crate::militaer::Runde::von(&s).ok_or("keine Runde")?;
-    c.check(runde.eigene() == [a, b] && runde.samen == land.0.seed, || format!("eigene in der Runde: {:?}, erwartet {:?}", runde.eigene(), [a, b]));
+    let von_anfang = klein.iter().filter(|&&k| liste[k].seite == Some(0)).count();
+    let eigene = runde.eigene();
+    c.check(eigene.contains(&a) && eigene.contains(&b) && eigene.len() == von_anfang + 2 && runde.samen == land.0.seed, || format!("eigene in der Runde: {eigene:?}, erwartet {von_anfang} und {:?}", [a, b]));
+    let (lang, falsch, zahl) = auf_seite(kasernen(&s));
+    c.check(lang > 30 && falsch == 0, || format!("die Front nach zwei Eroberungen: {zahl} Linien, {falsch} Kasernen auf der falschen Seite"));
+    // ---- who has all of them, the main barracks and the bases too, is told so, once
+    if let Some(k) = s.karte.as_mut().and_then(|k| k.kasernen.as_mut()) {
+        let fast: Vec<Option<u8>> = k.liste.iter().enumerate().map(|(n, _)| if n == b { Some(1) } else { Some(0) }).collect();
+        k.setzen(&fast);
+    }
+    c.check(kasernen(&s).sieger().is_none() && kasernen(&s).front().len() == 1, || String::from("mit einer roten Kaserne ist die Runde nicht zu Ende"));
+    s.meldung = None;
+    lauf(&mut s, 60 * 31, &NICHTS);
+    let gesagt = s.meldung.as_ref().is_some_and(|m| m.text.starts_with("Alle Kasernen von Rot"));
+    c.check(kasernen(&s).sieger() == Some(0) && kasernen(&s).front().is_empty() && gesagt, || format!("alles eingenommen: Sieger {:?}, gesagt {gesagt}", kasernen(&s).sieger()));
     let mut s = crate::t_munster::spiel(g)?;
     if let Some(k) = s.karte.as_mut().and_then(|k| k.kasernen.as_mut()) {
         k.setzen(&runde.kasernen.iter().map(|k| k.seite).collect::<Vec<_>>());
@@ -1680,7 +1818,7 @@ fn kosten(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
     // (along a street of the city, as far as it goes straight on)
     let strasse = stadt.bestand.gassen.iter().filter(|g| g.halb > 2.8).flat_map(|g| g.punkte.windows(2)).max_by(|a, b| { let l = |w: &[(f32, f32)]| (w[1].0 - w[0].0) * (w[1].0 - w[0].0) + (w[1].1 - w[0].1) * (w[1].1 - w[0].1); l(a).total_cmp(&l(b)) }).ok_or("keine Straße")?;
     let (a, b) = ([(stadt.x + strasse[0].0) as f64, (stadt.z + strasse[0].1) as f64], [(stadt.x + strasse[1].0) as f64, (stadt.z + strasse[1].1) as f64]);
-    let mut mitte = Vec::new();
+    let mut alle = Vec::new();
     for (was, gel, ort, w) in [("am Platz ohne Land", &allein, [-40.0, 520.0], 0.6), ("am Platz im Land", g, [-40.0, 520.0], 0.6), ("querfeldein", g, [x, z + 420.0], 0.0), ("in der Stadt", g, a, gier(Vec3::new(a[0], 0.0, a[1]), b))] {
         let mut s = crate::t_munster::spiel(gel)?;
         let k = s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art == Art::Leopard)).ok_or("kein Leopard")?;
@@ -1691,20 +1829,27 @@ fn kosten(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
             b.messen = Some(|| plat::time_us() as u64);
         }
         let von = wo(&s, k);
-        let (mut t, mut b) = (Vec::new(), Vec::new());
-        for _ in 0..60 * 25 {
-            let t0 = plat::time_us();
-            s.tick(&Eingabe { vor: 1.0, ..NICHTS });
-            t.push((plat::time_us() - t0) as u32);
-            b.push(s.karte.as_ref().and_then(|k| k.land_boden.as_ref()).map_or(0, |b| b.zeiten.iter().sum::<u64>() as u32));
+        alle.push((was, s, k, von, Vec::new(), Vec::new()));
+    }
+    // (half a second of each in turn, fifty times: what else the machine does meanwhile falls on all of them alike, not on whichever was at it)
+    for _ in 0..50 {
+        for (_, s, _, _, t, b) in &mut alle {
+            for _ in 0..30 {
+                let t0 = plat::time_us();
+                s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+                t.push((plat::time_us() - t0) as u32);
+                b.push(s.karte.as_ref().and_then(|k| k.land_boden.as_ref()).map_or(0, |b| b.zeiten.iter().sum::<u64>() as u32));
+            }
         }
+    }
+    let mut mitte = Vec::new();
+    for (was, s, k, von, mut t, mut b) in alle {
         t.sort_unstable();
         b.sort_unstable();
         let q = |v: &[u32], p: usize| v[(v.len() - 1) * p / 1000] as f64 / 1000.0;
         c.note(&format!("{was}: ein Takt {:.2} ms (Median), {:.2} (95 %), {:.2} (99 %); davon der Boden {:.3} / {:.3} / {:.3} ms; {:.0} m weit", q(&t, 500), q(&t, 950), q(&t, 990), q(&b, 500), q(&b, 950), q(&b, 990), (wo(&s, k) - von).length()));
         mitte.push(q(&t, 500));
     }
-    // (the medians: what else the machine does falls on all of them alike)
     c.check(mitte.iter().skip(1).all(|m| m - mitte[0] < 1.0 + 0.5 * mitte[0]), || format!("ein Takt im Land kostet {mitte:.2?} ms, am Platz ohne Land {:.2}", mitte[0]));
     Ok(())
 }

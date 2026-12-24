@@ -122,10 +122,13 @@ pub enum Ton {
     /// a shot of an automatic cannon; a rocket leaves
     Maschinenkanone,
     Raketenstart,
+    /// (the region) a car's sheet metal gives way; its panes break
+    Blech,
+    Glas,
 }
 
 impl Ton {
-    pub const ALLE: [Ton; 73] = [
+    pub const ALLE: [Ton; 75] = [
         Ton::Schritt(Grund::Pflaster),
         Ton::Schritt(Grund::Platten),
         Ton::Schritt(Grund::Kies),
@@ -200,6 +203,8 @@ impl Ton {
         Ton::Aufschlag,
         Ton::Maschinenkanone,
         Ton::Raketenstart,
+        Ton::Blech,
+        Ton::Glas,
     ];
 
     /// its place in ALLE
@@ -274,6 +279,8 @@ impl Ton {
             Ton::Aufschlag => ("aufschlag", "ein Turm schlägt auf: elf Tonnen Stahl auf Pflaster", 1700, 2),
             Ton::Maschinenkanone => ("maschinenkanone", "ein Schuss einer Maschinenkanone: hart und kurz, ein trockener Nachhall", 420, 4),
             Ton::Raketenstart => ("raketenstart", "eine Rakete verlässt ihr Rohr: ein Fauchen, das sich entfernt", 1900, 3),
+            Ton::Blech => ("blech", "das Blech eines Autos gibt nach: es knautscht, knackt und ächzt", 900, 5),
+            Ton::Glas => ("glas", "die Scheiben eines Autos brechen: ein Schlag, die Krümel rieseln", 1100, 4),
             Ton::Kanone => ("kanone", "die Kanone des Tigers: der Knall, der Druck, das Grollen zwischen den Häusern", 3200, 2),
             Ton::Einschlag => ("einschlag", "das Geschoss schlägt ein: der Schlag, Steine fallen", 2300, 2),
             Ton::Mg => ("mg", "ein Schuss des Maschinengewehrs: trocken und hell, ein kurzes Echo", 260, 5),
@@ -929,6 +936,40 @@ fn bau(t: Ton, variante: u32) -> Vec<f32> {
                 let (f, g) = (b.zw(400.0, 1900.0), b.zw(0.05, 0.26));
                 b.moden(t, g, 1.0, &[(f, 40.0, 1.0), (f * 2.6, 20.0, 0.6), (f * 4.4, 10.0, 0.3)]);
                 t += b.zw(40.0, 210.0);
+            }
+        }
+        Ton::Blech => {
+            // (the sheet buckles in jerks: each a dull clap of the panel, cracks of its folds; under it a groan that goes down)
+            b.rausch(Rausch { at: 0.0, len: 260.0, was: Was::Tief, f0: 900.0 + 120.0 * v, f1: 170.0, q: 0.7, an: 3.0, ab: 4.0, g: 1.1 });
+            let mut t = 0.0;
+            for i in 0..7 {
+                let (f, g) = (b.zw(150.0, 330.0), b.zw(0.45, 1.0) / (1.0 + 0.28 * i as f64));
+                b.moden(t, g, 1.0, &[(f, 46.0, 1.1), (f * 2.3, 30.0, 0.8), (f * 4.7, 18.0, 0.5), (f * 9.1, 8.0, 0.28)]);
+                b.rausch(Rausch { at: t, len: 46.0, was: Was::Band, f0: 2100.0, f1: 900.0, q: 0.8, an: 0.5, ab: 4.5, g: 0.55 * g });
+                t += b.zw(38.0, 120.0);
+            }
+            for _ in 0..12 {
+                let (at, f, g) = (b.zw(20.0, 620.0), b.zw(1500.0, 3900.0), b.zw(0.06, 0.26));
+                klick(b, at, f, g);
+            }
+            let f = 340.0 + 40.0 * v;
+            let mut pts: Vec<Punkt> = vec![(60.0, f, 0.0)];
+            for i in 1..12 {
+                let l = b.zw(0.2, 0.9) * (1.0 - i as f64 / 13.0);
+                pts.push((60.0 + 55.0 * i as f64, f * (1.0 - 0.028 * i as f64) * b.zw(0.97, 1.03), l));
+            }
+            pts.push((760.0, f * 0.62, 0.0));
+            b.pfiff(0.0, 0.22, &pts, 0.6, 0.35);
+        }
+        Ton::Glas => {
+            // (it cracks all at once, then the crumbs rain for a second)
+            b.rausch(Rausch { at: 0.0, len: 70.0, was: Was::Hoch, f0: 3400.0, f1: 2200.0, q: 0.8, an: 0.3, ab: 5.0, g: 0.9 });
+            b.moden(0.0, 0.5, 1.0 + 0.05 * v, &[(410.0, 22.0, 1.0), (1260.0, 14.0, 0.7), (3150.0, 9.0, 0.5)]);
+            let mut t = 8.0;
+            for i in 0..46 {
+                let (f, g) = (b.zw(3900.0, 9200.0), b.zw(0.05, 0.34) * (1.0 - i as f64 / 52.0));
+                b.moden(t, g, 1.0, &[(f, 16.0, 1.0), (f * 1.47, 9.0, 0.6)]);
+                t += b.zw(3.0, 12.0) + 0.55 * i as f64;
             }
         }
         Ton::Aufschlag => {

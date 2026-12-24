@@ -7,21 +7,26 @@
 //!
 //!   geo         plane geometry
 //!   linien      the plane graph of streets and other lines, its faces
+//!   ordnen      lines made into a street net: no two side by side, square junctions, no loose ends
 //!   suche       ways over the ground before there are streets
 //!   teilen      a face cut into blocks
 //!   strassen    the kinds of lines
 //!   charakter   what makes this place different from all others
+//!   gesicht     what a town's kind makes of its colours, storeys, blocks, rings, edge
 //!   plan        a town's main lines by its kind
 //!   stadt       a town from its lines to its last lamp
 //!   dorf        villages and hamlets
 //!   einzel      single sites
 //!   parzellen   plots along streets
 //!   hof         farms, estates
+//!   hofraum     what lies between the houses: yards, gardens
 //!   haus        buildings of several wings
 //!   viertel     how each quarter is built up
 //!   anlagen     what takes a block or more of its own
 //!   werke       works, port, railway, barracks
-//!   strassenbild trees, lamps, cars along streets; walls, quays, bridges
+//!   stuetzpunkt a side's lesser base: runway, halls, quarters, ramp
+//!   strassenbild trees, lamps, cars along streets; walls, bridges
+//!   uferzone    quays, promenades, meadows along the water
 //!   bau         what is taken, what may still stand where
 //!   pruefen     what must hold for every place
 
@@ -32,17 +37,22 @@ pub mod charakter;
 pub mod dorf;
 pub mod einzel;
 pub mod geo;
+pub mod gesicht;
 pub mod haus;
 pub mod hof;
+pub mod hofraum;
 pub mod linien;
+pub mod ordnen;
 pub mod parzellen;
 pub mod plan;
 pub mod pruefen;
 pub mod stadt;
 pub mod strassen;
+pub mod stuetzpunkt;
 pub mod strassenbild;
 pub mod suche;
 pub mod teilen;
+pub mod uferzone;
 pub mod viertel;
 pub mod werke;
 
@@ -60,6 +70,8 @@ pub struct Auftrag<'a> {
     pub radius: f32,
     /// where the region's roads end at its edge
     pub einfahrten: &'a [(P, Klasse)],
+    /// which way each of them comes in (units; missing: towards the middle)
+    pub einwaerts: &'a [P],
     /// the railway's lines through it or past it
     pub bahn: &'a [Vec<P>],
     pub hoehe: &'a dyn Fn(f32, f32) -> f32,
@@ -73,12 +85,21 @@ pub struct Auftrag<'a> {
     pub einwohner: u32,
     /// the part of the country: its places build alike
     pub gegend: u32,
+    /// a base: the ways its own frame runs (Ort::lager_hin)
+    pub lager: Option<(P, P)>,
+    /// (a town) so much farther out it is built than its kind would be: how both sides of the land come to as many houses (orte::planen)
+    pub weite: f32,
+    /// (a town) the how manyth of its kind in the land it is
+    pub nte: u8,
+    /// hills of spoil that lie there already
+    pub halden: &'a [crate::halden::Halde],
 }
 
 /// all that stands in a place: the same for the same order, whatever else happens
 pub fn planen(a: &Auftrag) -> Bestand {
     match a.art {
         OrtArt::Platz => Bestand::default(),
+        OrtArt::Stuetzpunkt => stuetzpunkt::planen(a),
         OrtArt::Grossstadt | OrtArt::Stadt => stadt::planen(a),
         OrtArt::Dorf | OrtArt::Weiler => dorf::planen(a),
         OrtArt::Einzel => einzel::planen(a),

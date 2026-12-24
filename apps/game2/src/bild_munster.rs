@@ -52,15 +52,23 @@ pub struct Stand {
     /// (the region) its trees that fell, the walls and things run over (land_boden.rs)
     pub land_faelle: Vec<game2_core::land_boden::Landfall>,
     pub land_platt: Vec<(u16, bool, u32, u32)>,
+    /// lamps, signs that fell over: place, number, which way, since when
+    pub land_gekippt: Vec<(u16, u32, [f64; 2], f64)>,
+    /// rails, posts, signs beside the roads
+    pub land_rand: Arc<game2_core::land_boden::Rand>,
+    /// (the region) the cars that were touched (bild_land/autos)
+    pub autos: Vec<crate::bild_land::autos::Lage>,
     /// (water) what stirs it, the tick
     pub wasser: crate::bild_wasser::Stand,
     pub takt: u64,
+    /// where the player walks (his feet; None: he does not)
+    pub zu_fuss: Option<Vec3>,
 }
 
 impl Stand {
     pub fn von(s: &Spiel) -> Stand {
         let Some(k) = &s.karte else { return Stand::default() };
-        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), fahnen: crate::bild_fahnen::Stand::von(s), land_faelle: k.land_boden.as_ref().map_or(Vec::new(), |b| b.gefallen.clone()), land_platt: k.land_boden.as_ref().map_or(Vec::new(), |b| b.alle_platt()), container: crate::bild_container::Stand::von(s), traegt: s.drohnen.traegt, drohnen: crate::bild_drohnen::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s), wasser: crate::bild_wasser::Stand::von(s), takt: s.takt }
+        Stand { autos: crate::bild_land::autos::stand(s), gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), fahnen: crate::bild_fahnen::Stand::von(s), land_faelle: k.land_boden.as_ref().map_or(Vec::new(), |b| b.gefallen.clone()), land_platt: k.land_boden.as_ref().map_or(Vec::new(), |b| b.alle_platt()), land_gekippt: k.land_boden.as_ref().map_or(Vec::new(), |b| b.alle_gekippt()), land_rand: k.land_boden.as_ref().map_or_else(Default::default, |b| b.rand.clone()), container: crate::bild_container::Stand::von(s), traegt: s.drohnen.traegt, drohnen: crate::bild_drohnen::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s), wasser: crate::bild_wasser::Stand::von(s), takt: s.takt, zu_fuss: (s.modus == game2_core::spiel::Modus::ZuFuss && s.luft == 0).then_some(s.figur.position) }
     }
 
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
@@ -70,6 +78,7 @@ impl Stand {
         }
         crate::bild_ladung::zwischen(&a.ladung, &mut out.ladung, k);
         crate::bild_container::Stand::zwischen(&a.container, &mut out.container, k);
+        crate::bild_land::autos::zwischen(&a.autos, &mut out.autos, k);
         crate::bild_ladung::zwischen(&a.wuerfe, &mut out.wuerfe, k);
         crate::bild_ladung::zwischen(&a.drohnen, &mut out.drohnen, k);
         out.schiessbahn = crate::bild_schiessbahn::Stand::zwischen(&a.schiessbahn, &b.schiessbahn, k);
@@ -133,10 +142,9 @@ pub struct Teile {
     scheiben: Vec<[Vec<InstanceId>; 3]>,
     /// where heather and grass grow (render3d's plants)
     maske: Maske,
-    /// per kind of vehicle how far its tracks lie from its middle and their half width (0: none), per vehicle where it last pressed them
-    /// into the grass
-    spur: Vec<[f64; 2]>,
-    gewesen: Vec<Option<Vec3>>,
+    /// what vehicles, men and shells pressed flat (spuren.rs); the eye of this picture, how wide a pixel is at a distance of one
+    spuren: crate::spuren::Spuren,
+    blick: (Vec3, f64),
     /// ((water) under the links of a floating bridge the reeds lie flat)
     ponton: crate::ponton_spuren::Spuren,
     flugplatz: crate::bild_flugplatz::Teile,
@@ -157,6 +165,8 @@ pub struct Teile {
     /// (water) and the tick of the last picture
     wasser: crate::bild_wasser::Teile,
     takt: u64,
+    /// the loads whose platforms have pressed down what grew under them
+    lasten: Vec<u32>,
 }
 
 fn fehler(x: gpu::GpuError) -> String {
@@ -543,6 +553,10 @@ impl Teile {
         (d.sharpness, d.normals, d.triplanar) = (0.16, true, false);
         // (from a jet far outside the map it is still there)
         d.levels += 1;
+        // (over a region from high up: to where the haze takes it)
+        if g.land.is_some() {
+            d.levels = 10;
+        }
         s.set_terrain(Some(&d.for_class(q.class))).map_err(fehler)?;
         // ---- the concrete, the pads
         let pad = h.gruppen("hpad", &[])?;
@@ -577,21 +591,32 @@ impl Teile {
         zeit("weites Land");
         crate::ledger::art(h.r, "Boden, Flugplatz, weites Land");
         // ---- the trees
-        let mut kinder = Vec::new();
-        for (name, _, _) in PFLANZEN {
+        // (in the region the airfields' pines, birches and junipers are the same as all round them: bild_land/baeume)
+        let mut landbaeume = match g.land {
+            Some(_) => Some(crate::bild_land::wald::waldung::baeume(h.r).map_err(fehler)?),
+            None => None,
+        };
+        // (each kind's variants, how large they are against the size the map gives)
+        let mut kinder: Vec<Vec<(Netz, f64)>> = Vec::new();
+        for (name, _, hoch) in PFLANZEN {
+            if let Some(v) = landbaeume.as_ref().and_then(|b| b.vom_platz(name, hoch as f32)) {
+                kinder.push(v.into_iter().map(|(n, k)| (n, k as f64)).collect());
+                continue;
+            }
             let arten = h.baum(name)?;
             for &(mesh, _) in arten.iter().flatten() {
                 h.r.set_far_caster(mesh, true).map_err(fehler)?;
             }
-            kinder.push(arten);
+            kinder.push(arten.into_iter().map(|n| (n, 1.0)).collect());
         }
         let mut baeume = Vec::with_capacity(g.baeume.len());
         for (k, b) in g.baeume.iter().chain(&g.ferne).enumerate() {
             let arten = &kinder[b.art as usize];
-            let n = &arten[(k * 7 + (b.gier * 10.0) as usize) % arten.len()];
-            let inst = stelle(s, n, &Iso::new(b.ort, Quat::from_axis_angle(Vec3::Y, b.gier)), b.gross as f32)?;
+            let (n, mal) = &arten[(k * 7 + (b.gier * 10.0) as usize) % arten.len()];
+            let gross = (b.gross * mal) as f32;
+            let inst = stelle(s, n, &Iso::new(b.ort, Quat::from_axis_angle(Vec3::Y, b.gier)), gross)?;
             if k < g.baeume.len() {
-                baeume.push(Baumbild { inst, ort: b.ort, gier: b.gier, gross: b.gross as f32 });
+                baeume.push(Baumbild { inst, ort: b.ort, gier: b.gier, gross });
             }
         }
         zeit("Bäume");
@@ -670,23 +695,14 @@ impl Teile {
         zeit("Bauten");
         crate::ledger::art(h.r, "Bauten und Dinge");
         // ---- (the region) all of it once more for the airfield in the east, then the land between them
-        let mut land = match g.land {
-            Some(l) => {
+        let mut land = match g.land.zip(landbaeume.take()) {
+            Some((l, landbaeume)) => {
                 let n = crate::bild_land::verdoppeln(s, &vorher).map_err(fehler)?;
-                // (the same pines, birches and junipers once more, their twigs lit as leaves: there are many more of them than on the map)
-                let mut baeume: [Vec<Netz>; 3] = [h.baum(PFLANZEN[0].0)?, h.baum(PFLANZEN[1].0)?, h.baum(PFLANZEN[2].0)?];
-                for t in baeume.iter_mut().flatten().flatten() {
-                    if h.r.alpha_class(t.1) == render3d::AlphaClass::Mask && let Some((_, mut d)) = h.v.beschreibung(t.1) {
-                        let mut b = render3d::Leaves::new(0.45, 0.0);
-                        b.tints_impostor = false;
-                        d.leaves = Some(b);
-                        t.1 = h.r.add_material_desc(&d).map_err(fehler)?;
-                    }
-                }
-                let t = crate::bild_land::Teile::neu(h.r, s, g, l, q.class, baeume).map_err(fehler)?;
-                crate::out(&format!("  der Platz im Osten: {n} Dinge\n"));
-                let welt = t.welt();
-                Some((t, crate::bild_land::Quelle { g: g.clone(), erde: Arc::default(), land: l, welt }))
+                let jung = crate::bild_land::vorwald::Vorwald::neu(s, g, &kinder).map_err(fehler)?;
+                crate::out(&format!("  der Platz im Osten: {n} Dinge; {} junge Bäume am Waldrand\n", jung.zahl()));
+                let mut t = crate::bild_land::Teile::neu(h.r, s, g, l, q.class, landbaeume).map_err(fehler)?;
+                t.vorwald = Some(jung);
+                Some((t, crate::bild_land::Quelle { g: g.clone(), erde: Arc::default(), land: l }))
             }
             None => None,
         };
@@ -747,14 +763,13 @@ impl Teile {
         let mine = h.gruppen("raeummine", &[])?.map(|mut g| g.remove(0));
         let raeumen = crate::bild_raeumen::Teile::neu(h.r, mine).map_err(fehler)?;
         let fahnen = if g.land.is_some() { Some(crate::bild_fahnen::Teile::neu(h.r).map_err(fehler)?) } else { None };
-        let spur = game2_core::bauart::Bauart::alle()?.iter().map(|b| [b.spur, 0.5 * b.breite]).collect();
+        let spuren = crate::spuren::Spuren::neu(s, &game2_core::bauart::Bauart::alle()?).map_err(fehler)?;
         crate::ledger::art(h.r, "Bauten und Dinge");
         // (`--pflanzen aus`: none, for comparisons)
         if q.plants > 0.0 && crate::arg("--pflanzen").as_deref() != Some("aus") {
-            let arten = kraut_arten(&mut h)?;
-            s.set_plants(&arten).map_err(fehler)?;
-            if let Some((t, _)) = &mut land {
-                t.krauten(h.r, &arten).map_err(fehler)?;
+            match &mut land {
+                Some((t, _)) => t.krauten(h.r).map_err(fehler)?,
+                None => s.set_plants(&kraut_arten(&mut h)?).map_err(fehler)?,
             }
             s.set_plant_share(q.plants).map_err(fehler)?;
             maske.anfangs(s).map_err(fehler)?;
@@ -762,13 +777,13 @@ impl Teile {
         zeit("Kraut");
         crate::ledger::art(h.r, "Pflanzen");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, land, ost: false, sofort: false, maske, spur, gewesen: Vec::new(), ponton: crate::ponton_spuren::Spuren::neu()?, krater, ladung, container, wuerfe, drohnen, schiessbahn, raeumen, fahnen, wasser: Default::default(), takt: 0 })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, land, ost: false, sofort: false, maske, spuren, blick: (Vec3::ZERO, 0.001), ponton: crate::ponton_spuren::Spuren::neu()?, krater, ladung, container, wuerfe, drohnen, schiessbahn, raeumen, fahnen, wasser: Default::default(), takt: 0, lasten: Vec::new() })
     }
 
     /// (the region) the windows of its places by the time of day
     pub fn abend(&mut self, r: &mut Renderer, zeit: crate::luft::Tageszeit) -> gpu::Result<()> {
         match &mut self.land {
-            Some((t, _)) => t.abend(r, match zeit { crate::luft::Tageszeit::Daemmerung => 0.34, crate::luft::Tageszeit::Abend => 0.10, _ => 0.0 }),
+            Some((t, _)) => t.abend(r, match zeit { crate::luft::Tageszeit::Daemmerung => 0.34, crate::luft::Tageszeit::Nacht => 0.10, crate::luft::Tageszeit::Abend => 0.10, _ => 0.0 }),
             None => Ok(()),
         }
     }
@@ -783,12 +798,24 @@ impl Teile {
     }
 
     /// (the region; for the measurements)
-    pub fn land_zeiten(&self) -> Option<[u64; 8]> {
+    pub fn land_zeiten(&self) -> Option<[u64; 10]> {
         self.land.as_ref().map(|l| l.0.zeiten)
     }
 
+    pub fn land_fehlt(&self) -> Option<crate::t_laden::Fehlt> {
+        self.land.as_ref().map(|l| l.0.fehlt())
+    }
+
+    pub fn autos_zeigen(&self, r: &mut Renderer, wie: f32) -> gpu::Result<()> {
+        self.land.as_ref().map_or(Ok(()), |l| l.0.autos_zeigen(r, wie))
+    }
+
+    pub fn autos_stand(&self) -> Option<String> {
+        self.land.as_ref().map(|l| l.0.autos_stand())
+    }
+
     pub fn land_stand(&self) -> Option<String> {
-        self.land.as_ref().map(|l| l.0.stand())
+        self.land.as_ref().map(|l| format!("{}; {}", l.0.stand(), self.spuren.stand()))
     }
 
     /// after the camera is set, before the scene is prepared
@@ -802,65 +829,52 @@ impl Teile {
         s.update_terrain(&self.quelle).map(|_| ())
     }
 
-    /// heather and grass lie flat where the vehicles drove (and stay so)
-    pub fn spuren(&mut self, s: &mut Scene, g: &crate::bild_panzer::Gefechtsbild) -> gpu::Result<()> {
-        if s.plants().is_empty() {
-            return Ok(());
-        }
-        self.gewesen.resize(g.panzer.len(), None);
-        // (a drop platform presses down what grows under it)
-        for a in g.abwuerfe.iter().filter(|a| a.ladung.plattform && a.phase == game2_core::fallschirm::Phase::Liegt && a.zeit < 0.3) {
-            let (b, l) = (a.ladung.halb.x, a.ladung.halb.z);
-            for k in 0..=(2.0 * l) as usize {
-                for x in [-b, 0.0, b] {
-                    let o = a.platte.transform_point(Vec3::new(x, 0.0, k as f64 - l));
-                    self.maske.setzen(o.x, o.z, 0.9, |q| q[1] = q[1].max(250));
-                }
-            }
-            self.maske.nachsenden(s)?;
-        }
+    /// what grows lies flat where the vehicles drove (and stays so), where somebody walked, where a shell burst (spuren.rs); after setzen
+    pub fn spuren(&mut self, s: &mut Scene, g: &crate::bild_panzer::Gefechtsbild, st: &Stand) -> gpu::Result<()> {
         self.ponton.tick(&mut self.maske, g);
         self.maske.nachsenden(s)?;
-        for (p, gewesen) in g.panzer.iter().zip(&mut self.gewesen) {
-            let [aussen, halb] = self.spur.get(p.art).copied().unwrap_or_default();
-            let hier = p.lage.transform_point(Vec3::ZERO);
-            // (nor what is carried or falls under its canopies)
-            if aussen <= 0.0 || p.luft || hier.y > self.quelle.0.hoehe(hier.x, hier.z) + 1.2 {
-                *gewesen = None;
+        // (a drop platform presses down what grows under it)
+        for a in g.abwuerfe.iter().filter(|a| a.ladung.plattform && a.phase == game2_core::fallschirm::Phase::Liegt) {
+            if self.lasten.contains(&a.nr) {
                 continue;
             }
-            let alt = gewesen.unwrap_or(hier);
-            let weit = (hier - alt).length();
-            if gewesen.is_some() && weit < 0.5 {
-                continue;
-            }
-            *gewesen = Some(hier);
-            // (a jump is another place, not a way)
-            let n = if weit < 12.0 { (weit / 0.5) as usize } else { 0 };
-            let quer = p.lage.rot.rotate(Vec3::X);
-            for k in 0..=n {
-                let o = hier.lerp(alt, k as f64 / (n + 1) as f64);
-                // (out in the land: a field's crop lies flat behind it)
-                if let Some((t, _)) = &mut self.land {
-                    t.walzen(s, o.x, o.z, aussen + halb + 0.45)?;
-                }
-                for seite in [-aussen, aussen] {
-                    // (the mask has a sample a metre: at least the one that is nearest)
-                    self.maske.setzen(o.x + seite * quer.x, o.z + seite * quer.z, (halb + 0.35).max(0.71), |q| q[1] = q[1].max(235));
-                }
-            }
-            self.maske.nachsenden(s)?;
+            let l = a.ladung.halb.z;
+            self.lasten.push(a.nr);
+            self.spuren.druecken(a.platte.transform_point(Vec3::new(0.0, 0.0, -l)), a.platte.transform_point(Vec3::new(0.0, 0.0, l)), a.ladung.halb.x, false);
         }
-        Ok(())
+        for b in st.braende.iter().filter(|b| b.liegt && !b.beton) {
+            self.spuren.loch(b.nr, b.ort, b.r);
+        }
+        let fahrzeuge: Vec<(usize, Iso, bool)> = g.panzer.iter().map(|p| (p.art, p.lage, p.luft)).collect();
+        for (o, r, hin) in self.spuren.fahren(&self.quelle.0, &fahrzeuge) {
+            if let Some((t, _)) = &mut self.land {
+                t.ueberfahren(s, o.x, o.z, r, hin)?;
+            }
+        }
+        let leute: Vec<Option<Vec3>> = core::iter::once(st.zu_fuss).chain(g.leute.iter().map(|l| Some(l.2.ort))).collect();
+        self.spuren.gehen(&self.quelle.0, &leute, st.takt as f64 * DT);
+        let (auge, pixel) = self.blick;
+        let hoch = (auge.y - self.quelle.0.hoehe(auge.x, auge.z)).max(1.0);
+        self.spuren.setzen(s, auge, hoch, pixel, self.sofort)
     }
 
-    pub fn setzen(&mut self, r: &mut Renderer, s: &mut Scene, st: &Stand, auge: Vec3) -> gpu::Result<()> {
+    /// `hin`: which way the eye looks, `pixel`: how wide a pixel is at a distance of one
+    pub fn setzen(&mut self, r: &mut Renderer, s: &mut Scene, st: &Stand, auge: Vec3, hin: Vec3, pixel: f64) -> gpu::Result<()> {
+        self.blick = (auge, pixel);
+        // (a new game: what was rolled flat stands again)
+        if st.takt < self.takt {
+            self.spuren.leeren(s);
+            self.lasten.clear();
+            if let Some((t, _)) = &mut self.land {
+                t.aufrichten(s)?;
+            }
+        }
         self.flugplatz.setzen(s, auge)?;
         if let Some(w) = &mut self.weite {
             w.setzen(s, auge)?;
         }
         if let Some((t, _)) = &mut self.land {
-            t.setzen(r, s, auge, self.sofort, &st.land_faelle)?;
+            t.setzen(r, s, auge, hin, pixel, self.sofort, &st.land_faelle)?;
             // (what grows on the airfields' ground: the one mask lies over the nearer of them)
             let ost = game2_core::flugplatz::platz(auge.x) > 0.0;
             if ost != self.ost {
@@ -881,6 +895,10 @@ impl Teile {
                 }
             }
             self.maske.nachsenden(s)?;
+            // (out in the land there is no mask)
+            if l.pos.x.abs().max(l.pos.z.abs()) > munster::HALB {
+                self.spuren.druecken(l.transform_point(Vec3::new(0.0, 0.0, -h.z)), l.transform_point(Vec3::new(0.0, 0.0, h.z)), h.x, true);
+            }
         }
         self.wuerfe.setzen(s, &st.wuerfe)?;
         self.drohnen.setzen(s, &st.drohnen)?;
@@ -890,13 +908,12 @@ impl Teile {
             f.setzen(s, &st.fahnen, st.takt, auge)?;
         }
         if let Some((l, _)) = &mut self.land {
-            l.gefallen(s, &st.land_faelle, &st.land_platt)?;
+            l.gefallen(s, &st.land_faelle, &st.land_platt, &st.land_gekippt)?;
+            l.rand(&st.land_rand);
+            l.autos(r, s, &st.autos, auge, false)?;
         }
         self.wasser.setzen(s, &st.wasser, st.takt, self.takt)?;
-        // (a new game: what was rolled flat stands again)
-        if st.takt < self.takt && let Some((t, _)) = &mut self.land {
-            t.aufrichten(s)?;
-        }
+
         self.takt = st.takt;
         // ---- the earth that was moved: the ground there anew, nothing grows on it, a black place on it is laid again
         if st.erde.stand != self.quelle.1.stand {
@@ -927,6 +944,12 @@ impl Teile {
                 }
             }
             self.maske.nachsenden(s)?;
+            // (in the region the land's map lies over the ground's layers: what was dug is bare there by its track)
+            if self.land.is_some() {
+                for &(i, k) in orte.iter().filter(|o| st.erde.an(o.0 as usize, o.1 as usize).abs() > 0.06) {
+                    self.spuren.graben((i, k), ort(i), ort(k));
+                }
+            }
             self.krater.geaendert(&orte);
         }
         self.krater.setzen(r, s, &self.quelle.0, &self.quelle.1, &st.brocken, &st.braende)?;
@@ -1053,8 +1076,8 @@ fn kraut_arten(h: &mut Holer) -> Result<Vec<PlantKind>, String> {
         a.tints = [[0.80, 0.86, 0.80], [1.25, 1.14, 1.15]];
         out.push(a);
     }
-    // (render3d takes eight kinds: with the wood's floor the flowers are one, each between yellow and white, on as much of the land and as close as both were)
-    let eine = out.len() + 2 > render3d::PLANT_KINDS_MAX;
+    // (with the wood's floor, which makes eight, the flowers are one kind, each between yellow and white, on as much of the land and as close as both were)
+    let eine = out.len() + 2 > 8;
     for (k, farbe) in [(0u32, gelb), (1, weiss)].into_iter().take(if eine { 1 } else { 2 }) {
         let (kopf, stiel) = kraut::blueten(h.r, 5, 0.14, 0.36, 0.05, 5, 7 + k as u64).map_err(fehler)?;
         let (farbe, stiele) = if eine { (gruen, halm) } else { (farbe, stiele) };

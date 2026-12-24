@@ -220,7 +220,8 @@ fn stufe(l: &Licht) -> f32 {
 /// (Engine wave 1) the air of the place, the time and the weather at the GPU's costs (luft.rs, render3d's Air: sky, haze, fog, clouds); the
 /// sun's colour and the sky light follow from it
 pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
-    s.set_air(Some(&l.luft.for_class(q.class)))?;
+    let luft = l.luft.for_class(q.class);
+    s.set_air(Some(&luft))?;
     s.set_wind(l.wind);
     let mal = |a: [f32; 3], b: [f32; 3]| [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
     let f = s.air_light(l.sonne).ok_or(GpuError::Invalid("game2: die Szene hat keine Luft"))?;
@@ -700,6 +701,7 @@ struct Gpu {
     handwaffen: Option<crate::bild_handwaffe::Teile>,
     /// (engine wave 1) the town's smoke and dust (None: on the training area, in the replica)
     stadtrauch: Option<crate::stadtrauch::Stadtrauch>,
+    autowolken: Option<crate::bild_autowolken::Autowolken>,
     /// (wave 5, the story) the arrival's train and the suitcase, where the town's people are
     zug: Option<crate::bild_zug::Teile>,
     /// (2026-12-16) the GPU's time of the window's pictures: two stamps for each of MESSPLAETZE pictures that take turns (None: the
@@ -1011,8 +1013,24 @@ impl Szene {
         self.gpu.as_ref().and_then(|g| g.munster.as_ref()).and_then(|m| m.land_stand()).unwrap_or_default()
     }
 
+    /// (for the measurements) the region's cars out of the picture, in it again
+    pub fn autos_zeigen(&mut self, wie: f32) -> gpu::Result<()> {
+        let Some(g) = self.gpu.as_mut() else { return Ok(()) };
+        g.munster.as_ref().map_or(Ok(()), |m| m.autos_zeigen(&mut g.r, wie))
+    }
+
+    /// (for the measurements) the cars that were touched
+    pub fn autos_stand(&self) -> String {
+        self.gpu.as_ref().and_then(|g| g.munster.as_ref()).and_then(|m| m.autos_stand()).unwrap_or_default()
+    }
+
+    /// (for the measurements) what of it is missing about the eye (t_laden.rs)
+    pub fn land_fehlt(&self) -> crate::t_laden::Fehlt {
+        self.gpu.as_ref().and_then(|g| g.munster.as_ref()).and_then(|m| m.land_fehlt()).unwrap_or_default()
+    }
+
     /// (for the measurements) what its parts took in the last picture (µs, bild_land/mod.rs)
-    pub fn land_zeiten(&self) -> Option<[u64; 8]> {
+    pub fn land_zeiten(&self) -> Option<[u64; 10]> {
         self.gpu.as_ref()?.munster.as_ref()?.land_zeiten()
     }
 
@@ -1258,7 +1276,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, tuer: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, waerme: false, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
+            return Ok(Gpu { munster: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, waerme: false, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, autowolken: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1497,7 +1515,7 @@ impl Szene {
         // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
         // instance goes up anew and the smoke in the air is gone)
         let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, waerme: false, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
+        let mut g = Gpu { munster, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, waerme: false, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, autowolken: None, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1507,6 +1525,7 @@ impl Szene {
         let sofort = self.sofort() && !self.geduldig;
         // (Munster) the magnification of the Tiger's sight: the pieces in full detail and the sun's shadows reach as much farther
         let nah = self.bild.leben.gefecht.meiner().filter(|p| self.bild.im_panzer && p.platz == game2_core::panzer::Platz::Richtschuetze).map_or(1.0, |p| p.zoom.clamp(1.0, 2.6));
+        let ort = match &self.gelaende { Some(g) if g.land.is_some() => Ort::Land, Some(_) => Ort::Heide, None => Ort::Stadt };
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
         // (over open land one looks farther)
         let weit = if self.gelaende.is_some() { 1.9 * SCHATTEN } else { SCHATTEN };
@@ -1565,8 +1584,16 @@ impl Szene {
         }
         // the light of the time of day and the weather
         if g.zeit != Some((self.bild.zeit, self.bild.wetter)) {
-            let ort = if self.gelaende.is_some() { Ort::Heide } else { Ort::Stadt };
-            let l = licht(ort, self.bild.zeit, self.bild.wetter);
+            let mut l = licht(ort, self.bild.zeit, self.bild.wetter);
+            // ((the region) each land has its own clouds (one of 241 skies), and the mist lies in its valleys: the lowest fifth of it)
+            if let Some(land) = self.gelaende.as_ref().and_then(|g| g.land) {
+                if let Some(b) = l.luft.clouds.as_mut().and_then(|c| c.body.as_mut()) {
+                    b.seed = (land.0.seed % 241) as u32;
+                }
+                if let Some(f) = l.luft.fog.as_mut() {
+                    f.base = crate::luft::talhoehe(&land.0.feld.v);
+                }
+            }
             einstellen(&mut g.s, &g.q, &l)?;
             if let Some(p) = &mut g.panzer {
                 p.rauch.stufe = stufe(&l);
@@ -1580,7 +1607,7 @@ impl Szene {
             if let Some(p) = &g.panzer {
                 p.erwaermen(&mut g.r, g.waerme.then(|| 1.0 / g.s.exposure().max(1e-6)))?;
             }
-            let l = licht(if self.gelaende.is_some() { Ort::Heide } else { Ort::Stadt }, self.bild.zeit, self.bild.wetter);
+            let l = licht(ort, self.bild.zeit, self.bild.wetter);
             g.s.set_grading(Some(&if g.waerme { waermebild()? } else { toenung(&l)? }))?;
             g.s.set_temporal_cut();
         }
@@ -1849,7 +1876,7 @@ impl Szene {
                 p.rauch().eigene.extend(crate::schirme::licht(game2_core::bauart::Art::ALLE[st.art], &st.lage, self.bild.ansicht.eye));
             }
             if let Some(gel) = self.gelaende.as_deref() {
-                p.rauch().eigene.extend(crate::bild_kaserne::lichter(gel, self.bild.ansicht.eye, self.bild.zeit == Tageszeit::Daemmerung));
+                p.rauch().eigene.extend(crate::bild_kaserne::lichter(gel, self.bild.ansicht.eye, matches!(self.bild.zeit, Tageszeit::Daemmerung | Tageszeit::Nacht)));
             }
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
             // ((L1, L2 R2: --mip-strom) the vehicles' textures as large as they are seen)
@@ -1867,9 +1894,19 @@ impl Szene {
         }
         if let Some(m) = g.munster.as_mut() {
             m.sofort = !matches!(self.laden, Loading::Background) && !self.geduldig;
-            m.setzen(&mut g.r, &mut g.s, &leben.munster, self.bild.ansicht.eye)?;
+            let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
+            m.setzen(&mut g.r, &mut g.s, &leben.munster, self.bild.ansicht.eye, self.bild.ansicht.forward, 2.0 * sn / cs / h.max(1) as f64)?;
             m.abend(&mut g.r, self.bild.zeit)?;
-            m.spuren(&mut g.s, &leben.gefecht)?;
+            m.spuren(&mut g.s, &leben.gefecht, &leben.munster)?;
+            // (the region) what the cars give off that are driven over
+            if let (Some(p), Some(gel), false) = (g.panzer.as_mut(), self.gelaende.as_deref(), leben.munster.autos.is_empty()) {
+                if g.autowolken.is_none() {
+                    g.autowolken = Some(crate::bild_autowolken::Autowolken::neu(&mut g.s)?);
+                }
+                if let Some(w) = g.autowolken.as_mut() {
+                    w.setzen(&mut g.s, p.rauch(), &leben.munster.autos, gel, self.bild.ansicht.eye)?;
+                }
+            }
         }
         if let Some(b) = g.bank.as_mut() {
             b.setzen(&mut g.r, &mut g.s, &leben.bank)?;

@@ -8,6 +8,7 @@ use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
+use alloc::vec;
 use alloc::vec::Vec;
 
 use game2_core::land_boden::{self, Bedarf};
@@ -41,7 +42,9 @@ pub fn run(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         // (a column in a fountain, a figure on its pedestal, an excavator's arm stand out)
         let (hoch, lang) = (matches!(a, Dingart::Denkmal | Dingart::Brunnen | Dingart::Bagger), a == Dingart::Bagger);
         let breit = a == Dingart::Denkmal;
-        let gut = (breit || (bild[0] - halb[0]).abs() < 0.35) && (breit || lang || (bild[2] - halb[2]).abs() < 0.35) && (hoch || (bild[1] - halb[1]).abs() < 0.45);
+        // (a heap's slopes, a crane's jib, an awning, a drawbar, an island's kerb have no body: only that nothing of the body stands out of the picture)
+        let innen = matches!(a, Dingart::Misthaufen | Dingart::Schuettgut | Dingart::Baukran | Dingart::Kiosk | Dingart::Wohnwagen | Dingart::Zapfsaeule | Dingart::Steg);
+        let gut = if innen { (0..3).all(|k| halb[k] <= bild[k] + 0.05) } else { (breit || (bild[0] - halb[0]).abs() < 0.35) && (breit || lang || (bild[2] - halb[2]).abs() < 0.35) && (hoch || (bild[1] - halb[1]).abs() < 0.45) };
         c.check(gut, || format!("{a:?}: im Bild {:.2} x {:.2} x {:.2} m, der Körper {:.2} x {:.2} x {:.2} (halbe Maße: quer, hoch, längs)", bild[0], bild[1], bild[2], halb[0], halb[1], halb[2]));
     }
     let ohne: usize = l.orte.iter().map(|o| land_boden::baeume_im_weg(&o.bestand).len()).sum();
@@ -49,6 +52,7 @@ pub fn run(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     // ---- the buildings
     let w = crate::bild_land::Welt::neu(l);
     if crate::flag("--teile") {
+        arten(&w);
         teile(&w);
     }
     kosten(c, &w);
@@ -61,8 +65,8 @@ pub fn run(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     for (o, ort) in l.orte.iter().enumerate() {
         for (nr, h) in ort.bestand.haeuser.iter().enumerate() {
             let n = da.entry(h.art).or_default();
-            // (some of the first, not neighbours)
-            if *n >= JE_ART || nr % 7 != *n % 7 || h.art == Hausart::Ruine {
+            // (some of the first, not neighbours; a winding tower, a crane are lattices, one looks through them from above)
+            if *n >= JE_ART || nr % 7 != *n % 7 || matches!(h.art, Hausart::Ruine | Hausart::Foerderturm | Hausart::Kran) {
                 continue;
             }
             let m = [(ort.x + h.x) as f64, (ort.z + h.z) as f64];
@@ -157,15 +161,68 @@ fn kosten(c: &mut Ctx, w: &crate::bild_land::Welt) {
     v.sort_unstable_by_key(|q| core::cmp::Reverse(q.0));
     let zahl = v.len();
     // (the densest; one in the middle of the rest)
-    let wahl: Vec<(usize, i32, i32)> = [0, 1, 2, zahl / 50, zahl / 10, zahl / 2].iter().filter_map(|n| v.get(*n).copied()).collect();
+    let mut wahl: Vec<(usize, i32, i32)> = [0, 1, 2, zahl / 50, zahl / 10, zahl / 2].iter().filter_map(|n| v.get(*n).copied()).collect();
+    // (and those with the most storeys' ground: a few large houses may need more than many small ones)
+    let stock = |i: i32, k: i32| -> f32 { w.an(i, k).haeuser.iter().map(|&(o, h)| { let b = &w.l.orte[o as usize].bestand; b.teile(&b.haeuser[h as usize]).iter().map(|t| t.breit * t.tief * (t.geschosse as f32 + 1.0)).sum::<f32>() }).sum() };
+    let mut hoch: Vec<(f32, usize, i32, i32)> = v.iter().map(|&(n, i, k)| (stock(i, k), n, i, k)).collect();
+    hoch.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
+    wahl.extend(hoch.iter().take(3).map(|q| (q.1, q.2, q.3)));
     for (n, (haeuser, i, k)) in wahl.into_iter().enumerate() {
         // (the second time: the first asks for memory)
         let _ = haeuser::zellen::messen(w, i, k);
         let q = haeuser::zellen::messen(w, i, k);
         let text = |q: (u64, usize, usize)| format!("{:.1} ms, {:.1} MB", q.0 as f64 / 1e3, (q.1 * 32 + q.2 * 2) as f64 / 1e6);
-        c.note(&format!("km² mit {haeuser} Häusern: mittlere Stufe {}; Boden nah {}; teuerste nahe Zelle {}", text(q[0]), text(q[1]), text(q[2])));
+        c.note(&format!("km² mit {haeuser} Häusern: mittlere Stufe {}, ab 980 m {}; teuerste nahe Zelle {}", text(q[0]), text(q[2]), text(q[1])));
         c.check(n > 0 || q[0].0 < 400_000, || format!("das dichteste Quadrat braucht {} ms", q[0].0 / 1000));
+        let mb = |q: (u64, usize, usize)| (q.1 * 32 + q.2 * 2) as f64 / 1e6;
+        c.check(mb(q[0]) < 14.5 && mb(q[2]) < 10.0, || format!("das Quadrat mit {haeuser} Häusern braucht {:.1} MB nahebei, {:.1} MB dahinter", mb(q[0]), mb(q[2])));
     }
+}
+
+/// `--teile`: what the densest square costs in the middle stage: vertices by the kind of building, and how many of each there are; its fences
+fn arten(w: &crate::bild_land::Welt) {
+    let Some((_, i, k)) = (0..w.nz).flat_map(|k| (0..w.nx).map(move |i| (i, k))).map(|(i, k)| (w.an(i, k).haeuser.len(), i, k)).max() else { return };
+    let mut v: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+    let mut stadthaeuser = 0usize;
+    let mut arten: BTreeMap<(u32, &str, &str, &str), usize> = BTreeMap::new();
+    let um = w.ecke(i, k);
+    for &(o, h) in &w.an(i, k).haeuser {
+        let mut bp = Bauplatz::sparsam(um, haeuser::zellen::KLEIN[1]);
+        haeuser::haus(w, &mut bp, o as usize, h as usize, Stufe::Mittel);
+        if w.l.orte[o as usize].bestand.haeuser[h as usize].art == Hausart::Stadthaus {
+            stadthaeuser += 1;
+            for (stoff, m) in &bp.teile {
+                // (each vertex by the largest triangle it belongs to: how high, how broad that is)
+                let mut groesse = vec![[0.0f32; 2]; m.0.len()];
+                for t in m.3.chunks_exact(3) {
+                    let q = [t[0], t[1], t[2]].map(|i| m.0[i as usize]);
+                    let spanne = |f: &dyn Fn(&[f32; 3]) -> f32| q.iter().map(f).fold(f32::MIN, f32::max) - q.iter().map(f).fold(f32::MAX, f32::min);
+                    let (h, b) = (spanne(&|p| p[1]), spanne(&|p| p[0]).max(spanne(&|p| p[2])));
+                    for i in t {
+                        let g = &mut groesse[*i as usize];
+                        if h * b >= g[0] * g[1] { *g = [h, b]; }
+                    }
+                }
+                for (g, n) in groesse.iter().zip(&m.1) {
+                    let k = |v: f32| if v < 0.7 { "<0.7" } else if v < 1.8 { "<1.8" } else if v < 4.2 { "<4.2" } else { "groß" };
+                    *arten.entry((stoff.0 as u32 * 100 + stoff.1 as u32, k(g[0]), k(g[1]), if n[1] > 0.5 { "auf" } else if n[1] < -0.5 { "ab" } else { "quer" })).or_default() += 1;
+                }
+            }
+        }
+        let e = v.entry(format!("{:?}", w.l.orte[o as usize].bestand.haeuser[h as usize].art)).or_default();
+        (e.0, e.1) = (e.0 + bp.teile.iter().map(|t| t.1.0.len()).sum::<usize>(), e.1 + 1);
+    }
+    let mut v: Vec<_> = v.into_iter().collect();
+    v.sort_by_key(|x| core::cmp::Reverse(x.1.0));
+    for (a, (n, z)) in v.into_iter().take(12) {
+        crate::out(&format!("    {a}: {z} Stück, {} Punkte je, {:.2} MB\n", n / z.max(1), n as f64 * 35.0 / 1e6));
+    }
+    let mut a: Vec<_> = arten.into_iter().collect();
+    a.sort_by_key(|x| core::cmp::Reverse(x.1));
+    for (a, n) in a.into_iter().take(16) {
+        crate::out(&format!("      ein Stadthaus: Stoff {}, hoch {}, breit {}, {}: {:.1} Punkte\n", a.0, a.1, a.2, a.3, n as f64 / stadthaeuser.max(1) as f64));
+    }
+    crate::out(&format!("    Zäune: {:.2} MB\n", haeuser::zellen::zaeune_kosten(w, i, k) as f64 * 35.0 / 1e6));
 }
 
 /// `--teile`: what a town's buildings are made of in each stage: faces of the plain material by their size and where they look (vertices)

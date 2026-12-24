@@ -114,26 +114,37 @@ pub fn farbe(r: &mut Rng) -> u8 {
 // ---- how houses of each time are dressed
 
 pub fn alt(c: &Charakter, r: &mut Rng) -> Kleid {
-    let f = c.alte_wand(r);
+    let (f, fa) = c.wand(0, r).unwrap_or_else(|| (c.alte_wand(r), farbe(r)));
     let dach = if r.chance(c.weise.krueppel) { Dachform::Krueppelwalm } else if r.chance(0.07) { Dachform::Walm } else if r.chance(0.07) { Dachform::Mansarde } else { Dachform::Sattel };
-    Kleid { fassade: f, farbe: farbe(r), dach, dachfarbe: c.dachfarbe(r), hoch: r.range_f32(2.6, 3.1), steil: c.weise.steil[0] * r.range_f32(0.92, 1.1), merkmale: merkmal::SCHORNSTEIN }
+    let dach = if c.gleich() || matches!(c.typ, Ortstyp::Metropole | Ortstyp::Wiederaufbau) { blockdach(c, r) } else { dach };
+    let steil = if c.g.is_some() { match c.typ { Ortstyp::Bergstadt => 0.72, _ => c.weise.steil[0].max(0.95) } } else { c.weise.steil[0] };
+    Kleid { fassade: f, farbe: fa, dach, dachfarbe: c.dachfarbe(r), hoch: r.range_f32(2.6, 3.1), steil: steil * r.range_f32(0.92, 1.1), merkmale: merkmal::SCHORNSTEIN }
+}
+
+/// the roof a town's closed blocks have
+pub fn blockdach(c: &Charakter, r: &mut Rng) -> Dachform {
+    match &c.g {
+        Some(g) => super::charakter::waehle(r, g.farben.form),
+        None => eins(r, &[Dachform::Sattel, Dachform::Sattel, Dachform::Mansarde, Dachform::Mansarde, Dachform::Flach]),
+    }
 }
 
 pub fn gruenderzeit(c: &Charakter, r: &mut Rng) -> Kleid {
-    let f = if c.weise.alt[2] > 0.3 && r.chance(0.55) { Fassade::Backstein } else { eins(r, &[Fassade::Putz, Fassade::Putz, Fassade::Putz, Fassade::Klinker, Fassade::Sandstein]) };
-    Kleid { fassade: f, farbe: farbe(r), dach: eins(r, &[Dachform::Sattel, Dachform::Sattel, Dachform::Mansarde, Dachform::Mansarde, Dachform::Flach]), dachfarbe: c.dachfarbe(r), hoch: r.range_f32(3.3, 3.8), steil: r.range_f32(0.6, 0.85), merkmale: merkmal::SCHORNSTEIN }
+    let (f, fa) = c.wand(1, r).unwrap_or_else(|| (if c.weise.alt[2] > 0.3 && r.chance(0.55) { Fassade::Backstein } else { eins(r, &[Fassade::Putz, Fassade::Putz, Fassade::Putz, Fassade::Klinker, Fassade::Sandstein]) }, farbe(r)));
+    let (hoch, steil) = if c.gleich() { c.mass } else { (r.range_f32(3.3, 3.8), r.range_f32(0.6, 0.85)) };
+    Kleid { fassade: f, farbe: fa, dach: blockdach(c, r), dachfarbe: c.dachfarbe(r), hoch, steil, merkmale: merkmal::SCHORNSTEIN }
 }
 
 /// jahrzehnt: 2 the twenties, 5 the fifties, 7, 9 and later
 pub fn siedlung(c: &Charakter, r: &mut Rng, jahrzehnt: u8) -> Kleid {
     let nord = c.weise.alt[2] > 0.3;
-    let f = match jahrzehnt {
+    let (f, fa) = c.wand(2, r).unwrap_or_else(|| (match jahrzehnt {
         2 => if nord || r.chance(0.2) { Fassade::Klinker } else { Fassade::Putz },
         5 => if nord && r.chance(0.6) { Fassade::Klinker } else { Fassade::Putz },
         7 => if r.chance(if nord { 0.7 } else { 0.25 }) { Fassade::Klinker } else { Fassade::Putz },
         _ => eins(r, &[Fassade::Putz, Fassade::Putz, Fassade::Putz, Fassade::Klinker, Fassade::Holz]),
-    };
-    Kleid { fassade: f, farbe: farbe(r), dach: Dachform::Sattel, dachfarbe: c.dachfarbe(r), hoch: 2.75, steil: c.weise.steil[1] * r.range_f32(0.88, 1.12), merkmale: merkmal::SCHORNSTEIN }
+    }, farbe(r)));
+    Kleid { fassade: f, farbe: fa, dach: Dachform::Sattel, dachfarbe: c.dachfarbe(r), hoch: 2.75, steil: c.weise.steil[1] * r.range_f32(0.88, 1.12), merkmale: merkmal::SCHORNSTEIN }
 }
 
 pub fn halle(r: &mut Rng) -> Kleid {
@@ -148,7 +159,7 @@ pub fn altstadthaus(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: 
     let mut x = Riss::neu(o, h, k);
     let b = 0.5 * breit;
     let vorn = r.range_f32(8.5, 12.5).min(tief);
-    let giebel = breit < 12.5 && breit < vorn + 2.5 && r.chance(c.weise.giebel);
+    let giebel = breit < 12.5 && breit < vorn + 2.5 && r.chance(match c.typ { Ortstyp::Marktstrasse | Ortstyp::Hafenstadt => 0.95, _ if c.gleich() => 0.0, _ => c.weise.giebel });
     let t = x.mit((-b, b), (0.0, vorn), geschosse, !giebel);
     t.merkmale |= merkmal::TUER | if laden { merkmal::LADEN } else { 0 };
     if giebel && geschosse >= 3 && r.chance(0.3) {
@@ -225,6 +236,33 @@ pub fn mietshaus(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: P, 
             }
         }
     }
+    x
+}
+
+/// how wide a gateway through a house is, how high (m): a tank fits
+pub const DURCHFAHRT: [f32; 2] = [5.4, 4.3];
+
+/// a house whose upper floors go on over the way into the yard (at its right end or its left): the first wing stands beside the gateway, the second over it
+#[allow(clippy::too_many_arguments)]
+pub fn torhaus(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: P, geschosse: u8, laden: bool, rechts: bool, alte: bool) -> Riss {
+    let mut k = if alte { alt(c, r) } else { gruenderzeit(c, r) };
+    k.dach = if k.dach == Dachform::Flach { Dachform::Flach } else { Dachform::Sattel };
+    let mut x = Riss::neu(o, h, k);
+    let b = 0.5 * breit;
+    let mut g = geschosse.max(2);
+    while g as f32 * k.hoch < DURCHFAHRT[1] + 2.4 {
+        g += 1;
+    }
+    let vorn = if alte { r.range_f32(8.5, 11.0) } else { r.range_f32(11.0, 12.5) }.min(tief);
+    let (haus, tor) = if rechts { ((-b, b - DURCHFAHRT[0]), (b - DURCHFAHRT[0], b)) } else { ((-b + DURCHFAHRT[0], b), (-b, -b + DURCHFAHRT[0])) };
+    let t = x.mit(haus, (0.0, vorn), g, true);
+    t.merkmale |= merkmal::TUER | if laden { merkmal::LADEN } else { 0 } | if k.dach != Dachform::Flach && r.chance(0.5) { merkmal::GAUBEN } else { 0 };
+    let traufe = t.traufe();
+    let oben = (((traufe - DURCHFAHRT[1]) / k.hoch + 0.5) as u8).max(1);
+    let t = x.mit(tor, (0.0, vorn), oben, true);
+    t.ab = DURCHFAHRT[1];
+    t.hoch = (traufe - DURCHFAHRT[1]) / oben as f32;
+    t.merkmale = k.merkmale & !merkmal::SCHORNSTEIN;
     x
 }
 
@@ -440,10 +478,15 @@ pub fn hausreihe(c: &Charakter, r: &mut Rng, jahrzehnt: u8, o: P, h: P, zahl: us
 /// flats in a long bar: `lang` along u, in steps if it is long
 pub fn zeile(c: &Charakter, r: &mut Rng, o: P, h: P, lang: f32, tief: f32, geschosse: u8, platte: bool) -> Riss {
     let nord = c.weise.alt[2] > 0.3;
-    let flach = platte || r.chance(0.45);
+    let flach = platte || r.chance(if c.g.is_some_and(|g| g.farben.form[0].0 == Dachform::Flach) { 1.0 } else if c.g.is_some() { 0.12 } else { 0.45 });
+    let (fassade, fa) = match (platte, c.wand(if platte { 1 } else { 2 }, r)) {
+        (true, Some((f @ (Fassade::Platte | Fassade::Beton), k))) | (false, Some((f, k))) => (f, k),
+        (true, _) => (Fassade::Platte, farbe(r)),
+        _ => (if nord && r.chance(0.5) { Fassade::Klinker } else { Fassade::Putz }, farbe(r)),
+    };
     let k = Kleid {
-        fassade: if platte { Fassade::Platte } else if nord && r.chance(0.5) { Fassade::Klinker } else { Fassade::Putz },
-        farbe: farbe(r),
+        fassade,
+        farbe: fa,
         dach: if flach { Dachform::Flach } else if r.chance(0.2) { Dachform::Walm } else { Dachform::Sattel },
         dachfarbe: c.dachfarbe(r),
         hoch: 2.8,
@@ -502,10 +545,147 @@ pub fn hochhaus(r: &mut Rng, o: P, h: P, geschosse: u8) -> Riss {
     x
 }
 
+// ---- the quarters only some towns have
+
+/// a warehouse of a closed row: its gable to the quay, a loading door in every storey
+pub fn speicher(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: P, geschosse: u8) -> Riss {
+    let k = Kleid { fassade: Fassade::Backstein, farbe: eins(r, &[0, 2, 3, 8]), dach: Dachform::Sattel, dachfarbe: c.dachfarbe(r), hoch: 3.3, steil: 0.85, merkmale: merkmal::TORE };
+    let mut x = Riss::neu(o, h, k);
+    let b = 0.5 * breit;
+    let t = x.mit((-b, b), (0.0, tief), geschosse, breit > 1.15 * tief);
+    if breit < 1.15 * tief && r.chance(0.35) {
+        t.merkmale |= merkmal::ZIERGIEBEL;
+    }
+    x
+}
+
+/// offices in a closed block: flat, all as high as their neighbours
+pub fn buerohaus(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: P, geschosse: u8, laden: bool) -> Riss {
+    let (fassade, fa) = c.wand(0, r).unwrap_or((Fassade::Beton, 0));
+    let k = Kleid { fassade, farbe: fa, dach: Dachform::Flach, dachfarbe: c.dachfarbe(r), hoch: 3.5, steil: 0.0, merkmale: 0 };
+    let mut x = Riss::neu(o, h, k);
+    let b = 0.5 * breit;
+    let t = tief.min(16.5);
+    x.fluegel((-b, b), (0.0, t), geschosse).merkmale |= merkmal::TUER | if laden { merkmal::LADEN } else { 0 };
+    if tief > 29.0 && r.chance(0.5) {
+        let q = x.seite(if r.chance(0.5) { (-b, -b + 13.0f32.min(breit)) } else { (b - 13.0f32.min(breit), b) }, (t - 0.2, tief), geschosse.saturating_sub(2).max(2), true);
+        q.merkmale = 0;
+    }
+    x
+}
+
+/// a tower on a broad base of two storeys, of glass or stone; `geschosse` over the base
+pub fn turmhaus(r: &mut Rng, breit: f32, tief: f32, o: P, h: P, geschosse: u8) -> Riss {
+    let k = Kleid { fassade: eins(r, &[Fassade::Glas, Fassade::Glas, Fassade::Glas, Fassade::Beton]), farbe: farbe(r), dach: Dachform::Flach, dachfarbe: 12, hoch: 3.6, steil: 0.0, merkmale: 0 };
+    let mut x = Riss::neu(o, h, k);
+    let b = 0.5 * breit;
+    let q = x.fluegel((-b, b), (0.0, tief), 2);
+    q.hoch = 4.6;
+    q.merkmale = merkmal::LADEN | merkmal::TUER;
+    let sockel = 9.2;
+    let (w, d) = ((breit - 10.0).clamp(19.0, 36.0), (tief - 10.0).clamp(18.0, 30.0));
+    let (u, v) = (r.range_f32(-1.0, 1.0) * (b - 0.5 * w - 3.0).max(0.0), 0.5 * tief);
+    let hoch = geschosse as f32 * 3.6;
+    let auf = |x: &mut Riss, u: (f32, f32), d: (f32, f32), ab: f32, g: u8| { let t = x.fluegel(u, d, g); t.ab = ab; t.merkmale = 0; };
+    match r.next_u64() >> 17 & 3 {
+        // one shaft
+        0 | 1 => auf(&mut x, (u - 0.5 * w, u + 0.5 * w), (v - 0.5 * d, v + 0.5 * d), sockel, geschosse),
+        // two slices, one higher
+        2 => {
+            auf(&mut x, (u - 0.5 * w, u + 0.18 * w), (v - 0.5 * d, v + 0.05 * d), sockel, geschosse);
+            auf(&mut x, (u - 0.18 * w, u + 0.5 * w), (v - 0.05 * d, v + 0.5 * d), sockel, geschosse - geschosse / 5);
+        }
+        // it steps back
+        _ => {
+            let unten = geschosse * 3 / 5;
+            auf(&mut x, (u - 0.5 * w, u + 0.5 * w), (v - 0.5 * d, v + 0.5 * d), sockel, unten);
+            auf(&mut x, (u - 0.34 * w, u + 0.34 * w), (v - 0.36 * d, v + 0.36 * d), sockel + unten as f32 * 3.6, geschosse - unten);
+        }
+    }
+    let q = x.aufsatz((u - 3.5, u + 3.5), (v - 3.5, v + 3.5), sockel + hoch - 0.1, 3.4, Dachform::Flach, 0.0);
+    q.merkmale = merkmal::FENSTERLOS;
+    x
+}
+
+/// a great hotel: a long white front with its middle and its ends drawn forward, balconies, a mansard
+pub fn hotel(c: &Charakter, r: &mut Rng, breit: f32, o: P, h: P, geschosse: u8) -> Riss {
+    let mut k = gruenderzeit(c, r);
+    k.dach = Dachform::Mansarde;
+    k.hoch = 3.6;
+    let mut x = Riss::neu(o, h, k);
+    let b = 0.5 * breit;
+    x.fluegel((-b, b), (1.6, 15.6), geschosse).merkmale |= merkmal::BALKONE | merkmal::GAUBEN;
+    let w = (0.15 * breit).clamp(5.0, 9.0);
+    let q = x.mit((-w, w), (0.0, 15.9), geschosse, false);
+    q.merkmale = merkmal::TUER | merkmal::BALKONE;
+    q.dach = Dachform::Walm;
+    q.dachhoch = 0.85 * w;
+    let kuppel = r.chance(0.45);
+    for s in [-1.0f32, 1.0] {
+        if kuppel {
+            let q = x.turm(s * (b - 3.4), 3.6, 6.8, geschosse as f32 * 3.6 + 2.4, Dachform::Kuppel, 4.4, false);
+            q.merkmale = merkmal::BALKONE;
+        } else {
+            let q = x.mit((s * (b - 4.0) - 4.0, s * (b - 4.0) + 4.0), (0.4, 15.8), geschosse, false);
+            q.merkmale = merkmal::BALKONE;
+        }
+    }
+    // (the dining room, glazed, to the garden)
+    let q = x.fluegel((-0.3 * breit, 0.3 * breit), (15.5, 21.0), 1);
+    q.dach = Dachform::Flach;
+    q.dachhoch = 0.0;
+    q.fassade = Fassade::Glas;
+    q.merkmale = 0;
+    x
+}
+
+/// a college: four wings round a lawn, a gate tower in the front, a chapel or hall higher than the rest
+pub fn kolleg(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: P, geschosse: u8) -> Riss {
+    let (fassade, fa) = c.wand(0, r).unwrap_or((Fassade::Sandstein, 0));
+    let k = Kleid { fassade: if fassade == Fassade::Putz { Fassade::Sandstein } else { fassade }, farbe: fa, dach: Dachform::Sattel, dachfarbe: c.dachfarbe(r), hoch: 3.6, steil: 0.9, merkmale: merkmal::SCHORNSTEIN };
+    let mut x = Riss::neu(o, h, k);
+    let (b, w) = (0.5 * breit, 9.0);
+    x.fluegel((-b, b), (0.0, w), geschosse).merkmale |= merkmal::TUER;
+    x.seite((-b, -b + w), (w - 0.2, tief - w + 0.2), geschosse, true).merkmale |= merkmal::ARKADE;
+    x.seite((b - w, b), (w - 0.2, tief - w + 0.2), geschosse, false).merkmale |= merkmal::ARKADE;
+    let q = x.fluegel((-b, b), (tief - w - 1.5, tief), 1);
+    q.hoch = geschosse as f32 * 3.6 + 1.4;
+    q.dachhoch *= 1.25;
+    let t = x.turm(0.0, 0.5 * w - 0.4, 8.0, geschosse as f32 * 3.6 + r.range_f32(6.0, 11.0), if r.chance(0.5) { Dachform::Flach } else { Dachform::Zelt }, 7.0, false);
+    t.merkmale = merkmal::TUER | merkmal::UHR;
+    if t.dach == Dachform::Flach {
+        t.dachhoch = 0.0;
+    }
+    x
+}
+
+/// some small houses under one long roof, every door on the pavement: two to a wing
+pub fn arbeiterzeile(c: &Charakter, r: &mut Rng, o: P, h: P, zahl: usize, je: f32, tief: f32, geschosse: u8) -> Riss {
+    let mut k = gruenderzeit(c, r);
+    k.dach = Dachform::Sattel;
+    k.hoch = 2.9;
+    k.steil = 0.82;
+    let mut x = Riss::neu(o, h, k);
+    let b = 0.5 * zahl as f32 * je;
+    let mut u = -b;
+    while u < b - 0.5 * je {
+        let bis = if b - u < 2.6 * je { b } else { u + 2.0 * je };
+        x.mit((u, bis), (0.0, tief), geschosse, true).merkmale |= merkmal::TUER;
+        u = bis;
+    }
+    // (the wash houses behind)
+    if r.chance(0.6) {
+        x.fluegel((-b + 1.0, b - 1.0), (tief - 0.2, tief + 2.6), 1).merkmale = 0;
+        let n = x.t.len() - 1;
+        (x.t[n].hoch, x.t[n].dach, x.t[n].dachhoch) = (2.3, Dachform::Pult, 0.7);
+    }
+    x
+}
+
 // ---- churches: `ost` where the choir points; o the middle of the west front, hin westwards
 
 pub fn kirche(c: &Charakter, r: &mut Rng, o: P, westen: P, gross: f32, art: u8) -> Riss {
-    let stein = if c.weise.alt[2] > 0.3 { Fassade::Backstein } else { eins(r, &[Fassade::Bruchstein, Fassade::Sandstein, Fassade::Putz]) };
+    let stein = if c.nord() { Fassade::Backstein } else { eins(r, &[Fassade::Bruchstein, Fassade::Sandstein, Fassade::Putz]) };
     let k = Kleid { fassade: stein, farbe: farbe(r), dach: Dachform::Sattel, dachfarbe: c.dachfarbe(r), hoch: 9.0 * gross, steil: r.range_f32(1.1, 1.5), merkmale: 0 };
     let mut x = Riss::neu(o, westen, k);
     let g = gross;

@@ -106,7 +106,7 @@ const DRAWN_IN: f32 = 4.0;
 pub(crate) const ENTRIES: [&str; 4] = ["vs_motion", "fs_motion", "fs_resolve", "fs_sharpen"];
 
 /// the radical inverse of i in base b
-fn halton(mut i: u32, b: u32) -> f64 {
+pub(crate) fn halton(mut i: u32, b: u32) -> f64 {
     let (mut f, mut r) = (1.0, 0.0);
     while i > 0 {
         f /= b as f64;
@@ -311,7 +311,7 @@ impl SceneTemporal {
 // ---------------------------------------------------------------- matrices (f64, row vectors in columns as WGSL's)
 
 /// clip = fx r.(p - e), fy u.(p - e), depth, w for a world point p (relative to origin): rows
-fn clip_rows(c: &Camera, origin: V3, b: &[f32; 60]) -> [[f64; 4]; 4] {
+pub(crate) fn clip_rows(c: &Camera, origin: V3, b: &[f32; 60]) -> [[f64; 4]; 4] {
     let e = math::sub(c.eye, origin);
     let (f, u) = (c.forward, c.up);
     let r = math::cross(f, u);
@@ -355,7 +355,7 @@ fn product(a: &[[f64; 4]; 4], b: &[[f64; 4]; 4]) -> [[f64; 4]; 4] {
 }
 
 /// rows as a WGSL matrix (columns)
-fn columns(m: &[[f64; 4]; 4]) -> [f32; 16] {
+pub(crate) fn columns(m: &[[f64; 4]; 4]) -> [f32; 16] {
     let mut out = [0.0; 16];
     for c in 0..4 {
         for (r, row) in m.iter().enumerate() {
@@ -522,7 +522,7 @@ impl Renderer {
 
     /// (record_hdr) the passes over the finished scene's image `comp` (Layout::Sampled before and after); the depth buffer is in
     /// Layout::Sampled.  moved: something of the scene wrote its motion already (Set::motion_target)
-    pub(crate) fn temporal_passes<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene, set: &'a Set, comp: &'a Texture, frag: &'a BindGroup, (smoke, water): (Option<&crate::smoke::Now<'a>>, Option<&crate::water::Now<'a>>), moved: bool) -> Result<()> {
+    pub(crate) fn temporal_passes<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene, set: &'a Set, comp: &'a Texture, frag: &'a BindGroup, (smoke, water, clouds): (Option<&crate::smoke::Now<'a>>, Option<&crate::water::Now<'a>>, Option<Clouds<'a>>), moved: bool) -> Result<()> {
         let k = &s.temporal;
         let Some(p) = self.look.temporal.as_deref() else { return Err(GpuError::Invalid("record: no temporal pipelines (Scene::prepare comes first)")) };
         let at = |t: &'a Texture, load: Load, before: Layout| ColorAttachment { view: t.view(), load, clear: [STILL, STILL, 0.0, 0.0], store: true, before, after: Layout::Sampled };
@@ -545,6 +545,10 @@ impl Renderer {
         // (GAME2, the river) the water's surface, under the smoke over it
         if let Some(n) = water {
             self.water_moved(e, n);
+        }
+        // (GAME2, the region) clouds with a body, near by: they pass the eye
+        if let Some((a, ap, d)) = clouds {
+            a.body_motion(self, e, ap, d);
         }
         // (engine wave 1) the puffs move by themselves too
         if let Some(n) = smoke {
@@ -576,6 +580,9 @@ impl Renderer {
 }
 
 // ---------------------------------------------------------------- the scene's part of a frame
+
+/// the scene's air, its passes, the depth buffer's group: for the clouds' motion
+pub(crate) type Clouds<'a> = (&'a crate::air::SceneAir, &'a crate::air::Post, &'a BindGroup);
 
 /// what Scene::prepare hands over: the view's block before its shift, the target's size in pixels
 pub(crate) struct Frame {

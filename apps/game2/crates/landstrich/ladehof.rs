@@ -116,24 +116,35 @@ fn einer(netz: &Netz, feld: &Feld, platz: &Ort) -> Option<Ort> {
     for (s, a, art) in [(-80.0, 43.0, Dingart::Container), (-73.0, 43.0, Dingart::Container), (20.0, 42.0, Dingart::Palettenstapel), (23.0, 42.5, Dingart::Palettenstapel), (30.0, 42.0, Dingart::Kabeltrommel)] {
         b.dinge.push(ding(s, a, false, art, s as i32 as u16));
     }
-    // ---- the road: out of the yard's back, round to the gate
+    // ---- the road: out of the yard's back to the nearest one of the region
     let (a, c) = (auf(70.0, 45.6), auf(70.0, 66.0));
-    let ende = (gate.0 - mitte.0, gate.1 - mitte.1);
-    let d = (ende.0 - c.0, ende.1 - c.1);
-    let l = sqrt(d.0 * d.0 + d.1 * d.1).max(1.0);
-    // (it comes into the gate from the south: a wide bend before it)
-    let vor = (ende.0, ende.1 + 0.14 * l);
-    let n = (l / 22.0) as usize;
-    let mut weg = vec![a];
-    for i in 0..=n {
-        let t = i as f32 / n as f32;
-        let u = 1.0 - t;
-        let q = quer(70.0);
-        let k = (c.0 + q.0 * 0.22 * l, c.1 + q.1 * 0.22 * l);
-        let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
-        weg.push((w[0] * c.0 + w[1] * k.0 + w[2] * vor.0 + w[3] * ende.0, w[0] * c.1 + w[1] * k.1 + w[2] * vor.1 + w[3] * ende.1));
+    let q = quer(70.0);
+    let mut best = (2500.0f32 * 2500.0, None);
+    for st in netz.strassen.iter().filter(|s| matches!(s.klasse, Klasse::Haupt | Klasse::Neben | Klasse::Weg) && !s.rampe) {
+        for (i, t) in st.punkte.windows(2).enumerate() {
+            let l = crate::lot(mitte.0 + c.0, mitte.1 + c.1, t[0].0, t[0].1, t[1].0, t[1].1);
+            let p = (t[0].0 + (t[1].0 - t[0].0) * l[1] - mitte.0, t[0].1 + (t[1].1 - t[0].1) * l[1] - mitte.1);
+            // (on the yard's side of the line, not on a bridge)
+            if l[0] < best.0 && (p.0 - c.0) * q.0 + (p.1 - c.1) * q.1 > -20.0 && !st.bruecke[i] && !st.bruecke[i + 1] {
+                best = (l[0], Some((p, (t[1].0 - t[0].0, t[1].1 - t[0].1))));
+            }
+        }
     }
-    b.gassen.push(Gasse { punkte: weg, halb: 3.0, gehweg: 0.0, belag: Belag::Asphalt, art: Gassenart::Strasse, markiert: false });
+    b.gassen.push(Gasse::weg(vec![a, c], 4.1, Belag::Asphalt, Gassenart::Strasse));
+    if let Some((e, d)) = best.1 {
+        let l = sqrt((e.0 - c.0) * (e.0 - c.0) + (e.1 - c.1) * (e.1 - c.1)).max(1.0);
+        let dl = sqrt(d.0 * d.0 + d.1 * d.1).max(1e-3);
+        let n = { let n = (-d.1 / dl, d.0 / dl); if n.0 * (c.0 - e.0) + n.1 * (c.1 - e.1) < 0.0 { (-n.0, -n.1) } else { n } };
+        let (k, m) = ((c.0 + q.0 * 0.4 * l, c.1 + q.1 * 0.4 * l), (e.0 + n.0 * 0.4 * l, e.1 + n.1 * 0.4 * l));
+        let z = (l / 9.0) as usize + 1;
+        let weg: Vec<P> = (0..=z).map(|i| {
+            let t = i as f32 / z as f32;
+            let u = 1.0 - t;
+            let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
+            (w[0] * c.0 + w[1] * k.0 + w[2] * m.0 + w[3] * e.0, w[0] * c.1 + w[1] * k.1 + w[2] * m.1 + w[3] * e.1)
+        }).collect();
+        b.landwege.push((weg, Klasse::Neben));
+    }
     b.umriss = viereck(-158.0, 158.0, -5.0, 49.0);
     let _ = feld;
     Some(Ort { art: OrtArt::Einzel, x: mitte.0, z: mitte.1, radius: 185.0, name: String::from("Verladebahnhof"), einfahrten: Vec::new(), zufahrten: Vec::new(), gleise: Vec::new(), bestand: b, einzel: None, typ: None, korb: Default::default() }.mit_korb())

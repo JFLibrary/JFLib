@@ -1,22 +1,20 @@
 //! Quick questions of the game's solid ground (game2_core land_boden.rs): what carries, stands or hangs somewhere.  They ask what the other files
 //! made and make nothing themselves; whoever changes how that is kept changes the answer here.
 
-use crate::typen::{Bruecke, Stamm, P};
+use crate::typen::{Bruecke, Klasse, Stamm, P};
 use crate::Landstrich;
 use alloc::vec::Vec;
 
-pub use crate::bruecken::GASSENHUB;
-
-/// a piece of a road's or a railway's surface: from a to b, how high it is there, half its width
+/// a piece of a railway's ballast: from a to b, how high it is there, half its width
 #[derive(Clone, Copy, Debug)]
-pub struct Fahrbahn {
+pub struct Gleisbett {
     pub a: P,
     pub b: P,
     pub y: [f32; 2],
     pub halb: f32,
 }
 
-impl Fahrbahn {
+impl Gleisbett {
     /// its surface over a place, if it lies there
     pub fn hoehe(&self, x: f32, z: f32) -> Option<f32> {
         let q = crate::lot(x, z, self.a.0, self.a.1, self.b.0, self.b.1);
@@ -24,7 +22,26 @@ impl Fahrbahn {
     }
 }
 
+/// a lesser base's runway: its two ends, half its width, its height
+#[derive(Clone, Copy, Debug)]
+pub struct Landebahn {
+    pub enden: [P; 2],
+    pub halb: f32,
+    pub y: f32,
+    /// the base (its number in Landstrich::orte)
+    pub ort: usize,
+}
+
 impl Landstrich {
+    /// the runways of the lesser bases (those at the main barracks belong to the game's own map)
+    pub fn landebahnen(&self) -> Vec<Landebahn> {
+        use crate::siedlung::stuetzpunkt::BAHN;
+        self.orte.iter().enumerate().filter(|(_, o)| o.art == crate::orte::OrtArt::Stuetzpunkt).map(|(ort, o)| {
+            let m = o.lager_ort((BAHN[0], 0.0));
+            Landebahn { enden: [-1.0f32, 1.0].map(|s| o.lager_ort((BAHN[0], s * BAHN[1]))), halb: BAHN[2], y: self.hoehe(m.0, m.1), ort }
+        }).collect()
+    }
+
     /// the trunks that stand in a box [x0, z0, x1, z1] (the lower edges with it, the upper ones not): the woods', the rows' along roads, streams and
     /// fields (baeume.rs; the picture draws the same ones).  A place's own trees are in its Bestand; both kinds stand, fall and stop a vehicle the
     /// same way
@@ -32,32 +49,23 @@ impl Landstrich {
         crate::baeume::staemme(self, k)
     }
 
-    /// the surfaces of the region's roads that touch a box (without those on bridges and in tunnels: those are bodies of their own)
-    pub fn fahrbahnen(&self, k: [f32; 4]) -> Vec<Fahrbahn> {
+    /// the railways' ballast that touches a box (without what lies on bridges and in tunnels: those are bodies of their own; the roads and streets:
+    /// Landstrich::wege)
+    pub fn gleisbetten(&self, k: [f32; 4]) -> Vec<Gleisbett> {
         self.netz
             .korb
             .kasten(k)
             .into_iter()
             .map(|n| &self.netz.stuecke[n as usize])
-            .filter(|t| !t.bruecke && !t.tunnel)
-            .map(|t| Fahrbahn { a: t.a, b: t.b, y: t.y, halb: t.klasse.halb() })
+            .filter(|t| t.klasse == Klasse::Bahn && !t.bruecke && !t.tunnel)
+            .map(|t| Gleisbett { a: t.a, b: t.b, y: t.y, halb: t.halb })
             .filter(|f| f.a.0.min(f.b.0) - f.halb < k[2] && f.a.0.max(f.b.0) + f.halb > k[0] && f.a.1.min(f.b.1) - f.halb < k[3] && f.a.1.max(f.b.1) + f.halb > k[1])
             .collect()
     }
 
-    /// the road's surface over a place
+    /// the surface of a road, a street, a pavement over a place
     pub fn fahrbahn(&self, x: f32, z: f32) -> Option<f32> {
-        let mut best: Option<f32> = None;
-        for &n in self.netz.korb.an(x, z) {
-            let t = &self.netz.stuecke[n as usize];
-            if t.bruecke || t.tunnel {
-                continue;
-            }
-            if let Some(y) = (Fahrbahn { a: t.a, b: t.b, y: t.y, halb: t.klasse.halb() }).hoehe(x, z) {
-                best = Some(best.map_or(y, |b| b.max(y)));
-            }
-        }
-        best
+        self.wege.an(x, z).map(|s| if s.y.is_nan() { self.hoehe(x, z) + crate::wege::HUB } else { s.y } + s.hoch)
     }
 
     /// every bridge, those that are blown up with their gap (netz.rs)
@@ -67,6 +75,10 @@ impl Landstrich {
 
     /// the bridges of the places' own streets (Bestand::bruecken), with heights and piers (bruecken::ortsbruecke)
     pub fn ortsbruecken(&self) -> Vec<Bruecke> {
+        // (worked out once, when the net of ways is made: the ground at their ends fits the streets after that)
+        if !self.wege.bruecken.is_empty() {
+            return self.wege.bruecken.clone();
+        }
         self.orte.iter().flat_map(|o| o.bestand.bruecken.iter().filter_map(move |b| crate::bruecken::ortsbruecke(self, o, b))).collect()
     }
 

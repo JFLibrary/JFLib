@@ -119,6 +119,8 @@ pub struct Korb {
     was: Vec<u32>,
 }
 
+crate::ablage::ablegbar!(Korb { seite, nx, nz, ab, was });
+
 impl Korb {
     pub fn neu(seite: f32, zahl: usize, kasten: &dyn Fn(usize) -> [f32; 4]) -> Korb {
         let nx = ((X1 - X0 + 2.0 * RAND) / seite) as usize + 1;

@@ -82,15 +82,24 @@ for i in &imported.instances { scene.add(*i)?; }
 - **(GAME2, der Fluss) Wasser** ([Wasser](#wasser-game2-der-fluss)): `Scene::set_water(Option<&Water>)`, `has_water()`, `set_water_look(&WaterLook)`, `set_ripples(&[Ripple])`, `set_water_dry(Option<&DryBox>)`, zum Testen
   `ripple_field()`; `Water { corner, cell, size, cells, look, detail }` (`new`, `middle`, `look_around`), `WaterCell { level, flow, foam, skyline }` (`DRY`, `at`), `WaterLook`, `WaterDetail`
   (`for_class`), `Ripple` (`new`, `foaming`), `RIPPLES_MAX`; `PlantKind::heights`, `near`; `Effect::{Splash, Churn, Mist}`.
-- **(GAME2, der Landstrich) Große Wasser, Schnitt im Gelände**: `WaterSheet::new(&Water, &[WaterKind; WATER_KINDS], &[[u8; 4]])` (auf jedem Faden), `area`, `pieces`;
-  `WaterKind::{of, new, moving}`; `Scene::set_water_sheet(k, Option<Arc<WaterSheet>>, at_once)`, `water_sheets_coming()`, `WATER_SHEETS`, `WATER_KINDS`
-  ([Wasserblätter](#wasserblätter-game2-der-landstrich)); `Scene::set_terrain_cut(Option<&TerrainCut>)`, `TerrainCut { corner, edge, size, hidden, keep, holes }`, `TerrainHole`
-  ([Schnitt](#schnitt-im-gelände-game2-der-landstrich)).
-- **(GAME2, die Wälder des Landstrichs) Laub, bemalter Boden**: `MaterialDesc::leaves: Option<Leaves>`, `Leaves { through, step, tints_impostor }` (`new`): Karten voller Blätter behalten von
-  beiden Seiten die Normale ihrer Krone, lassen Licht durch (`through`), werden je ganzer Zahl in u dunkler (`step`), und ein Impostor nimmt ihre Grundfarbe als Ton. `Scene::set_ground_paint(Option<&GroundPaint>)`,
-  `paint_ground(stufe, ecke, größe, &[GroundTexel])`, `show_ground_paint(stufe, rechteck)`, `GROUND_LEVELS`: zwei Quadrate von Texeln um das Auge geben dem Gelände Farbe
-  (das Muster der Schichten bleibt) und sagen, welche Pflanzenarten dort wachsen (`PlantKind::on`, ein Bit je `GroundTexel::kind`); bemalter Boden ist nie metallisch.
+- **(GAME2, der Landstrich) Große Wasser, Löcher im Gelände**: `WaterSheet::new(&Water, &[WaterKind; WATER_KINDS], &[[u8; 4]])` (auf jedem Faden), `area`, `pieces`;
+  `fading(meter)`; `WaterKind::{of, new, moving, glittering}`; `Scene::set_water_sheet(k, Option<Arc<WaterSheet>>, at_once)`, `water_sheets_coming()`, `WATER_SHEETS`, `WATER_KINDS`
+  ([Wasserblätter](#wasserblätter-game2-der-landstrich)); `Scene::set_terrain_holes(&[TerrainHole])`, `TERRAIN_HOLES_MAX`
+  ([Löcher](#löcher-im-gelände-game2-der-landstrich)).
+- **(GAME2, der Landstrich) Bodenkarte** ([Bodenkarte](#bodenkarte-game2-der-landstrich)): `GroundMap::new(spacing, levels)` mit `tiles`, `kinds`, `materials: Vec<GroundMaterial>`, `own`, `shadows`,
+  `shadow_level`, `sharp`, `crowns: Option<GroundCrowns>`; `GroundMap::{size, tile}`; `GroundTexels { color, shape, what }`, `GroundTile::pack(&texel, blöcke)`, `bytes`;
+  `Scene::set_ground_map(&Renderer, Option<&GroundMap>)`, `ground_map`, `move_ground(stufe, ecke)`, `ground_room`, `put_ground_tile(stufe, kachel, &GroundTile, sofort) -> bool`,
+  `fade_ground_tile(stufe, kachel, anteil)`; `GROUND_TILE`, `GROUND_KINDS`, `GROUND_LEVELS_MAX`, `GROUND_TILES_MAX`, `GROUND_MATERIALS`, `GROUND_HIGH`, `GROUND_TILES_A_FRAME`.
+- **(GAME2, der Landstrich) Beete und Spuren** ([Beete](#beete-game2-der-landstrich), [Spuren](#spuren-game2-der-landstrich)): `PlantKind::{toned, broad, falls, rows}`, `PlantRows::new(crops, across)` mit `loose`,
+  `along`, `edge`; `Scene::set_plant_beds(&[PlantBed])`, `PlantBed::new(crop, at, corners, along)` mit `margin`, `lanes: Option<PlantLanes>`, `seed`; `PLANT_BED_CORNERS_MAX`, `PLANT_KINDS_MAX` (jetzt 32);
+  `Scene::set_ground_tracks(Option<&GroundTracks>)`, `ground_tracks`, `move_tracks(stufe, kachel)`, `put_tracks(stufe, kachel, ab, größe, &texel)`, `clear_tracks`; `GroundTracks::new(spacing, levels)` mit `soil`,
+  `relief`; `TRACK_TILES`, `TRACK_SIZE`, `TRACK_LEVELS_MAX`.
+- **(GAME2, die Wälder des Landstrichs) Laub**: `MaterialDesc::leaves: Option<Leaves>`, `Leaves { through, step, tints_impostor }` (`new`): Karten voller Blätter behalten von
+  beiden Seiten die Normale ihrer Krone, lassen Licht durch (`through`), werden je ganzer Zahl in u dunkler (`step`), und ein Impostor nimmt ihre Grundfarbe als Ton. Welche Pflanzenarten auf einer
+  Bodenkarte wachsen, sagt `PlantKind::on` (ein Bit je Art der Karte).
   `Renderer::add_impostor_levels(&bake, breite, &farbe, &normalen)` nimmt fertige Stufen, `ImpostorBake::broad()` sagt, wie schmal das Viereck sein darf.
+- **(GAME2, die Bäume des Landstrichs) Bäume ohne Stufen** ([Bäume](#bäume-ohne-sichtbare-stufen-game2-der-landstrich)): `Leaves::cards` mit `CARD_FULL`, `CARD_LEAST`, `CARD_GROW`, `card_share(größe)`,
+  `card_size(reihe, anteil)`; `Renderer::set_lod_band(mesh, band)`, `lod_band(mesh)`; `impostor::bake_fine(&teile, frames, size, samples)`, `Renderer::add_impostor_deep(&bake, breite, &farbe, &normalen)`; `Scene::reserve_instances(n)` (Platz für so viele Instanzen auf einmal: sonst verdoppelt er sich, und das Bild stockt); `Scene::set_hands(Option<Hands>)` (die Threads der App teilen sich die Arbeit, wenn eine Szene alle Instanzen neu schickt, etwa nach `set_origin`).
 - **Die Tabelle der Split-Sum-Näherung**: `DFG`, `DFG_N`, `dfg_table()` ([PBR](#pbr-g5c)).
 - **Umgebungslicht** ([Umgebung](#umgebungslicht-g5c)): `Renderer::set_environment(&EnvironmentData::{Sky(Sky), Faces { size, rgba }})`, `Sky { zenith, horizon, ground, sun, glow }` (`Sky::DEFAULT`, `radiance(richtung)`), `Scene::set_environment(Option<f32>)` (Some(k): die Umgebung mal k statt `Sun::ambient`), zum Testen `Renderer::environment() -> Option<&Environment { size, levels, sh }>`, `env_dir`, `env_face`, `to_half`, `from_half`, `SKY_SIZE`.
 - **Punkt- und Spotlichter** ([Lichter](#punkt--und-spotlichter-g5c)): `Scene::set_lights(&[Light])`, `Scene::lights()`, `Light { kind, pos, direction, color, intensity, range }`, `Light::point(pos, color, intensity, range)`, `LightKind::{Point, Spot { inner, outer }}`; aus glTF `Imported::lights` und `Imported::suns`.
@@ -432,12 +441,39 @@ scene.prepare(&mut r)?;
 - **Barrieren: keine neue.** Uniform-Block und Stücke gehen mit den Kopien am Anfang des Bildes hoch (hinter der Barriere gegen das Bild davor, vor der nach den Kopien); die Texturen schreibt `write_texture` mit seinen eigenen Übergängen; das Gelände liest nur in Vertex- und Fragment-Shadern. Die Validierung mit Synchronisationsprüfung meldet 0 Fehler (`validate_terrain.uis`).
 - **Qualität nach der GPU**: `TerrainDesc::for_class(class)` setzt den Block (High 62, Medium 46, Low und Software 30) und so viele Stufen, dass es so weit reicht wie vorher; Begründung bei den [Messwerten](#g7j-gelände).
 
-### Schnitt im Gelände (GAME2, der Landstrich)
+### Bodenkarte (GAME2, der Landstrich)
 
-`Scene::set_terrain_cut(Some(&TerrainCut))` lässt Teile des Geländes aus dem Bild (nicht aus seinen Schatten): `hidden` je Quadrat eines Rasters (bis 4096), `keep` zwei Rechtecke, in denen es doch
-gezeichnet wird, `holes` bis zu acht Kästen in beliebiger Lage. Gedacht für ein Land, das fern aus eigenen Flächen besteht (die groben Stufen des Geländes stächen sonst durch sie), und für Tunnelmünder,
-vor denen der Hang fehlen muss. Ohne Schnitt laufen die alten Shader: Das Bild ist Byte für Byte, was es war. Die Kästen und angeschnittene Quadrate wirken nur in einer Szene mit Luft oder dem
-Bild von Stil 1; sonst fallen nur Stücke weg, die ganz in verdeckten Quadraten liegen. Geprüft mit `render3dtest --test region`.
+`Scene::set_ground_map` legt eine Karte von oben auf das Gelände: bis zu zwölf Stufen, jede ein Fenster um das Auge, das im Kreis überschrieben wird (`move_ground`), aus Kacheln von 128 × 128 Texeln.
+Der Aufrufer malt Kacheln (`GroundTexels`: Farbe mit Anteil, Neigung, Höhe über dem Gelände, Nässe; auf den ersten `kinds` Stufen dazu je 2 × 2 Texel ein Wort: Stoff, Pflanzenart, Dichte, Richtung der
+Reihen), packt sie auf irgendeinem Faden (`GroundTile::pack`: BC7 und BC5 aus eigenem Kodierer, ohne diese Formate die rohen Texel) und gibt sie hinein (`put_ground_tile`, höchstens
+`GROUND_TILES_A_FRAME` je Bild; false: in diesem Bild nicht mehr). `fade_ground_tile` blendet eine Kachel ein. Wo eine fehlt, zeigt sich die nächstgröbere.
+
+- **Im Shader** (`look_ground.wgsl`): Stufe nach der Größe des Pixels, zwischen zweien gemischt. Nahebei kommen die Stoffe dazu (`GroundMaterial`: ein Material des Renderers, Meter je Kachel, wie viel
+  eigene Farbe, entlang der Reihen oder nicht); wo zwei aneinanderstoßen, entscheidet ihre Höhe. Die Farbe der Karte bleibt, der Stoff gibt nur das Muster.
+- **Schatten**: Zwischen `shadows[0]` und `shadows[1]` Metern geht das Sonnenlicht von den Kaskaden auf einen Strahl über die Höhen der Karte über (ab Stufe `shadow_level`).
+- **Wald** (`crowns: Option<GroundCrowns { through, side, from }>`): Grüne Texel, die höher als gut zwei Meter liegen, sind Laub (Licht wie bei `MaterialDesc::leaves`, heller mit der Sonne im Rücken,
+  dunkler gegen sie; näher als `from`, wo die Bäume selbst stehen, nur geschlossener Wald); wo die Quelle das Gelände um den Wald hebt, haben seine steilen Seiten die Farbe `side`.
+- **Grenzen**: 16 abgetastete Texturen je Stufe des Shaders sind in WebGPU das Höchste; darum liegen Neigung, Höhe und Nässe aller Stufen in einem Feld von Texturen und die Arten in einem Puffer.
+- **Ohne Karte** ist jedes Bild Byte für Byte, was es war. Geprüft mit `render3dtest --test region`.
+
+### Spuren (GAME2, der Landstrich)
+
+Was in den Boden gedrückt wurde: Ketten, Räder, Schritte, Einschläge. `Scene::set_ground_tracks` legt bis zu acht Stufen um das Auge, jede ein Fenster von 1 024 × 1 024 Texeln aus 8 × 8 Kacheln, das wie die
+Bodenkarte im Kreis überschrieben wird (`move_tracks`). Ein Texel sagt, **wohin** es ging mal **wie flach** es ist (x, z), wie flach (rund 0,6: einmal überrollt, 1: bis auf die Erde), wie sehr es nur gestreift wurde.
+Der Aufrufer malt sie, jede Kante nach dem Anteil, den sie von einem Texel deckt, und gibt geänderte Rechtecke hinein (`put_tracks`; das erste einer Kachel ist die ganze). Eine Kachel, in der nie etwas war, kostet nichts.
+
+- **Drei lesen sie**: der Boden (`look_ground.wgsl::ground_trod`: liegende Halme, heller entlang als gegen ihre Richtung, dazwischen Erde, nahebei der Rand der Rinne; schräg gesehen mit bis zu vier Abtastungen je Pixel), die
+  Pflanzen ([Pflanzen](#pflanzen-game2-engine-welle-1): was überrollt wurde, fällt in die Fahrtrichtung oder wird niedergedrückt, `PlantKind::falls`) und deren Pixel: Eine breite Karte in der Ferne, die über eine Spur ragt, wird dort
+  abgeschnitten (`fs_plant`).
+- **Welche Stufe**: die, deren Texel so groß sind wie die Pixel, zwischen zweien gemischt, am Rand eines Fensters in die nächste übergehend. Jede Stufe ist für sich gemalt; es gibt keine Mips.
+- **Auf dem Boden** wirken sie nur, wo `look_ground.wgsl` zeichnet (Bodenkarte oder Löcher), auf Pflanzen immer. Ohne Spuren und nach `clear_tracks` ist das Bild Byte für Byte, was es war.
+- **Speicher**: 4 MB je Stufe auf der GPU. Hinauf geht es mit den Kopien des Bildes, nichts wartet.
+- **Geprüft**: `render3dtest --test region` (dunkler auf der Spur, gleich daneben, aus 6 und aus 60 m dasselbe) und `--test plants` (was in ihr steht, liegt in Fahrtrichtung, daneben steht alles, wo sie blank ist, wächst nichts).
+
+### Löcher im Gelände (GAME2, der Landstrich)
+
+`Scene::set_terrain_holes(&[TerrainHole])`: bis zu acht Kästen in beliebiger Lage, in denen das Gelände nicht gezeichnet wird (in Schatten schon): Tunnelmünder, vor denen der Hang fehlen muss. Ohne
+Löcher laufen die alten Shader. Sie wirken nur in einer Szene mit Luft oder dem Bild von Stil 1. Geprüft mit `render3dtest --test region`.
 
 ## Skinning (G7i)
 
@@ -631,6 +667,37 @@ scene.set_wind([3.0, 1.1]); scene.set_time(t);                            // Wol
 | `Low` | 3 | ein Schritt, ohne Bänke | nein |
 | `Software` | keine | ein Schritt | nein |
 
+### Wolken mit Körper (GAME2, der Landstrich)
+
+**`Clouds::body = Some(CloudBody)`** ([`air_body.rs`](../lib/render3d/air_body.rs), [`air_body.wgsl`](../lib/render3d/air_body.wgsl), [`air_trace.wgsl`](../lib/render3d/air_trace.wgsl)): Wolken, die man von unten, von der Seite und von oben sieht und durch die man fliegt. Ohne `body` bleibt die flache Schicht von oben, Bildpunkt für Bildpunkt.
+
+```rust
+let mut w = render3d::Clouds::new(0.25);                                 // ein Viertel des Himmels
+(w.height, w.thickness, w.size) = (1350.0, 1500.0, 2600.0);             // die ebene Unterseite, die höchsten Köpfe darüber, wie breit eine große ist
+let mut k = render3d::CloudBody::new();
+(k.groups, k.rows, k.along) = (0.6, 0.35, 0.46);                        // in Gruppen mit Lücken, in Reihen mit dem Wind
+(k.veil, k.breath) = (0.35, 90.0);                                      // Schleier in 8,5 km; über zehn Minuten wachsen und schrumpfen sie um 90 m
+w.body = Some(k);
+```
+
+- **Das Feld**: eine Karte von 512 × 512 Stellen (`tile`, 48 km, kommt wieder), wie hoch die Wolken über ihrer ebenen Unterseite stehen: Kuppeln, große zuerst, dann immer kleinere, jede mit ein paar angelehnten, wo Gruppen und Reihen sie haben wollen,
+  bis der Anteil `cover` erreicht ist. Neben den Wolken sagt sie, wie weit die nächste ist (0,6 m Gefälle je Meter), dazu wie steil die Haut dort steht. Sie liegt als zweite Schicht in der Textur des Rauschens; andere Wolken, eine neue Karte (10 bis 30 ms). Quellen in fünf Größen
+  aus einer Kachel 3D-Rauschen (128³, einmal je Renderer; das erste Bild mit solchen Wolken dauert im Ganzen rund eine halbe Sekunde) heben und senken die Haut; an der Unterseite sind sie abgerissen.
+- **Kein Streifen**: Jede Stelle hat eine Zahl, wie viele Meter unter oder über der Haut sie liegt. Ein Strahl schreitet so weit, wie er sicher nichts trifft; wo er durch die Haut geht, wird die Stelle nachgesucht, und zwischen zwei Stellen geht die Zahl gleichmäßig (ihr Mittel ist eine
+  geschlossene Formel). Die Kante liegt dort, wo sie 0 ist, nicht dort, wo ein Schritt steht. Schritte gibt es höchstens 8 × `Air::cloud_steps` (64, 48, auf `Low` 32: gröbere, sie reichen so weit), dazu ein Viertel für das, was in der Nähe kürzere brauchen, für alle Bildpunkte gleich; im Inneren zählen sie ab der Haut, und wo einer knapp an der Haut vorbeigeht, wird auch in seiner Mitte nachgesehen (gegen ein Bild aus 16-mal so vielen: 1,0 % der Bildpunkte mehr als 12 Stufen daneben). Ein Rauschen je Bildpunkt gibt es nicht: Seit die Haut genau gesucht wird,
+  verdeckt es nichts mehr, und in Bewegung zerfiele ein dünner Bausch in Punkte. Der Regen unter ihnen hat nur 24 Stellen je Strahl; er wird so grob gelesen, wie sie auseinander liegen.
+- **Licht**: je Stelle vier Blicke zur Sonne (immer weiter auseinander), drei Ordnungen der Streuung (Wrenninge: jede tiefer, schwächer, runder), der Himmel von oben, das Land von unten, in den Falten zwischen den Quellen weniger.
+- **Ein eigenes Bild** in halber Auflösung (`Low`: einem Drittel), **ohne Tiefenpuffer**: als stünde nichts vor den Wolken, dazu, wo sie beginnen und im Mittel liegen. Beim Zusammensetzen zählt je Bildpunkt, was davor liegt. Darum reißen Bäume und Tragflächen keine Löcher hinein, und
+  es muss nichts kantentreu hochgerechnet werden. Wer still steht, sieht das Mittel von bis zu 20 Bildern, gelesen dort, wo die Haut der Wolke im letzten Bild war (Abstand, Kamera, Wind), nie weiter von den Farben ringsum weg, als diese streuen: ruhig mit jeder Kantenglättung, auch ohne. **In Bewegung zählt das
+  neue Bild allein** (ab einem Drittel Bildpunkt je Bild): Jedes Umrechnen nimmt Schärfe, zwanzig davon ließen beim Umsehen 43 % der Feinheit übrig.
+- **Zeitliche Kantenglättung**: Wolken stehen in keinem Tiefenpuffer. `fs_body_moved` schreibt darum in das Bild der Bewegung, wo sie im letzten Bild waren, auch für ihre dünnsten Ränder und die Bildpunkte daneben (z = 3), und was sie eben freigegeben haben (z = 2). Ohne das hielte die Glättung
+  ihre Ränder für ruhendes Land und zöge Schweife.
+- **Dasselbe Feld** liest `cloud_shadow` (drei Höhen entlang der Sonne): Der Schatten liegt unter seiner Wolke. Wasser spiegelt sie mit 14 Schritten; Wolken zwischen Auge und Wasser verdecken es.
+- `rain`: graue Schleier unter den schwersten. `veil`: Eiswolken in Fäden, von unten hinter, von oben vor den Wolken. `Air::stars`, `Air::moon`: Sterne, die Sonne als Mond mit seinen Meeren.
+- **Weites Wasser** (nur mit diesen Wolken): Windfelder machen es streckenweise rauer und glatter, sein Glanz wird nie heller als eine weiße Wand in der Sonne; auch auf der Bodenkarte jenseits der Wasserblätter.
+- **Bindungen**: Gruppe 1 der Luft bekam 11 (3D-Rauschen), 12 und 13 (das Bild der Wolken); `air_noise` ist ein Feld aus zwei Schichten. Im Shader des Wassers sind es damit 15 von 16 Texturen. Speicher: 3D-Rauschen 9,6 MB, Karte 1,4 MB, Bilder bei 1080p 25 MB.
+- **Nicht**: orthografische Ansichten (dort gar keine Wolken mit Körper); Schatten der Wolken im Dunst (Strahlenbüschel); Blitze; zwei Szenen eines Renderers mit verschiedenen Karten im selben Bild (jede machte die Karte neu).
+
 **Geprüft** (`render3dtest --test air`, [`airtest.rs`](../apps/render3dtest/airtest.rs)) gegen eine eigene Integration in `f64`, die keinen Code und keine Tabelle mit der Engine teilt (jeder Strahl in Schritten, die der Dichte folgen, von jedem ein zweiter Gang zur Sonne; alle Ordnungen der Streuung mit zufälligen Lichtwegen):
 
 | Was | Abweichung |
@@ -644,6 +711,9 @@ scene.set_wind([3.0, 1.1]); scene.set_time(t);                            // Wol
 | eine schwarze Tafel in 30 km gegen den Himmel neben ihr (die Naht am Horizont) | höchstens 22 % (zur tiefen Sonne hin) |
 | Nebel gegen exp(−Tiefe); in acht Schritten und in einem | 0,0003; 0,34 % |
 | dieselbe Welt 2200 km vom Ursprung von zwei Ursprüngen | 0 Werte mehr als 0,01 verschieden |
+| Wolken mit Körper: Anteil am Himmel gegen `cover` 0,15 / 0,35 / 0,6 / 0,95 | 0,18 / 0,45 / 0,73 / 0,92 |
+| von der Sonne aus gesehen verdecken sie ihre Schatten | 9 % des offenen Landes liegen in einem Schatten, den keine verdeckt |
+| senkrecht durch eine geschlossene Decke; von Bild zu Bild; von zwei Ursprüngen in 80 km | innen auf 1,2 % gleichmäßig; im Mittel 0,22 % (alle bis auf einen von 500 höchstens 6,5 %); 0,00 % |
 | ausgeschaltet | Byte für Byte wie vorher; Voll = Basis exakt; im Browser (Chrome, WebGPU) ein Pixel von 57 600 um eine Stufe anders (Bild `air` der Galerie) |
 
 344 Bilder mit der Sonne von −120° bis 90° und dem Auge von 0 bis 200 km: kein Wert, der keine Zahl ist. Ohne Luft sind alle 88 Bilder der Galerie (`--dump`, zwei Formate, beide Stufen) Byte für Byte die eines Programms von vor dieser Welle. Dass der Test etwas merkt: mit einer um ein Zwanzigstel falschen Skalenhöhe der Moleküle in der Engine schlagen fünf seiner Prüfungen an (der Himmel im Mittel 5,7 statt 0,34 % daneben).
@@ -660,7 +730,7 @@ scene.set_wind([3.0, 1.1]); scene.set_time(t);                            // Wol
 
 Himmel und Dunst allein kosten nichts Messbares (sie stecken in der Komposition), die Wolken je nach Anteil des Himmels bis 0,3 ms, Nebel bis 0,5 ms. Auf der CPU ist kein Unterschied zu messen. Das erste Bild mit Luft dauert 0,09 s länger (Tabellen, Rauschen).
 
-**Nicht gebaut**: Nacht (Mond, Sterne; unter rund −10° bleibt es fast schwarz), Schatten der Wolken im Dunst, Wolken, durch die man fliegt, Regen; das Spiegelbild des Himmels auf glatten Flächen bleibt das `SkyLight`. **Nicht gesehen**: andere GPUs als die RTX 2070 SUPER und lavapipe, Telefone (gebaut für Android).
+**Nicht gebaut**: Schatten der Wolken im Dunst (Nacht, Regen und Wolken, durch die man fliegt, gibt es mit „Wolken mit Körper“); das Spiegelbild des Himmels auf glatten Flächen bleibt das `SkyLight`. **Nicht gesehen**: andere GPUs als die RTX 2070 SUPER und lavapipe, Telefone (gebaut für Android).
 
 ## Qualität nach der GPU (G7h)
 
@@ -804,6 +874,26 @@ seiner Kaskade (Versatz entlang der Normale, PCF, die Suche der weichen Schatten
   offenen Markt kaum (dort sieht die Kamera weit). Eine Prüfung gegen die Tiefe der Kamera (Werfer, deren gezogene Kugel hinter
   allem liegt, was die Kamera sieht) spräche in einer Stadt mehr aus, braucht aber einen Tiefen-Vorpass vor den Kaskaden: nicht
   gebaut (Frage in GAME2.md).
+
+## Bäume ohne sichtbare Stufen (GAME2, der Landstrich)
+
+Drei Dinge, die zusammen dafür sorgen, dass an einem Baum nichts springt, während man näher kommt.
+
+- **Karten, die einzeln gehen** (`Leaves::cards`, `draw.wgsl` `leaf_card`): Das Laub ist ein Mesh aus Karten von vier eigenen Ecken. Ihr u sagt neben dem Ort in der Textur, wie tief die Karte hängt und welche Ecke es
+  ist, ihr v, wann sie an der Reihe ist (0 bis 63). Der Vertex-Shader rechnet aus der Größe der Karte auf dem Bildschirm (Diagonale mal Skalierung mal fy durch Abstand) den Anteil, der noch da ist
+  (`CARD_FULL`, `CARD_LEAST`); jede Karte schrumpft um ihre eigene Mitte, wenn sie dran ist, die übrigen wachsen mit Anteil hoch −`CARD_GROW`: Die Krone bleibt gleich voll. Alles folgt stetig aus dem Abstand. Eine
+  gröbere Stufe (`add_mesh_level`) lässt nur Karten weg, die dort, wo sie beginnt, schon ganz geschrumpft sind. Der Schalter ist eine Konstante der Pipeline (`LEAF_CARDS`, nur MASK und beidseitig), alle anderen
+  Pipelines sind, wie sie waren.
+- **Ein eigenes Band je Mesh** (`set_lod_band`, in Sechzehnteln, bis 1,9): Das Überblenden der Detailstufen gilt für die Instanzen dieses Meshes, auch wenn die Szene keins hat (`set_lod_fade` 0). Bits 22 bis 26 der
+  Liste, das breitere Band von Szene und Mesh gilt.
+- **Tiefe Impostoren** (`add_impostor_deep`, `draw.wgsl` `impostor_deep`): Der Alpha-Kanal der Normalen ist die Tiefe des Bilds. Der Strahl des Pixels geht vom Viereck weiter, bis er trifft, was das Bild dort zeigt: Die
+  vier Bilder um die Blickrichtung treffen sich am selben Blatt (vorher verwischten sie, was mehr als ein paar Dezimeter vor oder hinter der Mitte liegt), gesehen aus dem wirklichen Abstand. Beleuchtet wird der Ort des
+  Blatts, nicht das Viereck. `bake_fine` tastet feiner ab und füllt Farbe, Normale und Tiefe neben der Krone aus gröberen Mitteln. Ab 550 bis 850 m liegt ein tiefes Impostor in der Tiefe um seinen Radius vor seiner
+  Mitte: Ein Gelände, dessen grobe Stufen so hoch sind wie die Kronen darauf, schnitte sonst von oben gesehen die untere Hälfte ab. Holz im Bild (nicht grüner als rot) lässt kein Licht durch.
+- **Licht**: Eine Krone aus Karten beschattet sich selbst. Wo keine Kaskade hinreicht, gilt dafür ein Mittel (`CROWN_LIT`), und der Übergang dahin geht über die halbe letzte Kaskade; vorher wurde ein Baum an ihrem Rand auf
+  einmal heller. Für die fernen Schatten werden Blätter 9 m weiter zur Sonne nachgesehen (`CROWN_OUT`): Ein Baum, der einen fernen Schatten wirft, steht nicht in seinem eigenen.
+- **Geprüft**: `game2 --test baeume`: was die Karten sagen, wie voll eine Krone mit weniger Karten ist, Modell gegen Bild an neun Bäumen aus je drei Richtungen (Helligkeit, Farbe, Deckung), Waldstücke gegen ihre Bäume;
+  `game2 --landstrich-bilder … --baumfilm` verfolgt einzelne Bäume Bild für Bild.
 
 ## Impostoren (GAME2 Welle 4b)
 
@@ -989,7 +1079,7 @@ scene.update_plant_mask([x, z], [w, h], &neue)?;                     // gegraben
   Rendering for General 3D Scenes", I3D 2017); das Gitter mit Rang ist von hier.
 - **Wer was rechnet.** Die CPU teilt das Land um die Kamera in Quadrate von 8 × 8 Orten (ein Viererbaum: fern große Quadrate auf dem groben Gitter),
   läßt weg, was außerhalb der Ansicht oder über der Reichweite liegt, und gibt der GPU rund tausend davon. `cs_plants` geht für jeden Ort die Regeln durch
-  (Reichweite, Maske, Flecken aus Rauschen, Schicht und Steigung des Bodens, Ansicht, Tiefenpyramide) und schreibt 48 Byte je Pflanze in die Liste ihrer
+  (Reichweite, Maske, Flecken aus Rauschen, Schicht und Steigung des Bodens, Ansicht, Tiefenpyramide) und schreibt 64 Byte je Pflanze in die Liste ihrer
   Detailstufe; `cs_plants_end` macht daraus indirekte Zeichenbefehle. Die Höhe kommt aus den Texturen des Geländes mit seinem Morph: Pflanzen stehen auf
   der Fläche, die gezeichnet wird.
 - **Detailstufen** (bis vier, je bis zwei Teile) gehen in einem Band von 12 % vor ihrem Ende ineinander über (das Muster der
@@ -1010,6 +1100,22 @@ scene.update_plant_mask([x, z], [w, h], &neue)?;                     // gegraben
   Pyramide. Durchsichtiges kommt danach. Die Pipelines macht der Renderer mit den ersten Pflanzen; eine Szene ohne läuft durch die alten Befehle, Byte für
   Byte dasselbe Bild.
 - **Qualität**: `Quality::plants` (High 1, Medium 0,6, Low 0,4, Software 0) mal `full` und `reach` (`Scene::set_plant_share`).
+
+### Beete (GAME2, der Landstrich)
+
+Eine Art mit `rows` (`PlantRows`) steht nicht auf dem Gitter der Welt, sondern in den **Beeten** der Szene (`Scene::set_plant_beds`), in denen ihre Frucht wächst: Felder als konvexe Vielecke mit der Richtung ihrer Saat. Jedes Beet hat sein
+eigenes Gitter, gedreht wie die Reihen: `spacing` Meter von Pflanze zu Pflanze, `across` von Reihe zu Reihe, `loose` sagt, wie weit eine neben ihrem Platz steht.
+
+- **Bis genau an die Linie**: Der Shader prüft jeden Fuß gegen die Kanten des Vielecks, nicht gegen Kacheln; am Rand lehnen einige nach außen. `lanes` lässt die Fahrgassen frei. Was über dem Feld liegt (Weg, Wald, Teich),
+  sagt die Bodenkarte: `plant_map` mittelt zwischen den vier Texeln um den Ort, wie viel dort von dieser Art wächst, und die Grenze liegt bei der Hälfte. So ist auch der Rand einer Wiese eine Linie und keine Treppe.
+- **Breiter statt höher** (`broad`: die halbe Breite des Modells): Wo eine Frucht mit der Entfernung ausdünnt, werden die übrigen so viel breiter, wie weniger da sind; von oben bleibt das Feld geschlossen. Neben einer Kante reichen sie
+  nur bis an sie. Aus steilem Blick enden sie früher: Dort zeigt die Karte dasselbe.
+- **Farbe** (`toned`): Eine Pflanze nimmt die Farbe der Bodenkarte über rund zwei Meter um sich, ihre Textur sagt nur, was heller und dunkler ist. Nah und fern haben so von selbst dieselbe Farbe.
+- **Gegen die Sonne** leuchten breite Arten (Ähren, Blüten; `through`), wie es ein Kornfeld am Morgen tut.
+- **Erst die Pflanzen, dann das Licht des Bodens**: Wo sie ihn schließen (mindestens 48 Quadrate breiter Arten im Blick, eine Bodenkarte, keine Löcher), gibt das Gelände in Phase 1 nur seine Tiefe, ein
+  Hunderttausendstel ferner, als es ist; gezeichnet wird es nach den Pflanzen, nur wo man es sieht (`hdr.rs`, `late`). Unter einem Kornfeld spart das 0,8 ms, das Bild bleibt gleich (`--test region`).
+- **Schatten** breiter Arten dünnen doppelt so früh aus wie sie selbst (`SHADOW_FULL`): halb so nah, dafür breiter, so dicht wie vorher.
+- **Kosten**: Die CPU sucht nur in den Beeten in Reichweite; dieselben Beete in anderer Reihenfolge geben dieselben Pflanzen, Bit für Bit.
 
 **Geprüft** (`render3dtest --test plants`, auf Voll und Basis): alle Pflanzen von drei Arten gegen eine Referenz auf der CPU (das Gitter, die Regeln, der Boden über Strahlen
 in das Referenznetz des Geländes, die Ansicht): fünf Kameras, mit Maske, nach einem geänderten Rechteck, mit halber Reichweite, bis zum Ende des Geländes: keine fehlt,
@@ -1238,7 +1344,7 @@ if scene.water_sheets_coming() == 0 { /* das nächste */ }
 | `sky` (GAME2 Welle 2b) | eine weiße raue Kugel nur im Himmelslicht (mit Glühen) gegen die beiden Halbkugeln auf der CPU (Bestrahlung an der Normale, Strahldichte entlang der Spiegelung, die Split-Sum-Tabelle als Daten) | 19 776 Pixel innerhalb 0,25 % (Grenze 2 %); die Seite zur Sonne heller |
 | `look` (GAME2 Welle 2b) | alle Teile an, dann wieder aus: das alte Bild Byte für Byte; wieder an, dann eine durchsichtige, eine doppelseitige (mit `alpha_cutoff`) und eine gespiegelte Instanz nach den ersten Bildern (ihre Pipelines macht `prepare` erst dann); was die Setter verweigern; Verdeckung mit einem nicht lesbaren Tiefenanhang | an: 57 600 Pixel anders, aus: 0; die drei gezeichnet (9 949 Pixel anders); 9 von 9 verweigert; `Invalid` |
 | `validate_look` (GAME2 Welle 2b) | `look`, `soft`, `cascades`, `bloom`, `grading`, `exposure`, `detail`, `sky` unter der Validierungsschicht mit Synchronisationsprüfung | 0 Fehler, 0 Warnungen |
-| `temporal` (GAME2 Welle 5) | [Zeitliche Kantenglättung](#zeitliche-kantenglättung-game2-welle-5) gegen das Mittel vieler um Teile eines Pixels verschobener Bilder: Stangen von einem Drittel Pixel und ein gemusterter Boden, stehend (näher am Mittel als FXAA, und es schimmert nicht) und im Gehen (das Flimmern neben dem von FXAA); um jemanden herum, der nah steht, 4° je Bild (2026-12-23: die Umrisse so glatt wie mit FXAA, nichts zeigt sich, wo nichts ist; vorher ein Viertel schlechter und doppelt so viele falsche Pixel), der Himmel dabei ohne Punktraster an den Wolken; vorbei an offenem Boden und an Dickicht aus Hunderten dünner Halme, 8 cm je Bild (2026-12-23: wenigstens 86 % der Feinheit von dem, der steht, so richtig und so ruhig wie FXAA; `--thicket "moving=8,..;aa=fxaa"` misst andere Werte, `--thicket-shots DIR` legt die Bilder ab); eine Kiste, ein Draht und ein Glied mit Gelenken bewegen sich und lassen nichts zurück (die Kiste ohne ihre Bewegung: der Test merkt es); der Himmel, den ein naher Pfosten im Vorbeigehen freigibt; eine Waffe vor der Kamera im Dauerfeuer und eine stille beim Umsehen (sie ist fest, der Himmel daneben sauber); Schnitt, fremde Szene dazwischen, verlorenes Bild, andere Größe; Verweigerungen | 0,66 Stufen vom Mittel (FXAA 1,10, ohne 1,36); Flimmern im Gehen 0,08 (FXAA 0,16); der Draht behält 98 % und lässt 1 % zurück |
+| `temporal` (GAME2 Welle 5) | [Zeitliche Kantenglättung](#zeitliche-kantenglättung-game2-welle-5) gegen das Mittel vieler um Teile eines Pixels verschobener Bilder: Stangen von einem Drittel Pixel und ein gemusterter Boden, stehend (näher am Mittel als FXAA, und es schimmert nicht) und im Gehen (das Flimmern neben dem von FXAA); um jemanden herum, der nah steht, 4° je Bild (2026-12-23: die Umrisse so glatt wie mit FXAA, nichts zeigt sich, wo nichts ist; vorher ein Viertel schlechter und doppelt so viele falsche Pixel), der Himmel dabei ohne Punktraster an den Wolken und mit wenigstens 60 % ihrer Feinheit (flache 84 %, mit Körper 96 %, vorher 43 %); an Wolken mit Körper vorbei, 5 und 20 m je Bild (2,3 und 2,6 Stufen von dem, was man dort im Stehen sieht, vorher 6,4 und 10,3; kein heller Punkt bleibt zurück); vorbei an offenem Boden und an Dickicht aus Hunderten dünner Halme, 8 cm je Bild (2026-12-23: wenigstens 86 % der Feinheit von dem, der steht, so richtig und so ruhig wie FXAA; `--thicket "moving=8,..;aa=fxaa"` misst andere Werte, `--thicket-shots DIR` legt die Bilder ab); eine Kiste, ein Draht und ein Glied mit Gelenken bewegen sich und lassen nichts zurück (die Kiste ohne ihre Bewegung: der Test merkt es); der Himmel, den ein naher Pfosten im Vorbeigehen freigibt; eine Waffe vor der Kamera im Dauerfeuer und eine stille beim Umsehen (sie ist fest, der Himmel daneben sauber); Schnitt, fremde Szene dazwischen, verlorenes Bild, andere Größe; Verweigerungen | 0,66 Stufen vom Mittel (FXAA 1,10, ohne 1,36); Flimmern im Gehen 0,08 (FXAA 0,16); der Draht behält 98 % und lässt 1 % zurück |
 | `filter` (GAME2 Welle 5) | [Texturen unter flachem Winkel](#texturen-unter-flachem-winkel-glanz-in-der-ferne-game2-welle-5): der Kontrast von Streifen in der Ferne gegen 64 Proben je Pixel, der Glanz einer Normalenkarte gegen 144; mit 1 und ausgeschaltet wieder das Bild davor | 30,9 Stufen Kontrast (Referenz 35,8, trilinear 2,6); der Glanz 3,2 statt 4,4 Stufen daneben |
 | `validate_temporal` (GAME2 Welle 5) | `temporal` und `filter` unter der Validierungsschicht mit Synchronisationsprüfung | 0 Fehler, 0 Warnungen |
 | `plants` (GAME2 Engine-Welle 1) | [Pflanzen](#pflanzen-game2-engine-welle-1): jede, die die GPU setzt, gegen eine Referenz auf der CPU; dieselben nach einer Reise; nichts springt; die Biegung im Wind und ihre Bewegung; Verdeckung, Schatten, Spuren; ohne sie das alte Bild | 0 falsch |

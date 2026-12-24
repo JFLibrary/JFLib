@@ -1,0 +1,55 @@
+// (Landstrich) Ein Motorrad ohne viel Verkleidung, auf dem Seitenständer.
+let mat = import("ziv_material.jfs")
+let bau = import("ziv_bau.jfs")
+mat.all()
+
+let W = {L: 1.06, B: 0.38, hoch: 1.16}
+W["eigen"] = fn(add, nr) {
+  let r = 0.31
+  let n = [26, 12, 8][nr]
+  let e = [8, 5, 4][nr]
+  // (auf dem Ständer steht es links geneigt)
+  let neig = fn(m) { return m.rotate_z(-9) }
+  let A = fn(m, mat, name) { add(neig(m), mat, name) }
+  let rohr = fn(p, d) { return geom.sweep(profile.circle(d, e), p) }
+  let sp = bau.spiegeln
+  for q in [["h", -0.72, 0.075], ["v", 0.72, 0.058]] {
+    let b = q[2]
+    let g = bau.um_x([[0.70 * r, -b * 0.8], [0.85 * r, -b], [0.96 * r, -b * 0.62], [r, 0.0], [0.96 * r, b * 0.62], [0.85 * r, b], [0.70 * r, b * 0.8]], n, 50)
+    A(g.move(0, r, q[1]), "ziv_gummi", "rad ${q[0]}l")
+    let f = [bau.um_x([[0.72 * r, -b * 0.8], [0.68 * r, -b * 0.5], [0.68 * r, b * 0.5], [0.72 * r, b * 0.8]], n, 40), bau.um_x([[0.0, -0.05], [0.045, -0.05], [0.045, 0.05], [0.0, 0.05]], 10, 40)]
+    if nr < 2 { for k in 0..(nr == 0 ? 10 : 5) { f.push(geom.box(0.018, 0.68 * r, 0.022).move(0, 0.0, 0).rotate_x((nr == 0 ? 36.0 : 72.0) * k)) } }
+    A(geom.merge(f).move(0, r, q[1]), "ziv_schwarzglanz", "rad ${q[0]}l")
+    if nr == 0 { A(sp(bau.um_x([[0.085, 0.066], [0.145, 0.066], [0.145, 0.071], [0.085, 0.071]], 20, 30)).move(0, r, q[1]), "ziv_stahl", "rad ${q[0]}l") }
+  }
+  // Gabel, Lenker, Schwinge, Rahmen
+  A(sp(geom.merge(rohr([[0.095, r, 0.72], [0.095, 0.92, 0.46]], 0.024))), "ziv_chrom", "karosse gabel")
+  A(geom.merge(rohr([[-0.36, 1.02, 0.30], [-0.20, 1.03, 0.36], [0.0, 1.00, 0.42], [0.20, 1.03, 0.36], [0.36, 1.02, 0.30]], 0.013), geom.box(0.22, 0.04, 0.08).move(0, 0.90, 0.46)), "ziv_schwarz", "karosse lenker")
+  A(sp(rohr([[0.075, r, -0.72], [0.085, 0.42, -0.22]], 0.026)), "ziv_schwarz", "karosse schwinge")
+  A(geom.merge(rohr([[0.0, 0.90, 0.40], [0.0, 0.72, -0.05], [0.0, 0.74, -0.45], [0.0, 0.86, -0.82]], 0.030), sp(rohr([[0.05, 0.88, 0.40], [0.10, 0.40, 0.26], [0.12, 0.30, -0.10], [0.10, 0.45, -0.26]], 0.018))), "ziv_schwarz", "karosse rahmen")
+  // Tank, Sitz, Heck
+  let tank = nr == 2 ? geom.box(0.26, 0.20, 0.50).move(0, 0.74, 0.12) : cage.loft([[vec(p[0], p[1], q[0]) for p in [[0.0, q[1]], [q[3], q[1] + 0.02], [q[3], (q[1] + q[2]) / 2 + 0.03], [q[3] * 0.65, q[2]], [0.0, q[2] + 0.012], [-q[3] * 0.65, q[2]], [-q[3], (q[1] + q[2]) / 2 + 0.03], [-q[3], q[1] + 0.02]]] for q in [[0.40, 0.80, 0.90, 0.06], [0.34, 0.76, 0.98, 0.13], [0.16, 0.74, 1.00, 0.155], [-0.04, 0.72, 0.94, 0.13], [-0.16, 0.72, 0.86, 0.09]]], true, "ngon", "ngon").mesh(nr == 0 ? 1 : 0)
+  A(tank, "ziv_lack", "karosse tank")
+  A(nr == 2 ? geom.box(0.22, 0.08, 0.62).move(0, 0.78, -0.42) : cage.loft([[vec(p[0], p[1], q[0]) for p in [[-q[3], q[1]], [q[3], q[1]], [q[3], q[2] - 0.02], [q[3] * 0.6, q[2]], [-q[3] * 0.6, q[2]], [-q[3], q[2] - 0.02]]] for q in [[-0.12, 0.74, 0.84, 0.08], [-0.34, 0.74, 0.82, 0.14], [-0.52, 0.77, 0.87, 0.13], [-0.80, 0.84, 0.92, 0.09]]], true, "ngon", "ngon").mesh(nr == 0 ? 1 : 0), "ziv_sitz", "karosse sitz")
+  A(geom.box(0.17, 0.09, 0.30).rotate_x(-14).move(0, 0.74, -0.80), "ziv_lack", "karosse heck")
+  A(geom.box(0.15, 0.05, 0.03).move(0, 0.80, -0.96), "ziv_rot", "karosse licht h")
+  // Motor, Auspuff
+  let mo = [geom.box(0.30, 0.24, 0.40).move(0, 0.30, 0.02), geom.box(0.24, 0.22, 0.20).rotate_x(14).move(0, 0.50, 0.12)]
+  if nr == 0 { mo = [mo[0].bevel(0.04, 1), mo[1].bevel(0.02, 1)] + [geom.box(0.27, 0.010, 0.23).rotate_x(14).move(0, 0.52 + 0.030 * k, 0.12 - 0.007 * k) for k in 0..6] + [sp(bau.um_x([[0.0, 0.15], [0.10, 0.15], [0.10, 0.175], [0.085, 0.19], [0.0, 0.19]], 16, 30)).move(0, 0.42, -0.02)] }
+  A(geom.merge(mo), "ziv_stahl", "karosse motor")
+  A(geom.merge(rohr([[0.06, 0.60, 0.24], [0.08, 0.40, 0.36], [0.11, 0.24, 0.20], [0.13, 0.24, -0.20]], 0.020), geom.lathe([[0.0, 0.0], [0.042, 0.0], [0.050, 0.06], [0.050, 0.46], [0.036, 0.50], [0.0, 0.50]], [14, 7, 5][nr], 30).rotate_x(-78).move(0.15, 0.27, -0.24)), "ziv_chrom", "karosse auspuff")
+  // Scheinwerfer, Schutzbleche, Ständer
+  A(geom.lathe([[0.0, 0.0], [0.055, 0.02], [0.085, 0.10], [0.085, 0.13], [0.0, 0.13]], [16, 9, 6][nr], 40).rotate_x(90).move(0, 0.86, 0.50), "ziv_schwarzglanz", "karosse lampe")
+  A(geom.lathe([[0.0, 0.0], [0.076, 0.0], [0.0, 0.016]], [16, 9, 6][nr], 40).rotate_x(90).move(0, 0.86, 0.631), "ziv_licht", "karosse licht v")
+  let bl = fn(z0, von, bis, b, rr) { let m = nr == 0 ? 8 : 4; return bau.blatt([[vec(-b, r + rr * math.sin_deg(von + (bis - von) * k / m) - 0.012, z0 + rr * math.cos_deg(von + (bis - von) * k / m)), vec(0, r + rr * math.sin_deg(von + (bis - von) * k / m), z0 + rr * math.cos_deg(von + (bis - von) * k / m)), vec(b, r + rr * math.sin_deg(von + (bis - von) * k / m) - 0.012, z0 + rr * math.cos_deg(von + (bis - von) * k / m))] for k in 0..m + 1], [0, r, z0]) }
+  A(bl(0.72, 45.0, 150.0, 0.065, 0.335), "ziv_lack", "karosse schutzblech")
+  add(geom.sweep(profile.circle(0.011, e), [[0.09, 0.26, -0.12], [0.27, 0.010, -0.16]]), "ziv_stahl", "karosse staender")
+  if nr > 0 { return nil }
+  A(sp(geom.merge(rohr([[0.22, 1.03, 0.35], [0.30, 1.13, 0.36]], 0.006), cage.box(0.11, 0.075, 0.025, 2, 2, 1).mesh(1).move(0.33, 1.12, 0.36))), "ziv_schwarz", "karosse spiegel")
+  A(sp(geom.cylinder(0.018, 0.12, 8).rotate_z(-90).move(0.25, 1.025, 0.325)), "ziv_gummi", "karosse griffe")
+  A(geom.box(0.18, 0.13, 0.008).rotate_x(12).move(0, 0.58, -0.99), "ziv_schild", "karosse schild")
+  A(sp(geom.box(0.10, 0.018, 0.035).move(0.17, 0.33, -0.18)), "ziv_gummi", "karosse rasten")
+  A(sp(geom.merge(rohr([[0.10, 0.36, -0.66], [0.07, 0.76, -0.46]], 0.022))), "ziv_gelb", "karosse federbein")
+  return nil
+}
+bau.bauen(W, "Motorrad")

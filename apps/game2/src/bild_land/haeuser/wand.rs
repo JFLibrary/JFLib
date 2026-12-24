@@ -76,6 +76,8 @@ pub struct Fluegel<'a> {
     pub null: f32,
     pub tief: f32,
     pub stufe: Stufe,
+    /// (of the middle one) without what is small (Stufe::Weit)
+    pub knapp: bool,
     pub wurf: u32,
     pub stil: Stil,
     /// the storey's height, not less than makes sense
@@ -91,7 +93,7 @@ impl Fluegel<'_> {
     pub fn stoff(&self) -> (Stoff, Muster) {
         match self.stufe {
             Stufe::Nah => (stoffe::wandstoff(self.t.fassade), Muster::Meter(self.fach())),
-            Stufe::Mittel => (GLATT, Muster::Farbe(self.fach())),
+            Stufe::Mittel | Stufe::Weit => (GLATT, Muster::Farbe(self.fach())),
             Stufe::Fern => (GLATT, Muster::Farbe(farben::wand_fern(self.t.fassade, self.stil.farbe, !matches!(self.stil.art, Art::Ohne | Art::Turm)))),
         }
     }
@@ -102,7 +104,7 @@ impl Fluegel<'_> {
 
     /// a piece of the wall s: from x0 to x1 (from its middle), y0 to y1, `vor` it
     #[allow(clippy::too_many_arguments)]
-    fn stueck(&self, bp: &mut Bauplatz, s: &Rahmen, (st, m): (Stoff, Muster), [x0, x1]: [f32; 2], [y0, y1]: [f32; 2], vor: f32) {
+    pub(super) fn stueck(&self, bp: &mut Bauplatz, s: &Rahmen, (st, m): (Stoff, Muster), [x0, x1]: [f32; 2], [y0, y1]: [f32; 2], vor: f32) {
         if x1 - x0 < 0.004 || y1 - y0 < 0.004 {
             return;
         }
@@ -116,16 +118,29 @@ impl Fluegel<'_> {
         let t = self.t;
         let (y0, y1) = (self.null + t.ab, self.null + t.ab + t.geschosse as f32 * self.hoch);
         let mut frei = [true; 4];
+        // (a wing over a gateway: its floor from below, on beams)
+        if t.ab > 2.0 && t.breit > 3.0 && !matches!(self.haus.art, Hausart::Kran | Hausart::Bahnsteigdach) && self.stufe != Stufe::Fern {
+            let r = &self.r;
+            bp.wand(GLATT, Muster::Farbe(farben::STEIN), &[r.p(-r.a, y0, -r.b), r.p(r.a, y0, -r.b), r.p(r.a, y0, r.b), r.p(-r.a, y0, r.b)], [0.0, -1.0, 0.0], &[[0.0; 2]; 4]);
+            if self.stufe == Stufe::Nah {
+                for i in 0..((2.0 * r.b / 1.4) as i32) {
+                    let b = -r.b + 0.7 + 1.4 * i as f32;
+                    bp.stab(GLATT, farben::HOLZ_DUNKEL, r.p(-r.a, y0 - 0.1, b), r.p(r.a, y0 - 0.1, b), 0.22);
+                }
+            }
+        }
+        let mut giebelwand = [false; 4];
         for (n, f) in frei.iter_mut().enumerate() {
             let s = self.r.seite(n);
             // ---- what stands before it
-            let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+            let (mut lo, mut hi, mut zu) = (f32::MAX, f32::MIN, 0);
             let k = if s.a > 9.0 { 5 } else { 3 };
             for i in 0..k {
                 let h = davor(n, (i as f32 / (k - 1) as f32 - 0.5) * 1.8 * s.a, 0.28);
-                (lo, hi) = (lo.min(h), hi.max(h));
+                (lo, hi, zu) = (lo.min(h), hi.max(h), zu + i32::from(h >= y1 - 0.4));
             }
-            *f = hi < y1 - 0.4;
+            // (a neighbour that stands a little farther out covers one end: the gable is there all the same)
+            *f = 2 * zu < k;
             if lo > y1 - 0.15 {
                 continue;
             }
@@ -136,7 +151,9 @@ impl Fluegel<'_> {
                 self.stueck(bp, &s, wand, [-s.a, s.a], [fuss, y1], 0.0);
                 continue;
             }
-            if fuss < y0 - 0.02 {
+            // (far off the lowest storey's picture reaches into the ground)
+            let fern_unten = if self.knapp && fuss > y0 - 1.6 { fuss.min(y0) } else { y0 };
+            if fuss < y0 - 0.02 && fern_unten >= y0 {
                 self.stueck(bp, &s, if self.stufe == Stufe::Nah { (stoffe::BETON, Muster::Meter(farben::SOCKEL)) } else { (GLATT, Muster::Farbe(farben::SOCKEL)) }, [-s.a, s.a], [fuss, y0], 0.0);
             }
             // (a wall at a neighbour's: no windows)
@@ -147,6 +164,7 @@ impl Fluegel<'_> {
                 let (a, e) = (y0 + g as f32 * self.hoch, y0 + (g + 1) as f32 * self.hoch);
                 let laden = n == 0 && g == 0 && t.hat(merkmal::LADEN);
                 if self.stufe == Stufe::Mittel {
+                    let a = if g == 0 { fern_unten } else { a };
                     if laden {
                         self.laden_fern(bp, &s, [a, e]);
                     } else if fenster {
@@ -171,18 +189,21 @@ impl Fluegel<'_> {
             if self.stil.art == Art::Turm {
                 self.turm(bp, &s, n, [y0, y1], lo.max(y0));
             }
-            if (fenster || self.stil.art == Art::Turm) && t.geschosse > 0 {
+            if (fenster || self.stil.art == Art::Turm) && t.geschosse > 0 && !self.knapp {
                 self.vorbauten(bp, &s, n, [y0, y1]);
             }
-            if fenster && hat_giebel(t, n) && !t.hat(merkmal::ZIERGIEBEL) {
-                self.giebelfenster(bp, &s, y1);
-            }
+            giebelwand[n] = fenster && hat_giebel(t, n) && !t.hat(merkmal::ZIERGIEBEL) && !self.knapp;
             if self.stufe == Stufe::Nah {
                 self.gesimse(bp, &s, n, [y0, y1]);
+                self.an_der_wand(bp, &s, n, [y0, y1], fuss.max(lo), fenster);
             }
-            if fenster && self.stil.art == Art::Hoch && matches!(self.haus.art, Hausart::Schloss | Hausart::Rathaus | Hausart::Theater | Hausart::Museum | Hausart::Bahnhof | Hausart::Universitaet | Hausart::Bank | Hausart::Hotel) {
+            if fenster && !self.knapp && self.stil.art == Art::Hoch && matches!(self.haus.art, Hausart::Schloss | Hausart::Rathaus | Hausart::Theater | Hausart::Museum | Hausart::Bahnhof | Hausart::Universitaet | Hausart::Bank | Hausart::Hotel) {
                 self.pilaster(bp, &s, n, [y0, y1]);
             }
+        }
+        // ---- windows and beams in a gable: only where the roof leaves a wall for them (dach.rs)
+        for n in (0..4).filter(|&n| giebelwand[n] && frei[n] && !super::dach::rundum(t, &self.r, frei)) {
+            self.giebelfenster(bp, &self.r.seite(n), y1);
         }
         frei
     }
@@ -273,7 +294,7 @@ impl Fluegel<'_> {
     }
 
     /// which windows a storey has, how many bays
-    fn felder(&self, s: &Rahmen, n: usize, g: u32) -> (Art, u32) {
+    pub(super) fn felder(&self, s: &Rahmen, n: usize, g: u32) -> (Art, u32) {
         let art = match self.stil.art {
             Art::Platte if self.t.hat(merkmal::BALKONE) && n == 0 && g > 0 && self.haus.wurf & 1 == 0 => Art::Loggia,
             a => a,
@@ -301,7 +322,7 @@ impl Fluegel<'_> {
     }
 
     /// a ledge before the wall: its front, its top, its underside
-    fn leiste(&self, bp: &mut Bauplatz, s: &Rahmen, [x0, x1]: [f32; 2], [y0, y1]: [f32; 2], vor: f32, f: Fach) {
+    pub(super) fn leiste(&self, bp: &mut Bauplatz, s: &Rahmen, [x0, x1]: [f32; 2], [y0, y1]: [f32; 2], vor: f32, f: Fach) {
         let m = Muster::Farbe(f);
         let l = x1 - x0;
         let q = [[0.0, 0.0], [l, 0.0], [l, 0.0], [0.0, 0.0]];
@@ -354,6 +375,7 @@ impl Fluegel<'_> {
                 } else {
                     let b = Bild::fenster(art, self.wurf.wrapping_add(i * 13 + g * 7 + n as u32));
                     self.bild(bp, s, [x - hw, x + hw], [fu, fo], 0.035, b);
+                    self.am_fenster(bp, s, [x - hw, x + hw], [fu, fo], -0.035, g, i * 13 + g * 7 + n as u32 * 101);
                     if t.fassade == Fassade::Fachwerk {
                         self.leiste(bp, s, [x - hw - 0.03, x + hw + 0.03], [fu - 0.05, fu], 0.09, farben::HOLZ);
                         self.laeden(bp, s, art, x, hw, [fu, fo]);
@@ -364,7 +386,7 @@ impl Fluegel<'_> {
         }
         // ---- the wall under and over the windows, between them
         self.stueck(bp, s, wand, [-s.a, s.a], [fo, y1], 0.0);
-        let tiefe: f32 = match art { Art::Hoch => 0.20, Art::Platte | Art::Band => 0.10, Art::Loggia => 1.10, _ => 0.14 };
+        let tiefe = self.rueckt(art);
         let mut x0 = -s.a;
         // (under the sills: a door cuts it)
         let mut unten = -s.a;
@@ -393,6 +415,7 @@ impl Fluegel<'_> {
             }
             self.laibung(bp, s, k, [fu, fo], tiefe);
             self.bild(bp, s, k, [fu, fo], -tiefe, Bild::fenster(art, wahl));
+            self.am_fenster(bp, s, k, [fu, fo], tiefe, g, i * 13 + g * 7 + n as u32 * 101);
             match art {
                 Art::Hoch => {
                     // (a surround of stone, a small roof over it on the first floor)
@@ -413,6 +436,9 @@ impl Fluegel<'_> {
         }
         self.stueck(bp, s, wand, [x0, s.a], [fu, fo], 0.0);
         self.stueck(bp, s, wand, [unten, s.a], [y0, fu], 0.0);
+        if g == 0 && n == 0 && !tore {
+            self.fugen(bp, s, [zahl, tuer.unwrap_or(u32::MAX)], hw, [y0, y1], [fu, fo]);
+        }
         if t.fassade == Fassade::Platte {
             // (the slabs' joints)
             for i in 1..zahl {
@@ -558,7 +584,7 @@ impl Fluegel<'_> {
     }
 
     /// half a door's breadth, its height
-    fn tuermass(&self, h: f32) -> (f32, f32) {
+    pub(super) fn tuermass(&self, h: f32) -> (f32, f32) {
         match self.stil.art {
             Art::Kirche => (1.3, 3.4f32.min(0.45 * h)),
             Art::Turm => (0.95, 2.7f32.min(0.4 * h)),
@@ -733,6 +759,7 @@ impl Fluegel<'_> {
                     let (hb, vor) = ((0.5 * feld + 0.25).min(1.75), 1.25);
                     let k = [(x - hb).max(-s.a), (x + hb).min(s.a)];
                     if nah {
+                        self.auf_balkon(bp, s, k, y, vor, i * 31 + g as u32 * 7 + n as u32);
                         self.leiste(bp, s, k, [y - 0.12, y + 0.05], vor, farben::BETON);
                         let gitter = self.haus.wurf >> 13 & 1 == 0;
                         for (a, b) in [([k[0], k[1]], None), ([0.0, vor], Some(k[0])), ([0.0, vor], Some(k[1]))] {
@@ -741,14 +768,7 @@ impl Fluegel<'_> {
                             if gitter {
                                 // (a rail and bars)
                                 bp.stab(GLATT, f, p(a[0], y + 1.05), p(a[1], y + 1.05), 0.05);
-                                let m = ((a[1] - a[0]) / 0.14) as i32;
-                                for q in 0..=m {
-                                    let u = a[0] + (a[1] - a[0]) * q as f32 / m as f32;
-                                    let (u0, u1) = ((u - 0.012).max(a[0]), u + 0.012);
-                                    for d in [1.0f32, -1.0] {
-                                        bp.wand(GLATT, Muster::Farbe(f), &[p(u0, y + 0.05), p(u1, y + 0.05), p(u1, y + 1.05), p(u0, y + 1.05)], [nn[0] * d, 0.0, nn[2] * d], &[[0.0; 2]; 4]);
-                                    }
-                                }
+                                super::zaun::blatt(bp, &[p(a[0], y + 0.05), p(a[1], y + 0.05)], 3, 1.6, 0.0, 1.0);
                             } else {
                                 for d in [1.0f32, -1.0] {
                                     bp.wand(GLATT, Muster::Farbe(f), &[p(a[0], y + 0.02), p(a[1], y + 0.02), p(a[1], y + 1.05), p(a[0], y + 1.05)], [nn[0] * d, 0.0, nn[2] * d], &[[0.0; 2]; 4]);
@@ -774,11 +794,13 @@ impl Fluegel<'_> {
             let (a, e) = (y0 + self.hoch - 0.1, if t.geschosse > 3 { y1 - self.hoch } else { y1 - 0.05 });
             let wand = self.stoff();
             let q = Rahmen { o: s.p(x, 0.0, 0.5 * vor), u: s.u, v: s.v, a: hb, b: 0.5 * vor };
+            // (in the middle distance only its front has windows)
+            let knopf = |n: usize| nah || n == 0;
             for n in [0usize, 1, 3] {
                 let w = q.seite(n);
                 let geschosse = ((e - a) / self.hoch + 0.5) as i32;
                 self.stueck(bp, &w, wand, [-w.a, w.a], [a, e], 0.0);
-                for g in 0..geschosse {
+                for g in 0..if knopf(n) { geschosse } else { 0 } {
                     let y = y0 + (g + 1) as f32 * self.hoch;
                     let m = masse(self.stil.art);
                     let (fu, fo) = (y + m.unten * self.hoch, y + m.oben * self.hoch);
@@ -804,11 +826,20 @@ impl Fluegel<'_> {
                 bp.wand(GLATT, dach, &[p(d * (hb + o), e, vor + o), p(d * (hb + o), e, 0.0), p(d * hb * 0.6, e + 0.75, 0.0)], s.d(0.8 * d, 0.6, 0.0), &[[0.0; 2]; 3]);
             }
         }
+        self.strassenbalkon(bp, s, n, y0);
         // ---- a clock high up
         if t.hat(merkmal::UHR) && (n == 0 || self.t.breit < 13.0) {
             let r = (0.24 * s.a.min(6.0)).clamp(0.6, 1.5);
             let y = y1 - r - 1.0 + if hat_giebel(t, n) { 1.4 } else { 0.0 };
-            self.bild(bp, s, [-r, r], [y - r, y + r], 0.14, Bild::Tafel(fenster::T_UHR));
+            // (at a low house a small one over its door, under the windows of the first floor)
+            let klein = n == 0 && t.hat(merkmal::TUER) && t.geschosse < 4 && !matches!(self.stil.art, Art::Turm | Art::Kirche);
+            let (x, y, r) = if klein { (self.achse(s, n, self.felder(s, n, 0).1 / 2).0, y0 + self.hoch + 0.08, 0.46) } else { (0.0, y, r) };
+            // (a disc: the picture's corners are not of it)
+            let uhr = Bild::Tafel(fenster::T_UHR);
+            let ecke = |i: u32| { let w = (i as f32 + 0.5) * core::f32::consts::TAU / 8.0; (landstrich::math::cos(w) * 1.04, landstrich::math::sin(w) * 1.04) };
+            let p: [V; 8] = core::array::from_fn(|i| { let (a, b) = ecke(i as u32); s.p(x + r * a, y + r * b, 0.14) });
+            let q: [[f32; 2]; 8] = core::array::from_fn(|i| { let (a, b) = ecke(i as u32); uhr.an(0.5 + 0.5 * a, 0.5 + 0.5 * b) });
+            bp.flaeche(uhr.stoff(), &p, s.d(0.0, 0.0, 1.0), &q);
         }
     }
 
@@ -890,10 +921,6 @@ impl Fluegel<'_> {
                 if t.geschosse > 1 && !laden {
                     self.leiste(bp, s, [-s.a, s.a], [y0 + self.hoch - 0.10, y0 + self.hoch + 0.10], 0.11, f);
                 }
-                if !hat_giebel(t, n) {
-                    self.leiste(bp, s, [-s.a, s.a], [y1 - 0.42, y1 - 0.22], 0.14, f);
-                    self.leiste(bp, s, [-s.a, s.a], [y1 - 0.22, y1 - 0.04], 0.30, f);
-                }
             }
             Art::Kirche => {
                 self.leiste(bp, s, [-s.a, s.a], [y1 - 0.40, y1 - 0.05], 0.22, farben::STEIN_HELL);
@@ -910,18 +937,20 @@ impl Fluegel<'_> {
             }
             _ => {}
         }
+        self.traufgesims(bp, s, n, y1);
         if !matches!(self.stil.art, Art::Ohne | Art::Turm) && !laden && matches!(t.fassade, Fassade::Putz | Fassade::Fachwerk | Fassade::Backstein | Fassade::Holz | Fassade::Schindeln | Fassade::Sandstein) && !(n == 0 && t.hat(merkmal::TORE)) {
             // (the foot of stone, as far as the door)
+            const VOR: f32 = super::tiefe::SOCKEL_VOR;
             let (halb, _) = self.tuermass(self.hoch);
             let zahl = self.felder(s, n, 0).1;
             let x = -s.a + ((zahl / 2) as f32 + 0.5) * 2.0 * s.a / zahl as f32;
             let teile: &[[f32; 2]] = &if n == 0 && t.hat(merkmal::TUER) { [[-s.a, x - halb], [x + halb, s.a]] } else { [[-s.a, s.a], [0.0, 0.0]] };
             for k in teile {
                 if k[1] - k[0] > 0.1 {
-                    self.stueck(bp, s, (stoffe::BETON, Muster::Meter(if t.fassade == Fassade::Fachwerk { farben::STEIN } else { farben::SOCKEL })), *k, [y0, y0 + 0.42], 0.04);
-                    self.stueck(bp, s, (stoffe::BETON, Muster::Meter(if t.fassade == Fassade::Fachwerk { farben::STEIN } else { farben::SOCKEL })), *k, [self.tief, y0], 0.04);
+                    self.stueck(bp, s, (stoffe::BETON, Muster::Meter(if t.fassade == Fassade::Fachwerk { farben::STEIN } else { farben::SOCKEL })), *k, [y0, y0 + 0.42], VOR);
+                    self.stueck(bp, s, (stoffe::BETON, Muster::Meter(if t.fassade == Fassade::Fachwerk { farben::STEIN } else { farben::SOCKEL })), *k, [self.tief, y0], VOR);
                     let m = Muster::Farbe(farben::STEIN);
-                    bp.wand(GLATT, m, &[s.p(k[0], y0 + 0.42, 0.04), s.p(k[1], y0 + 0.42, 0.04), s.p(k[1], y0 + 0.42, 0.0), s.p(k[0], y0 + 0.42, 0.0)], [0.0, 1.0, 0.0], &[[0.0; 2]; 4]);
+                    bp.wand(GLATT, m, &[s.p(k[0], y0 + 0.42, VOR), s.p(k[1], y0 + 0.42, VOR), s.p(k[1], y0 + 0.47, 0.0), s.p(k[0], y0 + 0.47, 0.0)], [0.0, 0.8, 0.6], &[[0.0; 2]; 4]);
                 }
             }
         }
@@ -965,7 +994,7 @@ impl Fluegel<'_> {
     pub fn rund(&self, bp: &mut Bauplatz) {
         let t = self.t;
         let r = self.r.a.min(self.r.b);
-        let n = match self.stufe { Stufe::Nah => if r > 8.0 { 32 } else { 20 }, Stufe::Mittel => 14, Stufe::Fern => 8 };
+        let n = match self.stufe { Stufe::Nah => if r > 8.0 { 32 } else { 20 }, Stufe::Mittel | Stufe::Weit => 14, Stufe::Fern => 8 };
         let (y0, y1) = (if t.ab > 0.05 { self.null + t.ab } else { self.tief }, self.null + t.ab + t.geschosse as f32 * self.hoch);
         let o = self.r.p(0.0, 0.0, 0.0);
         if self.stufe == Stufe::Nah {

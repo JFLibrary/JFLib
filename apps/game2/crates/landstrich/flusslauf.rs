@@ -178,9 +178,69 @@ fn nahe(leit: &[P], p: P, u: f32) -> (f32, f32) {
     (sqrt_fast(best.0), best.1)
 }
 
-/// lets a river wander along its guide.  `spiel`: how far to each side it may go, `breit`: how wide it is, both for every point of the guide;
-/// `alter`: how long it has (1: grown bends, some cut off)
-pub fn wandern(leit: &[P], spiel: &[f32], breit: &[f32], alter: f32, salz: u32) -> Lauflinie {
+/// Where along a river it winds in narrow loops: one or a few reaches, together about `anteil` of its length, each some thirty to fifty times as long as the river
+/// is wide, only where `darf` says so all the way (a level plain, no town).  `l`: how far along each point is, `breit`: how wide the river is there -> 0 .. 1
+pub fn schlingen(l: &[f32], breit: &[f32], anteil: f32, darf: &dyn Fn(usize) -> bool, salz: u32) -> Vec<f32> {
+    let n = l.len();
+    let mut v = vec![0.0f32; n];
+    let ganz = l[n - 1];
+    let mut rest = anteil * ganz;
+    let da: Vec<bool> = (0..n).map(darf).collect();
+    for t in 0..60 {
+        let w = |q: i32| rand01(t, q, salz ^ 0x7C);
+        let (von, k) = (w(1) * ganz, l.partition_point(|x| *x < w(1) * ganz).min(n - 1));
+        let lang = breit[k] * misch(30.0, 62.0, w(2));
+        if lang > 1.25 * rest.max(0.0) || von + lang > ganz {
+            continue;
+        }
+        let bis = l.partition_point(|x| *x < von + lang).min(n - 1);
+        if bis < k + 3 || (k..=bis).any(|i| !da[i] || v[i] > 0.0) {
+            continue;
+        }
+        for i in k..=bis {
+            v[i] = smooth(0.0, 0.10 * lang, (l[i] - von).min(von + lang - l[i])).max(0.01);
+        }
+        rest -= lang;
+    }
+    v
+}
+
+/// A river's course along its guide.  Nearly all of it runs in long calm bends, their radius ten to thirty times the river's width, no two alike; only where
+/// `spiel` is more than 0 it wanders and loops.  `raum`: how much room it has to each side of the guide, `spiel`: how far it loops there, `breit`: how wide it
+/// is, all for every point of the guide; `alter`: how long it has looped (1: grown bends, some cut off)
+pub fn wandern(leit: &[P], raum: &[f32], spiel: &[f32], breit: &[f32], alter: f32, salz: u32) -> Lauflinie {
+    let mittel = breit.iter().sum::<f32>() / breit.len() as f32;
+    let ds = (0.55 * mittel).clamp(7.0, 90.0);
+    let mut p = gleich(leit, ds);
+    let mut an: Vec<f32> = Vec::with_capacity(p.len());
+    let mut u = 0.0;
+    for &q in &p {
+        u = nahe(leit, q, u).1;
+        an.push(u);
+    }
+    // ---- the calm bends: a short wave on a long one (counted in widths)
+    let n = p.len();
+    let nor: Vec<P> = (0..n).map(|i| { let r = richtung(&p, i); (-r.1, r.0) }).collect();
+    let mut t = 0.0f32;
+    for i in 0..n {
+        let (w, r) = (stelle(breit, an[i]), stelle(raum, an[i]));
+        t += ds / w;
+        let a = (2.5 * w).min(0.36 * r) * grad(t / 15.0, 3.7, salz ^ 0x71) + (6.0 * w).min(0.62 * r) * grad(t / 41.0, 8.3, salz ^ 0x72);
+        let rand = (i.min(n - 1 - i) as f32 / 12.0).min(1.0);
+        p[i] = (p[i].0 + nor[i].0 * a * rand, p[i].1 + nor[i].1 * a * rand);
+    }
+    runden(&mut p, 6);
+    if spiel.iter().all(|s| *s <= 0.0) {
+        return Lauflinie { punkte: p, an, altarme: Vec::new() };
+    }
+    // ---- the loops: it wanders from the calm line
+    let (spiel, breit): (Vec<f32>, Vec<f32>) = an.iter().map(|&u| (stelle(spiel, u), stelle(breit, u))).unzip();
+    let l = schlaengeln(&p, &spiel, &breit, alter, salz);
+    Lauflinie { an: l.an.iter().map(|&u| stelle(&an, u)).collect(), ..l }
+}
+
+/// loops along a line that is there: as `wandern`, but `an` counts in points of that line
+fn schlaengeln(leit: &[P], spiel: &[f32], breit: &[f32], alter: f32, salz: u32) -> Lauflinie {
     let mittel = breit.iter().sum::<f32>() / breit.len() as f32;
     let ds = (0.55 * mittel).clamp(7.0, 90.0);
     let mut p = gleich(leit, ds);
@@ -195,7 +255,7 @@ pub fn wandern(leit: &[P], spiel: &[f32], breit: &[f32], alter: f32, salz: u32) 
     let nor: Vec<P> = (0..n).map(|i| { let r = richtung(&p, i); (-r.1, r.0) }).collect();
     for i in 0..n {
         let (w, s) = (stelle(breit, an[i]), stelle(spiel, an[i]));
-        let a = (0.9 * w).min(0.5 * s) * grad(i as f32 * ds / (5.5 * w), 3.7, salz ^ 0x71) + (0.6 * s).min(5.0 * w) * grad(i as f32 * ds / (23.0 * w), 8.3, salz ^ 0x72);
+        let a = (0.9 * w).min(0.5 * s) * grad(i as f32 * ds / (5.5 * w), 3.7, salz ^ 0x75);
         let rand = (i.min(n - 1 - i) as f32 / 12.0).min(1.0);
         p[i] = (p[i].0 + nor[i].0 * a * rand, p[i].1 + nor[i].1 * a * rand);
     }

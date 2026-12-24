@@ -1,0 +1,32 @@
+// (Landstrich) Die Materialien der stehengelassenen Wagen.  Im Spiel macht jeder Name eine Farbe der gemeinsamen Tafel oder einen der wenigen Stoffe
+// (src/bild_autos/stoffe.rs, dieselben Namen); hier stehen sie nur für die Bilder.  ziv_lack ist der Anstrich: im Spiel je Wagen einer von vierzehn.
+//   ziv_glas durchsichtig (nah), ziv_scheibe dasselbe von weitem; ziv_weiss, ziv_plane, ziv_blech, ziv_gelb, ziv_holz: Aufbauten
+let farbe = params.get("lack", "#7d868c")
+let _defs = [
+  ["ziv_lack", {color: farbe, roughness: 0.30, metallic: 0.15}],
+  ["ziv_glas", {color: "#8fa3a4", roughness: 0.05, alpha: 0.22}],
+  ["ziv_scheibe", {color: "#1c2326", roughness: 0.10}],
+  ["ziv_schwarz", {color: "#26282a", roughness: 0.75}],
+  ["ziv_schwarzglanz", {color: "#121314", roughness: 0.18}],
+  ["ziv_gummi", {color: "#1e1e1d", roughness: 0.92}],
+  ["ziv_felge", {color: "#a9adaf", roughness: 0.35, metallic: 0.7}],
+  ["ziv_stahl", {color: "#5b5d5e", roughness: 0.5, metallic: 0.6}],
+  ["ziv_chrom", {color: "#c6cbcd", roughness: 0.15, metallic: 0.9}],
+  ["ziv_licht", {color: "#dfe7ea", roughness: 0.10}],
+  ["ziv_lampe", {color: "#3a3f43", roughness: 0.18}],
+  ["ziv_rot", {color: "#8f1712", roughness: 0.20}],
+  ["ziv_orange", {color: "#c8671a", roughness: 0.25}],
+  ["ziv_schild", {color: "#d6d6cf", roughness: 0.6}],
+  ["ziv_innen", {color: "#2b2c2e", roughness: 0.85}],
+  ["ziv_himmel", {color: "#8f8c83", roughness: 0.95}],
+  ["ziv_sitz", {color: "#3a3c40", roughness: 0.95}],
+  ["ziv_dunkel", {color: "#111111", roughness: 0.95}],
+  ["ziv_fuge", {color: "#0c0c0d", roughness: 0.8}],
+  ["ziv_weiss", {color: "#e4e4df", roughness: 0.45}],
+  ["ziv_plane", {color: "#5d6e78", roughness: 0.85}],
+  ["ziv_blech", {color: "#a4a8a9", roughness: 0.45, metallic: 0.6}],
+  ["ziv_gelb", {color: "#c98a12", roughness: 0.45}],
+  ["ziv_holz", {color: "#8a6a45", roughness: 0.85}],
+  ["ziv_warn", {color: "#b3261c", roughness: 0.5}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

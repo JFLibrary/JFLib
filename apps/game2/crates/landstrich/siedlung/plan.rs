@@ -3,7 +3,9 @@
 use super::boden::Boden;
 use super::charakter::{am_wasser, huegel, waehle, Charakter};
 use super::geo::*;
+use super::gesicht::Umriss;
 use super::linien::Netz;
+use super::ordnen::Ordner;
 use super::strassen::*;
 use super::suche::Suche;
 use super::Auftrag;
@@ -19,6 +21,8 @@ const TAU: f32 = core::f32::consts::TAU;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Marke {
     Markt, Wallgruen, Burg, Schloss, Schlossgarten, Dom, Kurpark, Werk, Zeche, Kaserne, Bahnhof, Bahnhofsplatz, Gleis, Wasser, Platz,
+    /// a hill of spoil
+    Halde,
 }
 
 pub struct Schiene {
@@ -49,6 +53,8 @@ pub struct Plan<'a> {
     /// it is built up to about here
     pub r: f32,
     pub wege: Vec<(Vec<P>, u16)>,
+    /// which of them lie exactly where they are (a site's front street)
+    pub fest: Vec<usize>,
     pub suche: Suche,
     pub umriss: Vec<P>,
     /// the old centres' edges, and the outer edges of the green round them
@@ -149,8 +155,8 @@ impl<'a> Plan<'a> {
         let suche = Suche::neu(b, a.radius * 1.01, &schienen.iter().map(|s| s.l.clone()).collect::<Vec<_>>(), c.salz ^ 1, 0.9 * (1.0 - 0.6 * c.plan));
         // (a brook has its green strip close by, a river its quay)
         let breit = am_wasser(b, r).map_or(0.0, |w| w.1);
-        let ufer_ab = if breit > 26.0 { 17.0 } else { (1.05 * b.je).max(10.0) };
-        let mut p = Plan { a, b, c, rng, r, wege: Vec::new(), suche, umriss: Vec::new(), kerne: Vec::new(), waelle: Vec::new(), marken: Vec::new(), schienen, halt: None, achse: achse.1, ufer_ab, ufer: Vec::new(), raster: None };
+        let ufer_ab = if breit > 26.0 { if c.typ == Ortstyp::Hafenstadt { 31.0 } else { 18.0 } } else { (1.05 * b.je).max(11.0) };
+        let mut p = Plan { a, b, c, rng, r, wege: Vec::new(), fest: Vec::new(), suche, umriss: Vec::new(), kerne: Vec::new(), waelle: Vec::new(), marken: Vec::new(), schienen, halt: None, achse: achse.1, ufer_ab, ufer: Vec::new(), raster: None };
         p.ufer = p.ufer_linien();
         p
     }
@@ -196,6 +202,16 @@ impl<'a> Plan<'a> {
         p
     }
 
+    /// how far out a place lies (0 the middle .. 1 the edge): of a town of several centres the nearest one counts
+    pub fn aussen(&self, p: P) -> f32 {
+        let d = laenge(p) / self.r;
+        match self.c.g.map(|g| g.umriss) {
+            Some(Umriss::Doerfer) if self.c.typ != Ortstyp::Doppelstadt => self.kerne.iter().map(|k| abstand(schwerpunkt(k), p)).fold(f32::MAX, f32::min) / (0.42 * self.r),
+            _ if self.c.typ == Ortstyp::Doppelstadt && self.kerne.len() > 1 => d.min(abstand(schwerpunkt(&self.kerne[1]), p) / self.r + 0.05),
+            _ => d,
+        }
+    }
+
     fn in_marke(&self, p: P) -> bool {
         self.marken.iter().any(|m| drin(&m.0, p))
     }
@@ -212,6 +228,13 @@ impl<'a> Plan<'a> {
                 self.wege.push((t, typ));
             }
         }
+    }
+
+    /// a street that lies exactly there: along the edge of a site
+    fn lege_fest(&mut self, l: &[P], typ: u16) {
+        self.suche.merken(l);
+        self.fest.push(self.wege.len());
+        self.wege.push((l.to_vec(), typ));
     }
 
     pub fn marke(&mut self, p: Vec<P>, m: Marke, u: P, typ: u16) {
@@ -242,15 +265,21 @@ impl<'a> Plan<'a> {
 
     /// a road from p to a place or to the nearest way as one would go to `mitte`
     pub fn strasse(&mut self, p: P, ziel: Option<P>, mitte: P, typ: u16, glatt: usize) -> bool {
-        self.strasse_ueber(p, None, ziel, mitte, typ, glatt)
+        self.strasse_ueber(p, None, None, ziel, mitte, typ, glatt)
     }
 
-    /// the same by way of a place between
-    fn strasse_ueber(&mut self, p: P, ueber: Option<P>, ziel: Option<P>, mitte: P, typ: u16, glatt: usize) -> bool {
-        let w = match ueber {
-            Some(m) => { let mut a = self.suche.weg(p, Some(m), mitte, 0.82); let b = self.suche.weg(m, ziel, mitte, 0.82); if a.is_empty() || b.is_empty() { return false; } a.pop(); a.extend(b); a }
-            None => self.suche.weg(p, ziel, mitte, 0.82),
+    /// the same by way of a place between; `vor`: it begins that way (a road of the region goes on in it)
+    #[allow(clippy::too_many_arguments)]
+    fn strasse_ueber(&mut self, p: P, vor: Option<P>, ueber: Option<P>, ziel: Option<P>, mitte: P, typ: u16, glatt: usize) -> bool {
+        let ab = vor.map(|d| hin(p, d, 45.0)).filter(|q| self.b.wasser(*q) > 4.0);
+        let von = ab.unwrap_or(p);
+        let mut w = match ueber {
+            Some(m) => { let mut a = self.suche.weg(von, Some(m), mitte, 0.82); let b = self.suche.weg(m, ziel, mitte, 0.82); if a.is_empty() || b.is_empty() { return false; } a.pop(); a.extend(b); a }
+            None => self.suche.weg(von, ziel, mitte, 0.82),
         };
+        if ab.is_some() && !w.is_empty() {
+            w.insert(0, p);
+        }
         if w.len() < 2 {
             if ziel.is_none() && let Some(q) = self.naechster(p) && abstand(p, q) > 3.0 {
                 self.lege(&[p, q], typ);
@@ -404,7 +433,7 @@ impl<'a> Plan<'a> {
         let r = &mut self.rng;
         let mut p = match form {
             // a triangle where roads met
-            1 => vec![hin(m, u, -0.55 * lang), hin(hin(m, u, 0.45 * lang), v, -0.62 * breit), hin(hin(m, u, 0.40 * lang), v, 0.62 * breit)],
+            1 => { let b = (0.62 * breit).max(0.50 * lang); vec![hin(m, u, -0.52 * lang), hin(hin(m, u, 0.43 * lang), v, -b), hin(hin(m, u, 0.40 * lang), v, b)] }
             // a street that widens
             2 => { let b = 0.5 * breit; vec![hin(hin(m, u, -0.5 * lang), v, -0.55 * b), hin(hin(m, u, -0.1 * lang), v, -b), hin(hin(m, u, 0.5 * lang), v, -0.62 * b), hin(hin(m, u, 0.5 * lang), v, 0.62 * b), hin(hin(m, u, 0.08 * lang), v, b), hin(hin(m, u, -0.5 * lang), v, 0.55 * b)] }
             // round
@@ -511,8 +540,7 @@ impl<'a> Plan<'a> {
         if !ok || self.rng.chance(0.6) {
             self.strasse(dann, None, (0.0, 0.0), typ, 3);
         }
-        self.suche.merken(&l);
-        self.wege.push((l.to_vec(), typ));
+        self.lege_fest(&l, typ);
     }
 
     // ---- the railway
@@ -583,7 +611,7 @@ impl<'a> Plan<'a> {
         // (its street runs along the tracks on both sides)
         let e = hin(p, n, vorn + tief);
         for s in [1.0, -1.0] {
-            self.lege(&[hin(e, d, s * 0.5 * pl), hin(e, d, s * (0.5 * lang + 16.0))], if gross { GRUENDER } else { WOHN });
+            self.lege_fest(&[hin(e, d, s * 0.5 * pl), hin(e, d, s * (0.5 * lang + 16.0))], if gross { GRUENDER } else { WOHN });
         }
     }
 
@@ -596,6 +624,12 @@ impl<'a> Plan<'a> {
         let mitte = { let p = (self.rng.range_f32(-0.12, 0.12) * rk, self.rng.range_f32(-0.12, 0.12) * rk); self.landen(p, self.ufer_ab + 45.0) };
         let wall = if gross { self.rng.range_f32(46.0, 74.0) } else { self.rng.range_f32(28.0, 46.0) };
         let schief = |r: &mut Rng, u: P, w: f32| gedreht(u, r.range_f32(-w, w));
+        for h in self.a.halden {
+            let p = richtig(h.ring(9.0, 24));
+            self.suche.sperren(&gleich_einruecken(&p, -14.0).unwrap_or(p.clone()), 500.0);
+            self.wege.push((zu(&p), GRENZE));
+            self.marken.push((p, Marke::Halde, h.u));
+        }
         let markt;
         match self.c.typ {
             Marktstrasse => {
@@ -604,8 +638,7 @@ impl<'a> Plan<'a> {
                 let v = schief(&mut self.rng, u, 0.12);
                 markt = self.markt(mitte, v, lang, breit, 2);
                 let mauer = self.rng.chance(0.4);
-                let w = if self.rng_ja(0.6) { wall } else { 0.0 };
-                self.kern(markt, rk, 1.42, w, mauer);
+                self.kern(markt, rk, if gross { 1.42 } else { 1.75 }, 0.0, mauer);
             }
             Planstadt => {
                 let form = self.rng.chance(0.4);
@@ -640,18 +673,20 @@ impl<'a> Plan<'a> {
             }
             Doppelstadt => {
                 let form = if self.rng_ja(0.5) { 1 } else { 4 };
-                markt = self.markt(mitte, u, 78.0 * g, 48.0 * g, form);
-                let w1 = if self.rng_ja(0.6) { wall } else { 0.0 };
-                self.kern(markt, 0.85 * rk, 1.05, w1, false);
+                // (this one on the bank too, not a mile from it)
+                let m = match am_wasser(self.b, 700.0) { Some((ab, _, q)) => self.landen(hin((0.0, 0.0), einheit(q), (ab - self.ufer_ab - 0.8 * rk).max(-0.3 * rk)), self.ufer_ab + 45.0), None => mitte };
+                markt = self.markt(m, u, 78.0 * g, 48.0 * g, form);
+                self.kern(markt, rk, 1.05, 0.0, false);
                 if let Some((_, breit, q)) = am_wasser(self.b, 700.0) && breit > 8.0 {
                     // (the other town: as far behind the water as this one)
                     let nach = einheit(minus(q, markt));
-                    let m2 = self.landen(hin(q, nach, self.ufer_ab + 0.42 * rk), self.ufer_ab + 40.0);
+                    let m2 = self.landen(hin(q, nach, self.ufer_ab + 0.7 * rk), self.ufer_ab + 40.0);
                     if abstand(m2, markt) > 0.8 * rk {
                         let v = innen(nach);
                         let m2 = self.markt(m2, v, 62.0 * g, 38.0 * g, 4);
-                        self.kern(m2, 0.62 * rk, 1.05, 0.0, false);
-                        self.strasse(m2, None, markt, HAUPT, 1);
+                        self.kern(m2, 0.82 * rk, 1.05, 0.0, false);
+                        let ab = self.platzecke(m2, markt);
+                        self.strasse(ab, None, markt, HAUPT, 1);
                     }
                 }
             }
@@ -675,8 +710,7 @@ impl<'a> Plan<'a> {
                 let v = if laenge(q) > 0.02 { innen(einheit(q)) } else { u };
                 markt = self.markt(m, v, 74.0 * g, 40.0 * g, f);
                 let mauer = self.rng_ja(0.45);
-                let w = if self.rng_ja(0.35) { wall } else { 0.0 };
-                self.kern(markt, 0.9 * rk, 1.2, w, mauer);
+                self.kern(markt, 0.9 * rk, 1.2, 0.0, mauer);
                 if let Some(t) = burg_tor {
                     self.strasse(t, None, markt, GASSE, 2);
                 }
@@ -693,10 +727,10 @@ impl<'a> Plan<'a> {
                     *e = (e.0 + self.rng.range_f32(-9.0, 9.0), e.1 + self.rng.range_f32(-9.0, 9.0));
                 }
                 if self.b.anteil(&p, 14.0) > 0.95 {
-                    self.marke(p, Marke::Dom, ost, GASSE);
+                    self.marke(p, Marke::Dom, ost, MARKT);
                 }
-                let mauer = self.rng_ja(0.3);
-                self.kern(markt, rk, 1.05, wall, mauer);
+                let mauer = self.rng_ja(0.5);
+                self.kern(markt, rk, 1.05, if gross { wall } else { 0.0 }, mauer);
             }
             Kurort => {
                 markt = self.markt(mitte, u, 62.0, 36.0, 4);
@@ -742,7 +776,67 @@ impl<'a> Plan<'a> {
                 let m = match am_wasser(self.b, 700.0) { Some((ab, _, q)) => self.landen(hin((0.0, 0.0), einheit(q), (ab - self.ufer_ab - 95.0).max(0.0)), self.ufer_ab + 42.0), None => mitte };
                 let v = am_wasser(self.b, 700.0).map_or(u, |w| innen(einheit(w.2)));
                 markt = self.markt(m, v, 88.0 * g, 48.0 * g, 0);
-                self.kern(markt, rk, 1.15, wall, false);
+                self.kern(markt, rk, 1.3, 0.0, false);
+            }
+            // ---- a grid of avenues every few blocks; what stood there before it lies in the middle, as crooked as it was
+            Blockstadt => {
+                let v = schief(&mut self.rng, u, 0.6);
+                self.raster = Some(v);
+                markt = self.markt(mitte, v, 104.0, 66.0, 4);
+                self.kern(markt, rk, 1.15, 0.0, false);
+                let (l, k) = (4.0 * 133.0, 3.0 * 133.0);
+                for (d, je) in [(v, k), (innen(v), l)] {
+                    let q = innen(d);
+                    let n = (0.8 * self.r / je) as i32;
+                    for i in -n..=n {
+                        let o = hin(markt, q, (i as f32 + if d == v { 0.0 } else { 0.5 }) * je);
+                        let halb = crate::math::sqrt((0.66 * self.r * self.r - (i as f32 * je) * (i as f32 * je)).max(0.0)).min(0.80 * self.r);
+                        if halb < 300.0 {
+                            continue;
+                        }
+                        let ganz: Vec<P> = (0..=(halb / 20.0) as i32 * 2).map(|j| hin(o, d, j as f32 * 20.0 - halb)).collect();
+                        let kern = self.kerne.clone();
+                        for t in teile_wo(&ganz, 10.0, &|p| self.b.frei(p) && self.b.wasser(p) > self.ufer_ab && !kern.iter().any(|k| drin(k, p)) && !self.schienen.iter().any(|s| an_linie(&s.l, p).0 < 30.0)) {
+                            if bogenmass(&t) > 260.0 {
+                                self.lege(&t, if i == 0 { RING } else { ALLEE });
+                            }
+                        }
+                    }
+                }
+            }
+            // ---- a ring of six lanes round the offices, four great roads out of it
+            Metropole => {
+                let v = schief(&mut self.rng, u, 0.4);
+                self.raster = Some(v);
+                markt = self.markt(mitte, v, 118.0, 74.0, 0);
+                self.kreuz(markt, v, &[0.0, 0.25, 0.5, 0.75], 0.62 * self.r, MAGISTRALE);
+                let salz = self.c.salz ^ 0x3D;
+                let (i, teile) = self.ring(markt, &|w| { let d = gedreht(richtung(w), 0.0); let (a, b) = (skalar(d, v).abs(), kreuz(d, v).abs()); (rk / a.max(b)).min(1.24 * rk) * (1.0 + 0.06 * grad(d.0 + 4.0, d.1, salz)) }, 48, 1);
+                for t in teile {
+                    self.lege(&duenn(&t, 0.8), RING);
+                }
+                self.kerne.push(i);
+            }
+            // ---- circles round a green, avenues between them
+            Gartenstadt => {
+                markt = self.markt(mitte, u, 128.0, 128.0, 3);
+                let v = schief(&mut self.rng, u, 0.5);
+                let n = 5 + (self.rng.next_u64() >> 40) as usize % 2;
+                let arme: Vec<f32> = (0..n).map(|i| i as f32 / n as f32).collect();
+                self.kreuz(markt, v, &arme, 0.84 * self.r, ALLEE);
+                for (k, q) in [0.31f32, 0.50, 0.69].into_iter().enumerate() {
+                    let (_, teile) = self.ring(markt, &|_| q * self.r, 40, 1);
+                    for t in teile {
+                        self.lege(&duenn(&t, 0.8), if k == 1 { ALLEE } else { WOHN });
+                    }
+                }
+            }
+            // ---- villages round about, each about its own green; the largest has become the middle
+            Doerferstadt => {
+                markt = self.markt(mitte, u, 70.0 * g, 42.0 * g, 4);
+                self.kern(markt, rk, 1.2, 0.0, false);
+                let zahl = if gross { 6 + (self.rng.next_u64() >> 40) as usize % 3 } else { 3 };
+                self.doerfer(markt, zahl, rk);
             }
             _ => {
                 // walled towns, market towns, small centres
@@ -750,19 +844,60 @@ impl<'a> Plan<'a> {
                 let (l, br) = if form == 2 { (170.0, 28.0) } else { (self.rng.range_f32(62.0, 104.0), self.rng.range_f32(38.0, 62.0)) };
                 let v = schief(&mut self.rng, u, 0.3);
                 markt = self.markt(mitte, v, l * g, br * if form == 2 { 1.0 } else { g }, form);
-                let klein = matches!(self.c.typ, Zechenstadt | Eisenbahnstadt | Doerferstadt | Garnisonsstadt);
-                let w = if klein { 0.0 } else { wall };
-                let mauer = !klein && self.rng_ja(if gross { 0.25 } else { 0.6 });
+                let alt = self.c.typ == Mauerstadt;
+                // (a wall that stands, or in a city the green that has taken its place)
+                let w = if alt && gross { wall } else { 0.0 };
+                let mauer = alt && (!gross || self.rng_ja(0.35));
                 let k = self.rng_zw(1.0, 1.25);
                 self.kern(markt, rk, k, w, mauer);
             }
         }
+        // (a city has swallowed villages: a crooked square, a few lanes, a church in the middle of its suburbs)
+        if gross && self.raster.is_none() && !matches!(self.c.typ, Doerferstadt | Doppelstadt) {
+            let zahl = 2 + (self.rng.next_u64() >> 40) as usize % 3;
+            self.doerfer(markt, zahl, 0.3 * rk);
+        }
+        self.c.achse = self.raster.unwrap_or(self.achse);
         self.bahnhof();
         self.einfahrten(markt);
         self.hauptgassen(markt);
         self.grosse(markt);
         self.netz_ergaenzen(markt);
         self.rand();
+    }
+
+    /// the corner of the square at m that looks to `ziel`: a road begins there, not a few steps beside it
+    fn platzecke(&self, m: P, ziel: P) -> P {
+        self.marken.iter().rev().find(|k| k.1 == Marke::Markt && drin(&k.0, m)).and_then(|k| k.0.iter().copied().min_by(|a, b| abstand2(*a, ziel).total_cmp(&abstand2(*b, ziel)))).unwrap_or(m)
+    }
+
+    /// villages round about, each with a square and lanes of its own, tied to the middle
+    fn doerfer(&mut self, markt: P, zahl: usize, rk: f32) {
+        let w0 = self.rng.range_f32(0.0, TAU);
+        let mut da = 0;
+        for i in 0..3 * zahl {
+            if da == zahl {
+                break;
+            }
+            // (once round; where one finds no room, once more between the others)
+            let d = richtung(w0 + (i as f32 + 0.37 * (i / zahl) as f32 + self.rng.range_f32(-0.2, 0.2)) * TAU / zahl as f32);
+            let m = hin(markt, d, self.rng.range_f32(0.50, 0.70) * self.r);
+            let m = self.landen(m, self.ufer_ab + 30.0);
+            let rk = (self.rng.range_f32(0.6, 0.85) * rk).max(self.rng.range_f32(92.0, 118.0));
+            let frei = laenge(m) < 0.8 * self.r && !self.kerne.iter().any(|k| drin(k, m) || rand_abstand(k, m) < if self.c.gross { 1.6 } else { 1.12 } * rk) && !self.schienen.iter().any(|s| an_linie(&s.l, m).0 < rk + 20.0) && !self.marken.iter().any(|k| drin(&k.0, m) || rand_abstand(&k.0, m) < rk + 20.0);
+            if !frei || self.b.anteil(&eckig(m, d, 2.0 * rk, 2.0 * rk), 20.0) < 0.9 {
+                continue;
+            }
+            let u = gedreht(d, self.rng.range_f32(0.0, 3.0));
+            let (l, br, form) = (self.rng.range_f32(46.0, 74.0), self.rng.range_f32(22.0, 34.0), if self.rng_ja(0.5) { 1 } else { 4 });
+            let m2 = self.markt(m, u, l, br, form);
+            let alt = core::mem::replace(&mut self.achse, u);
+            self.kern(m2, rk, 1.35, 0.0, false);
+            self.achse = alt;
+            let ab = self.platzecke(m2, markt);
+            self.strasse(ab, None, markt, HAUPT, 3);
+            da += 1;
+        }
     }
 
     fn rng_ja(&mut self, p: f32) -> bool {
@@ -813,7 +948,9 @@ impl<'a> Plan<'a> {
             let schiene = self.schienen.iter().any(|x| x.l.iter().any(|q| drin(&hof, *q) || drin(&garten, *q)));
             let gross_g = eckig(hin(s, u, -0.5 * gl), innen(u), gb.max(hb) + 90.0, ht + gl + 70.0);
             let strasse = self.a.einfahrten.iter().any(|e| drin(&gross_g, e.0));
-            let w = a - 0.0002 * i as f32 - if schiene || strasse { 1.0 } else { 0.0 } - if laenge(hin(s, u, -(0.5 * ht + gl))) > 0.9 * self.r { 0.04 } else { 0.0 };
+            // (no river between the palace and its town)
+            let nass = (0..14).any(|k| self.b.wasser(hin(s, u, 0.13 * k as f32 * rk)) < self.ufer_ab);
+            let w = a - 0.0002 * i as f32 - if schiene || strasse || nass { 1.0 } else { 0.0 } - if laenge(hin(s, u, -(0.5 * ht + gl))) > 0.9 * self.r { 0.04 } else { 0.0 };
             if w > best.0 {
                 best = (w, Some((u, s)));
             }
@@ -833,13 +970,13 @@ impl<'a> Plan<'a> {
         self.suche.sperren(&hof, 12.0);
         // ---- the square on the middle avenue, the avenues, streets across them
         let f = hin(s, u, 0.5 * ht);
-        let facher = self.rng.range_f32(0.36, 0.56);
-        let arme: &[f32] = if gross { &[0.0, -1.0, 1.0, -2.0, 2.0] } else { &[0.0, -1.0, 1.0] };
+        // (three that part before the gate at more than 45 degrees: nearer to each other nobody could turn from one into the next)
+        let facher = self.rng.range_f32(0.80, 0.94);
+        let arme: &[f32] = &[0.0, -1.0, 1.0];
         let mm = hin(f, u, 0.92 * rk);
         let markt = self.markt(mm, u, 78.0 * g, 60.0 * g, 0);
         let front = [hin(f, quer, -0.5 * hb - 14.0), hin(f, quer, -0.25 * hb), f, hin(f, quer, 0.25 * hb), hin(f, quer, 0.5 * hb + 14.0)];
-        self.suche.merken(&front);
-        self.wege.push((front.to_vec(), ALLEE));
+        self.lege_fest(&front, ALLEE);
         for &x in arme {
             let d = gedreht(u, x * facher);
             let weit = self.r * if x == 0.0 { 0.78 } else { 0.62 };
@@ -850,10 +987,10 @@ impl<'a> Plan<'a> {
                 t += 40.0;
             }
             if l.len() > 3 {
-                self.lege(&l, if x.abs() < 1.5 { ALLEE } else { GRUENDER });
+                self.lege(&l, ALLEE);
             }
         }
-        let spann = facher * if gross { 2.0 } else { 1.0 } + 0.22;
+        let spann = facher + 0.22;
         for k in [0.5f32, 0.92, 1.45] {
             let rr = k * rk;
             if (k - 0.92).abs() < 0.01 {
@@ -872,10 +1009,23 @@ impl<'a> Plan<'a> {
     fn festung(&mut self, m: P, u: P, rk: f32) {
         let n = if self.c.gross { 7 + (self.rng.next_u64() % 2) as usize } else { 5 + (self.rng.next_u64() % 2) as usize };
         let ecke = |i: f32, r: f32| hin(m, gedreht(u, (i + 0.5) * TAU / n as f32), r);
-        let innen_p: Vec<P> = (0..n).map(|i| ecke(i as f32, rk)).collect();
-        let frei = self.b.anteil(&(0..n).map(|i| ecke(i as f32, rk + 130.0)).collect::<Vec<_>>(), 20.0) > 0.93;
+        // ---- the wall: at each corner a bastion, two flanks and two faces that meet in a point
+        let spitze = if self.c.gross { 82.0 } else { 58.0 };
+        let mut innen_p: Vec<P> = Vec::new();
+        for i in 0..n {
+            let (vor, hier, nach) = (ecke(i as f32 - 1.0, rk), ecke(i as f32, rk), ecke(i as f32 + 1.0, rk));
+            let raus = einheit(minus(hier, m));
+            for (anders, zuerst) in [(vor, true), (nach, false)] {
+                let d = einheit(minus(anders, hier));
+                let a = hin(hier, d, 0.22 * abstand(anders, hier));
+                let n = if skalar(innen(d), raus) > 0.0 { innen(d) } else { aussen(d) };
+                let f = hin(a, n, 0.42 * spitze);
+                if zuerst { innen_p.extend([a, f, hin(hier, raus, spitze)]) } else { innen_p.extend([f, a]) }
+            }
+        }
+        let frei = self.b.anteil(&(0..n).map(|i| ecke(i as f32, rk + spitze + 70.0)).collect::<Vec<_>>(), 20.0) > 0.93;
         self.wege.push((zu(&innen_p), MAUER));
-        let aussen_p: Vec<P> = (0..2 * n).map(|i| ecke(0.5 * i as f32, if i & 1 == 0 { rk + 128.0 } else { rk * 0.93 + 92.0 })).collect();
+        let aussen_p: Vec<P> = (0..2 * n).map(|i| ecke(0.5 * i as f32, if i & 1 == 0 { rk + spitze + 66.0 } else { rk * crate::math::cos(0.5 * TAU / n as f32) + 96.0 })).collect();
         if frei {
             let mut ring = gleichmaessig(&zu(&aussen_p), 26.0);
             ring.pop();
@@ -898,16 +1048,16 @@ impl<'a> Plan<'a> {
 
     /// the region's roads come in and go to the middle, the greater first
     fn einfahrten(&mut self, markt: P) {
-        let mut e: Vec<(P, Klasse)> = self.a.einfahrten.to_vec();
+        let ein = self.a.einwaerts;
+        let mut e: Vec<(P, Klasse, P)> = self.a.einfahrten.iter().enumerate().map(|(i, e)| (e.0, e.1, ein.get(i).copied().unwrap_or(mal(einheit(e.0), -1.0)))).collect();
         if e.is_empty() {
             let w = self.rng.range_f32(0.0, TAU);
-            e = vec![(mal(richtung(w), 0.97 * self.a.radius), Klasse::Neben), (mal(richtung(w + 2.6), 0.97 * self.a.radius), Klasse::Neben)];
+            e = [w, w + 2.6].map(|w| (mal(richtung(w), 0.97 * self.a.radius), Klasse::Neben, mal(richtung(w), -1.0))).to_vec();
         }
         e.sort_by(|a, b| a.1.cmp(&b.1).then(laenge(a.0).total_cmp(&laenge(b.0))));
-        for (p, k) in e {
-            let typ = if k <= Klasse::Haupt { HAUPT } else { SAMMEL };
-            let typ = if self.c.gross || k <= Klasse::Neben { HAUPT } else { typ };
-            self.strasse(p, None, markt, typ, 4);
+        for (p, k, d) in e {
+            let typ = match k { Klasse::Autobahn | Klasse::Haupt => if self.c.gross { MAGISTRALE } else { HAUPT }, Klasse::Neben => HAUPT, _ => SAMMEL };
+            self.strasse_ueber(p, Some(d), None, None, markt, typ, 4);
         }
     }
 
@@ -916,7 +1066,7 @@ impl<'a> Plan<'a> {
         let Some(m) = self.marken.iter().find(|m| m.1 == Marke::Markt && drin(&m.0, markt)).map(|m| m.0.clone()) else { return };
         let mut von: Vec<P> = Vec::new();
         for (l, t) in &self.wege {
-            if *t == HAUPT || (!self.c.gross && *t == SAMMEL) {
+            if *t <= HAUPT || (!self.c.gross && *t == SAMMEL) {
                 for e in [l[0], l[l.len() - 1]] {
                     if laenge(e) < 0.9 * self.r && rand_abstand(&m, e) > 14.0 && self.kerne.iter().chain(&self.waelle).any(|k| rand_abstand(k, e) < 45.0) && von.iter().all(|q| abstand(*q, e) > 0.7 * self.c.kern) {
                         von.push(e);
@@ -956,6 +1106,7 @@ impl<'a> Plan<'a> {
         let wind = self.c.wind;
         let (r, _) = (self.r, markt);
         let bahn: Vec<Vec<P>> = self.schienen.iter().map(|s| s.l.clone()).collect();
+        let weit = self.c.g.map_or(1.0, |g| g.weit);
         let bahn_l = &bahn;
         let zur_bahn = |p: P| bahn.iter().map(|l| an_linie(l, p).0).fold(f32::MAX, f32::min);
         let ufer: Vec<Vec<P>> = self.ufer.clone();
@@ -982,7 +1133,7 @@ impl<'a> Plan<'a> {
         }
         // ---- the small barracks: at the edge, by the railway if there is one, near a road in
         let (l, b) = if gross { (300.0, 215.0) } else { (212.0, 158.0) };
-        let haupt: Vec<Vec<P>> = self.wege.iter().filter(|w| w.1 == HAUPT).map(|w| w.0.clone()).collect();
+        let haupt: Vec<Vec<P>> = self.wege.iter().filter(|w| w.1 <= HAUPT).map(|w| w.0.clone()).collect();
         let zur_strasse = |p: P| haupt.iter().map(|l| an_linie(l, p).0).fold(f32::MAX, f32::min);
         for (k, eben) in [(1.0f32, 4.0f32), (0.9, 7.0), (0.8, 12.0), (0.72, 25.0)] {
             let (l, b) = (l * k, b * k);
@@ -996,9 +1147,9 @@ impl<'a> Plan<'a> {
                 } else {
                     0.0
                 };
-                bahn - ((zur_strasse(p) - 0.5 * b - 20.0).max(0.0) / 220.0).min(2.0) - (laenge(p) / r - 0.8).abs() * 1.6 - 0.8 * skalar(vorn, einheit(p))
+                bahn - ((zur_strasse(p) - 0.5 * b - 20.0).max(0.0) / 220.0).min(2.0) - (laenge(p) / r - 0.82 * weit).abs() * 1.6 - 0.8 * skalar(vorn, einheit(p))
             };
-            if let Some((m, u)) = self.standort(l, b, 0.55, 0.93, 700, eben, &w) {
+            if let Some((m, u)) = self.standort(l, b, 0.55 * weit.max(0.8), 0.93, 700, eben, &w) {
                 self.anlegen(m, u, l, b, Marke::Kaserne, SAMMEL);
                 break;
             }
@@ -1027,7 +1178,8 @@ impl<'a> Plan<'a> {
             v.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
             v
         };
-        let rho = 0.72 * r;
+        let weit = self.c.g.map_or(1.0, |g| if g.umriss == Umriss::Frei { 1.0 } else { 0.92 * g.weit });
+        let rho = 0.72 * r * weit;
         let grenze = if gross { 820.0 } else { 620.0 };
         for _ in 0..if gross { 16 } else { 5 } {
             let v = kreuzungen(&self.wege, rho);
@@ -1044,7 +1196,7 @@ impl<'a> Plan<'a> {
             if best.0 * rho < grenze {
                 break;
             }
-            let p = self.landen(mal(richtung(best.1), 0.93 * r), self.ufer_ab + 10.0);
+            let p = self.landen(mal(richtung(best.1), 0.93 * r * weit), self.ufer_ab + 10.0);
             if laenge(p) > r || !self.strasse(p, None, markt, SAMMEL, 4) {
                 break;
             }
@@ -1068,7 +1220,7 @@ impl<'a> Plan<'a> {
                 let m = self.landen(mal(einheit(plus(a, b)), weit), self.ufer_ab + 14.0);
                 let typ = if k == 0 && self.c.gruen > 0.5 { RING } else { HAUPT };
                 if skalar(einheit(a), einheit(b)) > -0.2 && self.b.frei(m) {
-                    self.strasse_ueber(a, Some(m), Some(b), markt, typ, 6);
+                    self.strasse_ueber(a, None, Some(m), Some(b), markt, typ, 6);
                 }
             }
         }
@@ -1079,13 +1231,37 @@ impl<'a> Plan<'a> {
         let n = 96;
         let salz = self.c.salz ^ 0x99;
         let gross = self.c.gross;
+        let (form, weit) = self.c.g.map_or((Umriss::Frei, 1.0), |g| (g.umriss, g.weit * self.a.weite));
+        // (along its grid; a river's bank, unless its great road made it)
+        let band = match form { Umriss::Band(_) if self.c.typ != Ortstyp::Marktstrasse => am_wasser(self.b, 0.7 * self.r).map_or(self.c.achse, |w| innen(einheit(w.2))), _ => self.c.achse };
+        let doerfer: Vec<P> = self.kerne.iter().map(|k| schwerpunkt(k)).collect();
         let mut r: Vec<f32> = Vec::with_capacity(n);
+        let mut kante: Vec<f32> = Vec::with_capacity(n);
         let wege: Vec<P> = self.wege.iter().filter(|w| w.1 <= SAMMEL && w.1 != MARKT).flat_map(|w| gleichmaessig(&w.0, 40.0)).filter(|p| laenge(*p) > 0.6 * self.r).map(einheit).collect();
         for i in 0..n {
             let d = richtung(i as f32 * TAU / n as f32);
             let nah = wege.iter().map(|w| skalar(*w, d)).fold(-1.0f32, f32::max);
-            let mut v = if gross { 0.70 + 0.34 * grad(2.1 * d.0 + 2.0, 2.1 * d.1 + 8.0, salz) + 0.16 * grad(5.2 * d.0, 5.2 * d.1, salz ^ 1) + 0.22 * smooth(0.975, 0.999, nah) } else { 0.78 + 0.26 * grad(1.9 * d.0 + 2.0, 1.9 * d.1 + 8.0, salz) + 0.12 * grad(5.0 * d.0, 5.0 * d.1, salz ^ 1) + 0.17 * smooth(0.96, 0.998, nah) };
-            v = v.clamp(0.46, 0.97);
+            let frei = if gross { 0.70 + 0.34 * grad(2.1 * d.0 + 2.0, 2.1 * d.1 + 8.0, salz) + 0.16 * grad(5.2 * d.0, 5.2 * d.1, salz ^ 1) + 0.22 * smooth(0.975, 0.999, nah) } else { 0.78 + 0.26 * grad(1.9 * d.0 + 2.0, 1.9 * d.1 + 8.0, salz) + 0.12 * grad(5.0 * d.0, 5.0 * d.1, salz ^ 1) + 0.17 * smooth(0.96, 0.998, nah) };
+            let rau = 0.07 * grad(2.6 * d.0 + 2.0, 2.6 * d.1 + 8.0, salz) + 0.05 * grad(6.0 * d.0, 6.0 * d.1, salz ^ 1);
+            let v = match form {
+                Umriss::Frei => (weit * frei).clamp(0.46, 0.97),
+                Umriss::Dicht => (weit * (0.9 + rau + 0.10 * smooth(0.97, 0.998, nah))).clamp(0.4, 0.97),
+                Umriss::Band(s) => { let (a, b) = (skalar(d, band), kreuz(d, band) * s); (weit * (0.97 + rau) / laenge((a, b))).clamp(0.30, 0.97) }
+                Umriss::Eckig => { let (a, b) = (skalar(d, band).abs(), kreuz(d, band).abs()); { let halb = if self.c.typ == Ortstyp::Planstadt { (weit * 0.80).max(1.16 * self.c.kern / self.r) } else { weit * 0.80 }; (halb / a.max(b)).clamp(0.4, 0.97) } }
+                Umriss::Finger => (weit * (0.52 + 1.6 * rau + 0.46 * smooth(0.93, 0.996, nah))).clamp(0.38, 0.97),
+                // (the far side of the circle round each village it looks through)
+                Umriss::Doerfer => {
+                    let mut v = 0.26f32;
+                    for m in &doerfer {
+                        let k = if self.c.typ == Ortstyp::Doppelstadt { 0.56 } else if laenge(*m) < 0.1 * self.r { 0.36 } else { 0.27 } + rau;
+                        let (t, q) = (skalar(*m, d) / self.r, kreuz(*m, d) / self.r);
+                        if q.abs() < k {
+                            v = v.max(t + crate::math::sqrt(k * k - q * q));
+                        }
+                    }
+                    v.clamp(0.26, 0.97)
+                }
+            };
             // (as far as one can build; across a river only if the town is large)
             let (mut s, mut bis, mut nass) = (0.0f32, 0.0f32, false);
             while s < v * self.r {
@@ -1103,7 +1279,10 @@ impl<'a> Plan<'a> {
                 }
                 s += 10.0;
             }
-            r.push(bis.max(0.3 * self.r));
+            // (a town by the water reaches to its quay)
+            let am = if nass && !gross && matches!(self.c.typ, Ortstyp::Hafenstadt | Ortstyp::Kurort) { let mut s = 0.0; while s < v * self.r + 40.0 && self.b.wasser(mal(d, s)) > 0.0 { s += 6.0; } if s < v * self.r + 40.0 { s + 8.0 } else { 0.0 } } else { 0.0 };
+            kante.push(am);
+            r.push(bis.max(0.24 * self.r).max(am));
         }
         // (round the large sites)
         let marken: Vec<Vec<P>> = self.marken.iter().map(|m| gleichmaessig(&zu(&m.0), 14.0)).collect();
@@ -1130,38 +1309,131 @@ impl<'a> Plan<'a> {
             }
         }
         herum(&mut r, 14.0);
+        r.iter_mut().zip(&kante).for_each(|(r, k)| *r = r.max(*k));
         let p: Vec<P> = (0..n).map(|i| mal(richtung(i as f32 * TAU / n as f32), r[i].min(0.965 * self.a.radius))).collect();
         self.umriss = richtig(p);
     }
 
-    /// everything in one plane graph
+    /// everything in one plane graph that is a street net (ordnen.rs)
     pub fn graph(&self) -> Netz {
-        let mut n = Netz::neu(1.05 * self.a.radius);
-        // (what is exact first, the rest snaps to it)
-        for (l, t) in self.wege.iter().filter(|w| w.1 >= KEINE || w.1 == MARKT) {
-            n.legen(l, *t);
+        let alt = |p: P| self.kerne.iter().any(|k| drin(k, p) || rand_abstand(k, p) < 24.0);
+        let wasser = |p: P| self.b.wasser(p);
+        let mut n = Ordner { netz: Netz::neu(1.05 * self.a.radius), alt: &alt, wasser: &wasser };
+        // (what is exact first, the rest gives way to it)
+        for (i, (l, t)) in self.wege.iter().enumerate().filter(|w| w.1.1 >= KEINE || w.1.1 == MARKT) {
+            let _ = i;
+            n.fest(l, *t);
+        }
+        for &i in &self.fest {
+            n.fest(&self.wege[i].0, self.wege[i].1);
         }
         for s in &self.schienen {
             for (k, v) in [(0, 1.0f32), (1, -1.0)] {
                 let l: Vec<P> = daneben(&s.l, 1.0).iter().zip(&s.l).zip(&s.halb[k]).map(|((q, p), h)| hin(*p, einheit(minus(*q, *p)), v * h)).collect();
-                n.legen(&duenn(&l, 0.5), GLEIS);
+                n.fest(&duenn(&l, 0.5), GLEIS);
             }
         }
+        // ---- the streets, as they were thought of: each ends on one that was there before it
+        for i in 0..self.wege.len() {
+            let (l, t) = &self.wege[i];
+            if *t >= KEINE || *t == MARKT || self.fest.contains(&i) {
+                continue;
+            }
+            // (a closed ring begins where another crosses it, else both its ends would hang)
+            let ring = abstand2(l[0], l[l.len() - 1]) < 1.0 && l.len() > 4;
+            if ring {
+                let h = l.len() / 2;
+                let frei = !l.iter().any(|p| n.netz.nah(*p, 30.0, KEIN_WEG).is_some());
+                if frei {
+                    n.fest(l, *t);
+                    continue;
+                }
+                let ab = (0..l.len() - 1).find(|&i| n.netz.kreuzt(l[i], l[i + 1], KEIN_WEG).is_some()).unwrap_or(h);
+                let mut q: Vec<P> = l[ab..l.len() - 1].to_vec();
+                q.extend_from_slice(&l[..=ab]);
+                if let Some((_, x, _)) = n.netz.kreuzt(l[ab], l[ab + 1], KEIN_WEG) {
+                    q.insert(0, x);
+                    q.remove(1);
+                    q.push(x);
+                }
+                n.strasse(&q, *t, [false, false]);
+                continue;
+            }
+            n.strasse(l, *t, [true, true]);
+        }
+        // ---- along the water: in the town a street, farther out a path; where a street runs there already that is it
         let innen_r = 0.62 * self.r;
         for l in &self.ufer {
-            // (in the town a street runs along it, farther out a path)
-            for w in l.windows(2) {
-                let nah = laenge(mi(w[0], w[1], 0.5));
-                let im_kern = self.kerne.iter().any(|k| rand_abstand(k, w[0]) < 60.0 || drin(k, w[0]));
-                let typ = if self.ufer_ab > 12.0 && (im_kern || nah < innen_r * 0.7) { UFERSTR } else { FUSS };
-                n.legen(w, typ);
+            let typ = |a: P, b: P| {
+                let im_kern = self.kerne.iter().any(|k| rand_abstand(k, a) < 60.0 || drin(k, a));
+                if self.ufer_ab > 17.0 && (im_kern || laenge(mi(a, b, 0.5)) < innen_r * 0.7) { UFERSTR } else { FUSS }
+            };
+            let mut von = 0;
+            for i in 1..l.len() {
+                if i + 1 == l.len() || typ(l[i], l[i + 1]) != typ(l[i - 1], l[i]) {
+                    n.strasse(&l[von..=i], typ(l[i - 1], l[i]), [true, true]);
+                    von = i;
+                }
             }
         }
-        for (l, t) in self.wege.iter().filter(|w| w.1 < KEINE && w.1 != MARKT) {
-            n.legen(l, *t);
-        }
-        n.legen(&zu(&self.umriss), RAND);
-        n.verbinden(FUSS, 2.0 * self.a.radius, self.achse);
+        n.fest(&zu(&self.umriss), RAND);
+        self.binden(&mut n);
+        n.netz.verschmelzen(4.5, &|t| matches!(t, MARKT | GRENZE | RAND));
+        n.maschen(&|t| t == MARKT);
+        self.durchfahrt(&mut n.netz);
+        let mut n = n.netz;
+        n.verbinden(GRENZE, 2.0 * self.a.radius, self.achse);
         n
+    }
+
+    /// what a wall, the railway or the river parts is tied together (a gate, a crossing, a bridge); no loose ends but where the region's roads come in
+    fn binden(&self, n: &mut Ordner) {
+        let ein = |p: P| self.a.einfahrten.iter().any(|e| abstand(e.0, p) < 1.5);
+        for runde in 0..2 {
+            n.netz.stutzen(&ein);
+            if runde == 0 {
+                n.zusammenfuehren(SAMMEL, 520.0, &|p, q| {
+                    let l = abstand(p, q);
+                    let k = (l / 9.0) as i32 + 1;
+                    let mut w = l;
+                    for i in 1..k {
+                        let x = mi(p, q, i as f32 / k as f32);
+                        if self.b.wasser(x) < 3.0 {
+                            w += 9.0;
+                        }
+                        if self.marken.iter().any(|m| !matches!(m.1, Marke::Wallgruen | Marke::Gleis) && drin(&m.0, x)) {
+                            return f32::MAX;
+                        }
+                    }
+                    w
+                }, &ein);
+            }
+        }
+    }
+
+    /// the region's roads go through the town as great streets: from each way in the shortest way to the next ones, wide all along
+    fn durchfahrt(&self, n: &mut Netz) {
+        let mut e: Vec<(P, Klasse)> = self.a.einfahrten.iter().copied().filter(|e| e.1 <= Klasse::Neben).collect();
+        e.sort_by(|a, b| crate::math::atan2(a.0.1, a.0.0).total_cmp(&crate::math::atan2(b.0.1, b.0.0)));
+        if e.len() < 2 {
+            return;
+        }
+        for i in 0..e.len() {
+            let (a, b) = (e[i], e[(i + 1) % e.len()]);
+            if i == 1 && e.len() == 2 {
+                break;
+            }
+            let (Some(&x), Some(&y)) = (n.ecken_nah(a.0, 1.5).first(), n.ecken_nah(b.0, 1.5).first()) else { continue };
+            // (great streets draw it; not through the old centre's lanes if there is a ring)
+            let w = n.weg(x, y, &|k| match k.typ { t if t >= KEINE => 6.0, MAGISTRALE | HAUPT => 0.7, RING | ALLEE => 0.75, GASSE | ENGE | MARKT => 2.0, _ => 1.0 });
+            for k in w {
+                let t = &mut n.k[k as usize].typ;
+                *t = match *t {
+                    GASSE | ENGE => GESCHAEFT,
+                    WOHN | SAMMEL | GEWERBE | GRUENDER | VILLA | UFERSTR | STICH => HAUPT,
+                    t => t,
+                };
+            }
+        }
     }
 }
