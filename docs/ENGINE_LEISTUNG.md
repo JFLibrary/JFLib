@@ -1178,8 +1178,49 @@ der beste Lauf, und er sagt: nicht langsamer, nicht: schneller.
 für Byte gleich** mit denen des alten Programms. render3dtest `remove` (`shared_levels`) prüft es für jede Entfernung, für 32-Bit-Netze, das
 Entfernen und falsche Angaben, auf Voll und Basis.
 
-**Was noch ginge**: Ecken in 16 statt 32 Byte (rund 420 MB weniger) ändern Kanten und Schattierung um einzelne Stufen, darum nicht gemacht. Ganze
-Netze, die zwei Modelle gleich haben (Laufrollen, Türme), sind 50 MB.
+**Was noch ginge**: Ecken in 16 statt 32 Byte (rund 420 MB weniger) ändern Kanten und Schattierung um einzelne Stufen, darum hier
+nicht gemacht (jetzt doch, mit dem Ja des Nutzers: der nächste Abschnitt). Ganze Netze, die zwei Modelle gleich haben (Laufrollen, Türme), sind 50 MB.
+
+### Umsetzung L3: Ecken in 16 Byte (2026-12-24)
+
+Der Nutzer hat zugestimmt, dass Kanten und Schattierung um einzelne Stufen abweichen. Das Format, seine Raster und die Schnittstelle stehen in
+`docs/RENDER3D.md`, „Ecken in 16 Byte“; hier, was es dem Spiel bringt.
+
+- **Wer sie bekommt**: alle Modelle von `fuhrpark.rs` (Fahrzeuge, Wracks, Waffen, Bauten, Dinge), gepackt auf den Ladefäden
+  (`FertigTeil::verkleinern`). 45,5 Millionen Ecken in 16 Byte, 0,9 Millionen in 32: 137 von 16 822 Netzen, große Häute von Flugzeugen, deren UV
+  in einem Stück weiter als 16 Wiederholungen reichen. Bei 32 bleiben auch Pflanzen (ihre Blätter tragen in u die Helligkeit), Figuren mit Haut,
+  Gelände und die Zellen der Stadt.
+- **Ein Raster je Modell**, vom Ursprung aus gezählt: Netze, die aneinanderstoßen, runden gleich. Was bei 32 Byte bleibt, bekommt seine Orte auf
+  dasselbe Raster (`CompactGrid::nearest`).
+- **`--ecken32`** lädt alles wie vorher; `game2 --ecken` misst jedes Modell auf dem Prozessor nach (Fehler, Nähte, dünne Abstände), die Gruppe
+  `daten` drei davon.
+
+| Übungsplatz (Welt r5), 387 Modelle | 32 Byte | 16 Byte |
+| --- | ---: | ---: |
+| Netze der Fahrzeuge / der Wracks | 536 / 1 354 MB | **327 / 832 MB** |
+| Netze in Gebrauch / Platz | 2 051 / 2 308 MB | **1 281 / 1 441 MB** |
+| beim Laden, vor dem Zuschnitt | 2 446 MB | 1 488 MB |
+| Grafikkarte zusammen, nach dem Laden / im Gefecht | 5 314 / 5 397 MB | **4 447 / 4 530 MB** |
+| private Bytes des Prozesses | 6 241 MB | 5 408 MB |
+| geladen in, drei Paare (CPU-Zeit aller Fäden) | 21,7 / 31,0 / 30,1 s (51 bis 54 s) | 22,6 / 32,1 / 28,0 s (51 bis 52 s) |
+| Zeit der Grafikkarte für ein Bild, Summe über elf Orte, bester von sechs Läufen | 80,6 ms | 80,6 ms |
+
+Die Karte taktete je nach fremder Last verschieden hoch. Darum auch so gerechnet: Durchgänge mit Netzen geteilt durch die Durchgänge über den ganzen
+Bildschirm im selben Bild, Summe der elf Orte, Mittel aus sechs Läufen: 22,51 ± 0,16 mit 32 Byte, 22,62 ± 0,23 mit 16. Kein messbarer Unterschied.
+
+**Genauigkeit**, gemessen über alle 386 Modelle: höchstens 31 µm je Achse (3,8 µm bis ±8 m), 0,063 Texel bei 1024, 0,0074°. 18,9 Millionen Orte, keiner
+zwischen zwei Netzen getrennt. Von 1,63 Millionen Abständen zwischen 5 µm und 2 mm kehren 285 ihre Seite um, der weiteste mit 39 µm.
+
+**Das Bild**: Zwei Läufe mit 32 Byte sind Byte für Byte gleich, ebenso (54 Bilder) `--ecken32` und das Programm davor. Mit 16 Byte weichen in 1 290 Bildern
+aller 129 Arten (heil und als Wrack, fünf Seiten) 2,1 % der Punkte um irgendetwas ab, 0,040 % um mehr als 2 von 255 Stufen, 0,005 % um mehr als 8. 53 der Bilder
+haben eine Stelle von 8 × 8 Punkten oder mehr, die anders ist, die größte 0,26 % des Bildes. Was ich davon angesehen habe (die zehn größten und sechs kleinere), ist von zwei Arten: **Flächen, die im Modell genau in einer
+Ebene liegen** (0,0 µm Abstand; am Boxer ein Ring auf dem Dach, am m1150_abv die Deckel der Kisten). Dort entscheidet schon immer die Rundung, welche man sieht,
+in beiden Formen je nach Standort eine andere. Und einzelne Texel der Schattenkarte neben dünnen Rohren. Zwölf langsame Kamerafahrten (480 Bilder,
+5 mm und 4 cm je Bild) flimmern gleich viel wie vorher. Die Stadt (32 Bilder) ist mit und ohne `--ecken32`
+Byte für Byte dieselbe.
+
+**Was noch ginge**: Die Zellen der Stadt (0,45 bis 0,57 GB Netze, zu etwa 60 % Ecken) brächten rund 0,15 GB. Sie brauchen Raster von 2⁻¹³ oder 2⁻¹² m, und
+Nachbarn müssen am Rand dasselbe haben.
 
 ## Im Bild
 

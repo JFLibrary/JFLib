@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [air_body.rs](#render3dair_bodyrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [ground_map.rs](#render3dground_maprs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [patience.rs](#render3dpatiencers) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers) · [tracks.rs](#render3dtracksrs) · [water.rs](#render3dwaterrs)
+  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [air_body.rs](#render3dair_bodyrs) · [compact.rs](#render3dcompactrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [ground_map.rs](#render3dground_maprs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [patience.rs](#render3dpatiencers) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers) · [tracks.rs](#render3dtracksrs) · [water.rs](#render3dwaterrs)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -23047,6 +23047,8 @@ ahead (shaders_spv.rs) on Vulkan, handed to the browser as text on WebGPU.
        texel); renderer.add_texture_levels(&TextureLevels): a texture with its mip levels given, BC7 blocks or RGBA8, up as
        it is or converted on the CPU into the arrays' format (BC7 decoded where the device has none); ktx2: the KTX2
        container of such textures, a writer and a reader of the subset (ktx2.rs, texture.rs)
+  (GAME2 L3) CompactVertices::new(positions, normals, uvs, grid), renderer.add_compact_mesh(&vertices, indices): a mesh whose
+       vertices take 16 bytes on the GPU instead of 32, beside the others (compact.rs, vertex.wgsl)
 
 Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -23070,7 +23072,8 @@ LODS_MAX: usize = 8
 /// the WGSL sources and their embedded words (render3dtest: the embedding check)
 CULL_WGSL: &str = include_str!("cull.wgsl")
 SCATTER_WGSL: &str = include_str!("scatter.wgsl")
-DRAW_WGSL: &str = include_str!("draw.wgsl")
+/// (GAME2 L3, B8) vertex.wgsl, the pool's two forms of a vertex, before each module that reads it
+DRAW_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.w ...
 /// (G5d) the depth pyramid of the occlusion test
 HIZ_WGSL: &str = include_str!("hiz.wgsl")
 /// (G7f) the blended instances sorted back to front
@@ -23081,20 +23084,20 @@ BLOCKS_WGSL: &str = include_str!("blocks.wgsl")
 POST_WGSL: &str = include_str!("post.wgsl")
 PARTICLES_WGSL: &str = include_str!("particles.wgsl")
 /// (GAME2 wave 1c) the terrain's shaders: draw.wgsl with terrain.wgsl appended (they shade as the instances do)
-TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+TERRAIN_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.w ...
 /// (GAME2 wave 2b) the picture of style 1: draw.wgsl with look.wgsl appended (the main pass's look); the terrain's (draw.wgsl,
 /// terrain.wgsl, look.wgsl, look_terrain.wgsl); the passes after a scene in linear light
 /// ((engine wave 1) both with the air's block and the clouds' shadows: air_over.wgsl, air_cloud.wgsl)
-LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgs ...
-TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+LOOK_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.w ...
+TERRAIN_LOOK_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.w ...
 /// (GAME2, the region) a terrain with a map on it (ground_map.rs) or holes in it: the terrain's look with look_ground.wgsl
-GROUND_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+GROUND_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.w ...
 HDR_WGSL: &str = include_str!("hdr.wgsl")
 /// (GAME2 engine wave 1) the maps of the sun's shadows beyond the cascades
 FAR_SHADOW_WGSL: &str = include_str!("far_shadow.wgsl")
 /// (GAME2 engine wave 1) plants as fields: draw.wgsl, terrain.wgsl, look.wgsl, look_terrain.wgsl with the clouds' shadows and
 /// plants.wgsl appended
-PLANTS_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+PLANTS_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.w ...
 /// (engine wave 1) the air: the sky's table, the pass over the scene's image, the last pass with a pattern against bands (air.rs); the
 /// particles seen through it
 AIR_WGSL: &str = concat!(include_str!("hdr.wgsl"), include_str!("air_over. ...
@@ -23110,7 +23113,7 @@ FS_BODY_MOVED_SPV: &[u32] = spv::FS_BODY_MOVED
 FS_PARTICLE_AIR_SPV: &[u32] = spv::FS_PARTICLE_AIR
 FS_BLEND_LOOK_AIR_SPV: &[u32] = spv::FS_BLEND_LOOK_AIR
 /// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
-TEMPORAL_WGSL: &str = include_str!("temporal.wgsl")
+TEMPORAL_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("tempor ...
 /// far_shadow.wgsl's entry points, and draw.wgsl's impostors seen from above
 VS_FAR_SPV: &[u32] = spv::VS_FAR
 FS_FAR_FIRST_SPV: &[u32] = spv::FS_FAR_FIRST
@@ -23251,7 +23254,7 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 
 - **`struct MeshData<'a>`**
   a mesh's data: one normal and one uv per position, three indices per triangle, counter-clockwise from
-  outside.  Copied into the pools (a vertex is 32 bytes; 16-bit indices up to 65536 vertices, of which
+  outside.  Copied into the pools (a vertex is 32 bytes, or 16: CompactVertices; 16-bit indices up to 65536 vertices, of which
   the GPU is fond); the renderer keeps no copy.
   - `positions: &'a [[f32; 3]]`
   - `normals: &'a [[f32; 3]]`
@@ -23341,7 +23344,8 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   where a mesh lies in the pools, and its bounding sphere in its own coordinates
   - `first_index: u32`
   - `indices: u32`
-  - `base_vertex: u32`
+  - `base_vertex: u32` -- what a draw adds to each index: the place in the vertices' pool in vertices of 32 bytes; of a mesh of 16 bytes a vertex
+    (Renderer::add_compact_mesh, is_compact) in those, with the form's number in bits 28 to 30
   - `vertices: u32`
   - `wide: bool` -- its indices are 32 bits wide: more than 65536 vertices (a level that shares them: an index beyond 65535)
   - `center: [f64; 3]`
@@ -23516,9 +23520,10 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   it trims.  A scene waits for its frames' slots as its renderer did when the scene was made
 - **`fn meshes_fit(&self, vertices: u32, indices16: u32, indices32: u32) -> bool`**
   a mesh of so many vertices and 16-bit or 32-bit indices finds room as the pools are now: add_mesh grows none of them (a pool
-  that grows needs its new self beside the old one, more than a full card may have: a streamed world asks first and waits)
+  that grows needs its new self beside the old one, more than a full card may have: a streamed world asks first and waits).  `vertices`:
+  of 32 bytes; two of a compact mesh (add_compact_mesh) count as one
 - **`fn pool_use(&self) -> [(u32, u32, u32); 3]`**
-  (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
+  (G7f; tests, tools) per pool (vertices of 32 bytes ((GAME2 L3) two compact ones), 16-bit, 32-bit indices): elements up to its end, its room, and the free
   elements below the end that removals left (ranges, handed out again before the end grows)
 - **`fn mesh_info(&self, id: MeshId) -> Option<MeshInfo>`**
 - **`fn set_lods(&mut self, mesh: MeshId, lods: &[Lod]) -> Result<()>`**
@@ -23820,6 +23825,86 @@ the anti-aliasing over time (body_moved) read that.  Barriers: the images go Und
 
 - **`const fn new() -> CloudBody`**
   a summer's day's heaped clouds
+
+### `render3d/compact.rs`
+
+Source: [`lib/render3d/compact.rs`](../../../lib/render3d/compact.rs)
+
+```text
+compact -- (GAME2 L3, B8) a mesh's vertices in 16 bytes instead of 32 on the GPU (docs/RENDER3D.md "Ecken in 16 Byte"; vertex.wgsl reads
+them), for meshes whose caller asks for it.  Nothing else changes: the same pools, lists, passes and detail levels, meshes of both
+forms beside each other in one draw.
+
+  CompactGrid::of(positions of everything that belongs together) -> Option<CompactGrid>    the finest grid that holds them all
+  center_uvs(&mut uvs, &[triangles of the mesh, of its levels ..])     for textures that repeat: each connected part near uv 0
+  CompactVertices::new(positions, normals, uvs, grid) -> Option<CompactVertices>           on any thread; None: it stays at 32 bytes
+  Renderer::add_compact_mesh(&vertices, indices) -> Result<MeshId>     a mesh like any other; add_mesh_level, set_lods, remove_mesh ..
+
+The 128 bits: 3 x 21 of the position, 2 x 17 of the uv, 2 x 15 of the normal (octahedral), 1 of the grids' number; its other 3 bits are
+in the mesh's base vertex (bits 28 to 30, 0 for a mesh of 32 bytes), so a vertex shader knows from the index alone what it reads.
+
+  position  whole steps of 2^-17 (up to 8 from the origin), 2^-16 (16), 2^-15 (32) or 2^-14 (64): off by half a step an axis at most,
+            4 to 31 micrometres where the unit is a metre.  The steps are powers of two and begin at the origin, never at a mesh's
+            corner: a place has the same code in every mesh of the same grid, so what shares an edge goes on sharing it.  That is why
+            the grid is the caller's choice, one for all that lies in one frame; what of it stays at 32 bytes goes up with
+            CompactGrid::nearest of its places
+  uv        steps of 2^-16 (up to 1 from 0), 2^-15 (2), 2^-14 (4), 2^-13 (8), the finest that holds the mesh: off by 1/16 of a texel of
+            1024 at most, by 1/128 where a mesh stays within 1
+  normal    off by 0.0075 degrees at most (half a step of 1 / 16383 in the octahedral map, times its stretch, root of 18); the axes exact
+
+A mesh stays at 32 bytes (None) when a coordinate is beyond the grid, a uv beyond 8, or a normal not of length 1.
+```
+
+- **`struct CompactGrid(u8)`**
+  (GAME2 L3) the steps of compact vertices' positions, 2^-17 to 2^-14: the same for all meshes that lie in one frame and meet there
+
+**`impl CompactGrid`**
+
+- **`fn holding(extent: f32) -> Option<CompactGrid>`**
+  the finest grid that holds every coordinate up to `extent` either way (None: beyond 64)
+- **`fn of<'a>(positions: impl IntoIterator<Item = &'a [f32; 3]>) -> Option<CompactGrid>`**
+  the finest grid that holds all these positions: of a model, of everything that meets (None: one is beyond 64 or not a number)
+- **`fn step(self) -> f32`**
+  the distance of two neighbouring values; a coordinate is off by half of it at most
+- **`fn reach(self) -> f32`**
+  the largest coordinate it holds
+- **`fn nearest(self, p: [f32; 3]) -> [f32; 3]`**
+  the place of the grid nearest to p, where a compact vertex of p is drawn: for the meshes of the same frame that stay at 32 bytes (a
+  uv too far from 0, say), so that they still meet the compact ones at the very same places.  p as it is beyond the grid
+
+- **`struct CompactVertices`**
+  (GAME2 L3) a mesh's vertices in 16 bytes each, ready for Renderer::add_compact_mesh; made on any thread
+
+**`impl CompactVertices`**
+
+- **`fn new(positions: &[[f32; 3]], normals: &[[f32; 3]], uvs: &[[f32; 2]], grid: CompactGrid) -> Option<CompactVertices>`**
+  a mesh's positions, normals and uv in 16 bytes a vertex.  None when they do not fit within the errors above, and the mesh goes to
+  Renderer::add_mesh as it is: a coordinate beyond `grid`, a uv beyond 8 either way (center_uvs brings most of them near 0), a normal
+  not of length 1 (a thousandth), values not one per vertex, none, not finite
+- **`fn len(&self) -> usize`**
+- **`fn is_empty(&self) -> bool`**
+- **`fn grid(&self) -> CompactGrid`**
+  the grid of its positions
+- **`fn uv_step(&self) -> f32`**
+  the distance of two neighbouring values of its uv
+- **`fn vertex(&self, i: usize) -> ([f32; 3], [f32; 3], [f32; 2])`**
+  vertex i as the shader sees it: position, normal, uv (vertex.wgsl in f32; the normal's root to its last places)
+
+- **`fn center_uvs(uvs: &mut [[f32; 2]], triangles: &[&[u32]])`**
+  (GAME2 L3) for a mesh whose textures repeat (Wrap::Repeat, no Detail, no Leaves): every connected part of it moved in uv by whole
+  numbers so that it lies around 0.  The picture is the same, the steps of its compact form are finer (a model's uv often count metres
+  from one end to the other).  `triangles`: the indices of the mesh and of all its levels (three a triangle, those out of range are
+  passed over); vertices none of them uses are moved each for itself
+
+**`impl Renderer`**
+
+- **`fn add_compact_mesh(&mut self, v: &CompactVertices, indices: &[u32]) -> Result<MeshId>`**
+  (GAME2 L3) a mesh whose vertices take 16 bytes each on the GPU (CompactVertices): drawn, lit, shadowed and removed as any other,
+  beside meshes of 32 bytes, its detail levels made over its vertices (add_mesh_level with the data the vertices were made of) or
+  meshes of their own in either form.  MeshInfo::base_vertex then has the form's number in its bits 28 to 30.  Invalid for indices
+  not in threes, none or out of range.  With set_mesh_stress above 0 a mesh of 32 bytes a vertex, denser as add_mesh makes it
+- **`fn is_compact(&self, mesh: MeshId) -> bool`**
+  (GAME2 L3) whether a mesh's vertices take 16 bytes each (add_compact_mesh, and the levels over such a mesh's vertices)
 
 ### `render3d/detail.rs`
 
@@ -25607,7 +25692,7 @@ SKIN_JOINTS_MAX: u32 = 1024
   without a skin and for joints not as many as the skin's
 - **`fn vertex_buffer(&self) -> &Buffer`**
   (GAME2 wave 2a; tests) the pool of every mesh's vertices: 32 bytes each (position and u, normal and v), a mesh's from
-  MeshInfo::base_vertex; a posed mesh's as the last skinning pass wrote them
+  MeshInfo::base_vertex ((GAME2 L3) a compact one's 16 bytes each: compact.rs); a posed mesh's as the last skinning pass wrote them
 
 **`impl Scene`**
 

@@ -167,6 +167,21 @@ pub fn maps<'c>(cache: &'c mut TexCache, t: &TexSpec, size: usize) -> &'c TexMap
     cache.entry(key).or_insert_with(|| crate::vorlage::maps(&t.kind).unwrap_or_else(|| generate(t, size)))
 }
 
+/// (L3, B14) the maps of all these textures the cache does not have yet, several at a time beside each other: the same maps in the cache as
+/// when `maps` makes them one after the other.  Eight at once: each takes some 80 MB while it is made at 1024 texels
+#[cfg(not(target_arch = "wasm32"))]
+pub fn vorab(cache: &mut TexCache, specs: Vec<TexSpec>, size: usize) {
+    let mut fehlt: BTreeMap<String, TexSpec> = specs.into_iter().map(|t| (alloc::format!("{} {}", t.key(), size), t)).collect();
+    fehlt.retain(|k, _| !cache.contains_key(k));
+    let fehlt: alloc::sync::Arc<Vec<(String, TexSpec)>> = alloc::sync::Arc::new(fehlt.into_iter().collect());
+    for von in (0..fehlt.len()).step_by(8) {
+        let n = (fehlt.len() - von).min(8);
+        let f = fehlt.clone();
+        let fertig = crate::umgebung::auf_allen_kernen(n, move |k| generate(&f[von + k].1, size));
+        cache.extend(fehlt[von..von + n].iter().map(|x| x.0.clone()).zip(fertig));
+    }
+}
+
 /// the generated maps, rows from the top, 4 bytes a texel
 #[derive(Clone, Debug, PartialEq)]
 pub struct TexMaps {

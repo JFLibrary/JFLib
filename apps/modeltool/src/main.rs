@@ -7,6 +7,7 @@
 //        script with the same parameters and modules is not built again (the report's key; --force builds anyway).
 //        Exit code 0: built and every check passed; 1: the script failed; 3: built, but a check failed; 2: usage.
 //        --gemeinsam: the glTF's materials take their normals and their roughness from a few pictures all models share (gemeinsam.rs)
+//        --no-tex: without DIR/tex/, the generated textures as single PNGs
 //   modeltool --report FILE.jfs [--param ...]    only the report, to stdout (no files, no pictures)
 //   modeltool FILE.jfs --werkstoffe [--gemeinsam]   the materials with the generator's keys of their textures, to stdout
 //   modeltool --api                              the script's functions with their parameters
@@ -182,6 +183,9 @@ mod umgebung;
 // (L3, B1) vehicles share the relief and the roughness of their surfaces (--gemeinsam)
 #[cfg(not(target_arch = "wasm32"))]
 mod gemeinsam;
+// (L3, B1) the pattern of scorched parts lies where their borders show least (--gemeinsam)
+#[cfg(not(target_arch = "wasm32"))]
+mod naht;
 mod texgen;
 // (GAME2 wave 4b) the plants' texture kinds: bark, leaves, foliage, grass
 mod texgen_pflanzen;
@@ -243,6 +247,8 @@ pub struct Options {
     pub poses: Vec<String>,
     /// (L3, B1) --gemeinsam: the glTF's materials share their relief and their roughness (gemeinsam.rs)
     pub gemeinsam: bool,
+    /// (L3, B14) --no-tex: no DIR/tex/ (a bake takes the pictures out of the glTF)
+    pub no_tex: bool,
 }
 
 fn usage() -> i32 {
@@ -505,7 +511,7 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
 /// --beauty, the pictures for people
 #[cfg(not(target_arch = "wasm32"))]
 fn extras(model: &host::Model, dir: &str, o: &Options, cache: &mut texgen::TexCache) {
-    if model.materials.iter().any(|m| m.texture.is_some()) {
+    if !o.no_tex && model.materials.iter().any(|m| m.texture.is_some()) {
         let tdir = format!("{dir}tex");
         let _ = plat::mkdir(&tdir);
         for m in &model.materials {
@@ -714,7 +720,7 @@ fn run_main() -> i32 {
             return 2;
         }
     };
-    let o = Options { size, no_grid: has("--no-grid"), no_images: has("--no-images"), force: has("--force") || beauty || fit_on || motion_on, gemeinsam: has("--gemeinsam"), beauty, cameras_only: has("--cameras"), tex, fit: fit_on, rules, motion: motion_on, motion_rules, poses: motionrun::filter(&args) };
+    let o = Options { size, no_grid: has("--no-grid"), no_images: has("--no-images"), force: has("--force") || beauty || fit_on || motion_on, gemeinsam: has("--gemeinsam"), no_tex: has("--no-tex"), beauty, cameras_only: has("--cameras"), tex, fit: fit_on, rules, motion: motion_on, motion_rules, poses: motionrun::filter(&args) };
     if let Some(dir) = value("--examples") {
         let dir = format!("{}/", dir.trim_end_matches(['/', '\\']));
         let mut worst = 0;
@@ -765,7 +771,7 @@ fn run_main() -> i32 {
             continue;
         }
         if a.starts_with("--") {
-            if !matches!(a.as_str(), "--no-grid" | "--no-images" | "--force" | "--report" | "--verify-dirty" | "--beauty" | "--cameras" | "--pruefen" | "--bewegung" | "--werkstoffe" | "--gemeinsam") {
+            if !matches!(a.as_str(), "--no-grid" | "--no-images" | "--force" | "--report" | "--verify-dirty" | "--beauty" | "--cameras" | "--pruefen" | "--bewegung" | "--werkstoffe" | "--gemeinsam" | "--no-tex") {
                 err(&format!("modeltool: unbekannte Option {}\n", a));
                 return 2;
             }

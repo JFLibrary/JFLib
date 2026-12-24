@@ -11,7 +11,7 @@ let _defs = [
   ["t_90m_auspuff", {texture: "cast_iron", color: "#54402f", tile: 0.5, wear: 0.9, seed: 97}],
   ["t_90m_messing", {texture: "brass", color: "#a5824a", tile: 0.3, wear: 0.4, seed: 88}],
   // ---- nach dem Treffer, nach dem Brand
-  ["t_90m_angebrannt_tarn", {texture: "burnt", color: "#4b5339", color2: "#8f8160", tile: 3.2, wear: 0.58, seed: 89}],
+  ["t_90m_angebrannt_tarn", {texture: "burnt", color: "#4b5339", color2: "#8f8160", tile: 3.2, wear: 0.58, seed: 85}],
   ["t_90m_ausgebrannt_tarn", {texture: "burnt", color: "#454d32", color2: "#7d7052", tile: 2.6, wear: 0.80, seed: 90}],
   ["t_90m_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 91}],
   ["t_90m_verbund", {texture: "plaster", color: "#6a6252", tile: 0.4, wear: 1.0, seed: 92}],       // das Innere aufgerissener Kästen

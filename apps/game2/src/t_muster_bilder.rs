@@ -2,8 +2,10 @@
 //
 //   game2 --munster-bilder DIR --nur muster_NAME[,muster_NAME ..]     NAME (its file: abrams) on the yard's concrete, whole and as its two
 //                              wrecks without smoke, each from 3, 15 and 60 m away, always the same places and the same light
+//   game2 --munster-bilder DIR --nur musterreihe                      every vehicle of the yard that has wrecks, whole and as both, from 15 m
 //   game2 --munster-bilder DIR --nur musterpaar_A+B                   two beside each other, whole and burnt out: does a pattern they share show?
 
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -64,6 +66,24 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
         ende(&mut st, n, None);
         hin(&mut st, n, PLATZ[0] - 120.0);
     }
+    if nur.iter().any(|n| n == "musterreihe") {
+        // (one of each kind, in the order of their names: two runs over two bakes name the same pictures)
+        let alle: BTreeMap<String, usize> = st.s.gefecht.as_ref().map(|g| g.panzer.iter().enumerate().rev().map(|(i, p)| (String::from(p.bau.art.datei()), i)).collect()).unwrap_or_default();
+        for (name, &n) in &alle {
+            ende(&mut st, n, None);
+            hin(&mut st, n, PLATZ[0]);
+            let (l, b) = lage(&st, n).ok_or("kein Fahrzeug")?;
+            let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
+            // (a large one from farther away: all of it is in the picture)
+            let w = 15.0 + b.x + 1.2 * (b.z - 4.0).max(0.0);
+            for (zustand, tot) in [("heil", None), ("wrack1", Some(Ende::Beschaedigt)), ("wrack2", Some(Ende::Ausgebrannt))] {
+                ende(&mut st, n, tot);
+                f.von(&mut st, &format!("musterreihe_{name}_{zustand}"), a(0.72 * w, 2.6 + 0.1 * (w - 17.0), 0.69 * w), a(0.0, 1.3, 0.0), 40.0)?;
+            }
+            ende(&mut st, n, None);
+            hin(&mut st, n, PLATZ[0] - 120.0);
+        }
+    }
     for paar in nur.iter().filter_map(|n| n.strip_prefix("musterpaar_")) {
         let (a, b) = paar.split_once('+').ok_or("musterpaar_A+B")?;
         let (na, nb) = (finde(&st, a)?, finde(&st, b)?);
@@ -87,7 +107,7 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
 
 pub fn bilder(dir: &str) -> Option<i32> {
     let nur: Vec<String> = crate::arg("--nur")?.split(',').map(String::from).collect();
-    if !nur.iter().all(|n| n.starts_with("muster_") || n.starts_with("musterpaar_")) {
+    if !nur.iter().all(|n| n.starts_with("muster_") || n.starts_with("musterpaar_") || n == "musterreihe") {
         return None;
     }
     Some(match folge(dir.trim_end_matches(['/', '\\']), &nur) {

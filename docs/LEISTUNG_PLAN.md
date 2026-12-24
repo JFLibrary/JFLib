@@ -40,9 +40,11 @@ RTX 2070 SUPER (8 GB), Ryzen 9 5900X (12 Kerne), Bildschirm mit 165 Hz. Fast all
 
 | | gemessen |
 | --- | --- |
-| Grafikspeicher des Militärspiels mit Landstrich | 5,4 GB geladen, 6,1 GB beim Laden (zweite Landstrich-Runde); erste Fassung 5,8 und 7,6 GB |
-| … davon Texturen der Fahrzeuge und Dinge | 5 204 Dateien, 2,1 GB (Welt r5); in der letzten Messung 1,8 GB zugleich geladen |
-| … davon Netze | 1,15 GB bei 195 Modellen (22.12.), davon 0,79 GB Wracks; heute sind es mehr Modelle, neu zu messen (J1) |
+| Grafikspeicher des Militärspiels mit Landstrich, geladen | **4,79 GB** (24.12. abends, mit B1 und B8), davor 6,65 GB (derselbe Stand ohne beide) |
+| … ohne Landstrich | **3,46 GB**, davor 5,30 GB; im Gefecht 3,56 statt 5,40 GB |
+| … privater Speicher des Prozesses mit Landstrich | 8,0 GB, davor 9,8 GB |
+| … davon Texturen | 1,75 GB mit Landstrich (heile Fahrzeuge 0,67, Wracks 0,28, Pflanzen 0,23, Bauten 0,18, leerer Platz 0,23); davor 2,72 GB |
+| … davon Netze | 1,39 GB in 1,77 GB Platz (Wracks 0,83, heile Fahrzeuge 0,33, Waffen und Figuren 0,14); davor 2,24 in 2,67 GB |
 | … Boden des ganzen Landes, 100 × 60 km | rund 0,13 GB, gleich wie groß das Land ist |
 | Gerbersheim auf der Grafikkarte | rund 2,0 GB: 0,97 Texturen, 0,45 bis 0,57 Netze, 0,45 Ziele und Schatten |
 | Ein Spielschritt (60 je Sekunde, also höchstens 16,7 ms), Übungsplatz, 129 Fahrzeuge | in Ruhe 1,8 ms, im Leopard 2,0, **im Gefecht 15,9** (bei voller Last des Rechners 2,5 / 4,0 / 19,5) |
@@ -89,20 +91,21 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 
 | | Was | Bringt (geschätzt) | Stand |
 | --- | --- | --- | --- |
-| B1 | **Relief und Rauheit teilen.** `modeltool` rechnet sie aus Muster, wenigen Stufen der Abnutzung und wenigen Zufallszahlen; das Maß der Kachel kommt über die Stärke der Normalen. Gleicher Inhalt ist dann eine Datei, das Spiel lädt sie einmal (das kann es schon). Aus rund 1 800 Festlegungen würden 200 bis 400. Gebaut als Schalter (`modeltool --gemeinsam`, `munster.py --gemeinsam`), ohne ihn bleibt jedes Byte; vier Fahrzeuge mit Wracks gebacken: 110,9 → 86,4 MB | gerechnet 1 806 → 968 MB | gebaut; **alle Fahrzeuge erst nach dem Ja des Nutzers zu den Bildern** (Frage 3) |
+| B1 | **Relief und Rauheit teilen.** `modeltool` rechnet sie aus Muster, wenigen Stufen der Abnutzung und wenigen Zufallszahlen; das Maß der Kachel kommt über die Stärke der Normalen. Gleicher Inhalt ist dann eine Datei, das Spiel lädt sie einmal (das kann es schon). Aus rund 1 800 Festlegungen würden 200 bis 400. Gebaut als Schalter (`modeltool --gemeinsam`, `munster.py --gemeinsam`), ohne ihn bleibt jedes Byte; vier Fahrzeuge mit Wracks gebacken: 110,9 → 86,4 MB | **gemessen: Texturen der Fahrzeuge und Wracks 1 806 → 946 MB, die ganze Karte 5 300 → 4 329 MB** | gebacken nach `build/game2-munster-gem1` (alle 387 Fahrzeugmodelle); kommt mit der nächsten Welt ins Spiel |
 | B2 | **Farbe erst beim Zeichnen.** Die Farbtextur wird ein Muster ohne Farbe; Grundfarbe, zweite Farbe (Rost, Staub, blanke Stelle) und Anteil stehen im Werkstoff, der Shader mischt. Ein Zusatz in `render3d`, auf allen Wegen (Vulkan, Metal, WebGPU, Basis). Untersucht: Alle zwölf geteilten Muster lassen sich so nachbilden, meist auf 1 bis 2 von 255 genau; `plaster`, `oak`, `leather` brauchen ein Glied für das Grau. Auch die Abnutzung passt in den Werkstoff, außer bei `burnt`, `plaster`, `oak` | gerechnet 968 → 405 MB, mit der Abnutzung weiter im Bild 547 | wartet auf B1 |
 | B3 | **Tarnmuster als Masken**: die Form der Flecken einmal, die drei bis vier Farben im Werkstoff | klein, aber jede neue Tarnung kostet dann nichts | wartet auf B2 |
 | B4 | **Dasselbe für die Stadt**: die nahen Texturen und die Dinge von Gerbersheim (868 Dateien, 1,28 GB) | nicht untersucht | wartet auf B2 |
 | B5 | **Texturen in der Größe, die man sieht** (R2, gebaut, aus: `--mip-strom`). 143 von 270 Standbildern wichen um 1 bis 8 Stufen ab; vermutlich Dinge, die nicht an ihrem Fahrzeug hängen, oder Flächen mit sehr dichten UV. Ursache finden, dann einschalten. Nach B1 und B2 ist zu prüfen, ob es noch lohnt | vor B1: 1,0 bis 1,4 GB | offen |
 | B6 | **Feinste Modellstufe nur in der Nähe** (R7): Die groben Stufen aller Fahrzeuge und Wracks bleiben immer da, die feinste kommt, ehe man sie sehen kann. Ein Wrack erscheint wie heute sofort | 0,4 bis 0,6 GB | offen |
 | B7 | Gleiche Netze nur einmal (Laufrollen, Türme zweier Modelle) | 0,05 GB | offen |
-| B8 | Ecken in 16 statt 32 Byte | 0,4 GB und mehr; ändert Kanten und Schattierung um einzelne Stufen | wartet (Frage 2) |
+| B8 | **Ecken in 16 statt 32 Byte** für alle Modelle von `fuhrpark.rs`. Fehler höchstens 31 µm, 0,06 Texel, 0,007°; keine Risse. Im Bild 0,04 % der Punkte um mehr als 2 von 255 anders, dazu Flächen, die schon vorher genau in einer Ebene lagen und streifig waren (F6). `--ecken32` zeichnet wie vorher. Einzelheiten in [RENDER3D.md](RENDER3D.md) und [ENGINE_LEISTUNG.md](ENGINE_LEISTUNG.md) | **gemessen: 867 MB weniger auf der Karte**, 959 MB weniger beim Laden; Zeichnen und Laden nicht messbar anders | **fertig** |
 | B9 | **Ein Ladesystem mit Budget** (R5, R4): eine Liste nach Wichtigkeit für Zellen, Modelle, Texturen und Netze; feste Plätze; bei Knappheit eine Stufe gröber statt Ruckeln. Liest das Budget der Karte (R3, gibt es) und macht Platz, wenn ein anderes Programm zeichnet | kein Einbruch mehr auf 6 bis 11 Bilder/s, schwache Karten | wartet auf B1, B6 |
 | B10 | Texturen der Stadt nach Entfernung (R6) | 0,3 bis 0,5 GB in Gerbersheim | wartet auf B4 |
 | B11 | Fahrzeuge, die eine Welt gar nicht aufstellt, nicht laden; erst wenn sie jemand ruft | hängt von der Welt ab, erst zählen | offen |
-| B12 | **Die Netze der Wracks** sind der größte einzelne Posten auf der Karte: 1 354 MB, mehr als alle heilen Fahrzeuge (536 MB). Nachsehen, woran es liegt (vermutlich ein ganzes zweites und drittes Netz je Fahrzeug statt nur der Teile, die anders sind), und was B6, B7 und B8 davon schon holen | nicht untersucht | offen, **lohnt nach B1 am meisten** |
-| B13 | Leerer Platz in Texturfeldern und Netzbecken: 263 und 256 MB | bis 0,4 GB | offen |
-| B14 | Zwischenspeicher für geteilte Bilder beim Backen: Teilen backt sonst etwa doppelt so lang | nur Zeit beim Backen | vor dem Backen aller Fahrzeuge |
+| B12 | **Die Netze der Wracks** sind der größte einzelne Posten auf der Karte: 1 354 MB, zweieinhalbmal so viel wie alle heilen Fahrzeuge (536 MB), dazu 278 MB Texturen. Untersucht am 24.12.: Beim Start kommt für jede Art jedes der beiden Wracks ganz auf die Karte, als eigenes volles Netz, durch das Zerschneiden feiner als das heile Fahrzeug (Kampfpanzer auf der Platte 2,6 gegen 1,0 MB). Erst beim Zerstören laden kommt nicht in Frage (Regel 2). Der Weg: alle Wracks bleiben da und erscheinen sofort, aber in halb so großen Ecken (B8, fertig: 832 MB), und die feinste Stufe liegt nur für die oben, die so nah an der Kamera stehen, dass man sie sähe (B6, für Wracks zuerst) | mit B8 522 MB geschafft; was B6 bringt, ist neu zu schätzen | offen, **B6 mit den Wracks zuerst** |
+| B13 | Leerer Platz in Texturfeldern und Netzbecken: 263 und 256 MB, nach B1 noch 157 und 256 | bis 0,3 GB | offen |
+| B14 | Backen mit geteilten Mustern so schnell wie ohne: die Bilder eines Modells rechnen nebeneinander, `munster.py --jobs N` backt mehrere Modelle zugleich | ein Panzer 80 → 20 s, alle 387 Modelle rund 80 min bei vollem Rechner | **fertig** |
+| B15 | Zellen der Stadt in Ecken zu 16 Byte: brauchen gröbere Raster (61 bis 122 µm) und dasselbe Raster wie ihre Nachbarn am Rand | rund 0,15 GB in Gerbersheim | offen, mit B4 |
 
 ### C. Der Spielschritt, vor allem das Gefecht
 
@@ -143,11 +146,12 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 
 | | Was | Bringt (geschätzt) | Stand |
 | --- | --- | --- | --- |
-| F1 | **Schatten mit Gedächtnis** (Z5): Was steht, wird in der Schattenkarte einmal gezeichnet, was sich bewegt, jedes Bild. Nicht bitgenau: Ränder um 1 bis 2 von 255 anders | 0,5 bis 0,8 ms in der Stadt | wartet (Frage 1) |
+| F1 | **Schatten mit Gedächtnis** (Z5): Was steht, wird in der Schattenkarte einmal gezeichnet, was sich bewegt, jedes Bild. Nicht bitgenau: Ränder um 1 bis 2 von 255 anders. Der Nutzer hat am 24.12.2026 zugestimmt; in Bewegung prüfen, flimmert etwas, kommt es nicht hinein | 0,5 bis 0,8 ms in der Stadt | **als Nächstes** (B8 ist fertig) |
 | F2 | **Kleine Stücke, die die Grafikkarte selbst aussortiert** (Z6, Cluster): Backen in `modeltool`, Aussortieren in `render3d`, alle Wege. Voraussetzung für viel dichtere Modelle: Die Kosten folgen dem Bild | heute wenig, für H entscheidend | offen, eigene Welle |
 | F3 | Die ferne Schattenstufe zeichnet 1,25 bis 1,7 Millionen Dreiecke: gröbere Netze, wo man es nicht sehen kann | messen | offen |
 | F4 | Belichtung, Bloom und letzten Durchgang zusammenlegen (Rest von Z7) | 0,1 bis 0,2 ms | offen |
 | F5 | Andere Karten messen: UHD 615, Iris Xe, Meteor Lake, M2, Telefone, Browser | Grundlage für die Klassen | offen |
+| F6 | **Flächen, die in einem Modell genau in einer Ebene liegen**, flimmern streifig (Ring auf dem Dach des Boxers, Kistendeckel am m1150_abv und jltv). Ein alter Fehler der Modelle, bei B8 gefunden: 112 von 128 heilen Modellen haben mehr als 50 cm² davon, viele innen und nie zu sehen. Beim Backen erkennen und die kleinere Fläche einen halben Millimeter heben, dann neu backen | schöneres Bild | offen |
 
 ### G. Pflanzen und Weite
 
@@ -222,9 +226,8 @@ Damit nichts untergeht: jedes Stück der alten Listen und wo es jetzt steht.
 
 ## Offene Fragen an den Nutzer
 
-1. **F1**: Darf der Schatten dessen, was steht, aus einem gespeicherten Bild kommen, wenn Ränder um 1 bis 2 von 255 Stufen anders sind?
-2. **B8**: Dürfen Kanten und Schattierung der Modelle um einzelne Stufen anders sein, für rund 0,4 GB weniger?
-3. **B1**: Flecken und Staub säßen auf manchen Fahrzeugen an anderen Stellen als heute. Dazu kommen die Vergleichsbilder.
+Keine offen. Am 24.12.2026 beantwortet: **F1** ja (Schatten des Stehenden aus einem gespeicherten Bild, Ränder um 1 bis 2 von 255 anders), **B8** ja (Ecken in 16 Byte,
+Kanten und Schattierung um einzelne Stufen anders), **B1** ja (alle Fahrzeuge mit geteilten Mustern backen).
 
 ## Wie gemessen wird
 
@@ -245,3 +248,11 @@ Damit nichts untergeht: jedes Stück der alten Listen und wo es jetzt steht.
   Teile gibt es heute auch, dort liegt auf beiden Seiten Rost). Neu gefunden: B12, B13, B14.
 - **24.12.2026** Beides zusammen auf `claude/l3-leistung`. Geprüft: Stadt, Wege, Jets, Abwurf, Radar und Brücken grün (Gefechtszweig, Windows), die Summen der Stadt auf Linux und Windows gleich;
   im gemeinsamen Stand die Muster- und Datenprüfungen grün, das Gefecht 20 s lang gleich. Es fehlen die volle Testreihe, Web, Android und Apple.
+- **24.12.2026** B1 für alle 387 Fahrzeugmodelle gebacken (`build/game2-munster-gem1`) und gemessen: Karte 5 300 → 4 329 MB. Bilder alt gegen neu von allen 129 Fahrzeugen: heil und beschädigt
+  gleich, ausgebrannt sitzt der alte Lack an anderen Stellen. Die harte Kante am Turm ist behoben (`modeltool/src/naht.rs`): Das Muster angebrannter Teile liegt dort, wo man seine Ränder am wenigsten
+  sieht. Nachgerechnet über alle Wracks mit einem zweiten Programm: sichtbare Kanten 1 691 → 634 m, kein Wrack schlechter als vorher. B14 fertig, B12 untersucht.
+- **24.12.2026** B8 fertig (Zweig `claude/l3-ecken`) und übernommen: Karte 5 314 → 4 447 MB in der Welt r5. Geprüft auf der RTX (Voll und Basis), im Browser, auf dem M2 und mit lavapipe. Neu gefunden:
+  B15, F6. Nicht geprüft: ein echtes Fenster, fahrende Fahrzeuge, Intel und AMD.
+- **24.12.2026** Mit `claude/mil3` 230d60eb2 (fertiger Landstrich, Waffen) zusammengeführt. Neue Welt `build/game2-munster-gem3`: `ls3` mit den Fahrzeugen aus `gem1`, die 18 Autos des Landstrichs mit
+  `--gemeinsam` gebacken. Geprüft: `daten`, `heer`, `land`, `platz`, render3dtest `--test all`; neun Bilder vom Landstrich gegen das Programm davor, acht Byte für Byte gleich, im neunten einzelne
+  Punkte um höchstens 3 Stufen. Zum Ausprobieren in `build/spielen-leistung`.

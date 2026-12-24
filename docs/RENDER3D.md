@@ -51,7 +51,7 @@ for i in &imported.instances { scene.add(*i)?; }
 
 ## API-Überblick
 
-- **Renderer**: `Renderer::new(&device, &RendererDesc::new(farbformat))`, Felder danach einzeln ändern (`#[non_exhaustive]`, seit G5e2): `frames_in_flight` (1 bis 3 Bilder in Arbeit, Vorgabe 2), `encode_srgb` (G5e2, Vorgabe `true`: [sRGB](#srgb-g5e2)), `RendererDesc::encodes_srgb()`, `Renderer::desc()`; `add_mesh(&MeshData)`, `mesh_info(id)`, (G5d) `set_lods(mesh, &[Lod { mesh: Option<MeshId>, below }])`, `lods(mesh)`, `cull_sphere(mesh)`, `LODS_MAX` ([Detailstufen](#detailstufen-g5d)), `add_texture(&TextureData)`, `texture_info(id)`, `texture_count()`, `texture_bytes()`, `add_material(&Material)`, `set_material(id, &Material)`, `alpha_class(id)`, `set_size(b, h)`, `record(&mut encoder, &scene, farbe, tiefe)`, `multi_draw()`, `max_instances()`; (G7f) `remove_mesh(id)`, `remove_material(id)`, `remove_texture(id)`, `mesh_count()`, `material_count()`, `pool_use()` ([Entfernen](#entfernen-g7f)), `add_material_desc(&MaterialDesc)`, `set_material_desc(id, &MaterialDesc)`, `double_sided(id)`.
+- **Renderer**: `Renderer::new(&device, &RendererDesc::new(farbformat))`, Felder danach einzeln ändern (`#[non_exhaustive]`, seit G5e2): `frames_in_flight` (1 bis 3 Bilder in Arbeit, Vorgabe 2), `encode_srgb` (G5e2, Vorgabe `true`: [sRGB](#srgb-g5e2)), `RendererDesc::encodes_srgb()`, `Renderer::desc()`; `add_mesh(&MeshData)`, `mesh_info(id)`, (G5d) `set_lods(mesh, &[Lod { mesh: Option<MeshId>, below }])`, `lods(mesh)`, `cull_sphere(mesh)`, `LODS_MAX` ([Detailstufen](#detailstufen-g5d)), `add_texture(&TextureData)`, `texture_info(id)`, `texture_count()`, `texture_bytes()`, `add_material(&Material)`, `set_material(id, &Material)`, `alpha_class(id)`, `set_size(b, h)`, `record(&mut encoder, &scene, farbe, tiefe)`, `multi_draw()`, `max_instances()`; (G7f) `remove_mesh(id)`, `remove_material(id)`, `remove_texture(id)`, `mesh_count()`, `material_count()`, `pool_use()` ([Entfernen](#entfernen-g7f)), `add_material_desc(&MaterialDesc)`, `set_material_desc(id, &MaterialDesc)`, `double_sided(id)`; (GAME2 L3) `add_compact_mesh(&CompactVertices, indizes)`, `is_compact(id)` mit `CompactGrid`, `CompactVertices` und `center_uvs` ([Ecken in 16 Byte](#ecken-in-16-byte-game2-l3)).
 - **Scene**: `Scene::new(&renderer)`, `add(Instance)`, `remove(id)`, `set_transform`, `transform`, `set_material`, `set_mesh`, `len`, `set_camera`, `set_sun`, `set_origin`, `prepare(&mut renderer)`, `submitted(id)`, `wait_slot()`, (G5d) `set_occlusion(bool)` und `occlusion()` (die Verdeckung der Kamera, an; [Verdeckung](#verdeckung-g5d)); (G7f) `list_kinds()` (`ListKind { double_sided }`, neben `lists()`), zum Testen `blend_buffer()`, `blend_blocks()` und `blend_drawn()`.
 - **Luft** (Engine-Welle 1): `Scene::set_air(Option<&Air>)`, `air()`, `air_light(sonne)`, `air_model()`; `Air`, `Fog`, `FogBand`, `Clouds`, `AirLight`, `AirModel` ([Luft](#luft-engine-welle-1)).
 - **Werte**: `Transform { pos: [f64; 3], rot: [f32; 4], scale: [f32; 3] }` (`mirrored()`: das Produkt der Skalierungen ist negativ), `Camera` (`look_at`; Sichtfeld, Seitenverhältnis, near, far, `f64::INFINITY` heißt keine ferne Ebene), `Sun { direction, color, ambient }` (Einheiten von KHR_lights_punctual: `color` ist die Beleuchtungsstärke in Lux, eine weiße matte Fläche zur Sonne zeigt `color / π`; `ambient` die Strahldichte einer gleichförmigen Umgebung; `Sun::DEFAULT`: 0,75 π und 0,25), `Scene::set_exposure(f32)` (1), `Scene::set_tonemap(Tonemap::{Neutral, None})` (Neutral).
@@ -120,7 +120,7 @@ Konventionen: Reverse-Z (Tiefe 1 an der nahen Ebene, `Compare::Greater`, Lösche
 
 | Was | Wie groß | Wer liest |
 | --- | --- | --- |
-| Ecken (ein Puffer je Renderer) | 32 Byte: `position_u`, `normal_v`, zwei `vec4f`, die UV in den `w` | Vertex-Shader |
+| Ecken (ein Puffer je Renderer) | 32 Byte: `position_u`, `normal_v`, zwei `vec4f`, die UV in den `w`; (GAME2 L3) auf Wunsch des Aufrufers [16 Byte](#ecken-in-16-byte-game2-l3) | Vertex-Shader |
 | Indizes (zwei Puffer je Renderer) | 16 Bit bis 65 536 Ecken je Mesh, darüber 32 Bit | Grafik-Pipeline |
 | Materialien | 80 Byte: Grundfarbe, emissive, metallic, roughness, Normalen-Skala, Verdeckungs-Stärke, `alpha_cutoff` (negativ: deckend), fünf Texturwörter (Ebene, Klasse, Modus, Farbraum) | Fragment-Shader |
 | Texturen (je Renderer) | je Größenklasse (128, 256, 512, 1024, 2048) und Farbraum ein Array mit allen Mip-Stufen, ein Sampler | Fragment-Shader |
@@ -164,6 +164,36 @@ Auf der CPU hält die Szene 80 Byte je Platz (`f64`-Position, Quaternion, Skalie
 - **Kein WGSL-Übersetzer im Programm.** Die Shader liegen wie die der UI vorübersetzt im Programm (SPIR-V 1.3, ohne Robustheit, für beide Stufen dieselben Wörter); `render3dtest --test shaders` vergleicht sie mit `wgsl::compile`, `--gen-shaders` schreibt sie neu. Der Browser bekommt den Text.
 
 **Was die nächsten Stufen vorfinden.** Sichtbarkeit und Zeichnen nehmen eine `ViewLists` (eigener Uniform-Block, eigene Zeichenbefehle, eigene sichtbare Liste); Schatten-Kaskaden und die zweite Runde von Hi-Z sind weitere davon mit einer Pipeline ohne Fragment-Shader. Die erste `vec4f` einer Ecke reicht für reine Tiefendurchgänge. Das Material hat alle fünf Texturen von glTF (Grundfarbe, Metallic-Roughness, Normale, Verdeckung, Emission) mit ihren Faktoren; `sample_texture` in `draw.wgsl` liest jede davon, G5c muss nur die anderen vier abfragen. Die Bindungsgruppe 1 belegt 10 Texturen und einen Sampler von den 16, die WebGPU je Stufe sicher zulässt (G5c: Schattenkarte und Umgebung liegen in Gruppe 2, zusammen 12 Texturen und 3 Sampler; die Tabelle der Split-Sum ist ein Speicherpuffer in Gruppe 1).
+
+## Ecken in 16 Byte (GAME2 L3)
+
+Ein Mesh kann seine Ecken in 16 statt 32 Byte auf die Grafikkarte legen ([`compact.rs`](../lib/render3d/compact.rs), [`vertex.wgsl`](../lib/render3d/vertex.wgsl)). Der Aufrufer entscheidet je Mesh, beide Formen liegen nebeneinander im selben Puffer und in denselben Zeichenbefehlen. Ohne den neuen Aufruf ändert sich nichts.
+
+```rust
+let raster = CompactGrid::of(alle_orte_des_modells)?;              // ein Raster für alles, was sich berührt
+render3d::center_uvs(&mut uv, &[&dreiecke, &dreiecke_der_stufe]);   // nur, wenn die Texturen sich wiederholen
+match CompactVertices::new(&orte, &normalen, &uv, raster) {         // auf jedem Faden
+    Some(v) => renderer.add_compact_mesh(&v, &dreiecke)?,
+    None => renderer.add_mesh(&daten)?,                             // passt nicht: 32 Byte wie bisher
+};
+```
+
+**Die 128 Bit**: Position 3 × 21, UV 2 × 17, Normale oktaedrisch 2 × 15, ein Bit der Rasternummer. Die übrigen drei Bit der Nummer stehen in der Basis-Ecke des Meshes (`MeshInfo::base_vertex`, Bit 28 bis 30; 0 heißt 32 Byte). Die Eckennummer allein sagt dem Shader also, was er liest: keine neue Bindung, kein Wert je Zeichenbefehl, ein Multi-Draw über Meshes beider Formen.
+
+| Feld | Schritt | Fehler höchstens |
+| --- | --- | --- |
+| Position | 2⁻¹⁷ bis ±8, 2⁻¹⁶ bis ±16, 2⁻¹⁵ bis ±32, 2⁻¹⁴ bis ±64 | je Achse ein halber Schritt: 3,8 / 7,6 / 15 / 31 µm, wenn die Einheit ein Meter ist |
+| UV | 2⁻¹⁶ bis ±1, 2⁻¹⁵ bis ±2, 2⁻¹⁴ bis ±4, 2⁻¹³ bis ±8, das feinste, das passt | 1/128 bis 1/16 Texel einer Textur von 1024 |
+| Normale | 1/16383 im Oktaeder | 0,0075°; die sechs Achsen sind genau |
+
+**Warum das hält.**
+
+- **Keine Risse**: Die Schritte sind Zweierpotenzen und zählen vom Ursprung des Modells, nie von einer Ecke des Meshes. Derselbe Ort hat in jedem Mesh desselben Rasters dieselbe Zahl, und Ganzzahl mal Zweierpotenz ist in `f32` genau. Deshalb gehört das Raster dem Aufrufer: eines für alles, was in einem Bezug aneinanderstößt. Was davon bei 32 Byte bleibt, bekommt seine Orte mit `CompactGrid::nearest` auf dasselbe Raster. Ebenen quer zu einer Achse bleiben eben, ein Spiegelbild hat die gespiegelten Zahlen
+- **Tiefe gleich Farbe**: Schatten, Tiefendurchgang, Bewegung und Farbe lesen die Position über dieselbe Funktion
+- **Der Fehler ist durch das Raster begrenzt**, nicht gemessen: Was nicht passt (weiter als 64 vom Ursprung, UV über 8, Normale nicht der Länge 1), bekommt `None`
+- **`center_uvs`** verschiebt jeden zusammenhängenden Teil um ganze Zahlen zum Nullpunkt der Textur. Bei `Wrap::Repeat` ändert das kein Pixel, und das Raster wird feiner. Nicht für `Detail` (die Texturen wiederholen sich in einem anderen Maß) und nicht für `Leaves` (die ganze Zahl in u trägt dort die Helligkeit)
+
+**Bei 32 Byte bleiben** gehäutete und posierte Meshes (der Rechen-Shader schreibt sie), Gelände, Impostoren und alles aus `add_mesh`. Detailstufen über den Ecken eines Meshes (`add_mesh_level`) nehmen dessen Form. `Renderer::is_compact(id)` sagt, welche ein Mesh hat; `pool_use` zählt weiter in Plätzen von 32 Byte, ein Mesh von n Ecken in 16 Byte nimmt ⌈n/2⌉ davon.
 
 ## Texturen
 
@@ -1378,6 +1408,7 @@ if scene.water_sheets_coming() == 0 { /* das nächste */ }
 | `temporal` (GAME2 Welle 5) | [Zeitliche Kantenglättung](#zeitliche-kantenglättung-game2-welle-5) gegen das Mittel vieler um Teile eines Pixels verschobener Bilder: Stangen von einem Drittel Pixel und ein gemusterter Boden, stehend (näher am Mittel als FXAA, und es schimmert nicht) und im Gehen (das Flimmern neben dem von FXAA); um jemanden herum, der nah steht, 4° je Bild (2026-12-23: die Umrisse so glatt wie mit FXAA, nichts zeigt sich, wo nichts ist; vorher ein Viertel schlechter und doppelt so viele falsche Pixel), der Himmel dabei ohne Punktraster an den Wolken und mit wenigstens 60 % ihrer Feinheit (flache 84 %, mit Körper 96 %, vorher 43 %); an Wolken mit Körper vorbei, 5 und 20 m je Bild (2,3 und 2,6 Stufen von dem, was man dort im Stehen sieht, vorher 6,4 und 10,3; kein heller Punkt bleibt zurück); vorbei an offenem Boden und an Dickicht aus Hunderten dünner Halme, 8 cm je Bild (2026-12-23: wenigstens 86 % der Feinheit von dem, der steht, so richtig und so ruhig wie FXAA; `--thicket "moving=8,..;aa=fxaa"` misst andere Werte, `--thicket-shots DIR` legt die Bilder ab); eine Kiste, ein Draht und ein Glied mit Gelenken bewegen sich und lassen nichts zurück (die Kiste ohne ihre Bewegung: der Test merkt es); der Himmel, den ein naher Pfosten im Vorbeigehen freigibt; eine Waffe vor der Kamera im Dauerfeuer und eine stille beim Umsehen (sie ist fest, der Himmel daneben sauber); Schnitt, fremde Szene dazwischen, verlorenes Bild, andere Größe; Verweigerungen | 0,66 Stufen vom Mittel (FXAA 1,10, ohne 1,36); Flimmern im Gehen 0,08 (FXAA 0,16); der Draht behält 98 % und lässt 1 % zurück |
 | `filter` (GAME2 Welle 5) | [Texturen unter flachem Winkel](#texturen-unter-flachem-winkel-glanz-in-der-ferne-game2-welle-5): der Kontrast von Streifen in der Ferne gegen 64 Proben je Pixel, der Glanz einer Normalenkarte gegen 144; mit 1 und ausgeschaltet wieder das Bild davor | 30,9 Stufen Kontrast (Referenz 35,8, trilinear 2,6); der Glanz 3,2 statt 4,4 Stufen daneben |
 | `validate_temporal` (GAME2 Welle 5) | `temporal` und `filter` unter der Validierungsschicht mit Synchronisationsprüfung | 0 Fehler, 0 Warnungen |
+| `compact` (GAME2 L3) | [Ecken in 16 Byte](#ecken-in-16-byte-game2-l3): auf der CPU 200 000 Ecken je Raster hin und zurück, was abgewiesen wird, `center_uvs`; eine Szene mit jeder Art von Liste in 32 Byte, in 16 und gemischt, aus denselben Werten; eine Kugel in sieben Meshes zerschnitten aus drei Entfernungen; Aufkleber 1 mm bis 50 µm über einer schrägen Wand; die Pools | kein Ort weiter als ein halber Schritt weg, Normalen bis 0,0074°; Tiefe überall Bit für Bit gleich, das Bild in 1 von 57 600 Pixeln um 1; in linearem Licht über die Zeit einzelne Pixel an Lichtkanten um mehr als 2, nicht mehr als bei Normalen, deren letzte Stelle anders ist; 0 Löcher an den Nähten (mit einem eigenen Raster je Mesh 230 bis 290); die Aufkleber decken wie mit 32 Byte |
 | `plants` (GAME2 Engine-Welle 1) | [Pflanzen](#pflanzen-game2-engine-welle-1): jede, die die GPU setzt, gegen eine Referenz auf der CPU; dieselben nach einer Reise; nichts springt; die Biegung im Wind und ihre Bewegung; Verdeckung, Schatten, Spuren; ohne sie das alte Bild | 0 falsch |
 | `farshadow` (GAME2 Engine-Welle 1) | [Ferne Schatten](#ferne-schatten-game2-engine-welle-1): ein Strahl zur Sonne von jedem Punkt, beide Karten, die Naht zur letzten Kaskade; wann die Karten neu entstehen; ohne sie das alte Bild | 0 falsch |
 | `validate_plants` (GAME2 Engine-Welle 1) | `plants` und `farshadow` unter der Validierungsschicht mit Synchronisationsprüfung | 0 Fehler |

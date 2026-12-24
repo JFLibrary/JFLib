@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 
 use crate::gemeinsam::{REGELN, teilen};
 use crate::selftest::Ctx;
-use crate::texgen::{TexMaps, TexSpec, generate};
+use crate::texgen::{TexCache, TexMaps, TexSpec, generate, maps, vorab};
 
 const N: usize = 128;
 
@@ -36,7 +36,64 @@ fn anteil(it: impl Iterator<Item = f64>) -> (f64, f64) {
     (s / n, g)
 }
 
+/// (L3, B14) textures made beside each other are those made one after the other, under the same keys; what is there already stays
+fn nebeneinander(c: &mut Ctx) {
+    let alle: Vec<TexSpec> = ["paint", "burnt", "rubber"].iter().flat_map(|k| demands(k)).collect();
+    let (mut a, mut b) = (TexCache::new(), TexCache::new());
+    for t in &alle {
+        maps(&mut a, t, N);
+    }
+    maps(&mut b, &alle[5], N);
+    vorab(&mut b, alle.iter().chain(&alle[..3]).cloned().collect(), N);
+    c.check(a.len() == alle.len() && a == b, || format!("vorab: {} statt {} Texturen, oder andere", b.len(), a.len()));
+}
+
+/// a scorched plate between a burnt-out and a whole one, in one plane: at both cuts less of the line shows than before, nothing but the texture's
+/// place changes, by sixteenths of a tile, and what has no such neighbour stays
+fn naht(c: &mut Ctx) {
+    let src = "model.material(\"an\", {color: \"#b9a27c\", texture: \"burnt\", seed: 72, wear: 0.54, tile: 3.2})\nmodel.material(\"aus\", {color: \"#806040\", texture: \"burnt\", seed: 61, wear: 1, tile: 2.4})\n\
+        model.material(\"heil\", {color: \"#b9a27c\", texture: \"armor_paint\", seed: 71, wear: 0.5, tile: 3.2})\n\
+        model.add(geom.box(3, 0.1, 2), \"an\", \"an\")\nmodel.add(geom.box(3, 0.1, 2).move(3, 0, 0), \"aus\", \"aus\")\n\
+        model.add(geom.box(3, 0.1, 2).move(-3, 0, 0), \"heil\", \"heil\")\nmodel.add(geom.box(3, 0.1, 2).move(0, 5, 0), \"an\", \"allein\")\n";
+    let r = crate::run::run_script("naht.jfs", src, &[], &mut |p| Err(String::from(p)));
+    if !c.check(r.ok(), || format!("naht.jfs: {}", r.problems.first().map(|p| p.message.clone()).unwrap_or_default())) {
+        return;
+    }
+    let v = crate::naht::verschieben(&r.model);
+    let summe = |v: &crate::naht::Verschoben| [0, 1].map(|k| v.fremde[k] + v.unter_sich[k]);
+    let [vor, nach] = summe(&v);
+    c.check(v.lang > 7.9 && vor > 1.0 && nach < 0.75 * vor && v.unter_sich == [0.0; 2], || format!("Naht {:.2} m, zu sehen {:.2}, danach {:.2}, unter sich {:?}", v.lang, vor, nach, v.unter_sich));
+    for (p, uv) in r.model.parts.iter().zip(&v.uvs) {
+        c.check(uv.is_some() == (p.name == "an"), || format!("{}: verschoben {}", p.name, uv.is_some()));
+        for (a, b) in uv.iter().flatten().zip(&p.mesh.uvs) {
+            let d = [0, 1].map(|k| (a[k] - b[k]) * 16.0);
+            if !c.check(d.iter().all(|d| (-1e-9..15.1).contains(d) && geom::math::abs(d - geom::math::floor(d + 0.5)) < 1e-9), || format!("{}: um {d:?} Sechzehntel", p.name)) {
+                break;
+            }
+        }
+    }
+    // (done twice it finds nothing better)
+    let mut m = r.model.clone();
+    for (p, uv) in m.parts.iter_mut().zip(v.uvs) {
+        p.mesh.uvs = uv.unwrap_or(core::mem::take(&mut p.mesh.uvs));
+    }
+    let [w_vor, w_nach] = summe(&crate::naht::verschieben(&m));
+    c.check(geom::math::abs(w_vor - nach) < 1e-6 && geom::math::abs(w_nach - nach) < 1e-6, || format!("noch einmal: {w_vor:.4} und {w_nach:.4} statt {nach:.4}"));
+    // two scorched plates beside each other, one of them at a burnt-out one: their pattern does not come apart for the sake of the other border
+    let src = "model.material(\"an\", {color: \"#b9a27c\", texture: \"burnt\", seed: 72, wear: 0.54, tile: 3.2})\nmodel.material(\"aus\", {color: \"#806040\", texture: \"burnt\", seed: 61, wear: 1, tile: 2.4})\n\
+        model.add(geom.box(3, 0.1, 2), \"an\", \"an\")\nmodel.add(geom.box(3, 0.1, 2).move(-3, 0, 0), \"an\", \"daneben\")\nmodel.add(geom.box(3, 0.1, 2).move(3, 0, 0), \"aus\", \"aus\")\n";
+    let r = crate::run::run_script("naht2.jfs", src, &[], &mut |p| Err(String::from(p)));
+    if !c.check(r.ok(), || format!("naht2.jfs: {}", r.problems.first().map(|p| p.message.clone()).unwrap_or_default())) {
+        return;
+    }
+    let v = crate::naht::verschieben(&r.model);
+    let [vor, nach] = summe(&v);
+    c.check(nach < vor && v.unter_sich[1] < 0.6, || format!("zwei Platten: fremde {:?}, unter sich {:?}", v.fremde, v.unter_sich));
+}
+
 pub fn gemeinsam(c: &mut Ctx) {
+    nebeneinander(c);
+    naht(c);
     for r in REGELN {
         let kind = r.kind;
         // ---- one seed for all of it, said twice: the same bytes as never said

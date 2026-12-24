@@ -136,6 +136,11 @@ pub fn glb_mit(model: &Model, cache: &mut TexCache, tex: usize, gemeinsam: bool)
     let mut bin = Bin { data: Vec::new(), views: Vec::new(), accessors: Vec::new() };
     let (mut images, mut textures, mut materials) = (Vec::new(), Vec::new(), Vec::new());
     let mut schon: BTreeMap<(String, usize), i64> = BTreeMap::new();
+    let gebraucht = model.materials.iter().filter_map(|m| m.texture.as_ref()).flat_map(|t| match crate::gemeinsam::teilen(t).filter(|_| gemeinsam) {
+        Some(g) => vec![g.farbe, g.relief, g.rau],
+        None => vec![t.clone()],
+    });
+    texgen::vorab(cache, gebraucht.collect(), tex);
     for m in &model.materials {
         let c = m.color.map(crate::export::srgb_to_linear);
         let mut pbr = vec![("baseColorFactor", J::nums(&[c[0], c[1], c[2], m.alpha])), ("metallicFactor", J::Num(m.metallic)), ("roughnessFactor", J::Num(m.roughness))];
@@ -241,10 +246,15 @@ pub fn glb_mit(model: &Model, cache: &mut TexCache, tex: usize, gemeinsam: bool)
     }
     let mut meshes = Vec::with_capacity(np);
     let mut nodes = Vec::with_capacity(np + joint_nodes.len());
+    let verschoben = gemeinsam.then(|| crate::naht::verschieben(model).uvs);
     for (i, p) in model.parts.iter().enumerate() {
         let pos: Vec<f32> = p.mesh.positions_f32().into_iter().flatten().collect();
         let nrm: Vec<f32> = p.mesh.normals_f32().into_iter().flatten().collect();
-        let uv: Vec<f32> = p.mesh.uvs_f32().into_iter().flatten().collect();
+        // ((L3, B1) scorched parts: their pattern lies where its borders show least)
+        let uv: Vec<f32> = match verschoben.as_ref().and_then(|v| v[i].as_ref()) {
+            Some(uv) => uv.iter().flatten().map(|&c| c as f32).collect(),
+            None => p.mesh.uvs_f32().into_iter().flatten().collect(),
+        };
         let a_pos = bin.floats(&pos, 3, "VEC3", true, Some(34962));
         let a_nrm = bin.floats(&nrm, 3, "VEC3", false, Some(34962));
         let a_uv = bin.floats(&uv, 2, "VEC2", false, Some(34962));

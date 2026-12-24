@@ -17,9 +17,9 @@ let _defs = [
   ["bradley_nummer", {texture: "paint", color: "#2b2823", tile: 0.5, wear: 0.5, seed: 183}],
   ["bradley_orange", {color: "#c96a1e", roughness: 0.3}],
   // ---- nach dem Treffer, nach dem Brand
-  ["bradley_angebrannt_tarn", {texture: "burnt", color: "#b9a27c", color2: "#a08a66", tile: 3.0, wear: 0.54, seed: 184}],
+  ["bradley_angebrannt_tarn", {texture: "burnt", color: "#b9a27c", color2: "#a08a66", tile: 3.0, wear: 0.54, seed: 180}],
   ["bradley_verkohlt_tarn", {texture: "burnt", color: "#8b7a5e", color2: "#6c5a43", tile: 2.4, wear: 0.84, seed: 185}],
-  ["bradley_alu_brand_tarn", {texture: "burnt", color: "#8e877a", color2: "#6b655b", tile: 2.6, wear: 0.60, seed: 191}],      // Aluminium: es rostet nicht
+  ["bradley_alu_brand_tarn", {texture: "burnt", color: "#8e877a", color2: "#6b655b", tile: 2.6, wear: 0.60, seed: 188}],      // Aluminium: es rostet nicht
   // Schmauch auf dem Anstrich, von außen nach innen dunkler
   ["bradley_schmauch1", {texture: "armor_paint", color: "#98845f", tile: 1.0, wear: 0.4, seed: 189}],
   ["bradley_schmauch2", {texture: "armor_paint", color: "#665741", tile: 1.0, wear: 0.3, seed: 190}],

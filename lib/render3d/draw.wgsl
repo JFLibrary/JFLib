@@ -119,12 +119,6 @@ struct Material {
     leaves: u32,
 }
 
-// a vertex: 32 bytes in two vec4f, as the GPU likes to fetch them; the uv in their w
-struct Vertex {
-    position_u: vec4f,
-    normal_v: vec4f,
-}
-
 struct Push {
     first: u32,
 }
@@ -145,7 +139,8 @@ struct VsOut {
 @group(0) @binding(2) var<uniform> lights: Lights;
 @group(0) @binding(3) var<storage, read> materials: array<Material>;
 @group(0) @binding(4) var<storage, read> visible: array<u32>;
-@group(0) @binding(5) var<storage, read> vertices: array<Vertex>;
+// (vertex.wgsl, put before this file: vertex_at, vertex_position)
+@group(0) @binding(5) var<storage, read> vertices: array<vec4u>;
 // (G5c) a point or spot light (KHR_lights_punctual): position relative to the origin and range (0: none);
 // colour times intensity (candela) and the kind (1: spot); a spot's axis; its cone as scale and offset of cos
 struct Punctual {
@@ -201,7 +196,7 @@ fn leaf_card(vi: u32, p: vec3f, uv: vec2f, inst: Instance) -> Card {
     let corner = u32(floor(uv.x * 0.125));
     let turn = floor(uv.y);
     // (its corners lie one after the other: the one across)
-    let o = vertices[vi - corner + ((corner + 2u) & 3u)].position_u.xyz;
+    let o = vertex_position(vi - corner + ((corner + 2u) & 3u));
     let m = 0.5 * (p + o);
     let c = vec4f(m, 1.0);
     let cw = vec3f(dot(inst.m0, c), dot(inst.m1, c), dot(inst.m2, c));
@@ -228,7 +223,7 @@ const CARD_GROW: f32 = 0.50;
 fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VsOut {
     let entry = visible[pc.first + ii];
     let inst = instances[entry & SLOT_BITS];
-    let v = vertices[vi];
+    let v = vertex_at(vi);
     var card = Card(v.position_u.xyz, vec2f(v.position_u.w, v.normal_v.w));
     if LEAF_CARDS {
         if (materials[inst.material].leaves & CARDS) != 0u {
@@ -402,8 +397,7 @@ struct ShadowOut {
 // are flattened onto it (pancaking), so they cast without a depth range reaching the sun
 fn shadow_position(vi: u32, ii: u32) -> vec4f {
     let inst = instances[visible[pc.first + ii] & SLOT_BITS];
-    let v = vertices[vi];
-    let p = vec4f(v.position_u.xyz, 1.0);
+    let p = vec4f(vertex_position(vi), 1.0);
     let world = vec4f(dot(inst.m0, p), dot(inst.m1, p), dot(inst.m2, p), 1.0);
     var out = view.view_proj * world;
     out.z = min(out.z, out.w);
@@ -421,7 +415,7 @@ fn vs_shadow(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -
     var out: ShadowOut;
     out.position = shadow_position(vi, ii);
     let inst = instances[visible[pc.first + ii] & SLOT_BITS];
-    let v = vertices[vi];
+    let v = vertex_at(vi);
     out.material = inst.material;
     out.uv = vec2f(v.position_u.w, v.normal_v.w);
     return out;
@@ -821,7 +815,7 @@ fn vs_blend(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) ->
         index = (indices16[k >> 1u] >> ((k & 1u) * 16u)) & 0xffffu;
     }
     let inst = instances[e.x];
-    let v = vertices[u32(i32(index) + bitcast<i32>(e.z))];
+    let v = vertex_at(index + e.z);
     let p = vec4f(v.position_u.xyz, 1.0);
     let world = vec4f(dot(inst.m0, p), dot(inst.m1, p), dot(inst.m2, p), 1.0);
     let n = v.normal_v.xyz * inst.normal_scale;
@@ -915,7 +909,7 @@ fn impostor_vertex(vi: u32, ii: u32, eye_or_sun: bool) -> ImpOut {
     let entry = visible[pc.first + ii];
     let slot = entry & SLOT_BITS;
     let inst = instances[slot];
-    let v = vertices[vi];
+    let v = vertex_at(vi);
     let c = vec4f(v.position_u.xyz, 1.0);
     let cw = vec3f(dot(inst.m0, c), dot(inst.m1, c), dot(inst.m2, c));
     let s = length(vec3f(inst.m0.x, inst.m1.x, inst.m2.x));

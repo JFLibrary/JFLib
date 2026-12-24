@@ -1,7 +1,7 @@
 // (Munster) Die Materialien nur des M1A2: der Sandton, heil und angebrannt; das Übrige: panzer_material.jfs
 let _defs = [
   ["abrams_tarn", {texture: "armor_paint", color: "#b9a27c", tile: 3.2, wear: 0.75, seed: 71}],
-  ["abrams_angebrannt_tarn", {texture: "burnt", color: "#b9a27c", color2: "#a58f6c", tile: 3.2, wear: 0.54, seed: 72}],
+  ["abrams_angebrannt_tarn", {texture: "burnt", color: "#b9a27c", color2: "#a58f6c", tile: 3.2, wear: 0.54, seed: 69}],
   ["abrams_schmelze", {texture: "zinc", color: "#a9aaa8", tile: 0.6, wear: 0.6, seed: 73}],      // das geschmolzene Aluminium der Laufrollen
   // Schmauch auf dem Anstrich, von außen nach innen dunkler (ein Fleck sind drei Lagen)
   ["abrams_schmauch1", {texture: "armor_paint", color: "#94805f", tile: 1.0, wear: 0.4, seed: 74}],

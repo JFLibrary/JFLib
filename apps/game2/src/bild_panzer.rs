@@ -638,6 +638,8 @@ impl Teile {
             crate::out(&alloc::format!("  die Panzer: {} Modelle, {} Dreiecke in den Gruppen, {:.1} MB Texturen, {:.1} s\n", namen.len(), v.dreiecke, v.texel as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6));
             // ((L2, R1) pictures of materials of other names whose file was up already)
             crate::ledger::zeile(&alloc::format!("  # davon geteilt: {} Texturen ({:.1} MB) nahmen eine, die schon oben war", v.geteilt.0, v.geteilt.1 as f64 / 1e6));
+            // ((L3, B8) the vertices on the graphics card)
+            crate::ledger::zeile(&alloc::format!("  # ihre Ecken: {} in 16 Byte, {} in 32 Byte ({} Netze)", v.ecken[0], v.ecken[1], v.ecken[2]));
         }
         Ok(Teile {
             bau,

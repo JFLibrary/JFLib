@@ -802,7 +802,7 @@ fn vs_plant(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) ->
     let d = pf.draws[pc.first];
     let i = plants[d.x + ii];
     let kind = pf.kinds[d.z];
-    let v = vertices[vi];
+    let v = vertex_at(vi);
     let p = plant_point(i, kind, v);
     let s = unpack2x16unorm(i.state);
     var out: PlantOut;
@@ -934,7 +934,7 @@ struct PlantShadowOut {
 fn vs_plant_shadow(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> PlantShadowOut {
     let d = pf.draws[pc.first];
     let i = plants[d.x + ii];
-    let v = vertices[vi];
+    let v = vertex_at(vi);
     let p = plant_point(i, pf.kinds[d.z], v);
     var out: PlantShadowOut;
     out.position = view.view_proj * vec4f(p.world, 1.0);

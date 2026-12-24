@@ -9,7 +9,7 @@ let _defs = [
   ["t72_plane", {texture: "linen", color: "#6a6549", tile: 0.5, wear: 0.5, count: 48, seed: 645}],
   // ---- nach dem Treffer, nach dem Brand
   ["t72_angebrannt_tarn", {texture: "burnt", color: "#545840", color2: "#5f5340", tile: 3.2, wear: 0.44, seed: 646}],
-  ["t72_ausgebrannt_tarn", {texture: "burnt", color: "#444734", color2: "#5c4c3b", tile: 2.6, wear: 0.74, seed: 647}],
+  ["t72_ausgebrannt_tarn", {texture: "burnt", color: "#444734", color2: "#5c4c3b", tile: 2.6, wear: 0.74, seed: 645}],
   ["t72_schmauch1", {texture: "armor_paint", color: "#4e523a", tile: 1.0, wear: 0.4, seed: 648}],
   ["t72_schmauch2", {texture: "armor_paint", color: "#3d3e2e", tile: 1.0, wear: 0.3, seed: 649}],
 ]

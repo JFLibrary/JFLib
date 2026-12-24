@@ -14,7 +14,7 @@ let _defs = [
   ["vbci_orange", {color: "#c96a1e", roughness: 0.3}],                                                       // Blinker
   // ---- nach dem Treffer, nach dem Brand
   ["vbci_angebrannt_tarn", {texture: "burnt", color: "#4c5338", color2: "#5b4834", tile: 3.2, wear: 0.42, seed: 61}],
-  ["vbci_ausgebrannt_tarn", {texture: "burnt", color: "#464a33", color2: "#54412e", tile: 2.6, wear: 0.74, seed: 62}],   // fast ganz verbrannt
+  ["vbci_ausgebrannt_tarn", {texture: "burnt", color: "#464a33", color2: "#54412e", tile: 2.6, wear: 0.74, seed: 59}],   // fast ganz verbrannt
   ["vbci_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 63}],           // der Rand eines Rußflecks
   ["vbci_asche", {texture: "plaster", color: "#3b3835", tile: 0.4, wear: 0.6, seed: 64}],
   ["vbci_verbund", {texture: "plaster", color: "#4b4335", tile: 0.4, wear: 0.9, seed: 65}],                  // das Innere aufgerissener Schutzplatten
