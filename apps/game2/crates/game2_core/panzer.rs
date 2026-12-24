@@ -400,6 +400,8 @@ pub struct Panzer {
     pub wirft: bool,
     /// the smoke there is (nebel.rs): nobody locks on to what is behind it
     pub wolken: Arc<crate::nebel::Nebelbild>,
+    /// the bodies its wheels feel for, looked up together (fahrwerk.rs: `spueren`); nothing but a store: it changes no result
+    pub(crate) nahe: physics::Nearby,
     /// what is heard of this tick
     pub laute: Vec<Laut>,
     /// what the Pegasus' crew tells the player in this tick (pegasus.rs)
@@ -645,6 +647,7 @@ impl Panzer {
             nebel_laedt: 0.0,
             wirft: false,
             wolken: Arc::default(),
+            nahe: physics::Nearby::new(),
             laute: Vec::new(),
             sagt: None,
             mast: bau.mast.map(|_| crate::mast::Mast::neu()),
@@ -1213,6 +1216,8 @@ impl Panzer {
         let stellen = [(0.0, dx), (0.0, -dx), (-dz, dx), (dz, dx), (-dz, -dx), (dz, -dx)];
         let stellen = &stellen[..if fein { 6 } else { 2 }];
         zaehle(Uhr::StrahlFeder, 2 * n * stellen.len());
+        let lang = 0.45 + bau.rolle_y + bau.aus + 0.02;
+        crate::fahrwerk::spueren(&mut self.nahe, sim, &l, &bau, [ry + 0.45 - lang, ry + 0.45], [dx, dz], &filter);
         for (s, kette) in self.ketten.iter_mut().enumerate() {
             for (i, r) in kette.rollen.iter_mut().enumerate().take(n) {
                 let x = if s == 0 { bau.spur_je[i] } else { -bau.spur_je[i] };
@@ -1220,7 +1225,7 @@ impl Panzer {
                 let (mut hoch, mut normal, mut wer) = (f64::NEG_INFINITY, up, self.koerper);
                 for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
-                    if let Some((id, h)) = sim.world().ray_cast(von, -up, 0.45 + bau.rolle_y + bau.aus + 0.02, &filter) {
+                    if let Some((id, h)) = self.nahe.ray_cast(sim.world(), von, -up, lang) {
                         let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz);
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal, wer) = (y, h.normal, id);

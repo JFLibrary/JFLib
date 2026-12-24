@@ -71,4 +71,4 @@ pub use shape::Shape;
 pub use sim::{BodyError, BodyKind, BodyState, ContactEvent, ContactManifold, ContactPoint, RigidBody, SimParams, SimStats, Simulation};
 pub use tree::DynamicTree;
 pub use vehicle::{Engine, Gearbox, MAX_WHEELS, Tyre, Vehicle, VehicleError, VehicleId, VehicleInput, VehicleParams, WheelCast, WheelParams, WheelState};
-pub use world::{Body, BodyId, Filter, World};
+pub use world::{Body, BodyId, Filter, Nearby, World};

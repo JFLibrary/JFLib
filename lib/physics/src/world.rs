@@ -14,9 +14,13 @@
 // began: the character controller carries a figure that stood on it and pushes one it meets (character.rs).
 // Queries see every body where it is now.  set_shape changes a body's shape in place; the world refuses no
 // shape and no place, so a shape that grows into another body overlaps it (docs/PHYSICS.md).
+//
+// Many short rays close together (the wheels of a vehicle, every tick) ask one Nearby for the bodies around
+// them instead of walking the trees each: the same answers, and what stands still is looked up again only when
+// something of it has changed (World::still_stamp) or the place has moved on.
 
 use crate::gjk::CAST_SKIN;
-use crate::math::{Aabb, Iso, Vec3, max};
+use crate::math::{Aabb, Iso, Vec3, inverse_dir, max, ray_box};
 use crate::query::{self, CastHit, Contact, PointHit, RayHit};
 use crate::shape::Shape;
 use crate::tree::DynamicTree;
@@ -134,6 +138,8 @@ pub struct World {
     count: usize,
     /// the slots of the bodies that move in this tick (set_moving), ascending
     moving: Vec<u32>,
+    /// mixed from every change of the two trees of the bodies that stand still ([`World::still_stamp`])
+    stamp: u64,
 }
 
 impl Default for World {
@@ -156,7 +162,7 @@ impl World {
 
     /// an empty world with this margin around a moving body's box (a body that has never moved has none)
     pub fn with_margin(margin: f64) -> World {
-        World { slots: Vec::new(), free: Vec::new(), trees: [DynamicTree::new(), DynamicTree::new(), DynamicTree::new()], margin: max(margin, 0.0), count: 0, moving: Vec::new() }
+        World { slots: Vec::new(), free: Vec::new(), trees: [DynamicTree::new(), DynamicTree::new(), DynamicTree::new()], margin: max(margin, 0.0), count: 0, moving: Vec::new(), stamp: 0 }
     }
 
     /// add a body in layer 1
@@ -176,6 +182,7 @@ impl World {
         };
         let tree = if shape.is_convex() { STILL } else { STILL_MESHES };
         let leaf = self.trees[tree as usize].insert(aabb, index);
+        self.still_changed(index, &aabb);
         let slot = &mut self.slots[index as usize];
         slot.body = Some(Body { shape, iso, layers, user: 0, leaf, tree, from: None });
         self.count += 1;
@@ -206,7 +213,11 @@ impl World {
         }
         let body = s.body.take()?;
         s.generation = s.generation.wrapping_add(1);
+        let was = self.trees[body.tree as usize].aabb(body.leaf);
         self.trees[body.tree as usize].remove(body.leaf);
+        if body.tree != MOVING {
+            self.still_changed(id.index, &was);
+        }
         if body.from.is_some() {
             self.stop(id.index);
         }
@@ -239,6 +250,7 @@ impl World {
         let (leaf, tree) = (b.leaf, b.tree);
         if tree != MOVING {
             self.trees[tree as usize].remove(leaf);
+            self.still_changed(index, &tight);
             let nl = self.trees[MOVING as usize].insert(tight.expanded(margin), index);
             if let Some(b) = self.slot_mut(id) {
                 b.leaf = nl;
@@ -312,6 +324,7 @@ impl World {
             }
         } else {
             self.trees[tree as usize].remove(leaf);
+            self.still_changed(index, &aabb);
             let nl = self.trees[kind as usize].insert(aabb, index);
             if let Some(b) = self.slot_mut(id) {
                 b.leaf = nl;
@@ -347,6 +360,7 @@ impl World {
             let (leaf, tree) = (b.leaf, b.tree);
             if tree != MOVING {
                 self.trees[tree as usize].update(leaf, aabb);
+                self.still_changed(id.index, &aabb);
             } else if !self.trees[MOVING as usize].aabb(leaf).contains(&aabb) {
                 self.trees[MOVING as usize].update(leaf, aabb.expanded(margin));
             }
@@ -365,6 +379,7 @@ impl World {
         let (leaf, tree) = (b.leaf, b.tree);
         if tree != MOVING {
             self.trees[tree as usize].remove(leaf);
+            self.still_changed(index, bx);
             let nl = self.trees[MOVING as usize].insert(bx.expanded(margin), index);
             if let Some(b) = self.slot_mut(id) {
                 b.leaf = nl;
@@ -377,13 +392,15 @@ impl World {
 
     /// a body's layers -> false when the id is dead
     pub fn set_layers(&mut self, id: BodyId, layers: u32) -> bool {
-        match self.slot_mut(id) {
-            Some(b) => {
-                b.layers = layers;
-                true
-            }
-            None => false,
+        let Some(b) = self.slot_mut(id) else {
+            return false;
+        };
+        let (still, new) = (b.tree != MOVING, b.layers != layers);
+        b.layers = layers;
+        if still && new {
+            self.still_changed(id.index, &Aabb::from_center(Vec3::splat(layers as f64), Vec3::ZERO));
         }
+        true
     }
 
     /// a body's value for the caller -> false when the id is dead
@@ -416,6 +433,23 @@ impl World {
     /// never moved, and the one of the moving bodies
     pub fn trees(&self) -> [&DynamicTree; 3] {
         [&self.trees[0], &self.trees[1], &self.trees[2]]
+    }
+
+    /// A number that is another one after every change of the bodies that never moved: one that comes, goes, begins to
+    /// move, gets another box or other layers.  (New heights that leave a field's box as it is and a new `user` do not
+    /// change it.)  It is mixed from what happened, so two worlds that went different ways have different ones: what was
+    /// looked up under the same number still holds.
+    pub fn still_stamp(&self) -> u64 {
+        self.stamp
+    }
+
+    fn still_changed(&mut self, index: u32, bx: &Aabb) {
+        let mut h = self.stamp ^ index as u64 ^ 0x9e37_79b9_7f4a_7c15;
+        for v in [bx.min.x, bx.min.y, bx.min.z, bx.max.x, bx.max.y, bx.max.z] {
+            h = (h ^ v.to_bits()).wrapping_mul(0xff51_afd7_ed55_8ccd);
+            h ^= h >> 32;
+        }
+        self.stamp = h;
     }
 
     /// the leaves of the trees along a ray, the still meshes first; `f(item, tmax)` returns the new tmax
@@ -598,5 +632,109 @@ impl World {
             }
         }
         best
+    }
+}
+
+/// The bodies around a place, looked up once for many short rays there: the wheels of a vehicle feel for the ground with
+/// dozens of rays in every tick, all within a few metres, and each of them would walk the trees of the whole world.
+///
+/// [`Nearby::look`] before the rays, again whenever a body has moved; then [`Nearby::ray_cast`] gives what
+/// [`World::ray_cast`] gives, bit for bit.  The bodies that stand still are kept from one look to the next as long as none
+/// of them changed ([`World::still_stamp`]) and the place stays within the room asked for; those that move are looked up
+/// every time.  It holds nothing but what it can look up again: a new one gives the same answers.
+#[derive(Clone, Debug)]
+pub struct Nearby {
+    filter: Filter,
+    /// where the rays may go
+    here: Aabb,
+    /// what stands still was looked up for this box, at this stamp
+    room: Aabb,
+    stamp: u64,
+    still: Vec<(Aabb, u32)>,
+    moving: Vec<(Aabb, u32)>,
+    looks: u32,
+}
+
+impl Default for Nearby {
+    fn default() -> Nearby {
+        Nearby::new()
+    }
+}
+
+impl Nearby {
+    /// nothing looked up yet: its rays walk the trees
+    pub const fn new() -> Nearby {
+        Nearby { filter: Filter::ALL, here: Aabb::EMPTY, room: Aabb::EMPTY, stamp: 0, still: Vec::new(), moving: Vec::new(), looks: 0 }
+    }
+
+    /// the bodies `filter` sees that touch `here`; what stands still is looked up for `room` metres more on every side, so
+    /// that a place that moves on does not have to look every time
+    pub fn look(&mut self, world: &World, here: &Aabb, room: f64, filter: &Filter) {
+        // (a hair more than the rays need: a box they only just touch is entered too)
+        let here = here.expanded(0.01);
+        if self.stamp != world.stamp || self.filter != *filter || !self.room.contains(&here) {
+            (self.stamp, self.filter, self.room) = (world.stamp, *filter, here.expanded(max(room, 0.0)));
+            self.still.clear();
+            for tree in &world.trees[..MOVING as usize] {
+                Self::gather(world, tree, &self.room, filter, &mut self.still);
+            }
+            self.looks = self.looks.wrapping_add(1);
+        }
+        self.here = here;
+        self.moving.clear();
+        Self::gather(world, &world.trees[MOVING as usize], &here, filter, &mut self.moving);
+    }
+
+    fn gather(world: &World, tree: &DynamicTree, bx: &Aabb, filter: &Filter, out: &mut Vec<(Aabb, u32)>) {
+        tree.query(bx, |item| {
+            if let Some(b) = world.slots[item as usize].body.as_ref() {
+                if filter.sees(world.id_of(item), b.layers) {
+                    out.push((tree.aabb(b.leaf), item));
+                }
+            }
+        });
+    }
+
+    /// The first hit of the ray origin + dir * t, 0 <= t <= max_t, on a body the filter of [`Nearby::look`] sees: what
+    /// [`World::ray_cast`] gives.  A ray that leaves the box it looked at walks the trees.
+    pub fn ray_cast(&self, world: &World, origin: Vec3, dir: Vec3, max_t: f64) -> Option<(BodyId, RayHit)> {
+        let end = origin + dir * max_t;
+        let ray = Aabb::EMPTY.add_point(origin).add_point(end);
+        if !self.here.contains(&ray) {
+            return world.ray_cast(origin, dir, max_t, &self.filter);
+        }
+        let inv = inverse_dir(dir);
+        let mut tmax = max_t;
+        let mut best: Option<(BodyId, RayHit)> = None;
+        for (bx, item) in self.still.iter().chain(&self.moving) {
+            if ray_box(origin, inv, bx.min, bx.max, tmax).is_none() {
+                continue;
+            }
+            let Some((id, b)) = world.at(*item) else {
+                continue;
+            };
+            if let Some(h) = query::ray(&b.shape, &b.iso, origin, dir, tmax) {
+                if best.as_ref().is_none_or(|(bid, bh)| earlier(h.t, id, h.triangle, bh.t, *bid, bh.triangle)) {
+                    tmax = h.t;
+                    best = Some((id, h));
+                }
+            }
+        }
+        best
+    }
+
+    /// how many bodies the rays look at
+    pub fn len(&self) -> usize {
+        self.still.len() + self.moving.len()
+    }
+
+    /// no body is near
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// how often it had to look up what stands still (for measurements)
+    pub fn looks(&self) -> u32 {
+        self.looks
     }
 }

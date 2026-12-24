@@ -398,6 +398,10 @@ impl Panzer {
         let (dz, dx) = (0.675 * rr, 0.234 * b.breite);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * n + g.stuetzen.len());
         crate::uhren::zaehle(crate::uhren::Uhr::StrahlFeder, if g.tragbar() { 0 } else { 12 * n });
+        let lang = 0.45 + ry + b.aus + 0.02;
+        if !g.tragbar() {
+            crate::fahrwerk::spueren(&mut self.nahe, sim, l, &b, [ry + 0.45 - lang, ry + 0.45], [dx, dz], &filter);
+        }
         for (s, kette) in self.ketten.iter_mut().enumerate() {
             let mut rollt = None;
             // (what men carry has none: its file's are only a form)
@@ -409,7 +413,7 @@ impl Panzer {
                 // (its rim on two lines across the tyre)
                 for (dz, dx) in [(0.0, dx), (0.0, -dx), (-dz, dx), (dz, dx), (-dz, -dx), (dz, -dx)] {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, b.achsen[i] + dz));
-                    if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + ry + b.aus + 0.02, &filter) {
+                    if let Some((_, h)) = self.nahe.ray_cast(sim.world(), von, -up, lang) {
                         let y = 0.45 - h.t + sqrt(rr * rr - dz * dz) - platt;
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal) = (y, h.normal);

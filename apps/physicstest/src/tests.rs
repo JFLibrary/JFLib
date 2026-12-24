@@ -12,7 +12,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 use physics::math::{self, sqrt};
-use physics::{Aabb, BodyId, CAST_SKIN, ConvexHull, Filter, HullError, Iso, MeshError, MeshOptions, Quat, Shape, TriMesh, Vec3, World, query};
+use physics::{Aabb, BodyId, CAST_SKIN, ConvexHull, Filter, HullError, Iso, MeshError, MeshOptions, Nearby, Quat, Shape, TriMesh, Vec3, World, query};
 
 pub const ALL: &[&str] = &[
     "math", "hull", "ray", "distance", "cast", "tunnel", "seams", "bvh", "world", "fuzz", "edge", "character", "charfuzz", "platform", "platfuzz",
@@ -1026,6 +1026,9 @@ fn world_tests(c: &mut Ctx) {
     }
     let ts = w.trees();
     c.check(ts[0].validate().is_ok() && ts[1].validate().is_ok() && ts[0].len() == 1 && ts[2].is_empty(), || "trees after adding".into());
+    // (places looked at together, kept from round to round)
+    let mut places: Vec<(Nearby, Vec3)> = (0..6).map(|_| (Nearby::new(), Vec3::new(rng.range(4.0, 28.0), rng.range(0.0, 5.0), rng.range(4.0, 28.0)))).collect();
+    let mut kept = 0;
     for round in 0..c.n(60).max(8) {
         // move, remove and add
         for _ in 0..30 {
@@ -1042,6 +1045,33 @@ fn world_tests(c: &mut Ctx) {
         let ts = w.trees();
         let v = ts[0].validate().and(ts[1].validate()).and(ts[2].validate());
         c.check(v.is_ok() && w.len() == ids.len() + 1 && ts[0].len() + ts[1].len() + ts[2].len() == w.len(), || format!("round {}: trees {:?}, {} bodies", round, v, w.len()));
+        // some rays round a place, its bodies looked up once: as many walks through the trees
+        for (k, (near, at)) in places.iter_mut().enumerate() {
+            let filter = if k % 2 == 0 { Filter::ALL } else { Filter::mask(0b11).excluding(ground) };
+            for step in 0..4 {
+                // (what stands still beside it changes its layer or its shape, another one is added)
+                let still: Vec<BodyId> = w.bodies().filter(|(_, b)| !b.is_moving() && b.shape.is_convex() && (b.iso.pos - *at).length() < 6.0).map(|(id, _)| id).collect();
+                if let Some(&id) = still.get(rng.below(still.len().max(1))) {
+                    if step == 1 {
+                        w.set_layers(id, 1 << rng.below(3));
+                    } else if step == 2 {
+                        let kind = rng.below(4);
+                        w.set_shape(id, random_convex(&mut rng, kind, 1.5));
+                    }
+                }
+                let (looks, stamp) = (near.looks(), w.still_stamp());
+                near.look(&w, &Aabb::from_center(*at, Vec3::splat(2.0)), 1.0, &filter);
+                kept += u32::from(near.looks() == looks);
+                for _ in 0..12 {
+                    let o = *at + Vec3::new(rng.range(-2.0, 2.0), rng.range(-2.0, 2.0), rng.range(-2.0, 2.0));
+                    let d = Vec3::new(rng.range(-1.0, 1.0), rng.range(-1.0, 0.3), rng.range(-1.0, 1.0)) * rng.range(0.5, 3.0);
+                    let (a, b) = (near.ray_cast(&w, o, d, 1.0), w.ray_cast(o, d, 1.0, &filter));
+                    c.check(a.map(|x| x.0) == b.map(|x| x.0) && same_ray(&a.map(|x| x.1), &b.map(|x| x.1)), || format!("round {} place {} step {}: near {:?}, through the trees {:?}", round, k, step, a, b));
+                }
+                c.check(w.still_stamp() == stamp, || "a look changes the world's stamp".into());
+                *at += Vec3::new(rng.range(-0.4, 0.4), 0.0, rng.range(-0.4, 0.4));
+            }
+        }
         // every query against the loop over the bodies
         for q in 0..40 {
             let filter = match q % 4 {
@@ -1112,6 +1142,7 @@ fn world_tests(c: &mut Ctx) {
             c.check(pa.map(|x| (x.0, x.1.distance.to_bits())) == pb.map(|x| (x.0, x.1.distance.to_bits())), || format!("round {} closest {:?} vs {:?}", round, pa, pb));
         }
     }
+    c.check(kept > 0, || "a place never kept what stands still round it".into());
     // ids: a dead id stays dead when its index comes back
     let id = ids[0];
     let _ = w.remove(id);

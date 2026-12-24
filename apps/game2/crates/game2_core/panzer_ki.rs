@@ -14,6 +14,7 @@
 // A helicopter's crew (luft) flies over the town, stops some hundred metres before whom it has chosen, its nose on him, fires and then goes
 // to another side of him before it fires again.
 
+use alloc::collections::BinaryHeap;
 use alloc::vec::Vec;
 
 use physics::math::{atan2, clamp, sincos, sqrt};
@@ -47,6 +48,20 @@ struct Kante {
 pub struct Strassen {
     knoten: Vec<[f64; 2]>,
     kanten: Vec<Kante>,
+    /// the streets at each junction one after the other, by their number; where those of junction i begin (its last: i + 1)
+    an: Vec<u32>,
+    ab: Vec<u32>,
+}
+
+/// a junction a way may go through next: the cheapest first, of equal ones the one with the lower number
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Naechster(core::cmp::Reverse<(u64, u32)>);
+
+impl Naechster {
+    fn neu(kosten: f64, knoten: usize) -> Naechster {
+        // (no cost is below 0: their bits stand in the order of their values; + 0.0: a zero has one form)
+        Naechster(core::cmp::Reverse(((kosten + 0.0).to_bits(), knoten as u32)))
+    }
 }
 
 fn d2(a: [f64; 2], b: [f64; 2]) -> f64 {
@@ -65,17 +80,49 @@ impl Strassen {
                 Kante { von, nach, p, lang: d2(a, b) }
             })
             .collect();
-        Strassen { knoten, kanten }
+        Strassen::neu(knoten, kanten)
+    }
+
+    fn neu(knoten: Vec<[f64; 2]>, kanten: Vec<Kante>) -> Strassen {
+        let mut ab = alloc::vec![0u32; knoten.len() + 1];
+        let enden = |k: &Kante| [Some(k.von), Some(k.nach).filter(|&n| n != k.von)];
+        for n in kanten.iter().flat_map(enden).flatten() {
+            ab[n + 1] += 1;
+        }
+        for i in 0..knoten.len() {
+            ab[i + 1] += ab[i];
+        }
+        let mut frei = ab.clone();
+        let mut an = alloc::vec![0u32; ab[knoten.len()] as usize];
+        for (i, k) in kanten.iter().enumerate() {
+            for n in enden(k).into_iter().flatten() {
+                an[frei[n] as usize] = i as u32;
+                frei[n] += 1;
+            }
+        }
+        Strassen { knoten, kanten, an, ab }
+    }
+
+    /// the junctions; the streets: between which two, their points, how long (for the checks)
+    pub fn netz(&self) -> (&[[f64; 2]], impl Iterator<Item = (usize, usize, &[[f64; 2]], f64)>) {
+        (&self.knoten, self.kanten.iter().map(|k| (k.von, k.nach, k.p.as_slice(), k.lang)))
     }
 
     /// the nearest place on the streets: the street, its point there, how far
     pub fn naechste(&self, q: [f64; 2]) -> Option<(usize, usize, f64)> {
         let mut best: Option<(usize, usize, f64)> = None;
+        // (a root is the smaller only where its square is: the roots of the others are not needed)
+        let mut quadrat = f64::INFINITY;
         for (i, k) in self.kanten.iter().enumerate() {
             for (j, p) in k.p.iter().enumerate() {
-                let d = d2(*p, q);
+                let (x, z) = (p[0] - q[0], p[1] - q[1]);
+                let r = x * x + z * z;
+                if best.is_some() && r >= quadrat {
+                    continue;
+                }
+                let d = sqrt(r);
                 if best.is_none_or(|b| d < b.2) {
-                    best = Some((i, j, d));
+                    (best, quadrat) = (Some((i, j, d)), r);
                 }
             }
         }
@@ -98,7 +145,7 @@ impl Strassen {
             aus.push(nach);
             return aus;
         }
-        // the shortest way between the junctions (they are few: the plain form of it)
+        // the shortest way between the junctions (Munster has thousands of them: a heap, and an end as soon as both of the goal's are settled)
         let n = self.knoten.len();
         let mut kosten = alloc::vec![f64::INFINITY; n];
         let mut durch: Vec<Option<usize>> = alloc::vec![None; n];
@@ -106,20 +153,24 @@ impl Strassen {
         let teil = |k: &Kante, a: usize, b: usize| -> f64 { k.p[a.min(b)..=a.max(b)].windows(2).map(|w| d2(w[0], w[1])).sum() };
         kosten[a.von] = teil(a, 0, ja);
         kosten[a.nach] = teil(a, ja, a.p.len() - 1);
-        loop {
-            let mut u = None;
-            for i in 0..n {
-                if !fertig[i] && kosten[i].is_finite() && u.is_none_or(|u: usize| kosten[i] < kosten[u]) {
-                    u = Some(i);
-                }
+        let mut offen: BinaryHeap<Naechster> = [a.von, a.nach].into_iter().filter(|&i| kosten[i].is_finite()).map(|i| Naechster::neu(kosten[i], i)).collect();
+        while let Some(Naechster(core::cmp::Reverse((_, u)))) = offen.pop() {
+            let u = u as usize;
+            // (a junction stands in it once for every time it became cheaper: the first counts)
+            if core::mem::replace(&mut fertig[u], true) {
+                continue;
             }
-            let Some(u) = u else { break };
-            fertig[u] = true;
-            for (i, k) in self.kanten.iter().enumerate() {
-                let w = if k.von == u { k.nach } else if k.nach == u { k.von } else { continue };
+            if fertig[b.von] && fertig[b.nach] {
+                break;
+            }
+            for &i in &self.an[self.ab[u] as usize..self.ab[u + 1] as usize] {
+                let i = i as usize;
+                let k = &self.kanten[i];
+                let w = if k.von == u { k.nach } else { k.von };
                 let c = kosten[u] + k.lang * if meiden.contains(&i) { 6.0 } else { 1.0 } + 8.0;
                 if c < kosten[w] {
                     (kosten[w], durch[w]) = (c, Some(i));
+                    offen.push(Naechster::neu(c, w));
                 }
             }
         }

@@ -21,7 +21,7 @@
 //                 with the steering held the tail comes round: that is the way to slide on purpose
 
 use physics::math::{atan2, clamp, sqrt};
-use physics::{BodyId, Filter, Iso, Shape, Simulation, Vec3};
+use physics::{Aabb, BodyId, Filter, Iso, Nearby, Shape, Simulation, Vec3};
 
 use crate::bauart::{Bauart, ACHSEN};
 use crate::munster::Gelaende;
@@ -116,6 +116,24 @@ pub(crate) fn wanne(b: &Bauart) -> Option<Shape> {
     Shape::hull_from_points(&p).ok()
 }
 
+/// Before the wheels feel for the ground: the bodies round all of them, looked up together.  Each wheel does it with two to six short rays,
+/// and with hundreds of vehicles every one of them walked the trees of all the world's bodies (2026-12-24: 2600 rays a tick in a fight).
+/// `hoch`: from where to where the rays go in the hull's frame, `rand`: how far beside and before a wheel's middle
+pub(crate) fn spueren(nahe: &mut Nearby, sim: &Simulation, l: &Iso, b: &Bauart, hoch: [f64; 2], rand: [f64; 2], filter: &Filter) {
+    let n = b.n();
+    let x = b.spur_je[..n].iter().fold(0.0, |a: f64, x| a.max(x.abs())) + rand[0];
+    let (von, bis) = b.achsen[..n].iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b): (f64, f64), z| (a.min(*z), b.max(*z)));
+    let mut kasten = Aabb::EMPTY;
+    for k in 0..8 {
+        let z = if k & 1 == 0 { von - rand[1] } else { bis + rand[1] };
+        kasten = kasten.add_point(l.transform_point(Vec3::new(if k & 2 == 0 { -x } else { x }, hoch[k >> 2], z)));
+    }
+    nahe.look(sim.world(), &kasten, SPIELRAUM, filter);
+}
+
+/// what stands still is looked up for so much more on every side (m): a fast one looks again every few ticks
+const SPIELRAUM: f64 = 1.0;
+
 /// how much a tyre holds that runs so far askew (1: all it can)
 fn halt(schraeg: f64, peak: f64) -> f64 {
     let x = schraeg / peak;
@@ -200,6 +218,8 @@ impl Panzer {
         // ---- where the ground is under each
         let mut raeder = [[None::<Rad>; ACHSEN]; 2];
         let mut platten = [[None::<(physics::BodyId, f64)>; ACHSEN]; 2];
+        let lang = 0.45 + ry + b.aus + 0.02;
+        spueren(&mut self.nahe, sim, l, &b, [ry + 0.45 - lang, ry + 0.45], [dx, dz], &filter);
         let halb = 0.5 * (b.achsen[0] + b.achsen[n - 1]);
         // (tieflader.rs: what it stands on where that drives itself; what lies on its saddle)
         let unterlage = self.unterlage;
@@ -220,7 +240,7 @@ impl Panzer {
                 let (mut hoch, mut normal, mut wer) = (f64::NEG_INFINITY, up, self.koerper);
                 for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
-                    if let Some((id, h)) = sim.world().ray_cast(von, -up, 0.45 + ry + b.aus + 0.02, &filter) {
+                    if let Some((id, h)) = self.nahe.ray_cast(sim.world(), von, -up, lang) {
                         let y = 0.45 - h.t + sqrt(rr * rr - dz * dz) - platt;
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal, wer) = (y, h.normal, id);

@@ -47,6 +47,7 @@ pub fn run(c: &mut Ctx) {
         boden(c, &g, &s)?;
         aufstellung(c, &mut s)?;
         crate::schritt::pruefen(c, &g)?;
+        crate::schritt::wege_pruefen(c, &g)?;
         wieder_da(c, &g)?;
         antreten(c, &g)?;
         wege(c, &g)?;

@@ -71,6 +71,13 @@ impl Panzer {
     }
 }
 
+impl Panzer {
+    /// (for measurements) for how many ticks it has not moved; how many bodies its wheels look at, how often they had to look them up
+    pub fn rast(&self) -> (u32, usize, u32) {
+        (self.ruhig, self.nahe.len(), self.nahe.looks())
+    }
+}
+
 impl Gefecht {
     /// a fight in this tick: its vehicles, its shells, what happened last; `ganz`: with all the crews and vehicles remember, the smoke and every
     /// body of the world

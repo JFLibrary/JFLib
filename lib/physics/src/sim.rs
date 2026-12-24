@@ -483,6 +483,9 @@ enum PairKind {
 pub struct Simulation {
     world: World,
     rbs: Vec<Option<Rb>>,
+    /// the slots of the bodies that are not static, ascending: a step looks through these for the awake ones, not through
+    /// the tens of thousands of a landscape
+    movers: Vec<u32>,
     joints: Vec<JSlot>,
     free_joints: Vec<u32>,
     /// the slot pairs (lower first) a joint keeps from colliding
@@ -582,6 +585,7 @@ impl Simulation {
         Simulation {
             world: World::new(),
             rbs: Vec::new(),
+            movers: Vec::new(),
             joints: Vec::new(),
             free_joints: Vec::new(),
             no_collide: Vec::new(),
@@ -716,6 +720,11 @@ impl Simulation {
             self.rbs.resize(i + 1, None);
         }
         self.rbs[i] = Some(rb);
+        if moves {
+            if let Err(at) = self.movers.binary_search(&id.index()) {
+                self.movers.insert(at, id.index());
+            }
+        }
         if dynamic && !b.awake {
             // asleep from the start: an island of its own
             self.put_to_sleep(&[id.index()]);
@@ -774,6 +783,9 @@ impl Simulation {
             self.wake_slot(o);
         }
         self.rbs[slot as usize] = None;
+        if let Ok(at) = self.movers.binary_search(&slot) {
+            self.movers.remove(at);
+        }
         self.world.remove(id);
         true
     }
@@ -1769,11 +1781,9 @@ impl Simulation {
 
         // the bodies that move in this step
         let mut active: Vec<u32> = Vec::new();
-        for (i, r) in self.rbs.iter().enumerate() {
-            if let Some(r) = r {
-                if r.awake && r.moves() {
-                    active.push(i as u32);
-                }
+        for &i in &self.movers {
+            if self.rbs[i as usize].as_ref().is_some_and(|r| r.awake && r.moves()) {
+                active.push(i);
             }
         }
         let (mut cons, order, sensors) = self.collide(dt, &mut active);
