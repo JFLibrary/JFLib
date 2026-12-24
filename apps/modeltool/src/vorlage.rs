@@ -436,18 +436,27 @@ fn lesen(pfad: &str) -> Result<Bild, String> {
     Ok(Bild { n: w, px: px.collect() })
 }
 
-/// a rectangle filled from its rim: every texel the mean of the four rim texels in its row and column, the nearer the heavier
+/// a rectangle filled from its rim: every texel the mean of the four rim texels in its row and column, the nearer the heavier; a rim texel far off
+/// the rim's middle hardly counts (the letter beside the one that went would draw its colour across the square)
 fn putzen(b: &mut Bild, [x, y, w, h]: [usize; 4]) -> Result<(), String> {
     if x == 0 || y == 0 || w == 0 || h == 0 || x + w >= b.n || y + h >= b.n {
         return Err(format!("--putzen {x},{y},{w},{h}: ein Rechteck im Bild mit einem Rand erwartet"));
     }
     let n = b.n;
+    let ring: Vec<[f32; 3]> = (x - 1..=x + w).flat_map(|i| [(y - 1) * n + i, (y + h) * n + i]).chain((y..y + h).flat_map(|j| [j * n + x - 1, j * n + x + w])).map(|k| b.px[k]).collect();
+    let mitte = |v: &mut Vec<f32>| {
+        v.sort_by(f32::total_cmp);
+        v[v.len() / 2]
+    };
+    let m = [0, 1, 2].map(|c| mitte(&mut ring.iter().map(|p| p[c]).collect()));
+    let ab = |p: &[f32; 3]| (0..3).fold(0.0f32, |a, c| a.max((p[c] - m[c]).abs()));
+    let weit = (4.0 * mitte(&mut ring.iter().map(ab).collect())).max(12.0);
     for j in y..y + h {
         for i in x..x + w {
             let rand = [((i - x + 1), j * n + x - 1), ((x + w - i), j * n + x + w), ((j - y + 1), (y - 1) * n + i), ((y + h - j), (y + h) * n + i)];
             let (mut s, mut g) = ([0.0f32; 3], 0.0f32);
             for (d, k) in rand {
-                let f = 1.0 / (d * d) as f32;
+                let f = if ab(&b.px[k]) > weit { 1e-4 } else { 1.0 } / (d * d) as f32;
                 g += f;
                 (0..3).for_each(|c| s[c] += f * b.px[k][c]);
             }

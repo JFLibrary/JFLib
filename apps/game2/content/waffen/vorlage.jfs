@@ -7,7 +7,8 @@
 // In NAME_masse.jfs:
 //   VORLAGE = {datei, summe, ort, gedreht, erlaubt, schwebt}   die Datei; ihre Prüfsumme (eine andere Datei ist ein Fehler: Griff, Visier und Haltungen
 //             gelten für diese Gestalt); wohin ihr Ursprung kommt (er liegt auf der Seelenachse, unserer im Griff); Teile, die ein für
-//             alle Mal anders stehen als dort: [{teil, um, achse, grad}] im Bezug der Waffe (eine Klappkimme umgelegt); in derselben Zeile
+//             alle Mal anders stehen als dort: [{teil, um, achse, grad, weg}] im Bezug der Waffe (eine Klappkimme umgelegt; weg, wenn
+//             es dazu verschoben ist: die Granate im Rohr); in derselben Zeile
 //             wie datei: an ihr hängen die Haltungen (tools/soldat_posen.py: gestalt)
 //             erlaubt: [[Teil, Teil, Tiefe]] was ineinander stecken darf, schwebt: [Teil] was Luft um sich hat (Passung, model.allow, model.exempt)
 //   GELENKE   je Gelenk teile: [NAME, ..], welche Teile der Vorlage mit ihm gehen (ohne: das Teil, das heißt wie es)
@@ -43,7 +44,8 @@ fn lade(M, mehr = []) {
     if !stoffe.has(k) { stoffe[k] = stoff(V.datei, k) }
     let m = t.m.move(ort[0], ort[1], ort[2])
     for d in V.get("gedreht", []) {
-      if d.teil == t.group { m = m.move(-d.um[0], -d.um[1], -d.um[2]).rotate(d.grad, d.achse).move(d.um[0], d.um[1], d.um[2]) }
+      if d.teil == t.group { m = m.move(-d.um[0], -d.um[1], -d.um[2]).rotate(d.grad, d.achse).move(d.um[0], d.um[1], d.um[2])
+        if d.has("weg") { m = m.move(d.weg[0], d.weg[1], d.weg[2]) } }
     }
     gruppen[wer].push({m: m, mat: stoffe[k], name: "${wer} ${t.group} vorlage_${k}"})
   }

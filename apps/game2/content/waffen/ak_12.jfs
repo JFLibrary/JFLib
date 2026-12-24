@@ -1,110 +1,22 @@
-// (Munster) Das Sturmgewehr AK-12 als Modell: das Gehäuse der Kalaschnikow (ak_teile.jfs) mit der durchgehenden Schiene auf Deckel und Handschutz,
-// das Lochvisier hinten, das Korn auf dem Gasblock, ein Rotpunktvisier mit rundem Fenster, der verstellbare Schaft auf dem Rohr, die lange
-// Mündungsbremse.  WAFFE.md und waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+// (Munster) Das Sturmgewehr AK-12 nach J4FFs Modell (vorlage.jfs, WAFFE.md): Kimme und Korn stehen, davor auf der Schiene unser Rotpunktvisier.
 let pm = import("../fahrzeuge/panzer_material.jfs")
 let wm = import("waffe_material.jfs")
 let bau = import("waffe_bau.jfs")
-let ww = import("waffe_werkzeug.jfs")
-let ak = import("ak_teile.jfs")
+let vl = import("vorlage.jfs")
+let vf = import("visier_fein.jfs")
+let wf = import("waffe_fein.jfs")
 let M = import("ak_12_masse.jfs")
 
 pm.all()
 wm.all()
 
-let teil = ww.teil
-let kiste = ww.kiste
-let KUNST = "waffe_kunststoff"
-let SCHWARZ = "waffe_schwarz"
-let STAHL = "waffe_stahl"
-let o = {mat: SCHWARZ, kunst: KUNST, deckel: "schiene", daumen: true}
-let S = ak.SEELE
-let SCHIENE = ak.OBEN + 0.0095    // die Oberkante der Schiene
-let KORN = SCHIENE + 0.0190       // die Linie des Lochvisiers
+wf.materialien()
+let SCHIENE = 0.0921   // ihre Oberkante
+let punkt = vf.rotpunkt_kasten(0.058, SCHIENE, 0.035, "waffe_schwarz", "waffe_scheibe", "waffe_blank")
+let T = vl.lade(M, punkt)
+let waffe = T.waffe
+let gelenk = T.gelenk
 
-/// der Handschutz um Lauf und Gasrohr: zwei Schalen (die Fuge auf halber Höhe), oben die Schiene, an den Seiten Langlöcher, unten vorn eine
-/// kurze Schiene, hinten die Fassung am Gehäuse
-fn handschutz() {
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe handschutz ${name}")) }
-  let unten = [[-0.0160, 0.0100], [0.0160, 0.0100], [0.0225, 0.0170], [0.0235, 0.0405], [-0.0235, 0.0405], [-0.0225, 0.0170]]
-  let oben = [[-0.0228, 0.0415], [0.0228, 0.0415], [0.0215, 0.0560], [0.0140, ak.OBEN], [-0.0140, ak.OBEN], [-0.0215, 0.0560]]
-  add(ww.laengs(unten, 0.168, 0.362, 0.0028), KUNST, "schale unten")
-  add(ww.laengs(oben, 0.168, 0.362, 0.0024), KUNST, "schale oben")
-  add(kiste(-0.0205, 0.0380, 0.170, 0.0205, 0.0440, 0.359), "panzer_dunkel", "fuge")
-  add(ww.laengs([[-0.0150, 0.0050], [0.0150, 0.0050], [0.0205, 0.0120], [0.0205, 0.0560], [0.0130, ak.OBEN - 0.0010], [-0.0130, ak.OBEN - 0.0010], [-0.0205, 0.0560], [-0.0205, 0.0120]], 0.156, 0.1695, 0.0018), SCHWARZ, "fassung")
-  let l = []
-  for i in 0..4 { l.push(ww.langloch(0.02335, 0.0300, 0.190 + i * 0.042, 0.222 + i * 0.042, 0.0085)) }
-  add(ww.seiten(geom.merge(l)), "panzer_dunkel", "langloecher")
-  let k = []
-  for i in 0..4 { k.push(ww.langloch(0.0, 0.0, 0.192 + i * 0.042, 0.220 + i * 0.042, 0.0060).rotate_z(32).move(0.01810, 0.0617, 0)) }
-  add(ww.seiten(geom.merge(k)), "panzer_dunkel", "luftloecher")
-  add(ww.schiene(0.285, 0.352, 0).rotate_z(180).move(0, 0.0102, 0), SCHWARZ, "schiene unten")
-  add(ww.seiten(geom.merge(ww.walze_x(0.0030, 0.0200, 0.0215, 0.0480, 0.1625, 8), ww.walze_x(0.0030, 0.0200, 0.0215, 0.0180, 0.1625, 8))), STAHL, "schrauben")
-  return t
-}
-
-/// ein Rotpunktvisier mit großem rundem Fenster unter einer Haube: der Fuß mit der Klemme rechts auf der Schiene (y ihre Oberkante) von z0 an,
-/// das Fenster um a über ihr, links die Batterie, hinten die Tasten
-fn rotpunkt(z0, y, a) {
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe rotpunkt ${name}")) }
-  let c = y + a
-  add(geom.merge(kiste(-0.0145, y - 0.0040, z0, 0.0145, y + 0.0090, z0 + 0.078).bevel(0.0025, 1), kiste(-0.0190, y - 0.0050, z0 + 0.018, -0.0140, y + 0.0060, z0 + 0.052).bevel(0.0014, 1), ww.walze_x(0.0055, -0.0230, -0.0185, y + 0.0006, z0 + 0.035, 10)), SCHWARZ, "fuss")
-  add(geom.merge(ww.profil([[z0 + 0.002, y + 0.0080], [z0 + 0.076, y + 0.0080], [z0 + 0.076, c - 0.0160], [z0 + 0.034, c - 0.0160], [z0 + 0.022, c - 0.0205], [z0 + 0.002, c - 0.0215]], 0.0330, 0.0028), ww.walze(0.0085, z0 + 0.024, z0 + 0.070, y + 0.0160, 12, 0.0165)), SCHWARZ, "koerper")
-  add(geom.merge(ww.walze(0.0070, z0 + 0.068, z0 + 0.0745, y + 0.0160, 6, 0.0165), kiste(-0.0060, c - 0.0222, z0 + 0.006, -0.0010, c - 0.0204, z0 + 0.013).bevel(0.0004, 1), kiste(0.0010, c - 0.0222, z0 + 0.006, 0.0060, c - 0.0204, z0 + 0.013).bevel(0.0004, 1)), "panzer_gummi", "tasten")
-  let r = 0.0170
-  let aussen = [[-0.0215, -0.0200], [0.0215, -0.0200], [0.0215, 0.0090], [0.0130, 0.0200], [-0.0130, 0.0200], [-0.0215, 0.0090]]
-  add(geom.region([aussen, [[r * math.cos_deg(22.5 * k), r * 0.92 * math.sin_deg(22.5 * k)] for k in 0..16]], 0.040, {bevel: 0.0014}).move(0, c, z0 + 0.034), SCHWARZ, "haube")
-  add(geom.merge(ww.walze(r + 0.0004, z0 + 0.0665, z0 + 0.0680, c, 16), ww.walze(r + 0.0004, z0 + 0.0440, z0 + 0.0455, c, 16)), "waffe_scheibe", "fenster")
-  return t
-}
-
-fn waffe() {
-  let t = ak.gehaeuse(o) + ak.lauf(0.150, 0.396, 0.562, 0.398) + ak.gasblock(0.394, KORN, SCHWARZ) + handschutz()
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
-  // ---- die Schiene auf Deckel und Handschutz, hinten das Lochvisier zwischen seinen Backen
-  add(geom.merge(ww.schiene(-0.040, 0.148, ak.OBEN - 0.0004), ww.schiene(0.160, 0.360, ak.OBEN - 0.0004)), SCHWARZ, "schiene")
-  add(geom.merge(ww.profil([[-0.074, ak.OBEN - 0.001], [-0.042, ak.OBEN - 0.001], [-0.042, SCHIENE], [-0.050, SCHIENE + 0.0060], [-0.068, SCHIENE + 0.0060], [-0.074, SCHIENE]], 0.0220, 0.0018), ww.seiten(ww.flanke([[[-0.068, SCHIENE + 0.0050], [-0.050, SCHIENE + 0.0050], [-0.052, KORN + 0.0040], [-0.057, KORN + 0.0068], [-0.063, KORN + 0.0068], [-0.066, KORN + 0.0040]]], 0.0072, 0.0026, 0.0008))), SCHWARZ, "lochvisier")
-  add(geom.region([ww.kreis(0, 0, 0.0068, 12), ww.kreis(0, 0, 0.0022, 8)], 0.0036, {bevel: 0.0005}).move(0, KORN, -0.0610), STAHL, "lochvisier blende")
-  add(ww.walze_x(0.0042, -0.0135, -0.0095, KORN - 0.004, -0.0590, 10), STAHL, "lochvisier rad")
-  // ---- der Griff mit Fingermulden, hinten der Sporn unter dem Gehäuse, unten die Kappe des Fachs
-  add(ww.griff([[0.0145, 0.0010], [0.0185, -0.0100], [0.0110, -0.0300], [0.0100, -0.0420], [0.0040, -0.0540], [0.0010, -0.0660], [-0.0060, -0.0780], [-0.0085, -0.0980], [-0.0560, -0.0960], [-0.0600, -0.0860], [-0.0470, -0.0480], [-0.0400, -0.0200], [-0.0440, 0.0010]], 0.0320, 0.0055), "waffe_griff", "griff")
-  add(ww.profil([[-0.0360, 0.0010], [-0.0360, -0.0120], [-0.0430, -0.0110], [-0.0560, -0.0055], [-0.0580, 0.0010]], 0.0260, 0.0020), KUNST, "griff sporn")
-  add(ww.profil([[-0.0075, -0.0970], [-0.0070, -0.1035], [-0.0540, -0.1020], [-0.0570, -0.0950]], 0.0300, 0.0018), KUNST, "griff kappe")
-  // ---- hinten das Gelenk zum Klappen (links) und das Rohr des Schafts
-  add(geom.merge(kiste(-0.0150, 0.0060, -0.0900, 0.0150, 0.0440, -0.0740).bevel(0.0022, 1), ww.walze(0.0052, 0.0, 0.0380, 0, 12).rotate_x(-90).move(0.0165, 0.0060, -0.0850)), SCHWARZ, "schaftgelenk")
-  add(kiste(-0.0170, 0.0200, -0.0880, -0.0140, 0.0320, -0.0790).bevel(0.0008, 1), STAHL, "schaftgelenk knopf")
-  let r = 0.0145
-  add(geom.merge(ww.dreh([[0, -0.2500], [r - 0.0015, -0.2500], [r, -0.2480], [r, -0.1060], [r + 0.0030, -0.0980], [r + 0.0030, -0.0890], [0, -0.0890]], 0.0280, 18), kiste(-0.0050, 0.0110, -0.2460, 0.0050, 0.0160, -0.1040).bevel(0.0010, 1)), SCHWARZ, "schaftrohr")
-  // ---- die Mündungsbremse: hinten der Ring, zwei Reihen großer Fenster, vorn der Kranz; die Bajonettwarze am Lauf
-  add(ww.dreh([[0, 0.5600], [0.0112, 0.5600], [0.0122, 0.5625], [0.0122, 0.5740], [0.0108, 0.5760], [0.0108, 0.5800], [0.0118, 0.5820], [0.0118, 0.6300], [0.0128, 0.6320], [0.0128, 0.6385], [0.0116, 0.6400], [0, 0.6400]], S, 18), STAHL, "muendungsbremse")
-  let f = []
-  for z in [0.5860, 0.6080] { f.push(ww.flanke([ww.runde(z, S - 0.0052, z + 0.0170, S + 0.0052, 0.0022, 2)], 0.0100, 0.0021, 0.0)) }
-  let n = []
-  for i in 0..6 { n.push(kiste(-0.0014, 0, 0.6330, 0.0014, 0.0010, 0.6403).move(0, 0.0121, 0).rotate_z(30 + 60.0 * i).move(0, S, 0)) }
-  add(geom.merge(ww.seiten(geom.merge(f)), geom.merge(n), ww.dreh([[0, 0.6396], [0.0066, 0.6396], [0.0066, 0.6405], [0, 0.6405]], S, 12)), "panzer_dunkel", "muendungsbremse fenster")
-  add(geom.merge(kiste(-0.0055, S - 0.0215, 0.4000, 0.0055, S - 0.0110, 0.4240).bevel(0.0014, 1), ww.dreh([[0.0070, 0.5480], [0.0100, 0.5480], [0.0100, 0.5560], [0.0070, 0.5560]], S, 14)), SCHWARZ, "warze und ring")
-  return t + rotpunkt(-0.006, SCHIENE, M.VISIERE[0].auge[1] - SCHIENE)
-}
-
-/// der Schaft auf dem Rohr: der Ursprung vorn an ihm auf der Achse des Rohrs; oben gerade, unten schräg mit einem Durchbruch, hinten das Polster
-fn schaft() {
-  let y0 = 0.028
-  let z0 = -0.150
-  let r = fn(pts) { return [[p[0] - z0, p[1] - y0] for p in pts] }
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "schaft ${name}")) }
-  add(ww.profil(r([[-0.150, 0.0100], [-0.150, 0.0455], [-0.158, 0.0495], [-0.290, 0.0510], [-0.290, -0.0760], [-0.270, -0.0720], [-0.212, -0.0100], [-0.190, 0.0060], [-0.166, 0.0070]]), 0.0360, 0.0045, [], [r([[-0.232, -0.0040], [-0.274, -0.0040], [-0.274, -0.0500], [-0.264, -0.0420]])]), KUNST, "koerper")
-  add(ww.profil(r([[-0.289, 0.0535], [-0.289, -0.0790], [-0.297, -0.0800], [-0.300, -0.0300], [-0.299, 0.0545]]), 0.0400, 0.0025), "panzer_gummi", "polster")
-  add(geom.merge(kiste(-0.0065, 0.0030 - y0, -0.186 - z0, 0.0065, 0.0085 - y0, -0.162 - z0).bevel(0.0014, 1), kiste(-0.0075, -0.0010 - y0, -0.170 - z0, 0.0075, 0.0045 - y0, -0.163 - z0).bevel(0.0012, 1)), SCHWARZ, "hebel")
-  add(ww.seiten(geom.merge(ww.walze_x(0.0058, 0.0172, 0.0190, 0.0260 - y0, -0.272 - z0, 12), ww.langloch(0.0180, 0.0330 - y0, -0.232 - z0, -0.180 - z0, 0.0050))), STAHL, "buchsen")
-  return t
-}
-
-let G = {schaft: schaft, verschluss: ak.verschluss, ladehebel: ak.ladehebel}
-let GO = {abzug: ak.abzug, sicherung: ak.sicherung, magazin: ak.magazin}
-fn gelenk(n) { return G.has(n) ? G[n]() : GO[n](o) }
-
-bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.bauen(M, T)
 bau.kameras(M)
-bau.budget(12000)
+bau.budget(60000)

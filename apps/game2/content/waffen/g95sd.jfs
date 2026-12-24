@@ -3,14 +3,16 @@ let pm = import("../fahrzeuge/panzer_material.jfs")
 let wm = import("waffe_material.jfs")
 let bau = import("waffe_bau.jfs")
 let vl = import("vorlage.jfs")
-let ww = import("waffe_werkzeug.jfs")
+let vf = import("visier_fein.jfs")
+let wf = import("waffe_fein.jfs")
 let M = import("g95sd_masse.jfs")
 
 pm.all()
 wm.all()
+wf.materialien()
 
 let SCHIENE = 0.0915   // ihre Oberkante
-let punkt = ww.rotpunkt_kasten(0.030, SCHIENE, 0.035, "waffe_schwarz", "waffe_scheibe")
+let punkt = vf.rotpunkt_kasten(0.030, SCHIENE, 0.035, "waffe_schwarz", "waffe_scheibe", "waffe_blank")
 let T = vl.lade(M, punkt)
 let waffe = T.waffe
 let gelenk = T.gelenk

@@ -4,3 +4,56 @@ g95sd ohne=patrone putzen:a=1682,235,27,20;1036,1009,24,18;1014,1028,29,22;1805,
 mg5 ohne=patrone,bein_links_offen,bein_rechts_offen putzen:a=454,686,23,11;741,1274,11,8
 panzerfaust_3 ohne=zusammengelegt_klappe_vorn putzen:a=914,147,106,17;290,775,47,9;1668,1797,27,5
 p8 ohne=patrone putzen:a=772,138,36,23;1538,569,24,30;1260,1182,26,10;1301,1291,16,10;1343,838,14,8;567,1493,14,5;203,1831,18,10
+9k338_igla_s ohne=zusammengelegt_klappe_vorn
+ak_12 ohne=patrone
+ak_12_sd ohne=patrone
+ak_74m ohne=patrone
+aks_74u ohne=patrone
+at4_cs ohne=zusammengelegt_klappe_vorn
+fgm_148_javelin ohne=zusammengelegt_klappe_vorn
+fim_92_stinger ohne=zusammengelegt_klappe_vorn
+fort_17 ohne=patrone
+g28 ohne=patrone,kimme,bein_links_offen,bein_rechts_offen putzen:a=1334,1881,27,19
+g36 ohne=patrone,kimme putzen:a=1163,313,24,18
+glock_17_fr ohne=patrone
+gp_25
+gp_34
+hk269_f ohne=zusammengelegt_schaft
+hk416_f_c ohne=patrone putzen:a=265,868,42,32;1115,460,30,21
+hk416_f ohne=patrone putzen:a=388,984,39,28;1448,391,30,21
+hk416_f_sd ohne=patrone putzen:a=1565,65,40,32;1369,944,28,19
+hk69a1 ohne=patrone,zusammengelegt_schaft putzen:a=458,1076,44,28
+l123a3 ohne=zusammengelegt_schaft
+l129a1 ohne=patrone,kimme,bein_links_offen,bein_rechts_offen
+l131a1 ohne=patrone
+l22a2 ohne=patrone
+l7a2_gpmg ohne=patrone,bein_links_offen,bein_rechts_offen
+l85a3 ohne=patrone
+l85a3_sd ohne=patrone
+m1014 ohne=patrone,zusammengelegt_schaft
+m110a1 ohne=patrone,kimme,bein_links_offen,bein_rechts_offen putzen:a=1517,269,29,23;1247,762,26,19;547,1763,27,18;540,1739,28,18;565,1739,28,18;590,1739,29,18;616,1739,28,18
+m17 ohne=patrone
+m240b ohne=patrone,bein_links_offen,bein_rechts_offen
+m320_glm ohne=zusammengelegt_schaft
+m4a1 ohne=patrone putzen:a=277,902,24,22;294,905,23,22;311,908,23,23;328,912,23,22;345,915,23,23;361,918,23,23;378,922,23,22;395,925,23,23
+m4a1_sd ohne=patrone putzen:a=1191,1241,19,17;1205,1244,19,17;1219,1247,19,17;1232,1249,20,18;1246,1252,19,17;1260,1255,19,17;1274,1258,19,17;1287,1261,19,17
+m870 ohne=patrone
+mag_58 ohne=patrone,bein_links_offen,bein_rechts_offen
+maljuk_sd ohne=patrone
+mk_18_cqbr ohne=patrone putzen:a=1252,922,21,18;1267,925,21,18;1282,928,21,18;1297,931,21,19;1312,934,21,19;1328,937,20,19;1343,940,20,19;1358,943,21,19
+mp7a2 ohne=patrone putzen:a=868,610,28,16;826,360,24,16
+mp7sd ohne=patrone putzen:a=867,610,25,15;826,360,24,16
+mp_443_gratsch ohne=patrone
+nlaw ohne=zusammengelegt_klappe_vorn
+piorun ohne=zusammengelegt_klappe_vorn
+pkm ohne=patrone,bein_links_offen,bein_rechts_offen
+pkp_petscheneg ohne=patrone,bein_links_offen,bein_rechts_offen
+pp_2000 ohne=patrone
+rgw_90 ohne=zusammengelegt_klappe_vorn putzen:a=1336,1409,18,14
+rpg_29 ohne=zusammengelegt_klappe_vorn,aufgeklappt_zweibein,bein_links_offen,bein_rechts_offen
+rpg_7w ohne=zusammengelegt_klappe_vorn
+saiga_12k ohne=patrone
+scar_h_pr ohne=patrone,kimme,bein_links_offen,bein_rechts_offen
+starstreak_hvm ohne=zusammengelegt_klappe_vorn
+swdm ohne=patrone,bein_links_offen,bein_rechts_offen
+uar_10 ohne=patrone,kimme,bein_links_offen,bein_rechts_offen

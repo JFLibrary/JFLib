@@ -3,7 +3,7 @@
 let NAME = "HK69A1"
 let ART = "40-mm-Granatwerfer"
 let KALIBER = "40 × 46 mm"
-let LAENGE = 0.67                 // m, die Schulterstütze ausgezogen
+let LAENGE = 0.683                 // m, die Schulterstütze ausgezogen
 let MASSE = 2.6                   // kg, leer
 let MAGAZIN = 1                   // eine Granate im Lauf
 let FEUER = ["sicher", "einzel"]
@@ -18,20 +18,22 @@ let REICHWEITE = 350              // m, so weit reicht das Klappvisier
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 22
-let HAND_L = [0.0, 0.0315, 0.200] // unter dem Lauf
-let SCHULTER = [0.0, 0.000, -0.239]
-let MUENDUNG = [0.0, 0.058, 0.431]
-let AUSWURF = [0.0, 0.058, 0.075] // die Hülse zieht man bei abgekipptem Lauf hinten heraus
+let HAND_L = [0.0, 0.0225, 0.15] // unter dem Lauf
+let SCHULTER = [0.0, 0.046, -0.365]
+let MUENDUNG = [0.0, 0.072, 0.3177]
+let AUSWURF = [0.0, 0.072, 0.075] // die Hülse zieht man bei abgekipptem Lauf hinten heraus
 let AUSWURF_RICHTUNG = [0.0, 0.30, -1.0]
 // durch den Schlitz des aufgeklappten Visiers (Gelenk visier auf 90) unter dem Schieber über das Korn: der Lauf zeigt dabei für 100 m nach oben
 // marken: die Striche des Schiebers (das Spiel hebt den Lauf für die gewählte Entfernung nach seiner eigenen Flugbahn)
-let VISIERE = [{name: "Klappvisier", auge: [0.0, 0.1237, -0.130], ziel: [0.0, 0.0995, 0.410], vergroesserung: 1.0, marken: [50, 100, 150, 200, 250, 300, 350]}]
+let VISIERE = [{name: "Klappvisier", auge: [0.0, 0.1682, -0.130], ziel: [0.0, 0.1141, 0.305], vergroesserung: 1.0, marken: [50, 100, 150, 200, 250, 300, 350]}]
 let HALTEN = [-0.110, -0.160, 0.300]
+
+let VORLAGE = {datei: "hk69a1", summe: "e7bc0d591ffb57c7", ort: [0.0, 0.072, 0.033]}
 
 // ---- was sich bewegt (WAFFE.md): der Lauf kippt mit der Mündung nach unten ab, das Visier sitzt auf ihm
 let GELENKE = [
-  {name: "lauf", an: "waffe", ort: [0.0, 0.022, 0.090], achse: [1, 0, 0], art: "dreh", von: 0, bis: 35, tempo: 120, tief: 0.012},
-  {name: "visier", an: "lauf", ort: [0.0, 0.0625, 0.030], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 240, tief: 0.006},
-  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.032], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
-  {name: "sicherung", an: "waffe", ort: [0.0, 0.016, -0.012], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 600, tief: 0.02},
+  {name: "lauf", an: "waffe", ort: [0.0, 0.031, 0.192], achse: [1, 0, 0], art: "dreh", von: 0, bis: 35, tempo: 120, tief: 0.05, teile: ["rohr", "lauf", "kimme", "korn"]},
+  {name: "visier", an: "lauf", ort: [0.0, 0.071, -0.188], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 240, tief: 0.03},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.01, 0.032], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.022},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.0178, 0.049], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 600, tief: 0.035},
 ]

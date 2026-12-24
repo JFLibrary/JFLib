@@ -350,7 +350,7 @@ ZIEL_W = ROOT / "apps/game2/content/militaer/waffenhaltung.jfs"
 AUGE_R = np.array([-0.034, 1.664 - DK, 0.095])
 ROHRE = ("panzerfaust_3", "fim_92_stinger", "rgw_90", "rpg_29", "9k338_igla_s", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm")
 # (the left hand round a grip that stands down from the weapon, not under a handguard)
-SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3", "rgw_90", "pp_2000", "l22a2", "m320_glm", "hk269_f", "gp_34", "gp_25", "fgm_148_javelin")
+SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3", "rgw_90", "rpg_7w", "pp_2000", "l22a2", "m320_glm", "l123a3", "hk269_f", "gp_34", "gp_25", "fgm_148_javelin")
 # (no stock: before the eye with the arms stretched, both hands round the grip; not aimed before the belly, the muzzle down)
 PISTOLEN = ("p8", "m17", "mp_443_gratsch", "fort_17", "l131a1", "glock_17_fr")
 VORM_BAUCH = np.array([-0.01, 1.20, 0.29])
