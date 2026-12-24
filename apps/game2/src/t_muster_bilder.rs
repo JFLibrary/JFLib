@@ -2,7 +2,7 @@
 //
 //   game2 --munster-bilder DIR --nur muster_NAME[,muster_NAME ..]     NAME (its file: abrams) on the yard's concrete, whole and as its two
 //                              wrecks without smoke, each from 3, 15 and 60 m away, always the same places and the same light
-//   game2 --munster-bilder DIR --nur musterpaar_A+B                   two beside each other: does a pattern they share show?
+//   game2 --munster-bilder DIR --nur musterpaar_A+B                   two beside each other, whole and burnt out: does a pattern they share show?
 
 use alloc::format;
 use alloc::string::String;
@@ -32,6 +32,13 @@ fn hin(st: &mut Studio, n: usize, x: f64) {
     lauf(&mut st.s, 60 * 4, &Eingabe::default());
 }
 
+/// whole, or lost an hour ago (no fire, no smoke any more)
+fn ende(st: &mut Studio, n: usize, tot: Option<Ende>) {
+    if let Some(p) = st.s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(n)) {
+        p.schaden.ende = tot.map(|ende| Untergang { ende, seit: 3600.0, knall: false, wrack: true, turm_ab: None, stuerzt: false });
+    }
+}
+
 /// the frame of its model, its half size
 fn lage(st: &Studio, n: usize) -> Option<(Iso, Vec3)> {
     st.s.gefecht.as_ref().map(|g| (g.panzer[n].lage(&st.s.sim), g.panzer[n].bau.halb))
@@ -43,38 +50,37 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
     let mut f = Foto { dir, nur: None, w, h, fehler: 0 };
     for name in nur.iter().filter_map(|n| n.strip_prefix("muster_")) {
         let n = finde(&st, name)?;
-        for (zustand, ende) in [("heil", None), ("wrack1", Some(Ende::Beschaedigt)), ("wrack2", Some(Ende::Ausgebrannt))] {
-            // (each beside the last one's place: a wreck does not move)
-            if let Some(p) = st.s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(n)) {
-                p.schaden.ende = None;
-            }
+        for (zustand, tot) in [("heil", None), ("wrack1", Some(Ende::Beschaedigt)), ("wrack2", Some(Ende::Ausgebrannt))] {
+            // (whole while it is put there: a wreck does not move)
+            ende(&mut st, n, None);
             hin(&mut st, n, PLATZ[0]);
-            if let Some(p) = st.s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(n)) {
-                // (an hour ago: no fire, no smoke any more)
-                p.schaden.ende = ende.map(|ende| Untergang { ende, seit: 3600.0, knall: false, wrack: true, turm_ab: None, stuerzt: false });
-            }
+            ende(&mut st, n, tot);
             let (l, b) = lage(&st, n).ok_or("kein Fahrzeug")?;
             let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
             f.von(&mut st, &format!("muster_{name}_{zustand}_03m"), a(b.x + 3.0, 1.9, 0.55 * b.z), a(b.x, 1.35, 0.25 * b.z), 55.0)?;
             f.von(&mut st, &format!("muster_{name}_{zustand}_15m"), a(0.72 * (15.0 + b.x), 2.6, 0.69 * (15.0 + b.x)), a(0.0, 1.3, 0.0), 40.0)?;
             f.von(&mut st, &format!("muster_{name}_{zustand}_60m"), a(0.72 * (60.0 + b.x), 3.4, 0.69 * (60.0 + b.x)), a(0.0, 1.3, 0.0), 40.0)?;
         }
-        if let Some(p) = st.s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(n)) {
-            p.schaden.ende = None;
-        }
+        ende(&mut st, n, None);
         hin(&mut st, n, PLATZ[0] - 120.0);
     }
     for paar in nur.iter().filter_map(|n| n.strip_prefix("musterpaar_")) {
         let (a, b) = paar.split_once('+').ok_or("musterpaar_A+B")?;
         let (na, nb) = (finde(&st, a)?, finde(&st, b)?);
-        hin(&mut st, na, PLATZ[0]);
-        hin(&mut st, nb, PLATZ[0] - 5.5);
-        let (l, _) = lage(&st, na).ok_or("kein Fahrzeug")?;
-        let p = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
-        // (over their decks from the front, then from in front of them)
-        f.von(&mut st, &format!("musterpaar_{a}_{b}_oben"), p(-2.75, 7.5, 10.5), p(-2.75, 1.0, -0.5), 50.0)?;
-        f.von(&mut st, &format!("musterpaar_{a}_{b}_vorn"), p(-2.75, 2.4, 13.0), p(-2.75, 1.2, 0.0), 45.0)?;
-        f.von(&mut st, &format!("musterpaar_{a}_{b}_andere_seite"), p(-2.75, 5.0, -13.0), p(-2.75, 1.0, 0.0), 50.0)?;
+        for (zustand, tot) in [("heil", None), ("wrack2", Some(Ende::Ausgebrannt))] {
+            ende(&mut st, na, None);
+            ende(&mut st, nb, None);
+            hin(&mut st, na, PLATZ[0]);
+            hin(&mut st, nb, PLATZ[0] - 5.5);
+            ende(&mut st, na, tot);
+            ende(&mut st, nb, tot);
+            let (l, _) = lage(&st, na).ok_or("kein Fahrzeug")?;
+            let p = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
+            // (b stands on a's +x side, where the evening's sun comes from: over their decks from the front, from b's side, from behind)
+            f.von(&mut st, &format!("musterpaar_{a}_{b}_{zustand}_oben"), p(2.75, 7.5, 10.5), p(2.75, 1.0, -0.5), 50.0)?;
+            f.von(&mut st, &format!("musterpaar_{a}_{b}_{zustand}_seite"), p(15.0, 7.5, 4.0), p(2.75, 1.2, 0.0), 45.0)?;
+            f.von(&mut st, &format!("musterpaar_{a}_{b}_{zustand}_hinten"), p(7.5, 5.0, -12.0), p(2.75, 1.0, 0.0), 50.0)?;
+        }
     }
     Ok(f.fehler)
 }
