@@ -94,11 +94,12 @@ fn alle(c: &mut Ctx) {
         c.check(a.name == name && (a.laenge - laenge).abs() < 0.08 * laenge, || format!("{}: {} {} statt {name} {laenge}", a.datei, a.name, a.laenge));
         let namen: Vec<&str> = a.gelenke.iter().map(|g| g.name.as_str()).collect();
         c.check(namen.len() == teile.len() && teile.iter().all(|t| namen.contains(t)), || format!("{name}: die Gelenke {namen:?} statt {teile:?}"));
-        // (the sight's line runs forward beside the barrel within 12 cm, over it, or beside a thick tube a little lower: the Javelin's sight hangs at its left; through a scope or a red dot no more than 1 degree off the axis, a launcher's leaf sight up to 7)
+        // (the sight's line runs forward beside the barrel within 12 cm, over it, or up to 16 cm beside a thick tube and a little lower: the Javelin's sight hangs at its left; through a scope or a red dot no more than 1 degree off the axis, a launcher's leaf sight up to 7)
         for v in &a.visiere {
             let d = (v.ziel - v.auge).normalize_or_zero();
+            let neben = v.auge.x - a.muendung.x;
             let schief = if v.name == "Klappvisier" { 0.125 } else { 0.02 };
-            c.check(d.z > 0.99 && physics::math::sqrt(d.x * d.x + d.y * d.y) <= schief && (v.auge.x - a.muendung.x).abs() < 0.12 && (v.auge.y > a.muendung.y || v.auge.x - a.muendung.x > 0.10 && v.auge.y > a.muendung.y - 0.06), || format!("{name}: das Visier {} sieht nicht nach vorn über den Lauf", v.name));
+            c.check(d.z > 0.99 && physics::math::sqrt(d.x * d.x + d.y * d.y) <= schief && (neben.abs() < 0.12 && v.auge.y > a.muendung.y || neben > 0.10 && neben < 0.16 && v.auge.y > a.muendung.y - 0.06), || format!("{name}: das Visier {} sieht nicht nach vorn über den Lauf", v.name));
         }
         // (at a pistol the left hand lies around the right one's fingers, at the RPG-7W round the second grip behind it, at the Javelin round the sight's other grip)
         let vorn = if a.ohne_schaft { 0.04 } else { 0.05 };

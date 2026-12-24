@@ -871,10 +871,15 @@ def parameter(name, haltung, zielt, zahm=0):
     # (the Javelin's sight stands beside its tube, not above it: the head leans away from the tube standing too)
     seitlich = seitlich or name == "fgm_148_javelin" and zielt
     p = [("dreh", 15.0, 0.0, 45.0, 0.003), ("links", 0.0, -45.0, 45.0, 0.0005)]
+    if name == "rpg_7w" and haltung != "liegen":
+        # (the left hand at the grip behind the trigger: turned in from below, the bent sleeve does not fold through itself)
+        p[1] = ("links", 25.0, 20.0, 45.0, 0.0005)
     p += [("ellbogen_r", 0.0, -60.0, 60.0, 0.0004), ("ellbogen_l", 0.0, -60.0, 60.0, 0.0004)]
     # (a tube beside the head, lying: the body turned far to the side, so that its end passes the shoulder; the head drawn back and turned to the sight.
     # The chest stays low: raised, the collar and the belly fold more than the motion check allows)
     rohr_liegt = rohr and haltung == "liegen" and zielt
+    # (standing and kneeling with its sight close to the tube: the head leans and turns further, so that the tube stays off the shoulder and the strap)
+    rohr_auf = name in ("fim_92_stinger", "piorun", "rpg_29") and zielt and not rohr_liegt
     if haltung == "liegen":
         # (lying, the chest does not turn about the vertical: the vest's cross-section between the spine's bones collapses (Linear Blend
         # Skinning, modeltool's motion check); the body turns as a whole instead)
@@ -886,7 +891,7 @@ def parameter(name, haltung, zielt, zahm=0):
         p += [("beugen", 4.0, 0.0, 22.0 if weit_vorn else 15.0, 0.006), ("becken", 0.0, 0.0, 15.0, 0.004 if haltung == "hocken" else 0.012)]
         nick0 = 0.0
     if zielt:
-        p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -30.0 if seitlich else -20.0, 20.0 if rohr_liegt else 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 28.0 if rohr_liegt else 25.0 if name == "fgm_148_javelin" else 20.0 if name in ("mg5", "g28", "m240b", "l7a2_gpmg", "m110a1", "swdm", "uar_10", "l129a1", "scar_h_pr") else 12.0, 0.01), ("vor", *((0.0, -35.0 if name == "rpg_29" else -20.0) if rohr_liegt else (10.0, 0.0)), 20.0, 0.003),
+        p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -30.0 if seitlich else -20.0, 20.0 if rohr_liegt or rohr_auf else 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 28.0 if rohr_liegt or rohr_auf else 25.0 if name == "fgm_148_javelin" else 20.0 if name in ("mg5", "g28", "m240b", "l7a2_gpmg", "m110a1", "swdm", "uar_10", "l129a1", "scar_h_pr") else 12.0, 0.01), ("vor", *((0.0, -35.0 if name == "rpg_29" else -20.0) if rohr_liegt or name == "rpg_29" and zielt else (10.0, 0.0)), 20.0, 0.003),
               ("hinten", -0.07, -0.22 if haltung == "liegen" else -0.085, -0.06, 0.0) if name in PISTOLEN else ("hinten", 0.02, 0.0, 0.05, 0.0) if m["fernrohr"] else ("hinten", *dicht)]
     else:
         p += [("nick", nick0 + 4.0, nick0 - 5.0, nick0 + 12.0, 0.01), ("roll", -8.0, -25.0, 0.0, 0.004) if seitlich else ("roll", 0.0, 0.0, 0.0, 0.0)]
@@ -909,7 +914,9 @@ def parameter(name, haltung, zielt, zahm=0):
     # (tamed where the motion check found the skin collapsing: the spine's turn and bend, the neck's push and the head's bow less)
     f = (1.0, 0.6, 0.3, 0.0)[zahm]
     for i, (pn, start, lo, hi, preis) in enumerate(p):
-        if pn in ("dreh", "beugen", "vor"):
+        if pn == "vor" and lo < 0.0:
+            lo, hi, start = lo * f, hi * f, start * f
+        elif pn in ("dreh", "beugen", "vor"):
             hi = lo + (hi - lo) * f
         elif pn == "nick" and zielt:
             hi = nick0 + (hi - nick0) * (0.5 + 0.5 * f)
@@ -961,7 +968,7 @@ def versuch(name, haltung, zielt, x, mehr=False, eng=0):
         polster = (o + r_w @ m["schulter"] - k["spine_03"]) @ w["spine_03"] + KOPF["spine_03"]
         soll = SCHULTER_OBEN if rohr else TASCHE
         dx, dy, dz = polster - soll
-        ab = max(0.0, -dx - 0.02, dx - 0.04) ** 2 + max(0.0, -dy - 0.025, dy - 0.05) ** 2 + max(0.0, -dz - 0.012, dz - 0.015) ** 2
+        ab = max(0.0, -dx - 0.02, dx - 0.04) ** 2 + max(0.0, -dy - (0.008 if rohr else 0.025), dy - 0.05) ** 2 + max(0.0, -dz - 0.012, dz - 0.015) ** 2
         kosten += 4000.0 * ab
         teile["polster"] = (dx, dy, dz)
     # the right hand: its web at the origin, round the grip leaning back; the back of the hand to the right

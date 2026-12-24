@@ -121,11 +121,16 @@ if WAFFE != "" {
   } else {
     model.allow(teile, ["s0 weste koerper", "s0 weste riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r"], 0.02)
     model.allow(teile, "s0 gurt riemen_r", 0.012)
+    // Ausnahme (24.12.): zielt er stehend mit der Stinger, drückt ihr breites Griffstück die Bluse an der Schulter 25 statt 20 mm ein; das Rohr
+    // selbst liegt frei.  Nur die Bluse, nur in dieser Pose (und in --bewegung, das alle Posen einer Waffe zugleich ansieht)
+    if WAFFE == "fim_92_stinger" && ("${params.get("pose", "")}" == "" || POSE == "waffe_fim_92_stinger_stehen_zielen") { model.allow(teile, "s0 tarn bluse", 0.026) }
   }
   // (was die Waffe an sich selbst darf, sagt waffe_bau.jfs auch für die Hand)
   model.exempt(teile, WB.AUSNAHMEN)
   // (der flache Zug am Fach hebt sich, wo sich der Rumpf beugt, um einen Millimeter von ihm ab: 0,15 m Schnalle, an der Waffe liegt es nicht)
   if !NEU { model.exempt("s0 schnalle fach_zug", "free_end") }
+  // Ausnahme (24.12.): kniet er mit NLAW oder Starstreak, beugt sich der Rumpf weiter, und derselbe Zug steht 2 bis 3 mm vom Fach ab.  Nur diese drei Posen
+  if ["waffe_nlaw_hocken_halten", "waffe_nlaw_hocken_zielen", "waffe_starstreak_hvm_hocken_halten"].contains(POSE) { model.exempt("s0 schnalle fach_zug", "floats") }
   // (die Querschnitte misst die Prüfung ohne die Waffe, --param waffen=1: hier lägen ihre Teile in den Ringen um Handgelenk, Finger und
   // Wirbel, die sie misst, und sind keine Haut)
   model.motion_allow("*", "collapse")
@@ -208,6 +213,9 @@ if WAFFEN || GLAS || KISTE != "" {
   // an den Griffen der Panzerfaust 3 und der Stinger ist der rechte Arm so eng gebeugt, wie die Waffe es verlangt (bis 131 Grad: der Griff
   // liegt eine Handbreit vor der Schulter, auf der das Rohr liegt); Linear Blend Skinning hält dort die Hälfte des Querschnitts
   model.motion_allow("forearm_r", "collapse", 0.7)
+  // Ausnahme (24.12.): die linke Hand am Griff neben dem Visier der Javelin, stehend und kniend zielend um 97 bis 101 Grad gebeugt: der Ärmel behält
+  // dort 43 bis 45 % seines Querschnitts (Linear Blend Skinning 64 bis 66 %; die Leute dürfen 50 % verlieren).  Alle anderen Waffen bleiben darunter
+  model.motion_allow("forearm_l", "collapse", 0.57)
   // um den Pistolengriff gebeugt kreuzt sich die Haut am Handgelenk innen bis 37 mm (die Leute: 30 mm offen)
   model.motion_allow("hand_*", "self", 0.04)
   // die Faust ist die des Fahrers am Lenkrad (../spiel/fahrer.jfs): die Spitze des kleinen Fingers bleibt dort 1,2 mm neben ihrem Weg
