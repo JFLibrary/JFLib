@@ -67,11 +67,6 @@ struct Mover {
     info: vec4u,
 }
 
-struct Vertex {
-    position_u: vec4f,
-    normal_v: vec4f,
-}
-
 struct ExpoRead {
     e: f32,
     goal: f32,
@@ -86,8 +81,8 @@ struct Push {
 
 @group(0) @binding(0) var<uniform> t: Temporal;
 @group(0) @binding(1) var<storage, read> movers: array<Mover>;
-@group(0) @binding(2) var<storage, read> vertices: array<Vertex>;
-@group(0) @binding(3) var<storage, read> vertices_before: array<Vertex>;
+@group(0) @binding(2) var<storage, read> vertices: array<vec4u>;
+@group(0) @binding(3) var<storage, read> vertices_before: array<vec4u>;
 @group(1) @binding(0) var depth_m: texture_depth_2d;
 // the images of fs_resolve and fs_sharpen: the scene's (fs_sharpen: the history just made), the history, the motion, the depth
 @group(0) @binding(4) var src: texture_2d<f32>;
@@ -127,10 +122,11 @@ struct MotionOut {
 @vertex
 fn vs_motion(@builtin(vertex_index) vi: u32) -> MotionOut {
     let m = movers[pc.x];
-    let p = vec4f(vertices[vi].position_u.xyz, 1.0);
+    let p = vec4f(vertex_position(vi), 1.0);
     var q = p;
     if m.info.x != 0u {
-        q = vec4f(vertices_before[u32(i32(vi) + bitcast<i32>(m.info.y))].position_u.xyz, 1.0);
+        // (a posed mesh's: full vertices)
+        q = vec4f(bitcast<vec4f>(vertices_before[2u * u32(i32(vi) + bitcast<i32>(m.info.y))]).xyz, 1.0);
     }
     var out: MotionOut;
     let is = vec3f(dot(m.n0, p), dot(m.n1, p), dot(m.n2, p));

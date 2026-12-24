@@ -50,6 +50,8 @@
 //        texel); renderer.add_texture_levels(&TextureLevels): a texture with its mip levels given, BC7 blocks or RGBA8, up as
 //        it is or converted on the CPU into the arrays' format (BC7 decoded where the device has none); ktx2: the KTX2
 //        container of such textures, a writer and a reader of the subset (ktx2.rs, texture.rs)
+//   (GAME2 L3) CompactVertices::new(positions, normals, uvs, grid), renderer.add_compact_mesh(&vertices, indices): a mesh whose
+//        vertices take 16 bytes on the GPU instead of 32, beside the others (compact.rs, vertex.wgsl)
 //
 // Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 // of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -72,6 +74,7 @@ use core::cell::Cell;
 use gpu::*;
 
 mod air;
+mod compact;
 /// (engine performance research L1) a frame's passes in finer parts (Scene::set_pass_detail)
 mod detail;
 mod dfg;
@@ -107,6 +110,7 @@ pub mod water;
 pub(crate) use store::{Counts, Ids, Kind, Pool, slot};
 
 pub use air::{Air, AirLight, AirModel, Clouds, Fog, FogBand};
+pub use compact::{CompactGrid, CompactVertices, center_uvs};
 pub use detail::PassDetail;
 pub use dfg::{DFG, DFG_N, dfg_table};
 pub use env::{Environment, EnvironmentData, SKY_SIZE, Sky, env_dir, env_face, from_half, to_half};
@@ -199,7 +203,8 @@ mod spv {
 /// the WGSL sources and their embedded words (render3dtest: the embedding check)
 pub const CULL_WGSL: &str = include_str!("cull.wgsl");
 pub const SCATTER_WGSL: &str = include_str!("scatter.wgsl");
-pub const DRAW_WGSL: &str = include_str!("draw.wgsl");
+/// (GAME2 L3, B8) vertex.wgsl, the pool's two forms of a vertex, before each module that reads it
+pub const DRAW_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.wgsl"));
 /// (G5d) the depth pyramid of the occlusion test
 pub const HIZ_WGSL: &str = include_str!("hiz.wgsl");
 /// (G7f) the blended instances sorted back to front
@@ -210,19 +215,19 @@ pub const BLOCKS_WGSL: &str = include_str!("blocks.wgsl");
 pub const POST_WGSL: &str = include_str!("post.wgsl");
 pub const PARTICLES_WGSL: &str = include_str!("particles.wgsl");
 /// (GAME2 wave 1c) the terrain's shaders: draw.wgsl with terrain.wgsl appended (they shade as the instances do)
-pub const TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"));
+pub const TERRAIN_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.wgsl"), include_str!("terrain.wgsl"));
 /// (GAME2 wave 2b) the picture of style 1: draw.wgsl with look.wgsl appended (the main pass's look); the terrain's (draw.wgsl,
 /// terrain.wgsl, look.wgsl, look_terrain.wgsl); the passes after a scene in linear light
 /// ((engine wave 1) both with the air's block and the clouds' shadows: air_over.wgsl, air_cloud.wgsl)
-pub const LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"));
-pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"),
+pub const LOOK_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.wgsl"), include_str!("look.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"));
+pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"),
                                             include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"));
 pub const HDR_WGSL: &str = include_str!("hdr.wgsl");
 /// (GAME2 engine wave 1) the maps of the sun's shadows beyond the cascades
 pub const FAR_SHADOW_WGSL: &str = include_str!("far_shadow.wgsl");
 /// (GAME2 engine wave 1) plants as fields: draw.wgsl, terrain.wgsl, look.wgsl, look_terrain.wgsl with the clouds' shadows and
 /// plants.wgsl appended
-pub const PLANTS_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"),
+pub const PLANTS_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"),
                                      include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"), include_str!("plants.wgsl"));
 /// (engine wave 1) the air: the sky's table, the pass over the scene's image, the last pass with a pattern against bands (air.rs); the
 /// particles seen through it
@@ -241,7 +246,7 @@ pub const FS_PARTICLE_AIR_SPV: &[u32] = spv::FS_PARTICLE_AIR;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_BLEND_LOOK_AIR_SPV: &[u32] = spv::FS_BLEND_LOOK_AIR;
 /// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
-pub const TEMPORAL_WGSL: &str = include_str!("temporal.wgsl");
+pub const TEMPORAL_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("temporal.wgsl"));
 /// far_shadow.wgsl's entry points, and draw.wgsl's impostors seen from above
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_FAR_SPV: &[u32] = spv::VS_FAR;
@@ -502,7 +507,7 @@ fn srgb_clear(c: [f32; 4]) -> [f32; 4] {
 }
 
 /// a mesh's data: one normal and one uv per position, three indices per triangle, counter-clockwise from
-/// outside.  Copied into the pools (a vertex is 32 bytes; 16-bit indices up to 65536 vertices, of which
+/// outside.  Copied into the pools (a vertex is 32 bytes, or 16: CompactVertices; 16-bit indices up to 65536 vertices, of which
 /// the GPU is fond); the renderer keeps no copy.
 #[derive(Clone, Copy, Debug)]
 pub struct MeshData<'a> {
@@ -693,6 +698,8 @@ fn sphere<'a>(points: impl Iterator<Item = &'a [f32; 3]> + Clone) -> ([f64; 3], 
 pub struct MeshInfo {
     pub first_index: u32,
     pub indices: u32,
+    /// what a draw adds to each index: the place in the vertices' pool in vertices of 32 bytes; of a mesh of 16 bytes a vertex
+    /// (Renderer::add_compact_mesh, is_compact) in those, with the form's number in bits 28 to 30
     pub base_vertex: u32,
     pub vertices: u32,
     /// its indices are 32 bits wide: more than 65536 vertices (a level that shares them: an index beyond 65535)
@@ -1404,29 +1411,50 @@ impl Renderer {
         if m.positions.iter().any(|p| !(p[0].is_finite() && p[1].is_finite() && p[2].is_finite())) {
             return Err(GpuError::Invalid("add_mesh: positions must be finite"));
         }
-        let (center, radius) = sphere(m.positions.iter());
-        let (dev, q) = (self.dev.clone(), self.dev.queue().clone());
-        let (nv, ni) = (n as u32, m.indices.len() as u32);
-        let wide = n > 1 << 16;
+        self.put_mesh(n as u32, m.indices, sphere(m.positions.iter()), n as u32, |at| at, |r, at| {
+            let vertices: Vec<[f32; 8]> = (0..n).map(|i| {
+                let (p, a, t) = (m.positions[i], m.normals[i], m.uvs[i]);
+                [p[0], p[1], p[2], t[0], a[0], a[1], a[2], t[1]]
+            }).collect();
+            r.dev.queue().write_buffer(&r.vertices.buf, at as u64 * 32, &vertices)
+        })
+    }
+
+    /// a mesh of nv vertices in `elements` of the vertices' pool, its indices and its place in the tables: `base` makes its base vertex
+    /// of the first element (compact.rs: with the form's number in bits 28 to 30, so the pool ends at 8 GiB, for compact meshes at 4),
+    /// `upload` writes its vertices there
+    fn put_mesh(&mut self, nv: u32, indices: &[u32], (center, radius): ([f64; 3], f64), elements: u32, base: impl Fn(u32) -> u32,
+                upload: impl FnOnce(&Renderer, u32) -> Result<()>) -> Result<MeshId> {
+        let dev = self.dev.clone();
+        let ni = indices.len() as u32;
+        let wide = nv > 1 << 16;
         // (uploads go in multiples of 4 bytes in WebGPU: an odd count of 16-bit indices is padded)
         let room = if wide { ni } else { ni + (ni & 1) };
         let index_pool = if wide { PoolOf::Indices32 } else { PoolOf::Indices16 };
         // (G7f) ranges of removed meshes first; wait for frames that may read them rather than grow a pool
         self.reclaim(false)?;
-        if !(self.vertices.fits(nv) && self.pool(index_pool).fits(room)) && !self.fenced.is_empty() {
+        if !(self.vertices.fits(elements) && self.pool(index_pool).fits(room)) && !self.fenced.is_empty() {
             self.reclaim(true)?;
         }
         let caps = (self.vertices.cap, self.indices16.cap, self.indices32.cap);
-        let base = self.vertices.alloc(&dev, nv)?;
+        let at = self.vertices.alloc(&dev, elements)?;
+        // (at once: whatever fails below, the pool's buffer is another one now)
+        if caps.0 != self.vertices.cap {
+            self.bindings_gen += 1;
+        }
+        if at as u64 + elements as u64 > if base(0) == 0 { compact::FULL_MAX } else { compact::FULL_MAX / 2 } {
+            self.vertices.release(at, elements);
+            return Err(GpuError::Unsupported("add_mesh: more vertices in one renderer than an index can name"));
+        }
         let first = match self.pool_mut(index_pool).alloc(&dev, room) {
             Ok(first) => first,
             Err(e) => {
-                self.vertices.release(base, nv);
+                self.vertices.release(at, elements);
                 return Err(e);
             }
         };
         let Some((slot, id)) = self.mesh_ids.make() else {
-            self.vertices.release(base, nv);
+            self.vertices.release(at, elements);
             self.pool_mut(index_pool).release(first, room);
             return Err(GpuError::Unsupported("add_mesh: no place left for a mesh (2^24)"));
         };
@@ -1437,18 +1465,14 @@ impl Renderer {
             self.log_far(slot);
         }
         // (G7f) the vertex and index pools are bound (scenes make their groups again when one grew)
-        if caps != (self.vertices.cap, self.indices16.cap, self.indices32.cap) {
+        if (caps.1, caps.2) != (self.indices16.cap, self.indices32.cap) {
             self.bindings_gen += 1;
         }
-        let vertices: Vec<[f32; 8]> = (0..n).map(|i| {
-            let (p, a, t) = (m.positions[i], m.normals[i], m.uvs[i]);
-            [p[0], p[1], p[2], t[0], a[0], a[1], a[2], t[1]]
-        }).collect();
         // (G7f) a pending upload: the next removal needs a submission after it
         self.uploads += 1;
-        q.write_buffer(&self.vertices.buf, base as u64 * 32, &vertices)?;
-        self.write_indices(wide, first, room, m.indices)?;
-        let info = MeshInfo { first_index: first, indices: ni, base_vertex: base, vertices: nv, wide, center, radius };
+        upload(self, at)?;
+        self.write_indices(wide, first, room, indices)?;
+        let info = MeshInfo { first_index: first, indices: ni, base_vertex: base(at), vertices: nv, wide, center, radius };
         self.set_mesh_slot(slot, id, info, room);
         Ok(MeshId(id))
     }
@@ -1739,7 +1763,8 @@ impl Renderer {
             }
             None => {}
         }
-        let ranges = [(PoolOf::Vertices, info.base_vertex, if shared.is_some() { 0 } else { info.vertices }), (if info.wide { PoolOf::Indices32 } else { PoolOf::Indices16 }, info.first_index, self.index_room[m])];
+        let (at, elements) = compact::pool_range(&info);
+        let ranges = [(PoolOf::Vertices, at, if shared.is_some() { 0 } else { elements }), (if info.wide { PoolOf::Indices32 } else { PoolOf::Indices16 }, info.first_index, self.index_room[m])];
         match fence {
             None => {
                 for (p, first, n) in ranges {
@@ -1817,7 +1842,7 @@ impl Renderer {
         Ok(freed)
     }
 
-    /// (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
+    /// (G7f; tests, tools) per pool (vertices of 32 bytes ((GAME2 L3) two compact ones), 16-bit, 32-bit indices): elements up to its end, its room, and the free
     /// elements below the end that removals left (ranges, handed out again before the end grows)
     pub fn pool_use(&self) -> [(u32, u32, u32); 3] {
         let u = |p: &Pool| (p.used, p.cap, p.holes());

@@ -1,0 +1,3 @@
+#!args --test compact
+# (GAME2 L3) vertices in 16 bytes: their errors, a scene of every kind of list against 32 bytes with the same values (the
+# depth bit for bit), no holes at seams between meshes, thin stickers, the pools; Voll and Basis

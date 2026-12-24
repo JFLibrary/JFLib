@@ -423,7 +423,7 @@ impl Renderer {
     }
 
     /// (GAME2 wave 2a; tests) the pool of every mesh's vertices: 32 bytes each (position and u, normal and v), a mesh's from
-    /// MeshInfo::base_vertex; a posed mesh's as the last skinning pass wrote them
+    /// MeshInfo::base_vertex ((GAME2 L3) a compact one's 16 bytes each: compact.rs); a posed mesh's as the last skinning pass wrote them
     pub fn vertex_buffer(&self) -> &Buffer {
         &self.vertices.buf
     }

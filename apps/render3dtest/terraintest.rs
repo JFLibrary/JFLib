@@ -1253,6 +1253,8 @@ pub fn gallery_in(name: &str, r: &mut Renderer, format: Format) -> gpu::Result<S
         "smoke" | "puffs" => crate::lookgallery::smoke_gallery(name, r, format),
         // (engine wave 1) the air
         "air" => crate::lookgallery::air_gallery(r),
+        // (GAME2 L3) meshes of 16 and of 32 bytes a vertex beside each other
+        "compact" => crate::compactscene::compact_gallery(r),
         _ => later_gallery_in(name, r, format),
     }
 }
