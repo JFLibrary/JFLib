@@ -512,6 +512,11 @@ fn jetteile(j: &Wert) -> Result<crate::jet::Jetteile, String> {
 }
 
 impl Bauart {
+    /// its hull is so high over the ground that a bridge's parapet does not stop it: its wheels have to (welt.rs, unter_dem_rad)
+    pub fn ueber_bruestung(&self) -> bool {
+        self.mitte.y - self.halb.y > 1.0
+    }
+
     /// a trailer that carries (a bed with sides that fold down) instead of a gun
     pub fn lastanhaenger(&self) -> bool {
         self.gezogen.as_ref().is_some_and(|g| !g.glied) && self.w.waffen.is_empty() && self.ponton.is_none()

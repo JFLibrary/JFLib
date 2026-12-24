@@ -54,6 +54,13 @@ pub fn fertig_machen(namen: &str) -> Result<(), String> {
     let dir = crate::welt::munster().ok_or("kein gebackener Übungsplatz (python apps/game2/tools/munster.py)")?;
     let bau = Bauart::alle()?;
     for n in namen.split(',') {
+        // (a weapon of the player's made of a model of 50,000 triangles)
+        if let Some(w) = n.strip_prefix("munster_waffe_") {
+            let w = game2_core::handwaffen::Handwaffe::alle()?.into_iter().find(|x| x.datei == w).ok_or_else(|| alloc::format!("{n}: keine Waffe"))?;
+            let bytes = crate::fuhrpark::fertig_schreiben(&alloc::format!("{dir}/{n}"), &crate::bild_handwaffe::gruppierung(&w))?;
+            crate::out(&alloc::format!("{n}: {:.1} MB\n", bytes as f64 / 1e6));
+            continue;
+        }
         if n.starts_with("munster_") {
             let bytes = crate::bild_munster::fern_schreiben(&alloc::format!("{dir}/{n}"), n)?;
             crate::out(&alloc::format!("{n}: {:.1} MB Fernbild\n", bytes as f64 / 1e6));

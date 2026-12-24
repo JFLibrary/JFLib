@@ -1,7 +1,7 @@
 //! The rivers of the plan: each finds its way over the coarse land, gets its level from its mouth up, its width, its bends.  They are there before
 //! the land is shaped: the erosion hangs on them.
 
-use crate::flusslauf::{gleich, misch, runden, wandern, weit, Altarm, Lauflinie, Wegnetz, P, WEG_M};
+use crate::flusslauf::{gleich, misch, runden, schlingen, wandern, weit, Altarm, Lauflinie, Wegnetz, P, WEG_M};
 use crate::landschaft::{Ende, Plan};
 use crate::noise::{fbm, grad, smooth};
 use crate::{vom_platz, Werk, OST, RAND, X0, X1, Z0, Z1};
@@ -141,6 +141,13 @@ impl Wege<'_> {
         let frei = |k: usize| {
             let (x, z) = self.netz.ort(k);
             let mut c = 26.0 * (1.0 - smooth(5200.0, 8200.0, vom_platz(x, z)));
+            // (round the lesser bases; behind the barracks only where it cannot be helped)
+            for s in &self.plan.stuetzen {
+                c += 30.0 * (1.0 - smooth(1500.0, 2700.0, weit(*s, (x, z))));
+            }
+            if crate::jenseits(x) {
+                c += 6.0;
+            }
             // (not along the region's very edge)
             let am = (x - X0 + RAND).min(X1 + RAND - x).min(z - Z0 + RAND).min(Z1 + RAND - z);
             c += 2.5 * (1.0 - smooth(1500.0, 5000.0, am));
@@ -216,6 +223,13 @@ fn zum_leit(mut p: Vec<P>) -> Vec<P> {
     gleich(&p, 100.0)
 }
 
+/// a great river has no small bends: the wider it is, the rounder its guide
+fn beruhigen(mut p: Vec<P>, breit: f32) -> Vec<P> {
+    let weit = 5.5 * breit / 100.0;
+    runden(&mut p, (2.0 * weit * weit) as usize);
+    gleich(&p, 100.0)
+}
+
 /// a rough way becomes a canal: long straight reaches (Douglas and Peucker), wide curves between them
 fn gerade(p: &[P]) -> Vec<P> {
     let mut bleibt = vec![false; p.len()];
@@ -277,7 +291,7 @@ pub fn fluesse(plan: &Plan, werk: &Werk) -> Vec<Fluss> {
             (l, nach, Some((vor, vor + m)))
         } else {
             let (p, nach) = wege.weg(w.von, &w.ueber, &w.nach, None, &out);
-            (if w.kanal { gerade(&p) } else { zum_leit(p) }, nach, None)
+            (if w.kanal { gerade(&p) } else { let q = zum_leit(p); beruhigen(q, 2.0 * w.halb[1]) }, nach, None)
         };
         let nr = out.len();
         wege.belegen(nr, &leit);
@@ -420,20 +434,29 @@ pub fn fluesse(plan: &Plan, werk: &Werk) -> Vec<Fluss> {
         }
         let eigen = w.spiel * 2.0 * w.halb[1] > 1.2 * w.aue;
         let ganz = l[n - 1];
-        let mut spiel: Vec<f32> = (0..n).map(|k| {
+        let mut raum: Vec<f32> = (0..n).map(|k| {
             let frei = (f.leit_aue[k] / w.aue).clamp(0.2, 1.0);
             let s = w.spiel * 2.0 * f.leit_halb[k];
             let s = if eigen { s } else { (s * misch(0.4, 1.0, frei)).min(0.85 * f.leit_aue[k]) };
             s * smooth(0.0, 700.0, l[k].min(ganz - l[k]))
         }).collect();
         if let Some((von, bis)) = fest[i] {
-            for (k, s) in spiel.iter_mut().enumerate() {
+            for (k, s) in raum.iter_mut().enumerate() {
                 let d = if k < von { l[von] - l[k] } else if k > bis { l[k] - l[bis] } else { 0.0 };
                 *s *= smooth(150.0, 1800.0, d);
             }
         }
         let breit: Vec<f32> = f.leit_halb.iter().map(|h| 2.0 * h).collect();
-        wandern(&f.leit, &spiel, &breit, w.alter, plan.salz ^ (i as u32 * 0x2B5F + 0xC3))
+        // (loops: a tenth of its way, where its plain is level and broad, off the great city and the bases)
+        let salz = plan.salz ^ (i as u32 * 0x2B5F + 0xC3);
+        let weit_weg = |p: P, q: P, r: f32| weit(p, q) > r;
+        let darf = |k: usize| {
+            let p = f.leit[k];
+            wege.bei(&wege.berg, p) < 0.12 && raum[k] > 4.0 * breit[k] && p.1.abs() < Z1 && weit_weg(p, plan.mitte, 5200.0) && plan.stuetzen.iter().all(|&s| weit_weg(p, s, 2600.0))
+        };
+        let schlinge = schlingen(l, &breit, 0.17, &darf, salz);
+        let spiel: Vec<f32> = raum.iter().zip(&schlinge).map(|(r, s)| r * s).collect();
+        wandern(&f.leit, &raum, &spiel, &breit, w.alter.clamp(1.0, 1.7), salz)
     });
     for (i, l) in linien.into_iter().enumerate() {
         let f = &mut out[i];

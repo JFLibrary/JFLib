@@ -478,6 +478,9 @@ impl Gelaende {
     /// a region lies round it
     pub fn mit_land(&mut self, land: Option<flugplatz::Land>) {
         self.land = land;
+        if land.is_some() {
+            crate::lichtung::pflanzen(self);
+        }
         self.land_korb = land.map(|l| Arc::new(land_boden::Korb::neu(l.0, self)));
     }
 
@@ -840,7 +843,7 @@ pub fn fern(land: Option<flugplatz::Land>, x: f64, z: f64) -> f64 {
     let n = nah(u);
     let h = if k <= 0.0 { n } else { n + (l.0.roh(x as f32, z as f32) as f64 - n) * k };
     // (the region's roads have their banks and cuttings here too: the one out of the barracks begins at the map's edge)
-    if r > HALB { l.0.netz.damm(x as f32, z as f32, h as f32) as f64 } else { h }
+    if r > HALB { l.0.netz.damm(x as f32, z as f32, h as f32, &|| f32::MAX) as f64 } else { h }
 }
 
 fn boden_fern(x: f64, z: f64) -> [u8; 4] {
@@ -1258,7 +1261,7 @@ impl Karte {
     }
 
     /// what a vehicle pushes down: the trees under a box on the ground: its middle, its way ahead, half its width and length, its speed, its mass
-    pub fn unter(&mut self, sim: &mut Simulation, m: Vec3, vorn: [f64; 2], halb: [f64; 2], v: [f64; 2], masse: f64) -> u32 {
+    pub fn unter(&mut self, sim: &mut Simulation, m: Vec3, vorn: [f64; 2], halb: [f64; 2], v: [f64; 2], masse: f64) -> land_boden::Umgefahren {
         let r = halb[0].max(halb[1]) + 1.0;
         let alle = self.finden(m.x, m.z, r, |b| {
             let (x, z) = (b.ort.x - m.x, b.ort.z - m.z);
@@ -1269,7 +1272,9 @@ impl Karte {
         for &i in &alle {
             self.faellen(sim, i, [v[0] / l, v[1] / l]);
         }
-        alle.len() as u32 + self.land_boden.as_mut().map_or(0, |b| b.unter(sim, m, vorn, halb, v, masse))
+        let mut n = self.land_boden.as_mut().map_or_else(Default::default, |b| b.unter(sim, m, vorn, halb, v, masse));
+        n.baeume += alle.len() as u32;
+        n
     }
 
     /// a jet meets a tree's crown: where, with which wing (0 the left; None: with its middle).  The tree falls

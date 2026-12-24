@@ -9,7 +9,7 @@ use alloc::collections::BTreeMap;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game2_core::munster::{rausch, stufe, wurf};
+use game2_core::munster::{rausch, wurf};
 use landstrich::orte::OrtArt;
 use landstrich::seen::Seeart;
 use landstrich::typen::Klasse;
@@ -19,19 +19,14 @@ use physics::math::{clamp, max, min, sincos, sqrt};
 use physics::Vec3;
 
 use super::feines::{zelle, Zelle};
-use super::untergrund::BREIT;
+use super::wasser::BREIT;
 use super::wege::bau::{balken, haut, quader, saeule, stab, zug, Station};
-use super::wege::belag::{Leger, Reihe};
 use super::wege::linien::{links, lot, plus, weit, V2};
-use super::wege::stoffe::{self as st, fleck};
+use super::wege::stoffe as st;
 use super::{am_platz, boden, Bau, Stoff, Stoffbild, Wann, Welt};
 
 const M: u8 = 4;
-const SAUM_SCHILF: Stoff = Stoff(M, 1);
-const SAUM_KIES: Stoff = Stoff(M, 2);
-const SAUM_SAND: Stoff = Stoff(M, 3);
-const SAUM_WIESE: Stoff = Stoff(M, 4);
-const SCHILF: Stoff = Stoff(M, 5);
+const SCHILF: Stoff = Stoff(M, 0);
 
 const I: Wann = Wann::Immer;
 
@@ -232,33 +227,11 @@ impl Rest for f64 {
     }
 }
 
-/// the strips' pictures (u from the water up the land, v along it, 24 m), the reeds'
+/// the reeds' picture
 pub fn stoffe() -> Vec<Stoffbild> {
-    const N: usize = 256;
-    let saum = |f: &dyn Fn(f64, f64) -> [f64; 3], nass: f64, zack: f64, s: u64| {
-        let mut b = Stoffbild::malen(N, |u, v, _, _| f(u, v));
-        for y in 0..N {
-            for x in 0..N {
-                let (u, v) = ((x as f64 + 0.5) / N as f64, 1.0 - (y as f64 + 0.5) / N as f64);
-                let q = zack * (fleck(u, v, [3, 14], s) + 0.6 * fleck(u, v, [6, 40], s + 1) + 0.35 * fleck(u, v, [14, 100], s + 2));
-                let a = min(u - nass + 0.5 * q, 0.80 - u + q);
-                b.rgba[(y * N + x) * 4 + 3] = (clamp(0.5 + 7.0 * a, 0.0, 1.0) * 255.0) as u8;
-            }
-        }
-        (b.maske, b.rau) = (true, 0.96);
-        b
-    };
     let mal = |c: [f64; 3], k: f64| c.map(|v| v * k);
     let misch = |a: [f64; 3], b: [f64; 3], t: f64| -> [f64; 3] { let t = clamp(t, 0.0, 1.0); core::array::from_fn(|i| a[i] + (b[i] - a[i]) * t) };
-    let mut v = vec![
-        saum(&|u, w| { let q = 1.0 + 0.7 * fleck(u, w, [40, 220], 1310) + 0.4 * fleck(u, w, [9, 60], 1311); mal(misch([0.235, 0.275, 0.135], [0.475, 0.455, 0.275], 0.5 + 1.3 * fleck(u, w, [5, 34], 1312)), q) }, 0.02, 0.75, 1313),
-        saum(&|u, w| {
-            let (a, b) = (wurf((u * 44.0) as i64, (w * 230.0) as i64, 1320), fleck(u, w, [6, 30], 1321));
-            mal(misch([0.545, 0.525, 0.480], [0.40, 0.385, 0.355], 1.2 * a - 0.2 + b), 0.86 + 0.3 * a)
-        }, 0.04, 0.55, 1323),
-        saum(&|u, w| { let q = 1.0 + 0.10 * fleck(u, w, [60, 256], 1330) + 0.16 * fleck(u, w, [5, 22], 1331); mal(misch([0.50, 0.435, 0.33], [0.715, 0.655, 0.52], (u - 0.10) * 4.0), q) }, 0.02, 0.45, 1333),
-        saum(&|u, w| { let q = 1.0 + 0.6 * fleck(u, w, [30, 180], 1340) + 0.4 * fleck(u, w, [6, 40], 1341); let busch = stufe(0.12, 0.26, fleck(u, w, [3, 20], 1342)); mal(misch([0.375, 0.430, 0.230], [0.205, 0.285, 0.130], busch), q) }, 0.06, 0.85, 1343),
-    ];
+    let mut v = Vec::new();
     // ---- reeds: stalks with leaves, some with a plume
     v.push({
         const W: usize = 256;
@@ -325,23 +298,6 @@ pub fn stoffe() -> Vec<Stoffbild> {
 }
 
 pub fn grob(w: &Welt, b: &mut Bau, i: i32, k: i32) {
-    let g = Leger { w, wann: Wann::Fern };
-    in_quadrat(w, w.ecke(i, k), 1000.0, false, &mut |s, _| {
-        if s.schmal || s.breit < 0.5 {
-            return;
-        }
-        let stoff = match s.art { Ufer::Schilf if !s.ort => SAUM_SCHILF, Ufer::Sand if !s.ort => SAUM_SAND, Ufer::Kies | Ufer::Fels if !s.ort => SAUM_KIES, _ => SAUM_WIESE };
-        let br = s.breit as f64;
-        let l = weit(s.a, s.b);
-        // (pieces of one bank go on in each other's picture: by where they lie)
-        let v = |p: V2| (p[0] * (s.b[0] - s.a[0]) + p[1] * (s.b[1] - s.a[1])) / l.max(1e-6) / 24.0;
-        let (va, vb) = { let a = v(s.a); let i = a as i64 as f64; (a - i, v(s.b) - i) };
-        let r: Vec<Reihe> = [(s.a, va), (s.b, vb)].iter().map(|(p, v)| [-0.9, 0.3 * br, br].iter().map(|d| {
-            let q = plus(*p, s.land, *d);
-            (q, max(boden(w.l, q[0], q[1]), s.y as f64 - 0.35) + 0.22, [(d + 0.9) / (br + 0.9), *v])
-        }).collect()).collect();
-        g.gitter(b, stoff, &r);
-    });
     for c in (0..4).flat_map(|z| (0..4).map(move |x| (4 * i + x, 4 * k + z))) {
         for &n in w.ufer.durch.get(&c).map_or(&[][..], |v| &v[..]) {
             rohr(w, b, &w.ufer.durchlaesse[n as usize]);
@@ -361,7 +317,6 @@ pub fn grob(w: &Welt, b: &mut Bau, i: i32, k: i32) {
             Wallart::Deich => for (n, t) in q.punkte.windows(2).enumerate() {
                 if hier(0.5 * (t[0].0 + t[1].0) as f64, 0.5 * (t[0].1 + t[1].1) as f64) {
                     let y = |x: f64, z: f64, f: f64| boden(l, x, z).max((q.krone[n] + (q.krone[n + 1] - q.krone[n]) * f as f32) as f64);
-                    super::band(b, st::WEG, Wann::Fern, &q.punkte, n + 1, [1.3; 2], 20.0, n as f64 * 40.0, 16.0, &|x, z, f| y(x, z, f) + 0.30);
                     super::band(b, st::WEG, Wann::Nah, &q.punkte, n + 1, [1.3; 2], 10.0, n as f64 * 40.0, 16.0, &|x, z, f| y(x, z, f) + 0.05);
                 }
             },
@@ -670,7 +625,7 @@ pub fn fein(w: &Welt, b: &mut Bau, z: &Zelle) {
                             continue;
                         }
                         let g = boden(l, p[0], p[1]);
-                        if g > y + 0.8 || g < y - 1.3 || w.plan.nah(p[0], p[1]) < 1.5 {
+                        if g > y + 0.8 || g < y - 1.3 || w.plan.nah(p[0], p[1]) < 1.5 || l.kais.stein(p[0] as f32, p[1] as f32, 0.9) {
                             continue;
                         }
                         let hoch = (1.35 + 0.95 * v(2)) * if s.schmal { 0.8 } else { 1.0 } + (y - g).max(0.0);
@@ -694,7 +649,7 @@ pub fn fein(w: &Welt, b: &mut Bau, z: &Zelle) {
                     let d = -1.2 + (s.breit as f64 + 1.0) * v(0) * v(0) * if s.schmal { 0.5 } else { 1.0 };
                     let p = plus(plus(s.a, r, e * v(1)), s.land, d);
                     let g = boden(l, p[0], p[1]);
-                    if w.plan.nah(p[0], p[1]) < 1.0 {
+                    if w.plan.nah(p[0], p[1]) < 1.0 || l.kais.stein(p[0] as f32, p[1] as f32, 0.4) {
                         continue;
                     }
                     let gross = if fels { 0.25 + 0.75 * v(2) * v(2) } else { 0.10 + 0.26 * v(2) * v(2) };

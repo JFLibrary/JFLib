@@ -62,6 +62,7 @@ pub fn alle_texte() -> Vec<String> {
     }
     // (military wave 1) the kinds and the ammunition of the weapons' list
     v.extend(crate::militaer::texte());
+    v.extend(crate::app::spectator::TEXTE.iter().map(|s| String::from(*s)));
     v.sort();
     v.dedup();
     v

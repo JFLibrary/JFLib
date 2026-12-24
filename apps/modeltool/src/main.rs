@@ -99,6 +99,7 @@ mod zellstufe;
 mod fern;
 #[cfg(not(target_arch = "wasm32"))]
 mod glbbilder;
+mod vorlage;
 // (Munster) a seamless tile out of a picture painted for one garment (--kachel)
 #[cfg(not(target_arch = "wasm32"))]
 mod kachel;
@@ -655,6 +656,15 @@ fn run_main() -> i32 {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(ziel) = value("--kachel") {
         return kachel::command(&ziel, &args);
+    }
+    // (Munster) models made elsewhere: their parts and pictures, small (vorlage.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(quelle) = value("--vorlage") {
+        return vorlage::command(&quelle, &args);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(quelle) = value("--vorlage-bild") {
+        return vorlage::bild_command(&quelle, &args);
     }
     // (L2 platte) the textures of a baked world's models shared (teilen.rs)
     #[cfg(not(target_arch = "wasm32"))]

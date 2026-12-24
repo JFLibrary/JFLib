@@ -6,6 +6,20 @@ Neues Spiel	New game
 Spiel laden	Load game
 Beenden	Quit
 Weiterspielen	Continue
+Spectator Cam	Spectator Cam
+über dem Boden	above ground
+Nächster Ort	Nearest place
+hoch, runter	up, down
+hierher teleportieren	teleport here
+zurück zum Startpunkt	back to the start
+Kein Teleport: {}	No teleport: {}
+Zurück zum Startpunkt …	Back to the start …
+Hier ist kein freier Platz in der Nähe.	There is no free ground near here.
+Erst die Szene zu Ende sehen.	Watch the scene to its end first.
+Erst das Gespräch beenden.	End the conversation first.
+Erst von der Werkbank aufstehen.	Get up from the workbench first.
+Erst die Schicht beenden.	End the shift first.
+Erst mit dem Zug ankommen.	Arrive with the train first.
 Speichern	Save
 Laden	Load
 Hauptmenü	Main menu
@@ -731,7 +745,17 @@ Landstrich	Region
 100 × 60 km  ·  zwei Flugplätze, Städte, Dörfer	100 × 60 km  ·  two airfields, cities, villages
 Startwert	Seed
 Startwert: jeder ist ein anderes Land	Seed: each one is another country
-Das Land entsteht beim Start: etwa eine halbe Minute.	The land is made when you start: about half a minute.
+Himmel	Sky
+Tageszeit und Wetter beim Start	Time of day and weather at the start
+Quellwolken	Heaped clouds
+Klarer Tag	Clear day
+Morgen mit Talnebel	Morning, mist in the valleys
+Bedeckt	Overcast
+Schauer und Gewitter	Showers and thunderstorms
+Mondnacht	Moonlit night
+Nacht	Night
+Gewitter	Thunderstorms
+Das Land entsteht beim Start: etwa eine Minute.	The land is made when you start: about a minute.
 Das Land entsteht:	The land is being made:
 Gebirge und Täler	mountains and valleys
 Bäche und Seen	streams and lakes
@@ -742,7 +766,7 @@ Felder und Wälder	fields and woods
 fertig	done
 Landkarte	the map
 20 km breit   + ganzes Land   M schließen	20 km wide   + the whole land   M close
-100 km breit   + Umgebung   M schließen	100 km wide   + surroundings   M close
+104 km breit   + Umgebung   M schließen	104 km wide   + surroundings   M close
 Standort	Place
 Kasernenhof	Barracks yard
 Flugplatz	Airfield
@@ -2675,10 +2699,14 @@ Türen offen	Doors open
 Kaserne Ost	East barracks
 Eigene Kaserne	Own barracks
 88 km weiter östlich: Sie spielen Rot	88 km farther east: you play red
-Noch keine: 30 s am Fahnenmast einer Stadtkaserne	None yet: 30 s at the flagpole of a town's barracks
+Nach dem ersten Start: Orte der eigenen Seite	After the first start: your side's places
 Kaserne {}	{} barracks
 {} von {} eigenen: dort beginnen	{} of {} of yours: begin there
-Die Runde läuft: {} von {} Stadtkasernen	Round in progress: {} of {} town barracks
+Die Runde läuft: Blau {}, Rot {}, frei {}	Round in progress: blue {}, red {}, free {}
+Hier endet der Landstrich: umkehren.	The region ends here: turn round.
+Kasernen: Blau {}, Rot {}, frei {}	Barracks: blue {}, red {}, free {}
+Alle Kasernen von Rot sind eingenommen, auch das Hauptquartier: Blau hat den Landstrich.	All of red's barracks are taken, its headquarters too: blue holds the region.
+Alle Kasernen von Blau sind eingenommen, auch das Hauptquartier: Rot hat den Landstrich.	All of blue's barracks are taken, its headquarters too: red holds the region.
 Neue Runde	New round
 Das Land ist noch da: Es beginnt sofort.	The land is still there: it begins at once.
 Gegner in der Nähe: erst müssen sie weg.	Opponents near by: they have to go first.

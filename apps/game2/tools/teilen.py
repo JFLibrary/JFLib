@@ -88,6 +88,7 @@ def bilder_weg(welt):
 # ---- the sizes the training area's game takes (apps/game2/src/fuhrpark.rs Vorrat::texturen, bild_munster.rs Teile::neu: keep in step)
 TEXEL, TEXEL_KLEIN = 512, 256
 PFLANZEN, TEXEL_PFLANZE = ("kiefer_", "birke_", "wacholder_", "heide_", "gras_", "pflanze_"), 2048
+VORLAGE, TEXEL_VORLAGE = "vorlage_", 1024
 GROSS = ("bahn_rot", "bahn_hell", "eiche_hell", "lack_farbe", "fell", "wagenholz", "wagenbrett", "eiche")
 
 
@@ -104,9 +105,11 @@ def kappen_munster(aus, datei):
     ist_panzer = lambda n: any(n == a or n.startswith(a + "_") for a in dateien)
     zeilen = {}
     for o in sorted(p for p in aus.iterdir() if (p / "bilder/liste.txt").exists() and (p / "model.glb").exists()):
-        if o.name.startswith("munster_waffe"):
-            continue
-        if o.name.startswith("munster_"):
+        waffe = o.name.startswith("munster_waffe")
+        if waffe:
+            # (the weapons after J4FF's models: their own pictures; the others' whole)
+            mindestens = 0
+        elif o.name.startswith("munster_"):
             # (bild_munster.rs: the ground at 1024 texels at least, the rest of the map at 512)
             mindestens = 1024 if o.name == "munster_boden" else 512
         elif ist_panzer(o.name):
@@ -118,12 +121,14 @@ def kappen_munster(aus, datei):
         quelle = lambda t: j["textures"][t["index"]].get("source") if t else None
         for m in j.get("materials", []):
             name = m.get("name", "")
+            if waffe and not name.startswith(VORLAGE):
+                continue
             n = TEXEL if name in GROSS else TEXEL_KLEIN
             if name.startswith("panzer_"):
                 n = TEXEL
             elif ist_panzer(name) or ist_panzer(o.name):
                 n = 2 * TEXEL if name.endswith(("_tarn", "_lack")) else TEXEL
-            n = TEXEL_PFLANZE if name.startswith(PFLANZEN) else max(n, mindestens)
+            n = TEXEL_PFLANZE if name.startswith(PFLANZEN) else TEXEL_VORLAGE if name.startswith(VORLAGE) else max(n, mindestens)
             q = m.get("pbrMetallicRoughness", {})
             for t, art, k in ((q.get("baseColorTexture"), "farbe", n), (m.get("normalTexture"), "daten", n), (q.get("metallicRoughnessTexture"), "daten", n // 2)):
                 i = quelle(t)

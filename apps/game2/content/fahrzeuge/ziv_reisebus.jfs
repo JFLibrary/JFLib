@@ -1,0 +1,86 @@
+// (Landstrich) Ein Reisebus, hoch, Gepäckklappen unter dem Fahrgastraum: nur seine Tabelle, gebaut von ziv_bau.jfs.
+let mat = import("ziv_material.jfs")
+let bau = import("ziv_bau.jfs")
+mat.all()
+
+let reihen = []
+for k in 0..11 { reihen.push([0.74, 3.9 - 0.80 * k, 1.42, 0.92, 0.70]); if k != 6 { reihen.push([-0.74, 3.9 - 0.80 * k, 1.42, 0.92, 0.70]) } }
+reihen.push([0.62, 5.00, 1.10, 0.54, 0.70])
+
+let W = {
+  L: 6.10, B: 1.27, hoch: 3.55, grund: 0.32, rad: 0.505, radb: 0.300, spur: 1.08, achsen: [-2.95, 3.40], mitte: 0.0, bogen: 0.590, felge: 0.57, speichen: 10, doppelt: false,
+  umriss: [[0.0, 6.10], [0.55, 6.080], [0.92, 6.000], [1.13, 5.850], [1.235, 5.620], [1.265, 5.350], [1.27, 4.90], [1.27, 0.0], [1.27, -5.40], [1.265, -5.72], [1.235, -5.90], [1.13, -6.030], [0.90, -6.085], [0.50, -6.098], [0.0, -6.10]],
+  seite: [[0.30, 0.040], [0.40, 0.008], [0.55, 0.0], [1.30, 0.0], [1.34, 0.010], [1.80, 0.010]],
+  bug: [[0.30, 0.080], [0.42, 0.018], [0.60, 0.0], [0.95, 0.012], [1.20, 0.040], [1.45, 0.080]],
+  heck: [[0.30, 0.060], [0.42, 0.012], [0.60, 0.0], [1.30, 0.006], [1.80, 0.016]],
+  reihen: [0.32, 0.42, 0.50, 0.66, 0.90, 1.15, 1.30, 1.34, 1.50, 1.66],
+  schulter: [[-6.10, 1.68], [-3.0, 1.66], [4.0, 1.66], [4.9, 1.62], [5.45, 1.42], [5.80, 1.22], [6.10, 1.10]],
+  schwarz: [0.42, 0.50, 0.50], laufkante: "ziv_schwarz",
+  haube: {ecke: 1.02, ende: 5.36, z0: 5.990, mitte: [[0.0, 1.135], [1.0, 1.10]]},
+  saeulen: [
+    {u: ["mitte"], o: [0.0, 3.180, 5.480], bis: "v", n: 7},
+    {u: ["wurzel", 0.93], o: [1.020, 3.150, 5.300], bis: "schwarz", n: 1},
+    {u: [5.200], o: [1.140, 3.130, 5.060], bis: "l", n: 1},
+    {u: [4.480], o: [1.175, 3.130, 4.400], bis: "schwarz", n: 1},
+    {u: [4.360], o: [1.175, 3.130, 4.280], bis: "l", n: 2},
+    {u: [2.700], o: [1.180, 3.130, 2.700], bis: "schwarz", n: 1},
+    {u: [2.640], o: [1.180, 3.130, 2.640], bis: "l", n: 2},
+    {u: [1.050], o: [1.180, 3.130, 1.050], bis: "schwarz", n: 1},
+    {u: [0.990], o: [1.180, 3.130, 0.990], bis: "l", n: 2},
+    {u: [-0.600], o: [1.180, 3.130, -0.600], bis: "schwarz", n: 1},
+    {u: [-0.660], o: [1.180, 3.130, -0.660], bis: "l", n: 2},
+    {u: [-2.250], o: [1.180, 3.130, -2.250], bis: "schwarz", n: 1},
+    {u: [-2.310], o: [1.180, 3.130, -2.310], bis: "l", n: 2},
+    {u: [-3.900], o: [1.180, 3.130, -3.900], bis: "schwarz", n: 1},
+    {u: [-3.960], o: [1.180, 3.130, -3.960], bis: "l", n: 2},
+    {u: [-5.250], o: [1.178, 3.125, -5.200], bis: "lack", n: 2},
+    {u: ["heck", 1.02], o: [1.010, 3.120, -5.860], bis: "schwarz", n: 1},
+    {u: ["heck", 0.88], o: [0.880, 3.125, -5.880], bis: "h", n: 4},
+    {u: ["heck", 0.0], o: [0.0, 3.150, -5.920]},
+  ],
+  hausmitte: 0.0, bauch: 0.014,
+  dachrund: 5.0, dachstellen: [0.0, 0.02, 0.06, 0.13, 0.5, 0.90, 0.965, 1.0],
+  dach: [[0.0, 3.180], [0.03, 3.360], [0.08, 3.490], [0.14, 3.530], [0.92, 3.530], [0.97, 3.470], [1.0, 3.150]],
+  tueren: [], tuer_u: 0.40, griff: 1.0,
+  spiegel: [1.230, 2.120, 5.780, 0.44], flosse: false,
+  front: [
+    {s: [0.0, 0.62], u: [0.560, 0.565], o: [0.860, 0.865], mat: "ziv_schwarzglanz", vor: 0.004, ns: 5, ny: 2, ab: 1},
+    {s: [0.0, 0.60], u: [0.700, 0.704], o: [0.716, 0.720], mat: "ziv_chrom", vor: 0.012, ns: 5, ny: 1},
+    {s: [0.66, 1.26], u: [0.560, 0.620], o: [0.740, 0.880], mat: "ziv_lampe", vor: 0.004, ns: 7, ny: 3, ab: 2},
+    {s: [0.71, 0.93], u: [0.590, 0.612], o: [0.712, 0.755], mat: "ziv_licht", vor: 0.010, ns: 3, ny: 2, ab: 2},
+    {s: [0.98, 1.20], u: [0.650, 0.680], o: [0.760, 0.820], mat: "ziv_licht", vor: 0.010, ns: 3, ny: 2},
+    {s: [0.0, 0.26], u: [0.440, 0.440], o: [0.550, 0.550], mat: "ziv_schild", vor: 0.012, ns: 2, ny: 1, ab: 1},
+  ],
+  hinten: [
+    {vonhinten: true, s: [0.98, 1.20], u: [0.700, 0.700], o: [1.420, 1.420], mat: "ziv_rot", vor: 0.006, ns: 3, ny: 5, ab: 2},
+    {vonhinten: true, s: [1.02, 1.16], u: [0.980, 0.980], o: [1.070, 1.070], mat: "ziv_orange", vor: 0.012, ns: 2, ny: 1},
+    {vonhinten: true, s: [0.0, 0.74], u: [0.640, 0.640], o: [1.180, 1.180], mat: "ziv_schwarz", vor: 0.005, ns: 3, ny: 1, ab: 1},
+    {vonhinten: true, s: [0.0, 0.26], u: [0.470, 0.470], o: [0.580, 0.580], mat: "ziv_schild", vor: 0.012, ns: 2, ny: 1, ab: 1},
+  ],
+  innen: {vorn: 5.40, hinten: -5.60, brett: 1.360, sitze: reihen, beide: false},
+  extra: fn(add, E) {
+    let F = E.F
+    let gl = []
+    let ra = []
+    for q in [[4.75, 0.86], [-1.62, 0.80]] {
+      let z = q[0]
+      let b = q[1]
+      gl.push(geom.box(0.02, 2.30, b - 0.08).rotate_z(-1.9).move(-1.262, 0.52, z))
+      for s in [-1, 1] { ra.push(geom.box(0.03, 2.42, 0.045).rotate_z(-1.9).move(-1.262, 0.46, z + s * b / 2)) }
+      ra.push(geom.box(0.035, 0.10, b).move(-1.262, 0.42, z))
+      ra.push(geom.box(0.035, 0.08, b).move(-1.190, 2.80, z))
+    }
+    add(geom.merge(gl), "ziv_scheibe", "karosse tueren")
+    if E.nr < 2 { add(geom.merge(ra), "ziv_schwarz", "karosse tuerrahmen") }
+    if E.nr > 0 { return nil }
+    // (die Gepäckklappen zwischen den Achsen, ein geschwungener Streifen)
+    let l = []
+    for z in [2.60, 1.55, 0.50, -0.55, -1.60, -2.20] { let s = F.sz(z); l.push(bau.linie(fn(t) { return F.band(s, 0.44 + 0.84 * t) }, fn(t) { return vec(1, 0, 0) }, 3, 0.010)) }
+    l.push(bau.linie(fn(t) { return F.band(F.sz(2.60 - 4.80 * t), 1.28) }, fn(t) { return vec(1, 0, 0) }, 6, 0.010))
+    add(bau.spiegeln(geom.merge(l)), "ziv_fuge", "karosse klappen")
+    let st = bau.auf_band(F, F.sz(4.4), F.sz(-5.6), fn(s) { let t = (4.4 - F.b.z(s)) / 10.0; return 0.62 + 0.70 * t * t }, fn(s) { let t = (4.4 - F.b.z(s)) / 10.0; return 0.70 + 0.86 * t * t + 0.02 }, 16, 1, 0.003)
+    add(bau.spiegeln(st), "ziv_blech", "karosse streifen")
+    return nil
+  },
+}
+bau.bauen(W, "Reisebus")

@@ -54,6 +54,8 @@ pub struct Landkarte {
     ver: u32,
     arbeit: plat::Job,
     fertig: Arc<SpinLock<Option<Blatt>>>,
+    /// the front as it was drawn last: whose the barracks were then, its lines (land_kaserne.rs), where it leaves the map
+    front: (Vec<Option<u8>>, Vec<Vec<[f64; 2]>>),
     /// at a loading ramp: which of the places the train goes to is chosen (land_bahn.rs)
     ziel: usize,
     /// chosen: app.rs lets the train go
@@ -62,7 +64,7 @@ pub struct Landkarte {
 
 impl Landkarte {
     pub fn neu() -> Landkarte {
-        Landkarte { offen: false, nah: false, land: None, ganz: None, naehe: None, ver: 1, arbeit: plat::Job::new(), fertig: Arc::new(SpinLock::new(None)), ziel: 0, ab: None }
+        Landkarte { offen: false, nah: false, land: None, ganz: None, naehe: None, ver: 1, arbeit: plat::Job::new(), fertig: Arc::new(SpinLock::new(None)), front: Default::default(), ziel: 0, ab: None }
     }
 
     /// the whole land's picture is there (made while the land was)
@@ -131,8 +133,10 @@ impl Landkarte {
             self.naehe_malen(o);
         }
         let Some((bild, k)) = (if self.nah { self.naehe.as_ref() } else { None }).or(self.ganz.as_ref()) else { return };
-        let bb = (w * 78 / 100).min(h * 74 / 100 * 5 / 3);
-        let bh = bb * 3 / 5;
+        // (as wide as the piece of land is)
+        let form = ((k[2] - k[0]) / (k[3] - k[1])) as f64;
+        let bb = (w * 78 / 100).min((h as f64 * 0.74 * form) as i32);
+        let bh = (bb as f64 / form) as i32;
         let (x0, y0) = ((w - bb) / 2, (h - bh) / 2);
         ui.draw_color(0xE810_1410);
         ui.draw_rrect(x0 - ui.dp(10), y0 - ui.dp(34), bb + ui.dp(20), bh + ui.dp(66), ui.dp(6));
@@ -142,6 +146,16 @@ impl Landkarte {
         // ---- the names, each with a pale edge
         let nah = k[2] - k[0] < 60_000.0;
         let Some(land) = self.land else { return };
+        // ---- the front: a line for each side beside the other, on the ground it holds
+        if let Some(b) = s.karte.as_ref().and_then(|k| k.kasernen.as_ref()) {
+            let besitz = b.besitz();
+            if self.front.0 != besitz {
+                self.front = (besitz, b.front());
+            }
+            ui.draw_clip(x0, y0, bb, bh);
+            linie(ui, &self.front.1, &p, ui.dp(100) as f64 / 100.0);
+            ui.draw_unclip();
+        }
         // ---- the barracks: a flag each in the colour of who holds it; on the near map where it stands, on the whole one before the town's name
         let e = ui.dp(100) as f64 / 100.0;
         let kasernen = || s.karte.iter().filter_map(|k| k.kasernen.as_ref()).flat_map(|k| &k.liste);
@@ -151,9 +165,11 @@ impl Landkarte {
                 flagge(ui, q, 1.25 * e, b.seite);
             }
         }
+        let mut belegt: Vec<[i32; 4]> = Vec::new();
         for (nr, ort) in land.0.orte.iter().enumerate() {
             let (px, farbe) = match ort.art {
                 OrtArt::Platz => (15, 0xFF8C_1C14),
+                OrtArt::Stuetzpunkt => (12, 0xFF8C_1C14),
                 OrtArt::Grossstadt => (17, 0xFF14_1414),
                 OrtArt::Stadt => (12, 0xFF24_2420),
                 OrtArt::Dorf if nah => (11, 0xFF30_302A),
@@ -163,15 +179,78 @@ impl Landkarte {
             if !drin(q) {
                 continue;
             }
+            // (a base has no town that shows where it lies: a point does, in the colour of who holds it)
+            if !nah && matches!(ort.art, OrtArt::Platz | OrtArt::Stuetzpunkt) {
+                let seite = kasernen().find(|b| b.ort == nr).and_then(|b| b.seite);
+                for (r, ton) in [(5.0, 0xFFF4_F2E4), (3.6, self::farbe(seite))] {
+                    let d = (2.0 * r * e) as i32;
+                    ui.draw_color(ton);
+                    ui.draw_rrect(q[0] as i32 - d / 2, q[1] as i32 - d / 2, d, d, d / 2);
+                }
+            }
             let px = ui.dp(px);
             let tw = text_w(&ort.name, px);
-            let (tx, ty) = ((q[0] as i32 - tw / 2).clamp(x0 + 2, x0 + bb - tw - 2), q[1] as i32 - ui.dp(if nah { 9 } else { 5 }));
+            // (over the place; where another name stands already, under it or beside it.  With room for its flag; nothing is written beyond the map's edge)
+            let links = ui.dp(if nah { 2 } else { 16 });
+            let (rechts, unten) = (ui.dp(2), ui.dp(4));
+            let rahmen = |tx: i32, ty: i32| [tx - links, ty - px, tx + tw + rechts, ty + unten];
+            let (m, o, u) = (q[0] as i32 - tw / 2, q[1] as i32 - ui.dp(if nah { 9 } else { 5 }), q[1] as i32 + px + ui.dp(if nah { 7 } else { 3 }));
+            let innen = |tx: i32| tx.clamp(x0 + links + ui.dp(2), (x0 + bb - tw - ui.dp(3)).max(x0 + links + ui.dp(2)));
+            let mut stellen = [(m, o), (m, u), (m + tw / 2, o), (m - tw / 2, o), (m + tw / 2, u), (m - tw / 2, u)].into_iter().map(|s| (innen(s.0), s.1)).filter(|s| s.1 - px >= y0 && s.1 + ui.dp(4) <= y0 + bh);
+            let frei = stellen.clone().find(|s| { let r = rahmen(s.0, s.1); !belegt.iter().any(|b| r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]) });
+            // (a village's name can be left out, a barracks' cannot)
+            let Some((tx, ty)) = frei.or_else(|| if ort.art == OrtArt::Dorf { None } else { stellen.next() }) else { continue };
             for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
                 schrift(ui, tx + dx, ty + dy, &ort.name, px, 0xD0F4_F2E4);
             }
             schrift(ui, tx, ty, &ort.name, px, farbe);
+            belegt.push(rahmen(tx, ty));
             if let Some(b) = kasernen().find(|b| !nah && b.ort == nr) {
                 flagge(ui, [tx as f64 - 14.0 * e, ty as f64 + 1.0], 0.9 * e, b.seite);
+            }
+        }
+        // ---- the landscapes and the waters by their names, where the places leave room: wide letters, pale, as on a map of the country
+        let mitte = |k: &Kasten| [0.5 * (k[0] + k[2]), 0.5 * (k[1] + k[3])];
+        let mut namen: Vec<(f32, [f32; 2], &str, bool)> = Vec::new();
+        for g in &land.0.landschaft.gegenden {
+            if g.l.max(g.b) > if nah { 2500.0 } else { 6500.0 } {
+                namen.push((g.l * g.b * 1.0e-6, [g.x, g.z], &g.name, false));
+            }
+        }
+        for q in land.0.wasser.seen.iter().filter(|q| q.flaeche > if nah { 6.0e4 } else { 2.0e6 } && !q.name.is_empty()) {
+            let m = if q.art == landstrich::seen::Seeart::Meer { [44_000.0, if q.z < 0.0 { landstrich::Z0 + 2600.0 } else { landstrich::Z1 - 2600.0 }] } else { mitte(&q.kasten) };
+            namen.push((200.0 + q.flaeche * 1.0e-6, m, &q.name, true));
+        }
+        for b in land.0.wasser.baender.iter().filter(|b| b.art == landstrich::wasser::Gewaesser::Strom && !b.name.is_empty()) {
+            // (the point of the river nearest to the map's middle, a third of the way for the whole land)
+            let m = if nah { let m = mitte(k); b.punkte.iter().min_by(|p, q| ((p.0 - m[0]).abs() + (p.1 - m[1]).abs()).total_cmp(&((q.0 - m[0]).abs() + (q.1 - m[1]).abs()))) } else { b.punkte.get(b.punkte.len() / 3) };
+            if let Some(m) = m {
+                namen.push((60.0, [m.0, m.1], &b.name, true));
+            }
+        }
+        namen.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let px = ui.dp(if nah { 14 } else { 12 });
+        for (_, o, name, nass) in namen {
+            let q = p(o[0] as f64, o[1] as f64);
+            let weite = ui.dp(if nass { 1 } else { 3 });
+            let zeichen: Vec<char> = name.chars().collect();
+            let mut tmp = [0u8; 4];
+            let breit: Vec<i32> = zeichen.iter().map(|c| text_w(c.encode_utf8(&mut tmp), px) + weite).collect();
+            let tw: i32 = breit.iter().sum();
+            let r = [q[0] as i32 - tw / 2 - ui.dp(4), q[1] as i32 - px, q[0] as i32 + tw / 2 + ui.dp(4), q[1] as i32 + ui.dp(5)];
+            let innen = r[0] > x0 && r[2] < x0 + bb && r[1] > y0 && r[3] < y0 + bh;
+            if !drin(q) || !innen || belegt.iter().any(|b| r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]) {
+                continue;
+            }
+            belegt.push(r);
+            let mut x = r[0] + ui.dp(4);
+            for (c, b) in zeichen.iter().zip(breit) {
+                let s = c.encode_utf8(&mut tmp);
+                for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+                    duenn(ui, x + dx, q[1] as i32 + dy, s, px, 0xD8F4_F2E4);
+                }
+                duenn(ui, x, q[1] as i32, s, px, if nass { 0xFF14_4878 } else { 0xFF3A_4224 });
+                x += b;
             }
         }
         // ---- at a loading ramp: where the train goes
@@ -245,7 +324,13 @@ impl Landkarte {
         let titel = format!("{}  ·  {} {}", t("Landstrich"), t("Startwert"), land.0.seed);
         let px = ui.dp(14);
         schrift(ui, x0, y0 - ui.dp(12), &titel, px, 0xFFE8_E8DE);
-        let fuss = t(if self.nah { "20 km breit   + ganzes Land   M schließen" } else { "100 km breit   + Umgebung   M schließen" });
+        if let Some(b) = s.karte.as_ref().and_then(|k| k.kasernen.as_ref()) {
+            let stand = crate::texte::fuell(&t("Kasernen: Blau {}, Rot {}, frei {}"), &b.zahl().map(|n| format!("{n}")));
+            let tw = text_w(&stand, px);
+            schrift(ui, x0 + bb - tw, y0 - ui.dp(12), &stand, px, 0xFFE8_E8DE);
+            ui.sem_rect(K_TEXT, 0, [x0 + bb - tw, y0 - ui.dp(28), tw, ui.dp(20)], Some(&stand), 0);
+        }
+        let fuss = t(if self.nah { "20 km breit   + ganzes Land   M schließen" } else { "104 km breit   + Umgebung   M schließen" });
         schrift(ui, x0, y0 + bh + ui.dp(20), &fuss, ui.dp(12), 0xFFB8_BCA8);
     }
 }
@@ -254,12 +339,41 @@ const BLAU: u32 = 0xFF4A_7CC8;
 const ROT: u32 = 0xFFC8_4A3C;
 const WEISS: u32 = 0xFFF2_F0E6;
 
+/// a barracks as one speaks of it: a town's is that town's, a base and the main barracks have a name of their own
+pub fn kasernenname(name: &str) -> alloc::string::String {
+    if name.starts_with("Lager ") || name.starts_with("Munster ") { alloc::string::String::from(name) } else { crate::texte::fuell(&t("Kaserne {}"), &[alloc::string::String::from(name)]) }
+}
+
 /// the colour of a side's flag (None: nobody's)
 pub fn farbe(seite: Option<u8>) -> u32 {
     match seite {
         Some(0) => BLAU,
         Some(_) => ROT,
         None => WEISS,
+    }
+}
+
+/// the front: blue and red side by side, each on its own ground, a pale edge round both.  The lines have blue on their left
+fn linie(ui: &mut Ui, front: &[Vec<[f64; 2]>], p: &dyn Fn(f64, f64) -> [f64; 2], e: f64) {
+    let punkt = |ui: &mut Ui, q: [f64; 2], r: f64, c: u32| {
+        ui.draw_color(c);
+        ui.draw_circle((q[0] * 256.0) as i32, (q[1] * 256.0) as i32, (r * 256.0) as i32, 0);
+    };
+    for (ab, r, c) in [(0.0, 5.2, 0xB0F4_F2E4), (-1.0, 2.0, BLAU), (1.0, 2.0, ROT)] {
+        for l in front {
+            for w in l.windows(2) {
+                let (a, b) = (p(w[0][0], w[0][1]), p(w[1][0], w[1][1]));
+                let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+                let lang = physics::math::sqrt(dx * dx + dy * dy);
+                // (on the map right of the way is where red lies)
+                let q = [-dy / lang.max(0.01) * 2.1 * e * ab, dx / lang.max(0.01) * 2.1 * e * ab];
+                let n = (lang / (1.1 * e)) as usize + 1;
+                for i in 0..n {
+                    let t = i as f64 / n as f64;
+                    punkt(ui, [a[0] + dx * t + q[0], a[1] + dy * t + q[1]], r * e, c);
+                }
+            }
+        }
     }
 }
 
@@ -343,4 +457,10 @@ impl Landecke {
 fn schrift(ui: &mut Ui, x: i32, y: i32, s: &str, px: i32, farbe: u32) {
     ui.draw_color(farbe);
     ui.draw_text(x, y, s, ((px as u32) << 16) | FONT_BOLD);
+}
+
+/// the same in thin letters
+fn duenn(ui: &mut Ui, x: i32, y: i32, s: &str, px: i32, farbe: u32) {
+    ui.draw_color(farbe);
+    ui.draw_text(x, y, s, ((px as u32) << 16) | FONT_REG);
 }

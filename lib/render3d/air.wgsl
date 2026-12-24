@@ -14,7 +14,7 @@
 // fs_final_air: fs_final with a pattern of half a code value's width added before the 8 bits: a sky's slow gradients without bands
 
 @group(1) @binding(3) var<uniform> air: AirBlock;
-@group(1) @binding(4) var air_noise: texture_2d<f32>;
+@group(1) @binding(4) var air_noise: texture_2d_array<f32>;
 @group(1) @binding(5) var air_rep: sampler;
 @group(1) @binding(6) var air_smp: sampler;
 // the sky's two images (fs_sky: the transmittance, the multiple scattering)
@@ -209,7 +209,7 @@ fn cloud_mean(a: f32, b: f32) -> f32 {
 // cloud_puffs through a window (cloud_heap)
 fn cloud_puffs_seen(q: vec2f, across: vec2f, along: vec2f) -> f32 {
     let k = air.cloud_n.x;
-    return textureSampleGrad(air_noise, air_rep, q * k + air.cloud_n.yz, across * k, along * k).x;
+    return textureSampleGrad(air_noise, air_rep, q * k + air.cloud_n.yz, 0, across * k, along * k).x;
 }
 
 // the field at the share f of the layer along the ray (z; x, y: the place).  The finer heaps come from two planes of the noise, either
@@ -229,8 +229,8 @@ fn cloud_heap(d: vec3f, f: f32, across: vec2f, along: vec2f, heaps: f32, least: 
     }
     let w = (q * air.cloud_n.x + air.cloud_n.yz) * 4.0;
     let h = f * air.cloud.y * air.cloud_n.x * 4.0;
-    let fine = textureSampleLevel(air_noise, air_rep, vec2f(w.x, 0.75 * w.y + h), heaps).y
-        + textureSampleLevel(air_noise, air_rep, vec2f(w.y + 0.37, h + 0.61 - 0.75 * w.x), heaps).y;
+    let fine = textureSampleLevel(air_noise, air_rep, vec2f(w.x, 0.75 * w.y + h), 0, heaps).y
+        + textureSampleLevel(air_noise, air_rep, vec2f(w.y + 0.37, h + 0.61 - 0.75 * w.x), 0, heaps).y;
     return vec3f(q, puffs + (fine - 1.0) * 0.22);
 }
 
@@ -269,7 +269,7 @@ fn clouds_at(d: vec3f, nu: f32, noise: f32) -> Puffs {
     }
     // (the finest grain of the edge is the ray's own, one for all steps; as coarse as it is seen at a slant)
     let own_lod = clamp(log2(max(wide / low * air.cloud_n.x * 3584.0, 1.0)) + 0.4, 0.0, 9.0);
-    let own = (textureSampleLevel(air_noise, air_rep, (mid * air.cloud_n.x + air.cloud_n.yz) * 7.0, own_lod).y - 0.5) * 0.085 + large;
+    let own = (textureSampleLevel(air_noise, air_rep, (mid * air.cloud_n.x + air.cloud_n.yz) * 7.0, 0, own_lod).y - 0.5) * 0.085 + large;
     // towards the sun by a part of the thickness: how much cloud lies before a point
     let lean = air.sun.xz / max(air.sun.y, 0.18) * (0.22 * thick);
     let glow = min(air_phase(nu, 0.55) * 4.0 * AIR_PI, 4.0);
@@ -400,7 +400,7 @@ fn fog_way(start: vec3f, d: vec3f, len: f32, nu: f32, noise: f32) -> FogWay {
         let p = start + d * s;
         let a = max(y0 + d.y * s0, low);
         let b = max(y0 + d.y * s1, low);
-        let k = textureSampleLevel(air_noise, air_rep, p.xz * air.fog_n.x + air.fog_n.yz, log2(1.0 + s * air.fwd.w * air.fog_n.x * 512.0)).zw;
+        let k = textureSampleLevel(air_noise, air_rep, p.xz * air.fog_n.x + air.fog_n.yz, 0, log2(1.0 + s * air.fwd.w * air.fog_n.x * 512.0)).zw;
         let bank = 1.0 + air.fog_n.w * (1.6 * (k.x - 0.5) + 0.8 * (k.y - 0.5));
         let taken = 1.0 - exp(-air.fog.x * air_mean(a, b, thin) * max(bank, 0.0) * air_fog_here(p.xz) * (s1 - s0));
         var sun = 1.0;
@@ -517,10 +517,18 @@ fn sun_disc(mu: f32) -> vec3f {
     return air.sky_sun.xyz * exp(-depth * mass) * air.lit_haze.w;
 }
 
+// (GAME2, the region) with clouds that have a body their image lies over it (air_body.wgsl)
+fn air_seen(at: vec2f, d: f32) -> AirWay {
+    if air.body.w > 0.0 {
+        return air_pixel_body(at, d);
+    }
+    return air_pixel(at, d);
+}
+
 // over the scene's image, premultiplied (one alpha for the three colours: their mean)
 @fragment
 fn fs_air(@builtin(position) at: vec4f) -> @location(0) vec4f {
-    let w = air_pixel(at.xy, textureLoad(depth, vec2i(at.xy), 0));
+    let w = air_seen(at.xy, textureLoad(depth, vec2i(at.xy), 0));
     return vec4f(w.s, 1.0 - dot(w.t, vec3f(1.0 / 3.0)));
 }
 
@@ -528,7 +536,7 @@ fn fs_air(@builtin(position) at: vec4f) -> @location(0) vec4f {
 @fragment
 fn fs_compose_air(@builtin(position) at: vec4f) -> @location(0) vec4f {
     let q = vec2i(at.xy);
-    let w = air_pixel(at.xy, textureLoad(depth, q, 0));
+    let w = air_seen(at.xy, textureLoad(depth, q, 0));
     if all(w.t == vec3f(0.0)) {
         return vec4f(w.s, 1.0);
     }

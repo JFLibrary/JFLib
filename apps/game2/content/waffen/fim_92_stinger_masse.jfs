@@ -4,7 +4,7 @@
 let NAME = "FIM-92 Stinger"
 let ART = "Schulter-Flugabwehr"
 let KALIBER = "70 mm (Flugkörper)"
-let LAENGE = 1.50
+let LAENGE = 1.530
 let MASSE = 15.2                  // kg, bereit zum Schuss
 let MAGAZIN = 1
 let FEUER = ["sicher", "einzel"]
@@ -20,19 +20,25 @@ let BATTERIE = 45                 // s, so lange kühlt und speist eine Batterie
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 10
-let HAND_L = [0.0, -0.002, 0.250] // vorn unter dem Griffstück
-let SCHULTER = [0.0, 0.053, -0.300] // das Rohr liegt auf der rechten Schulter
-let MUENDUNG = [0.0, 0.098, 0.705]
-let RUECKSTRAHL = [0.0, 0.098, -0.795]
-let AUSWURF = [0.0, 0.098, -0.050] // das leere Rohr fällt nach dem Abnehmen
+let HAND_L = [0.0, -0.057, 0.205] // vorn unter dem Griffstück
+let SCHULTER = [0.0, 0.045, -0.29] // das Rohr liegt auf der rechten Schulter
+let MUENDUNG = [0.0, 0.088, 0.487]
+let RUECKSTRAHL = [0.0, 0.088, -1.043]
+let AUSWURF = [0.0, 0.088, -0.06] // das leere Rohr fällt nach dem Abnehmen
 let AUSWURF_RICHTUNG = [0.0, -1.0, 0.0]
-let VISIERE = [{name: "Visier", auge: [0.090, 0.124, -0.140], ziel: [0.090, 0.124, 0.110], vergroesserung: 1.0}]
+let VISIERE = [{name: "Visier", auge: [0.0460, 0.2200, -0.155], ziel: [0.0460, 0.2200, 0.250], vergroesserung: 1.0}]
 let HALTEN = [-0.150, -0.190, 0.260]
+
+let VORLAGE = {datei: "fim_92_stinger", summe: "157d5e920be043d2", ort: [0.0, 0.088, 0.03],
+  // (der Kasten greift um das Rohr, die Rakete darin sieht man nicht)
+  erlaubt: [["waffe *", "rakete *", 0.008], ["rohr *", "rakete *", 0.008], ["visier *", "rohr *", 0.008]],
+  // (Visier und Batterie sind aus Stücken mit etwas Luft)
+  schwebt: ["visier *", "batterie *"]}
 
 // ---- was sich bewegt (WAFFE.md); der Flugkörper steckt im Rohr, die Kappen vorn und hinten nimmt das Spiel beim Start weg
 let GELENKE = [
-  {name: "rohr", an: "waffe", ort: [0.0, 0.098, 0.000], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.002, tempo: 0.2},
-  {name: "rakete", an: "rohr", ort: [0.0, 0.0, -0.700], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.003, tempo: 0.5, tief: 0.003},
-  {name: "visier", an: "waffe", ort: [0.030, 0.050, 0.040], achse: [0, 0, -1], art: "dreh", von: 0, bis: 90, tempo: 180},
-  {name: "batterie", an: "waffe", ort: [0.0, 0.024, 0.320], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.030, tempo: 0.2, tief: 0.07},
+  {name: "rohr", an: "waffe", ort: [0.0, 0.088, 0.03], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.002, tempo: 0.2, tief: 0.05, teile: ["rohr", "lauf", "aufgeklappt_klappe_vorn"]},
+  {name: "rakete", an: "rohr", ort: [0.0, 0.0, 0.44], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.003, tempo: 0.5, tief: 0.06},
+  {name: "visier", an: "waffe", ort: [0.046, 0.148, 0.09], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.050, tempo: 180, tief: 0.03},
+  {name: "batterie", an: "waffe", ort: [0.0, -0.044, 0.126], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.2, tief: 0.03},
 ]

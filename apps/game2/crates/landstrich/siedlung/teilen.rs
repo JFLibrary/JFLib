@@ -4,7 +4,7 @@
 use super::boden::Boden;
 use super::geo::*;
 use super::linien::{Block, Raster};
-use super::strassen::{KEINE, KEIN_WEG};
+use super::strassen::KEINE;
 use crate::noise::{grad, sqrt_fast};
 use crate::rng::Rng;
 use crate::typen::P;
@@ -128,6 +128,18 @@ impl Enden {
     pub fn ein(&mut self, p: P, d: P) {
         self.v.push((p, d));
         self.r.ein([p.0, p.1, p.0, p.1], self.v.len() as u32 - 1);
+    }
+
+    /// every junction of the main lines: streets may go on from it, none begins right beside it
+    pub fn vom_netz(&mut self, netz: &super::linien::Netz) {
+        for k in netz.k.iter().filter(|k| k.typ < KEINE) {
+            for (x, y) in [(k.a, k.b), (k.b, k.a)] {
+                if netz.grad(x, super::strassen::KEIN_WEG) != 2 {
+                    let (p, q) = (netz.p[x as usize], netz.p[y as usize]);
+                    self.ein(p, einheit(minus(p, q)));
+                }
+            }
+        }
     }
 
     /// the nearest within `weit`: (distance, its number)
@@ -257,14 +269,16 @@ impl Teiler<'_> {
                 false
             });
         }
+        // (on a street of today junctions lie farther apart than on an old lane)
+        let raum = |e: usize| if super::strassen::eng(b.k[e]) { m.mindest } else { m.mindest.max(33.0) };
         let hoechstens = 2.2 * (kasten(&b.p).lang + 40.0);
         let mut best: Option<Schnitt> = None;
         for (i, p, r, ab, da) in ansatz {
             let nach = innen(einheit(minus(b.p[(i + 1) % n], b.p[i])));
-            if skalar(r, nach) < 0.35 || an_ecke(p, if da { 6.0 } else { m.mindest }) {
+            if skalar(r, nach) < 0.35 || an_ecke(p, if da { 6.0 } else { raum(i) }) {
                 continue;
             }
-            if !da && self.enden.nah(p, m.mindest).is_some() {
+            if !da && self.enden.nah(p, raum(i)).is_some() {
                 continue;
             }
             let d = if da { r } else { einheit(mi(r, nach, 0.72)) };
@@ -276,7 +290,7 @@ impl Teiler<'_> {
             let ende = l[l.len() - 1];
             let quer = innen(einheit(minus(b.p[(j + 1) % n], b.p[j])));
             let mut trifft = false;
-            let ziel_p = match self.enden.nah(ende, m.mindest) {
+            let ziel_p = match self.enden.nah(ende, raum(j)) {
                 Some((_, e)) => {
                     let (o, d) = self.enden.v[e];
                     if lot(o, b.p[j], b.p[(j + 1) % n]).0 > 1.0 || skalar(d, quer) < 0.5 {
@@ -290,10 +304,10 @@ impl Teiler<'_> {
                     let (_, t) = lot(vor, b.p[j], b.p[(j + 1) % n]);
                     let fuss = mi(b.p[j], b.p[(j + 1) % n], t);
                     let z = mi(ende, fuss, 0.6);
-                    if self.enden.nah(z, m.mindest).is_some() { ende } else { z }
+                    if self.enden.nah(z, raum(j)).is_some() { ende } else { z }
                 }
             };
-            if an_ecke(ziel_p, if trifft { 6.0 } else { m.mindest }) {
+            if an_ecke(ziel_p, if trifft { 6.0 } else { raum(j) }) {
                 continue;
             }
             ziehen(&mut l, ziel_p, 4.5 * schritt);
@@ -301,11 +315,20 @@ impl Teiler<'_> {
             let k = l.len();
             let (d0, d1) = (einheit(minus(l[1], l[0])), einheit(minus(l[k - 1], l[k - 2])));
             let (c0, c1) = (skalar(d0, nach), -skalar(d1, quer));
-            if c0 < 0.62 || c1 < 0.62 {
+            if c0 < 0.74 || c1 < 0.74 {
+                continue;
+            }
+            // (no junction at a bridge's end)
+            // (on the way along the shore itself nothing goes on over the water)
+            let nass = |p: P, e: usize| self.boden.wasser(p) < if matches!(b.k[e], super::strassen::FUSS | super::strassen::UFERSTR) { 5.0 } else { 15.0 };
+            if nass(l[0], i) || nass(l[k - 1], j) {
                 continue;
             }
             // (it keeps off the other edges)
-            let eng = l.iter().take(k - 2).skip(2).any(|q| (0..n).any(|e| e != i && e != j && lot(*q, b.p[e], b.p[(e + 1) % n]).0 < 0.2 * m.mindest * m.mindest));
+            let luft = 0.6 * m.mindest;
+            let (anfang, schluss) = (l[0], l[k - 1]);
+            // (not by its two ends: the street it leaves may be a bend of many short pieces)
+            let eng = l.iter().filter(|q| abstand(**q, anfang).min(abstand(**q, schluss)) > luft + 5.0).any(|q| (0..n).any(|e| e != i && e != j && lot(*q, b.p[e], b.p[(e + 1) % n]).0 < luft * luft));
             if eng {
                 continue;
             }
@@ -330,9 +353,13 @@ impl Teiler<'_> {
             if teil < 0.06 {
                 continue;
             }
-            let ins_feld = u8::from(b.k[i] >= KEIN_WEG) + u8::from(b.k[j] >= KEIN_WEG);
+            // (a street that ends before the open land, a wall, the tracks: only where there is no other, and long enough to be one)
+            let ins_feld = u8::from(b.k[i] >= KEINE) + u8::from(b.k[j] >= KEINE);
+            if ins_feld == 2 || ins_feld == 1 && lang < 62.0 {
+                continue;
+            }
             let weiter = |x: bool| if x { -0.5 * m.flucht + 0.12 * (1.0 - m.flucht) } else { 0.0 };
-            let wert = 1.1 * ab + 2.2 * (1.0 - c0) + 2.6 * (1.0 - c1) + 1.4 * (lang / gerade.max(1.0) - 1.0) + 3.0 * unfrei + 1.6 * (0.25 - teil).max(0.0) + weiter(da) + weiter(trifft) + 0.55 * ins_feld as f32 + 0.22 * m.streu * rng.next_f32();
+            let wert = 1.1 * ab + 2.2 * (1.0 - c0) + 2.6 * (1.0 - c1) + 1.4 * (lang / gerade.max(1.0) - 1.0) + 3.0 * unfrei + 1.6 * (0.25 - teil).max(0.0) + weiter(da) + weiter(trifft) + 1.1 * ins_feld as f32 + 0.22 * m.streu * rng.next_f32();
             if best.as_ref().is_none_or(|b| wert < b.wert) {
                 best = Some(Schnitt { linie: l, i, j, wert });
             }
@@ -392,20 +419,31 @@ impl Teiler<'_> {
                 out.push(b);
                 continue;
             }
-            let f = Richtfeld::neu(&b, m, boden, salz, gewicht);
+            let mut f = Richtfeld::neu(&b, m, boden, salz, gewicht);
+            // (a grid whose lines meet no edge squarely: where nothing else fits the streets follow the edges)
+            let ohne = Muster { fest: None, ..*m };
             let v = innen(k.u);
             let mut gefunden = None;
-            for versuch in 0..2 {
-                // (across the long side, or along it)
-                let quer = (rl >= rk) == (versuch == 0);
+            for versuch in 0..8 {
+                // (across the long side, or along it; at last elsewhere than in the middle)
+                let quer = (rl >= rk) == (versuch & 1 == 0);
                 let (w, weit, ziel, r, typ) = if quer { (k.u, k.lang, m.lang, rl, m.typ[1]) } else { (v, k.kurz, m.kurz, rk, m.typ[0]) };
                 if r < 1.3 {
                     continue;
                 }
+                if versuch == 6 {
+                    if m.fest.is_none() {
+                        break;
+                    }
+                    f = Richtfeld::neu(&b, &ohne, boden, salz, gewicht);
+                }
                 let teile = ((r + 0.5) as i32).max(2);
                 let q = if teile & 1 == 1 && rng.chance(0.5) { teile / 2 + 1 } else { teile / 2 };
+                // (a share of the way across, on one side of the middle, then on the other)
+                let q = match versuch { 2 | 3 => (q - (teile / 4).max(1)).max(1), 4 | 5 => (q + (teile / 4).max(1)).min(teile - 1), _ => q };
                 let s0 = skalar(k.m, w) - 0.5 * weit + weit * q as f32 / teile as f32 + m.streu * 0.44 * ziel * (rng.next_f32() - 0.5);
-                if let Some(s) = self.suchen(&b, &f, m, w, s0, ziel.min(0.5 * weit), rng) {
+                let breit = if versuch < 2 { ziel.min(0.5 * weit) } else { (1.6 * ziel).max(70.0).min(0.5 * weit) };
+                if let Some(s) = self.suchen(&b, &f, m, w, s0, breit, rng) {
                     gefunden = Some((s, typ));
                     break;
                 }
@@ -463,7 +501,7 @@ impl Teiler<'_> {
                 let (p, d) = an_stelle(&geschlossen, s);
                 let (i, anteil) = auf(p);
                 // (no way in from the open land)
-                if b.k[i] >= KEINE || self.enden.nah(p, 24.0).is_some() || (0..n).any(|j| abstand(b.p[j], p) < 22.0 && eckig_an(b, j)) {
+                if b.k[i] >= KEINE || self.enden.nah(p, 34.0).is_some() || (0..n).any(|j| abstand(b.p[j], p) < 32.0 && eckig_an(b, j)) {
                     continue;
                 }
                 let ziel = hin(p, innen(d), tief);
@@ -548,7 +586,7 @@ impl Teiler<'_> {
             let l = t[1].0 - t[0].0 - rest;
             let p = plus(mal(k.u, s), mal(v, e.0));
             let (a, c) = (b.p[e.1], b.p[(e.1 + 1) % n]);
-            if l < 28.0 || b.k[e.1] >= KEINE || self.enden.nah(p, 20.0).is_some() || abstand(p, a) < 2.0 || abstand(p, c) < 2.0 || (0..n).any(|j| abstand(b.p[j], p) < 20.0 && eckig_an(b, j)) {
+            if l < 28.0 || b.k[e.1] >= KEINE || self.enden.nah(p, 30.0).is_some() || abstand(p, a) < 2.0 || abstand(p, c) < 2.0 || (0..n).any(|j| abstand(b.p[j], p) < 28.0 && eckig_an(b, j)) {
                 continue;
             }
             let e_r = einheit(minus(c, a));

@@ -59,9 +59,10 @@ fn grundfarbe(g: Grund, natur: bool) -> [f32; 3] {
         G::Sportplatz | G::Tennisplatz => if natur { [92.0, 138.0, 76.0] } else { [112.0, 178.0, 96.0] },
         G::Spielplatz => [200.0, 186.0, 140.0],
         G::Friedhof => [126.0, 146.0, 118.0],
-        G::Pflaster | G::Hof | G::Kies => if natur { [146.0, 138.0, 124.0] } else { [206.0, 198.0, 180.0] },
-        G::Asphalt | G::Parkplatz | G::Beton | G::Exerzierplatz => if natur { [112.0, 112.0, 112.0] } else { [176.0, 176.0, 180.0] },
+        G::Pflaster | G::Platten | G::Hof | G::Kies => if natur { [146.0, 138.0, 124.0] } else { [206.0, 198.0, 180.0] },
+        G::Asphalt | G::Parkplatz | G::Beton | G::Exerzierplatz | G::Startbahn | G::Landeplatz => if natur { [112.0, 112.0, 112.0] } else { [176.0, 176.0, 180.0] },
         G::Gleisschotter | G::Lagerplatz => [150.0, 142.0, 134.0],
+        G::Abraum => [118.0, 112.0, 106.0],
         G::Brache => [160.0, 156.0, 116.0],
         G::Acker => [158.0, 130.0, 98.0],
         G::Teich | G::Becken => if natur { SEE_NATUR } else { [92.0, 136.0, 176.0] },
@@ -239,10 +240,12 @@ pub fn malen_so(l: &Landstrich, k: [f32; 4], b: usize, natur: bool) -> Bild {
                 bild.vieleck(&q, c);
             }
         }
-        for g in &o.bestand.gassen {
-            for w in g.punkte.windows(2) {
-                bild.linie(p(w[0]), p(w[1]), (g.halb * mass).max(0.22), if natur { [116.0, 114.0, 110.0] } else { [236.0, 234.0, 228.0] });
-            }
+    }
+    strassen(&mut bild, l, k, natur);
+    for o in &l.orte {
+        let p = |q: (f32, f32)| (q.0 + o.x, q.1 + o.z);
+        if o.x + o.radius < k[0] || o.x - o.radius > k[2] || o.z + o.radius < k[1] || o.z - o.radius > k[3] {
+            continue;
         }
         for t in &o.bestand.trakte {
             let c = match (t.dach, natur) {
@@ -274,23 +277,15 @@ pub fn malen_so(l: &Landstrich, k: [f32; 4], b: usize, natur: bool) -> Bild {
     if natur {
         for t in l.netz.stuecke.iter().filter(|t| !t.tunnel) {
             let c = match t.klasse { Klasse::Weg | Klasse::Feldweg | Klasse::Waldweg => [138.0, 130.0, 112.0], Klasse::Bahn => [120.0, 112.0, 104.0], _ => [104.0, 102.0, 98.0] };
-            bild.linie(t.a, t.b, (t.klasse.halb() * mass).max(0.1), c);
+            bild.linie(t.a, t.b, (t.halb * mass).max(0.1), c);
         }
         return bild;
     }
     for klasse in [Klasse::Feldweg, Klasse::Waldweg, Klasse::Weg, Klasse::Bahn, Klasse::Neben, Klasse::Haupt, Klasse::Autobahn] {
         for rand in [true, false] {
             for t in l.netz.stuecke.iter().filter(|t| t.klasse == klasse) {
-                let (min, c) = match klasse {
-                    Klasse::Autobahn => (1.1, [226.0, 122.0, 84.0]),
-                    Klasse::Haupt => (0.75, [244.0, 204.0, 104.0]),
-                    Klasse::Neben => (0.45, [250.0, 246.0, 226.0]),
-                    Klasse::Weg => (0.28, [232.0, 226.0, 206.0]),
-                    Klasse::Feldweg => (0.16, [214.0, 198.0, 160.0]),
-                    Klasse::Waldweg => (0.18, [206.0, 188.0, 150.0]),
-                    Klasse::Bahn => (0.5, [58.0, 58.0, 62.0]),
-                };
-                let r = (klasse.halb() * mass).max(min);
+                let (min, c) = strassenfarbe(klasse);
+                let r = (t.halb * mass).max(min);
                 // (a tunnel: dashes)
                 if t.tunnel {
                     if !rand && floor_i((t.a.0 + t.a.1) / 90.0) & 1 == 0 {
@@ -317,4 +312,76 @@ pub fn malen_so(l: &Landstrich, k: [f32; 4], b: usize, natur: bool) -> Bild {
         bild.linie(e(-1120.0, -1000.0), e(-1120.0, 800.0), (22.5 * mass).max(1.2), [60.0, 60.0, 66.0]);
     }
     bild
+}
+
+/// how a road is drawn: half as wide as this at least (pixels), its colour
+fn strassenfarbe(k: Klasse) -> (f32, [f32; 3]) {
+    match k {
+        Klasse::Autobahn => (1.1, [226.0, 122.0, 84.0]),
+        Klasse::Haupt => (0.75, [244.0, 204.0, 104.0]),
+        Klasse::Neben => (0.45, [250.0, 246.0, 226.0]),
+        Klasse::Weg => (0.28, [232.0, 226.0, 206.0]),
+        Klasse::Feldweg => (0.16, [214.0, 198.0, 160.0]),
+        Klasse::Waldweg => (0.18, [206.0, 188.0, 150.0]),
+        Klasse::Bahn => (0.5, [58.0, 58.0, 62.0]),
+    }
+}
+
+/// the streets of the places as the net has them (wege): near enough their pavements and junctions too
+fn strassen(bild: &mut Bild, l: &Landstrich, k: [f32; 4], natur: bool) {
+    let mass = bild.mass();
+    let w = &l.wege;
+    let (fahrbahn, gehweg) = if natur { ([116.0, 114.0, 110.0], [150.0, 147.0, 140.0]) } else { ([250.0, 248.0, 242.0], [206.0, 200.0, 190.0]) };
+    let mut stuecke: Vec<(u32, u32)> = w.korb.kasten(k).into_iter().map(|n| w.stuecke[n as usize]).filter(|s| w.kanten[s.0 as usize].ort != crate::wege::KEINER).collect();
+    stuecke.sort_unstable();
+    let nah = mass > 0.22;
+    for rand in [true, false] {
+        if rand && !nah {
+            continue;
+        }
+        for &(e, i) in &stuecke {
+            let e = &w.kanten[e as usize];
+            let p = |i: usize| (e.um.0 + e.punkte[i].0, e.um.1 + e.punkte[i].1);
+            let r = e.profil.halb + if rand { e.profil.seite } else { 0.0 };
+            bild.linie(p(i as usize - 1), p(i as usize), (r * mass).max(0.22), if rand { gehweg } else { fahrbahn });
+        }
+        // (the region's roads go on through the place as they came to it: none of them seems to end at the first houses)
+        if !natur && !rand {
+            for klasse in [Klasse::Weg, Klasse::Neben, Klasse::Haupt] {
+                let (min, c) = strassenfarbe(klasse);
+                for saum in [true, false] {
+                    if saum && klasse > Klasse::Haupt {
+                        continue;
+                    }
+                    for &(e, i) in stuecke.iter().filter(|s| w.kanten[s.0 as usize].durch == Some(klasse)) {
+                        let e = &w.kanten[e as usize];
+                        let p = |i: usize| (e.um.0 + e.punkte[i].0, e.um.1 + e.punkte[i].1);
+                        let r = (klasse.halb() * mass).max(min);
+                        bild.linie(p(i as usize - 1), p(i as usize), if saum { r + 0.55 } else { r }, if saum { [118.0, 104.0, 92.0] } else { c });
+                    }
+                }
+            }
+        }
+        if !nah {
+            continue;
+        }
+        for n in w.knotenkorb.kasten(k) {
+            let kn = &w.knoten[n as usize];
+            let m = (kn.um.0 + kn.p.0, kn.um.1 + kn.p.1);
+            let f = w.form(n as usize);
+            if rand {
+                for q in f.ecken().filter(|q| q.bord) {
+                    for i in 1..q.innen.len() {
+                        bild.eck(&[q.innen[i - 1], q.innen[i], q.aussen[i], q.aussen[i - 1]].map(|p| (m.0 + p[0], m.1 + p[1])), gehweg);
+                    }
+                }
+            } else if kn.arme.iter().any(|a| w.kanten[a.kante as usize].gasse.is_some()) {
+                let p: Vec<(f32, f32)> = f.rand().iter().map(|p| (m.0 + p[0], m.1 + p[1])).collect();
+                if p.len() > 2 {
+                    let durch = kn.arme.iter().filter_map(|a| w.kanten[a.kante as usize].durch).min();
+                    bild.vieleck(&p, durch.filter(|_| !natur).map_or(fahrbahn, |d| strassenfarbe(d).1));
+                }
+            }
+        }
+    }
 }

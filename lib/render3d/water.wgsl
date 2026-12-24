@@ -36,7 +36,7 @@ struct Water {
     absorb: vec4f,
     // the water's own colour (albedo), w: seconds a phase takes
     body: vec4f,
-    // what stands on the banks where the picture does not show it (albedo), w: nothing
+    // what stands on the banks where the picture does not show it (albedo), w: the part of the map over which its edge goes over into the ground (0: none)
     wood: vec4f,
     // the sun's light, w: how rough the surface is where it is calm
     sun: vec4f,
@@ -50,7 +50,7 @@ struct Water {
     // how each is turned: cos, sin; z, w: its own way (tiles, for the third)
     turn: array<vec4f, 4>,
     // (GAME2, the region) four kinds of water, three each: light lost a metre, times the current's waves; its own colour, times the wind's waves;
-    // x: long waves
+    // x: long waves, y: how much of the sun they throw into the eye
     kinds: array<vec4f, 12>,
     // the dry box (a hull's inside): the rows that take a place (relative to the origin) into it, -1 .. 1 along each of its axes
     dry: array<vec4f, 3>,
@@ -223,6 +223,7 @@ struct Kind {
     body: vec3f,
     // times the current's waves, times the wind's, long ones
     motion: vec3f,
+    glitter: f32,
 }
 
 fn kind_at(uv: vec2f) -> Kind {
@@ -230,6 +231,7 @@ fn kind_at(uv: vec2f) -> Kind {
     o.absorb = water.absorb.xyz;
     o.body = water.body.xyz;
     o.motion = vec3f(1.0, 1.0, 0.0);
+    o.glitter = 1.0;
     let w = textureSampleLevel(kind_map, clamp_smp, uv, 0.0);
     let sum = w.x + w.y + w.z + w.w;
     if sum < 0.02 {
@@ -238,6 +240,7 @@ fn kind_at(uv: vec2f) -> Kind {
     o.absorb = vec3f(0.0);
     o.body = vec3f(0.0);
     o.motion = vec3f(0.0);
+    o.glitter = 0.0;
     for (var k = 0u; k < 4u; k++) {
         let s = w[k] / sum;
         let a = water.kinds[3u * k];
@@ -245,6 +248,7 @@ fn kind_at(uv: vec2f) -> Kind {
         o.absorb += s * a.xyz;
         o.body += s * b.xyz;
         o.motion += s * vec3f(a.w, b.w, water.kinds[3u * k + 2u].x);
+        o.glitter += s * water.kinds[3u * k + 2u].y;
     }
     return o;
 }
@@ -483,7 +487,15 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
     let calm = smoothstep(0.0, 0.45, mix(deep0, ground, smoothstep(0.3, 0.7, ground - deep0)));
     let g = w.g * mix(0.35, 1.0, calm);
     var n = normalize(vec3f(-g.x, 1.0, -g.y));
-    let rough = water.sun.w + w.v;
+    var rough = water.sun.w + w.v;
+    // (GAME2, the region) wide water: the wind's patches; seen from far or towards the sun it would be one even plate
+    let wide = air.body.w * max(1.0 - kind.glitter, 0.65);
+    var patches = 1.0;
+    if wide > 0.0 {
+        let gust = body_gusts(f.p.xz);
+        rough = rough * mix(1.0, gust, wide);
+        patches = mix(1.0, 0.40 + 0.55 * gust, wide);
+    }
     // ---- the bed through the water: the waves move it, less the shallower it is
     let clip = water.now * vec4f(f.p, 1.0);
     let push = -n.xz * min(0.55 * deep0, 0.9);
@@ -514,7 +526,7 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
     let way = deep / sqrt(1.0 - (1.0 - c * c) * 0.565);
     let left = exp(-kind.absorb * (way + 1.15 * deep));
     // ---- the air before the surface
-    let over = air_pixel(f.position.xy, f.position.z);
+    let over = air_seen(f.position.xy, f.position.z);
     let lit = sun_light(f.p);
     let ms = max(air.sun.y, 0.0);
     // the skyline towards the sun: no sun on the water behind the wood
@@ -546,7 +558,11 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
         let face = 0.5 - 0.5 * dot(normalize(r.xz), normalize(air.sun.xz + vec2f(1e-5)));
         let tree = water.wood.xyz * (water.sky.xyz * 0.55 + water.sun.xyz * (0.35 * face));
         var sky = sky_at(r, nu);
-        if wood < 0.98 {
+        if wood < 0.98 && air.body.w > 0.0 {
+            // (GAME2, the region)
+            let cl = body_mirror(f.p, r, nu);
+            sky = sky * (1.0 - cl.w) + cl.xyz;
+        } else if wood < 0.98 {
             let cl = clouds_at(r, nu, noise);
             if cl.c.w > 0.0 {
                 let a = air_haze(air.eye.w, air.eye.w + air.sun_h.z, cl.way, nu);
@@ -555,13 +571,25 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
         }
         seen = mix(mix(sky, tree, wood), see.c, see.a);
     }
+    // (GAME2, the region) clouds between the eye and the water cover what it mirrors, too
+    if air.body.w > 0.0 {
+        let cl = body_over(f.position.xy, len);
+        seen = seen * (1.0 - cl.c.w) + cl.c.xyz;
+    }
     // ---- the sun on the waves: as many of its slopes as throw it into the eye (Ross, Dion, Potvin 2005)
     let half = normalize(air.sun.xyz - v);
     let zeta = half.xz / max(half.y, 0.05) + g;
     let var2 = max(2.0 * (rough + 0.0012), 1e-4);
     let many = exp(-dot(zeta, zeta) / var2) / (AIR_PI * var2);
     let hf = 0.02 + 0.98 * pow(1.0 - clamp(dot(half, -v), 0.0, 1.0), 5.0);
-    let spark = lit * open * (1.0 - 0.8 * see.a) * min(many * hf / (4.0 * max(c, 0.12) * half.y * half.y * half.y * half.y), 60.0) * AIR_PI * smoothstep(0.0, 0.04, air.sun.y);
+    var glint = min(many * hf / (4.0 * max(c, 0.12) * half.y * half.y * half.y * half.y), 60.0);
+    // (toned down: as its darker places are, the brightest no brighter than some foam)
+    glint = kind.glitter * glint / (1.0 + (1.0 - kind.glitter) * 1.6 * glint);
+    if wide > 0.0 {
+        // (and never brighter than a white wall in the sun)
+        glint = glint * patches / (1.0 + 7.0 * wide * glint);
+    }
+    let spark = lit * open * (1.0 - 0.8 * see.a) * glint * AIR_PI * smoothstep(0.0, 0.04, air.sun.y);
     // ---- foam
     let lap = (1.0 - smoothstep(0.02, 0.16, deep0)) * smoothstep(0.0, 0.02, deep0);
     let much = (cell.z + 0.45 * lap * (0.4 + length(cell.xy))) * water.waves.z + w.foam;
@@ -574,6 +602,11 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
     // (the last finger's breadth: it runs out over the sand, which stays dark and wet)
     let rim = smoothstep(0.0, 0.05, deep0);
     out = mix(own * 0.72, out, rim);
+    // (GAME2, the region) the largest sheet's edge
+    if water.wood.w > 0.0 {
+        let e = min(uv, 1.0 - uv);
+        out = mix(own, out, smoothstep(0.0, water.wood.w, min(e.x, e.y)));
+    }
     return vec4f(out, 1.0);
 }
 

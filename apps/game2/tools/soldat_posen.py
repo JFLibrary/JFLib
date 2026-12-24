@@ -350,7 +350,7 @@ ZIEL_W = ROOT / "apps/game2/content/militaer/waffenhaltung.jfs"
 AUGE_R = np.array([-0.034, 1.664 - DK, 0.095])
 ROHRE = ("panzerfaust_3", "fim_92_stinger", "rgw_90", "rpg_29", "9k338_igla_s", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm")
 # (the left hand round a grip that stands down from the weapon, not under a handguard)
-SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3", "rgw_90", "pp_2000", "l22a2", "m320_glm", "hk269_f", "gp_34", "gp_25", "fgm_148_javelin")
+SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3", "rgw_90", "rpg_7w", "pp_2000", "l22a2", "m320_glm", "l123a3", "hk269_f", "gp_34", "gp_25", "fgm_148_javelin")
 # (no stock: before the eye with the arms stretched, both hands round the grip; not aimed before the belly, the muzzle down)
 PISTOLEN = ("p8", "m17", "mp_443_gratsch", "fort_17", "l131a1", "glock_17_fr")
 VORM_BAUCH = np.array([-0.01, 1.20, 0.29])
@@ -461,7 +461,8 @@ class Tiefen:
             self.t[s] = np.maximum(self.t[s], d)
 
     def _innen(self, p, tri, a, e):
-        """the cells of a box inside the closed part: along each line in z the crossings of its triangles, odd inside"""
+        """the cells of a box inside the closed part: along each line in z the crossings of its triangles, in
+        less out (a part may be several bodies stuck into each other: J4FF's weapons)"""
         h, (nx, ny, nz) = self.h, e - a
         wechsel = np.zeros((nx, ny, nz + 1), dtype=np.int32)
         # (the lines a hair beside the cells' middles: no line through an edge)
@@ -480,8 +481,8 @@ class Tiefen:
             v = ((bx - ax) * (gy - ay) - (gx - ax) * (by - ay)) / f
             drin = (u >= 0) & (v >= 0) & (u + v <= 1)
             z = np.clip(np.ceil(az + u * (bz - az) + v * (cz - az)), 0, nz).astype(int)
-            np.add.at(wechsel, (gx[drin], gy[drin], z[drin]), 1)
-        return np.cumsum(wechsel, axis=2)[:, :, :nz] % 2 == 1
+            np.add.at(wechsel, (gx[drin], gy[drin], z[drin]), -1 if f > 0 else 1)
+        return np.cumsum(wechsel, axis=2)[:, :, :nz] != 0
 
     def _abstand(self, innen):
         """each inner cell's distance to the next outer one less half a cell (the exact distance transform, axis by axis, up to 8 cm)"""
@@ -626,7 +627,7 @@ class Waffe:
 
     def __init__(self, name):
         d = ROOT / "apps/game2/content/waffen"
-        teile = glb_teile(gebaut(f"apps/game2/content/waffen/{name}.jfs", name, list(d.glob("*.jfs"))))
+        teile = glb_teile(gebaut(f"apps/game2/content/waffen/{name}.jfs", name, [*d.glob("*.jfs"), *d.parent.glob("vorlagen/waffen/*.cell")]))
         p = np.vstack([abtasten(pos, tri, None, 0.012)[0] for _, pos, tri, _ in teile])
         self.punkte = p[duenn(p, 0.009)]
         zu = [(n, pos, tri, None, 0.0) for n, pos, tri, _ in teile if geschlossen(tri)]
@@ -856,34 +857,49 @@ LIEGT_W = _liegt_drehsinn()
 #   links   the left hand turned about the handguard (degrees)
 #   senken, seitlich, tief, vorn   holding: the muzzle down and to the left (degrees), the pad below the pocket and before it (m: the
 #           stock's toe comes back as the muzzle goes down)
+#   seit, hoch   holding a tube: its support beside its place on the shoulder (to the left) and above it (m)
 def parameter(name, haltung, zielt, zahm=0):
     rohr = name in ROHRE
     m = masse(name)
     # (the MG5's sight sits 30 cm before its pad: aiming, the body bends further over it, lying it turns further; its head and
     # the G28's turn further to the stock)
-    weit_vorn = name in ("mg5", "rpg_29", "m240b") and zielt
-    # (tubes with their sight far out beside them: lying, the head leans away from it, the body turns further)
-    seitlich = name in ("rgw_90", "rpg_29", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm") and haltung == "liegen"
+    weit_vorn = name in ("mg5", "rpg_29", "m240b", "l7a2_gpmg") and zielt
+    # (tubes with their sight far out beside them, or close to the helmet: lying, the head leans away from it, the body turns further)
+    # (the L7A2's butt plate stands above its line of sight: the eye closer to the sight, so that the ear is before the plate)
+    dicht = (-0.05, -0.09, -0.03, 0.0) if name == "l7a2_gpmg" else (0.05, 0.0, 0.14, 0.0)
+    seitlich = name in ("panzerfaust_3", "rgw_90", "rpg_29", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm") and haltung == "liegen"
+    # (the Javelin's sight stands beside its tube, not above it: the head leans away from the tube standing too)
+    seitlich = seitlich or name == "fgm_148_javelin" and zielt
     p = [("dreh", 15.0, 0.0, 45.0, 0.003), ("links", 0.0, -45.0, 45.0, 0.0005)]
+    if name == "rpg_7w" and haltung != "liegen":
+        # (the left hand at the grip behind the trigger: turned in from below, the bent sleeve does not fold through itself)
+        p[1] = ("links", 25.0, 20.0, 45.0, 0.0005)
     p += [("ellbogen_r", 0.0, -60.0, 60.0, 0.0004), ("ellbogen_l", 0.0, -60.0, 60.0, 0.0004)]
+    # (a tube beside the head, lying: the body turned far to the side, so that its end passes the shoulder; the head drawn back and turned to the sight.
+    # The chest stays low: raised, the collar and the belly fold more than the motion check allows)
+    rohr_liegt = rohr and haltung == "liegen" and zielt
+    # (standing and kneeling with its sight close to the tube: the head leans and turns further, so that the tube stays off the shoulder and the strap)
+    rohr_auf = name in ("fim_92_stinger", "piorun", "rpg_29") and zielt and not rohr_liegt
     if haltung == "liegen":
         # (lying, the chest does not turn about the vertical: the vest's cross-section between the spine's bones collapses (Linear Blend
         # Skinning, modeltool's motion check); the body turns as a whole instead)
         p[0] = ("dreh", 0.0, 0.0, 0.0, 0.0)
-        p += [("becken", 15.0, 0.0, 50.0 if weit_vorn else 40.0, 0.003), ("beugen", 9.0, 0.0, 18.0, 0.004)]
+        p += [("becken", 15.0, 0.0, 65.0 if rohr else 50.0 if weit_vorn else 40.0, 0.003), ("beugen", 3.0, 0.0, 5.5, 0.004) if rohr_liegt else ("beugen", 9.0, 0.0, 18.0, 0.004)]
         nick0 = 22.0
     else:
         # (standing the pelvis turns too when the spine's 45 degrees do not let the left hand reach: the legs go along)
         p += [("beugen", 4.0, 0.0, 22.0 if weit_vorn else 15.0, 0.006), ("becken", 0.0, 0.0, 15.0, 0.004 if haltung == "hocken" else 0.012)]
         nick0 = 0.0
     if zielt:
-        p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -30.0 if seitlich else -20.0, 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 20.0 if name in ("mg5", "g28", "m240b", "m110a1", "swdm", "uar_10", "l129a1", "scar_h_pr") else 12.0, 0.01), ("vor", 10.0, 0.0, 20.0, 0.003),
-              ("hinten", -0.07, -0.22 if haltung == "liegen" else -0.085, -0.06, 0.0) if name in PISTOLEN else ("hinten", 0.02, 0.0, 0.05, 0.0) if m["fernrohr"] else ("hinten", 0.05, 0.0, 0.14, 0.0)]
+        p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -30.0 if seitlich else -20.0, 20.0 if rohr_liegt or rohr_auf else 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 28.0 if rohr_liegt or rohr_auf else 25.0 if name == "fgm_148_javelin" else 20.0 if name in ("mg5", "g28", "m240b", "l7a2_gpmg", "m110a1", "swdm", "uar_10", "l129a1", "scar_h_pr") else 12.0, 0.01), ("vor", *((0.0, -35.0 if name == "rpg_29" else -20.0) if rohr_liegt or name == "rpg_29" and zielt else (10.0, 0.0)), 20.0, 0.003),
+              ("hinten", -0.07, -0.22 if haltung == "liegen" else -0.085, -0.06, 0.0) if name in PISTOLEN else ("hinten", 0.02, 0.0, 0.05, 0.0) if m["fernrohr"] else ("hinten", *dicht)]
     else:
         p += [("nick", nick0 + 4.0, nick0 - 5.0, nick0 + 12.0, 0.01), ("roll", -8.0, -25.0, 0.0, 0.004) if seitlich else ("roll", 0.0, 0.0, 0.0, 0.0)]
         if seitlich:
             p += [("gier", 6.0, 0.0, 25.0, 0.003)]
         if rohr:
+            # (beside its place on the shoulder and a little above it: a sling, a sight close to the tube beside the head)
+            p += [("seit", 0.0, -0.05, 0.03, 2000.0), ("hoch", 0.0, -0.005, 0.05, 1500.0)]
             # (the longest tube lying: its end behind stays off the back only if the muzzle may come down)
             p += [("senken", -10.0, -16.0, 5.0 if seitlich else -4.0, 0.0)]
         elif name in PISTOLEN:
@@ -898,7 +914,9 @@ def parameter(name, haltung, zielt, zahm=0):
     # (tamed where the motion check found the skin collapsing: the spine's turn and bend, the neck's push and the head's bow less)
     f = (1.0, 0.6, 0.3, 0.0)[zahm]
     for i, (pn, start, lo, hi, preis) in enumerate(p):
-        if pn in ("dreh", "beugen", "vor"):
+        if pn == "vor" and lo < 0.0:
+            lo, hi, start = lo * f, hi * f, start * f
+        elif pn in ("dreh", "beugen", "vor"):
             hi = lo + (hi - lo) * f
         elif pn == "nick" and zielt:
             hi = nick0 + (hi - nick0) * (0.5 + 0.5 * f)
@@ -935,7 +953,7 @@ def versuch(name, haltung, zielt, x, mehr=False, eng=0):
         o = auge - r_w @ m["auge"] + r_w @ np.array([0.0, 0.0, x["hinten"]])
     elif rohr:
         r_w = rot([1, 0, 0], x["senken"])
-        o = k["spine_03"] + w["spine_03"] @ (SCHULTER_OBEN - KOPF["spine_03"]) - r_w @ m["schulter"]
+        o = k["spine_03"] + w["spine_03"] @ (SCHULTER_OBEN + np.array([x["seit"], x["hoch"], 0.0]) - KOPF["spine_03"]) - r_w @ m["schulter"]
     elif name in PISTOLEN:
         r_w = rot([0, 1, 0], x["seitlich"]) @ rot([1, 0, 0], x["senken"])
         o = k["spine_03"] + w["spine_03"] @ (VORM_BAUCH + np.array([0.0, -x["tief"], x["vorn"]]) - KOPF["spine_03"])
@@ -950,7 +968,7 @@ def versuch(name, haltung, zielt, x, mehr=False, eng=0):
         polster = (o + r_w @ m["schulter"] - k["spine_03"]) @ w["spine_03"] + KOPF["spine_03"]
         soll = SCHULTER_OBEN if rohr else TASCHE
         dx, dy, dz = polster - soll
-        ab = max(0.0, -dx - 0.02, dx - 0.04) ** 2 + max(0.0, -dy - 0.025, dy - 0.05) ** 2 + max(0.0, -dz - 0.012, dz - 0.015) ** 2
+        ab = max(0.0, -dx - 0.02, dx - 0.04) ** 2 + max(0.0, -dy - (0.008 if rohr else 0.025), dy - 0.05) ** 2 + max(0.0, -dz - 0.012, dz - 0.015) ** 2
         kosten += 4000.0 * ab
         teile["polster"] = (dx, dy, dz)
     # the right hand: its web at the origin, round the grip leaning back; the back of the hand to the right
@@ -1034,12 +1052,17 @@ def suchen(name, haltung, zielt, zahm=0, eng=0, anfang=None):
     # the eye near the sight or well behind it: the MG5's sits 30 cm before its pad)
     if haltung == "liegen":
         starts = [{"becken": 15.0, "beugen": 9.0, "hinten": 0.04}, {"becken": 30.0, "beugen": 15.0, "hinten": 0.13}]
+        if zielt and name in ROHRE:
+            starts = [{"becken": 48.0, "beugen": 4.0, "nick": 14.0, "vor": -15.0, "gier": 22.0, "roll": 5.0, "hinten": 0.01}, starts[0]]
     elif zielt:
         starts = [{"dreh": 20.0, "beugen": 8.0, "nick": 12.0, "hinten": 0.04}, {"dreh": 40.0, "beugen": 10.0, "nick": 10.0, "hinten": 0.13},
                   {"dreh": 35.0, "beugen": 12.0, "becken": 10.0, "nick": 17.0, "roll": 24.0, "gier": 10.0, "vor": 17.0, "hinten": 0.13},
                   {"dreh": 41.0, "beugen": 22.0, "becken": 6.0, "nick": 6.0, "roll": 25.0, "gier": 11.0, "vor": 18.0, "hinten": 0.13}]
     else:
         starts = [{"dreh": 10.0}, {"dreh": 35.0}]
+    if name == "fgm_148_javelin" and zielt and haltung != "liegen":
+        # (bowed and pushed forward over it: from the others it does not find there)
+        starts.append({"dreh": 3.0, "links": 20.0, "beugen": 10.0, "nick": 20.0, "roll": -20.0, "gier": 12.0, "vor": 18.0, "hinten": 0.05})
     if anfang:
         starts = [anfang]
     los = [p for p in ps if p[3] > p[2]]
@@ -1160,9 +1183,11 @@ def pruefen(posen, jobs):
 
 
 def gestalt(name):
-    """the weapon's script as a number (FNV-1a of its lines without comments; game2 --test soldat works it out too)"""
+    """the weapon's script as a number (FNV-1a of its lines without comments; of a weapon after a model made elsewhere the line that names it and
+    its checksum too; game2 --test soldat works it out as well)"""
     h = 0xCBF29CE484222325
-    for z in (ROOT / f"apps/game2/content/waffen/{name}.jfs").read_text(encoding="utf-8").splitlines():
+    text = lambda n: (ROOT / f"apps/game2/content/waffen/{n}.jfs").read_text(encoding="utf-8").splitlines()
+    for z in text(name) + [z for z in text(name + "_masse") if z.startswith("let VORLAGE")]:
         z = z.split("//")[0].rstrip()
         for b in (z + "\n").encode() if z else b"":
             h = (h ^ b) * 0x100000001B3 % 2**64

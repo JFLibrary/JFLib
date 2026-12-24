@@ -143,7 +143,7 @@ impl Namen {
             Form::Moor => &["moor", "bruch", "filz"],
             Form::Duenen => &["heide", "dünen", "sande"],
             Form::Loess => &["börde", "gau", "felder"],
-            Form::Senke => &["senke", "becken"],
+            Form::Senke => &["senke", "niederung", "auen"],
             Form::Ruecken => &["rücken", "wald", "höhenzug"],
         };
         self.zwei(&LAND_A, b)

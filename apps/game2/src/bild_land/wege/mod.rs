@@ -1,7 +1,8 @@
 // bild_land/wege -- everything one drives on: streets, roads, tracks, railways, bridges, tunnels
 //
-//   linien   every road and street as a line; where they meet, who goes through, how the corners are rounded
+//   (where every road and street lies, how wide it is, what a junction looks like: landstrich::wege; bodies and maps ask there too)
 //   belag    their surfaces, kerbs, pavements, verges, paint
+//   linien   plane vectors
 //   bruecken the bridges, each kind its own structure; bau: beams, blocks, swept sections
 //   zubehoer what stands beside a road near by, its patches and puddles; zeichen: the signs
 //   schienen the railway; tunnel: portals and tubes
@@ -14,36 +15,21 @@ pub mod linien;
 pub mod schienen;
 pub mod stoffe;
 pub mod tunnel;
+pub mod tafeln;
 pub mod zeichen;
 pub mod zubehoer;
 
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 
-use game2_core::munster::stufe;
 use landstrich::Landstrich;
 use physics::math::sqrt;
 use physics::Vec3;
 
 use super::feines::{self, Zelle};
-use super::{auf_karte, band, boden, offen, Bau, Wann, Welt, HUB};
+use super::{auf_karte, band, boden, Bau, Wann, Welt};
 use belag::Leger;
 pub use stoffe::stoffe;
-
-/// where the far view's roads and sheets come down to their true height: bridges' ends, tunnels' mouths
-pub fn bauwerke(l: &Landstrich) -> BTreeMap<(i32, i32), Vec<[f64; 2]>> {
-    let mut m: BTreeMap<(i32, i32), Vec<[f64; 2]>> = BTreeMap::new();
-    let mut hin = |p: (f32, f32)| m.entry(zelle(p.0 as f64, p.1 as f64)).or_default().push([p.0 as f64, p.1 as f64]);
-    for b in &l.netz.bruecken {
-        hin(b.linie[0].0);
-        hin(b.linie[b.linie.len() - 1].0);
-    }
-    for t in &l.netz.tunnel {
-        hin(t.linie[0].0);
-        hin(t.linie[t.linie.len() - 1].0);
-    }
-    m
-}
 
 pub(super) fn floor(v: f64) -> f64 {
     let i = v as i64 as f64;
@@ -95,30 +81,6 @@ pub fn im_strom(l: &Landstrich) -> Vec<super::wasser::Hindernis> {
     v
 }
 
-fn zelle(x: f64, z: f64) -> (i32, i32) {
-    (floor(x / 100.0) as i32, floor(z / 100.0) as i32)
-}
-
-impl Welt {
-    /// how near the end of a bridge or a tunnel a place is: 1 within 30 m .. 0 from 90 m on
-    pub fn am_bauwerk(&self, x: f64, z: f64) -> f64 {
-        let (i, k) = zelle(x, z);
-        let mut d = 90.0f64 * 90.0;
-        for c in (-1..=1).flat_map(|a| (-1..=1).map(move |b| (i + a, k + b))) {
-            for p in self.bauwerke.get(&c).map_or(&[][..], |v| &v[..]) {
-                d = d.min((p[0] - x) * (p[0] - x) + (p[1] - z) * (p[1] - z));
-            }
-        }
-        stufe(90.0, 30.0, sqrt(d))
-    }
-
-    /// (what is seen from afar is put up HUB higher) so much higher than it is a way lies there: over the fields' sheets, but down to its true
-    /// height at a bridge, and in a place, whose own ground lies as it is
-    pub fn fernlage(&self, x: f64, z: f64) -> f64 {
-        0.5 * (1.0 - self.am_bauwerk(x, z)) * (1.0 - 0.88 * self.im_ort(x, z)) - HUB * self.liegt_auf(x, z)
-    }
-}
-
 pub fn bauen(w: &Welt, b: &mut Bau, i: i32, k: i32) {
     let l = w.l;
     let inh = w.an(i, k);
@@ -131,13 +93,12 @@ pub fn bauen(w: &Welt, b: &mut Bau, i: i32, k: i32) {
         let (a, e) = (p.punkte[q - 1], p.punkte[q]);
         let auf = |t: f32| {
             let (x, z) = (a.0 + (e.0 - a.0) * t, a.1 + (e.1 - a.1) * t);
-            l.netz.korb.an(x, z).iter().any(|&n| { let s = &l.netz.stuecke[n as usize]; let r = s.klasse.halb() + 0.5; !s.bruecke && !s.tunnel && landstrich::lot(x, z, s.a.0, s.a.1, s.b.0, s.b.1)[0] < r * r })
+            l.netz.korb.an(x, z).iter().any(|&n| { let s = &l.netz.stuecke[n as usize]; let r = s.halb + 0.5; !s.bruecke && !s.tunnel && landstrich::lot(x, z, s.a.0, s.a.1, s.b.0, s.b.1)[0] < r * r })
         };
         let lang = landstrich::math::sqrt((e.0 - a.0) * (e.0 - a.0) + (e.1 - a.1) * (e.1 - a.1));
         let n = ((lang / 2.5) as usize + 1).min(400);
         let zu: Vec<bool> = (0..=n).map(|i| auf(i as f32 / n as f32)).collect();
         let mut legen = |punkte: &[(f32, f32)], q: usize, v0: f64| {
-            band(b, stoffe::SPUR_FERN, Wann::Fern, punkte, q, h, 30.0, v0, 16.0, &|x, z, _| offen(l, x, z) + 0.30);
             band(b, stoffe::SPUR, Wann::Nah, punkte, q, h, 5.0, v0, 16.0, &|x, z, _| boden(l, x, z) + 0.05);
         };
         if !zu.iter().any(|z| *z) {
@@ -158,31 +119,27 @@ pub fn bauen(w: &Welt, b: &mut Bau, i: i32, k: i32) {
         }
     }
     // ---- roads and streets, where they meet
-    for wann in [Wann::Nah, Wann::Fern] {
-        let g = Leger { w, wann };
-        for &(li, q) in &inh.wege {
-            let l = &w.plan.linien[li as usize];
-            let p = l.p[q as usize];
-            if !auf_karte(p[0], p[1]) {
-                belag::stueck(&g, b, l, li, q as usize);
-            }
+    let g = Leger { w };
+    for &(n, q) in &inh.wege {
+        let k = &l.wege.kanten[n as usize];
+        let p = linien::welt(k.um, k.punkte[q as usize]);
+        if !auf_karte(p[0], p[1]) {
+            belag::stueck(&g, b, k, q as usize);
         }
-        for &n in &inh.knoten {
-            let kn = &w.plan.knoten[n as usize];
-            if auf_karte(kn.ort[0], kn.ort[1]) {
-                continue;
-            }
-            let haupt = &w.plan.linien[kn.arme[0].linie as usize];
-            for m in 2..kn.arme.len() {
-                if let Some(q) = w.plan.muendung(n as usize, m) {
-                    belag::muendung(&g, b, &w.plan.linien[kn.arme[m].linie as usize], haupt, &q, &kn.arme[m], 8 * n as usize + m);
-                }
-            }
+    }
+    for &n in &inh.knoten {
+        let k = &l.wege.knoten[n as usize];
+        let p = linien::welt(k.um, k.p);
+        if !auf_karte(p[0], p[1]) {
+            belag::knoten(&g, b, n as usize);
         }
+    }
+    for &n in &inh.zwickel {
+        belag::zwickel(&g, b, &l.wege.zwickel[n as usize]);
     }
     schienen::grob(w, b, i, k);
     for &n in &inh.tunnel {
-        tunnel::bauen(w, b, &l.netz.tunnel[n as usize]);
+        tunnel::bauen(w, b, n as usize);
     }
     for &(o, n) in &inh.rampen {
         let ort = &l.orte[o as usize];
@@ -240,21 +197,42 @@ fn rampe(w: &Welt, b: &mut Bau, o: (f32, f32), r: &landstrich::typen::Rampe) {
 pub fn fein(w: &Welt, b: &mut Bau, z: &Zelle) {
     let (i, k) = z.kachel();
     let inh = w.an(i, k);
-    zubehoer::in_zelle(w, z, &mut |li, q| {
-        let p = w.plan.linien[li as usize].p[q];
+    zubehoer::in_zelle(w, z, &mut |n, q| {
+        let k = &w.l.wege.kanten[n as usize];
+        let p = linien::welt(k.um, k.punkte[q]);
         if !auf_karte(p[0], p[1]) {
-            zubehoer::stueck(w, b, li, q);
+            zubehoer::stueck(w, b, k, n, q);
         }
     });
     for &n in &inh.knoten {
-        let o = w.plan.knoten[n as usize].ort;
+        let k = &w.l.wege.knoten[n as usize];
+        let o = linien::welt(k.um, k.p);
         if z.hat(o[0], o[1]) && !auf_karte(o[0], o[1]) {
             zubehoer::knoten(w, b, n as usize);
         }
     }
+    tafeln::fein(w, b, z);
     schienen::fein(w, b, z);
     for &(n, ort) in w.feinbruecken.get(&z.nr).map_or(&[][..], |v| &v[..]) {
         let br = if ort { &w.plan.ortsbruecken[n as usize] } else { &w.l.netz.bruecken[n as usize] };
         bruecken::fein(w, b, br, ort, z);
     }
+}
+
+/// (for tests) all of a square's ways as one sees them from near by: meshes about [f64; 2]
+pub fn proben(w: &Welt, i: i32, k: i32) -> Vec<([f64; 2], Vec<crate::bild_land::Teil>)> {
+    let e = w.ecke(i, k);
+    let mut b = Bau { um: [e[0] + 500.0, e[1] + 500.0], teile: Vec::new() };
+    bauen(w, &mut b, i, k);
+    b.teile.retain(|t| matches!(t.1, Wann::Nah | Wann::Immer));
+    let mut out = alloc::vec![(b.um, b.teile)];
+    let seite = crate::bild_land::feines::SEITE;
+    let n = (1000.0 / seite + 0.5) as i32;
+    for c in 0..n * n {
+        let z = Zelle::neu((n * i + c % n, n * k + c / n));
+        let mut b = Bau { um: [z.ecke[0] + 0.5 * seite, z.ecke[1] + 0.5 * seite], teile: Vec::new() };
+        fein(w, &mut b, &z);
+        out.push((b.um, b.teile));
+    }
+    out
 }

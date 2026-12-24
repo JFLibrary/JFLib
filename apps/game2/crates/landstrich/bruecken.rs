@@ -6,11 +6,34 @@ use crate::math::{atan2, sqrt};
 use crate::noise::{hash2, rand01, sin_cos};
 use crate::typen::{Bruecke, Brueckenart, Klasse, Tunnel, P};
 use crate::Landstrich;
+use alloc::vec;
 use alloc::vec::Vec;
 
 /// how thick a deck is; the walls or rails along its sides: how thick, how high over the way (m; a railway's bridge has none)
 pub const DECK: f32 = 0.9;
 pub const BRUESTUNG: [f32; 2] = [0.32, 0.95];
+/// so far from a bridge's end its walls and rails come up to their height (m)
+pub const BRUST_AUF: f32 = 3.0;
+
+impl Bruecke {
+    /// how high they are there (share of their height; `seite`: 0 its right one, 1 its left): low at both ends, so that nobody runs against an end that
+    /// stands beside the road, none where another way joins it
+    pub fn brust(&self, s: f32, lang: f32, seite: usize) -> f32 {
+        let h = if lang < 4.0 * BRUST_AUF { 1.0 } else { 0.22 + 0.78 * (s.min(lang - s) / BRUST_AUF).clamp(0.0, 1.0) };
+        self.offen[seite].iter().fold(h, |h, o| h.min(((o[0] - s).max(s - o[1]) / OFFEN_AB).clamp(0.0, 1.0)))
+    }
+
+    /// where their height bends (m along it)
+    pub fn brustknicke(&self, lang: f32) -> Vec<f32> {
+        let mut v = if lang < 4.0 * BRUST_AUF { Vec::new() } else { vec![BRUST_AUF, lang - BRUST_AUF] };
+        v.extend(self.offen.iter().flatten().flat_map(|o| [o[0] - OFFEN_AB, o[0], o[1], o[1] + OFFEN_AB]).filter(|&s| s > 0.0 && s < lang));
+        v
+    }
+}
+
+/// so long they take to come up beside a gap
+const OFFEN_AB: f32 = 0.6;
+
 /// a tunnel: how high its roof is over its floor (roads, railways), how thick its walls and roof are (m)
 pub const TUNNELHOCH: [f32; 2] = [5.6, 6.4];
 pub const TUNNELWAND: f32 = 1.3;
@@ -115,6 +138,23 @@ impl Bruecke {
         }
     }
 
+    /// half as thick as a pier so high is along the way
+    fn schaft(&self, h: f32) -> f32 {
+        match self.art {
+            Brueckenart::Steinbogen => 0.95 + 0.012 * h,
+            Brueckenart::Holz => 0.22,
+            Brueckenart::Schraegseil => 1.7,
+            Brueckenart::Stahlbogen => 1.6,
+            Brueckenart::Fachwerk => 1.0,
+            _ => 0.62 + 0.011 * h,
+        }
+    }
+
+    /// the same at its foot (a high one is broader there)
+    pub(crate) fn fuss(&self, h: f32) -> f32 {
+        self.schaft(h) + 0.017 * (h - 14.0).max(0.0)
+    }
+
     /// its piers as they are built (`grund`: the ground at a place): over a deep valley fewer and slender ones; none where the river has swept
     /// the bank away before a bridge that was blown up
     pub fn stuetzen(&self, grund: &dyn Fn(f32, f32) -> f32) -> Vec<Stuetze> {
@@ -139,16 +179,16 @@ impl Bruecke {
                 continue;
             }
             let pylon = self.art == Brueckenart::Schraegseil;
-            let halb = match self.art {
-                Brueckenart::Steinbogen => [0.95 + 0.012 * h, self.halb],
-                Brueckenart::Holz => [0.22, 0.86 * self.halb],
-                Brueckenart::Schraegseil => [1.7, self.halb + 1.0],
-                Brueckenart::Stahlbogen => [1.6, self.halb + 0.7],
-                Brueckenart::Fachwerk => [1.0, self.halb + 0.3],
-                _ => [0.62 + 0.011 * h, 0.72 * self.halb],
+            let quer = match self.art {
+                Brueckenart::Steinbogen => self.halb,
+                Brueckenart::Holz => 0.86 * self.halb,
+                Brueckenart::Schraegseil => self.halb + 1.0,
+                Brueckenart::Stahlbogen => self.halb + 0.7,
+                Brueckenart::Fachwerk => self.halb + 0.3,
+                _ => 0.72 * self.halb,
             };
-            // (a high one is broader at its foot)
-            let mehr = if h > 14.0 { 0.017 * (h - 14.0) } else { 0.0 };
+            let halb = [self.schaft(h), quer];
+            let mehr = self.fuss(h) - halb[0];
             v.push(Stuetze { s, ort, hin, unten, oben, halb, fuss: [halb[0] + mehr, halb[1] + 0.6 * mehr], pylon });
         }
         v
@@ -318,6 +358,31 @@ impl Tunnel {
         TUNNELHOCH[usize::from(self.klasse == Klasse::Bahn)]
     }
 
+    /// vaulted: a railway's, a mountain road's; a motorway's and the newer main roads' are square
+    pub fn gewoelbt(&self) -> bool {
+        match self.klasse {
+            Klasse::Autobahn => false,
+            Klasse::Haupt => (self.linie[0].0 .0 as i64) % 3 != 0,
+            _ => true,
+        }
+    }
+
+    /// where its walls end and its vault begins (over its floor)
+    pub fn kaempfer(&self) -> f32 {
+        if self.gewoelbt() { self.hoch() - (0.62 * self.halb).min(2.4) } else { self.hoch() }
+    }
+
+    /// is a place at a height in its hollow, at least `rand` m from its walls and its roof (< 0: or so far beside them)
+    pub fn drin(&self, p: P, y: f32, rand: f32) -> bool {
+        let b = self.halb - rand;
+        b > 0.0 && self.linie.windows(2).any(|w| {
+            let (a, c) = (w[0].0, w[1].0);
+            let q = crate::lot(p.0, p.1, a.0, a.1, c.0, c.1);
+            let h = y - (w[0].1 + (w[1].1 - w[0].1) * q[1]);
+            q[0] < b * b && h > -0.6 && h < { let k = self.kaempfer(); k + (self.hoch() - k) * sqrt((1.0 - q[0] / (b * b)).max(0.0)) } - rand
+        })
+    }
+
     /// its walls, its roof, its floor as blocks (the hollow is `2 halb` wide and `hoch()` high)
     pub fn koerper(&self) -> Vec<Kasten> {
         let mut v = Vec::new();
@@ -379,7 +444,7 @@ impl Landstrich {
                     let t = &self.netz.stuecke[t as usize];
                     let q = crate::lot(p[0], p[2], t.a.0, t.a.1, t.b.0, t.b.1);
                     // (its own road ends short of its walls)
-                    t.klasse.strasse() && !t.tunnel && sqrt(q[0]) < t.klasse.halb() + 0.3 && (t.y[0] + (t.y[1] - t.y[0]) * q[1] - p[1]).abs() < 1.3
+                    t.klasse.strasse() && !t.tunnel && sqrt(q[0]) < t.halb + 0.3 && (t.y[0] + (t.y[1] - t.y[0]) * q[1] - p[1]).abs() < 1.3
                 })
             })
         });
@@ -396,7 +461,7 @@ impl Landstrich {
                 continue;
             }
             let q = crate::lot(x, z, t.a.0, t.a.1, t.b.0, t.b.1);
-            let d = t.klasse.halb() + 0.9 - sqrt(q[0]);
+            let d = t.halb + 0.9 - sqrt(q[0]);
             if d > 0.0 && best.is_none_or(|b| d > b.1) {
                 best = Some((t.y[0] + (t.y[1] - t.y[0]) * q[1], d, t.strasse));
             }
@@ -408,10 +473,26 @@ impl Landstrich {
 }
 
 /// so far a street of a place lies over the ground between the houses (m; the picture draws it there, wheels roll there)
-pub const GASSENHUB: f32 = 0.10;
+pub const GASSENHUB: f32 = 0.08;
 
-/// the bridge of a place's street with its heights: from the street on the one bank straight to that on the other, no lower than half a metre over
-/// the water between them
+/// the ground at a bridge's head; where streets meet over the water: as high as the banks round it
+fn ufer(l: &Landstrich, p: P) -> f32 {
+    if !l.wasser.nass(p.0, p.1, 0.0) {
+        return l.hoehe(p.0, p.1);
+    }
+    let (mut summe, mut zahl) = (0.0, 0.0f32);
+    for i in 0..16 {
+        let (s, c) = crate::noise::sin_cos(i as f32 * core::f32::consts::TAU / 16.0);
+        let land = (1..=10).map(|k| 6.0 * k as f32).map(|r| (p.0 + r * c, p.1 + r * s)).find(|q| !l.wasser.nass(q.0, q.1, 2.0));
+        if let Some(q) = land {
+            summe += l.offen(q.0, q.1);
+            zahl += 1.0;
+        }
+    }
+    if zahl > 0.0 { summe / zahl } else { l.hoehe(p.0, p.1) }
+}
+
+/// the bridge of a place's street with its heights: straight from bank to bank, no lower than half a metre over the water between them
 pub fn ortsbruecke(l: &Landstrich, o: &crate::orte::Ort, b: &crate::typen::Ortsbruecke) -> Option<Bruecke> {
     let p: Vec<P> = b.linie.iter().map(|p| (p.0 + o.x, p.1 + o.z)).collect();
     let mut weit = Vec::with_capacity(p.len());
@@ -427,17 +508,24 @@ pub fn ortsbruecke(l: &Landstrich, o: &crate::orte::Ort, b: &crate::typen::Ortsb
         return None;
     }
     let e = p.len() - 1;
-    let (a, z) = (l.hoehe(p[0].0, p[0].1) + GASSENHUB, l.hoehe(p[e].0, p[e].1) + GASSENHUB);
-    let linie = p.iter().zip(&weit).enumerate().map(|(i, (q, w))| {
-        let y = a + (z - a) * w / lang;
-        let nass = if i == 0 || i == e { None } else { l.wasser.spiegel(q.0, q.1) };
-        (*q, nass.map_or(y, |s| y.max(s + 0.5)))
-    }).collect();
+    // (on a bank; or where a bridge of the region ends and this one goes on)
+    let kopf = |p: P| {
+        let weiter = l.netz.korb.an(p.0, p.1).iter().map(|&t| &l.netz.stuecke[t as usize]).filter(|t| t.bruecke && t.klasse != Klasse::Bahn).map(|t| (crate::lot(p.0, p.1, t.a.0, t.a.1, t.b.0, t.b.1), t.y)).find(|q| q.0[0] < 1.5);
+        weiter.map_or_else(|| ufer(l, p) + GASSENHUB, |(q, y)| y[0] + (y[1] - y[0]) * q[1])
+    };
+    let (a, z) = (kopf(p[0]), kopf(p[e]));
+    // (over high water all of it lies higher, no hump on it: the street rises to it on both banks)
+    let hub = p.iter().zip(&weit).filter_map(|(q, w)| l.wasser.spiegel(q.0, q.1).map(|s| s + 0.5 - a - (z - a) * w / lang)).fold(0.0f32, f32::max);
+    let linie = p.iter().zip(&weit).map(|(q, w)| (*q, a + (z - a) * w / lang + hub)).collect();
     // (piers as a bridge of the region has them)
     let feld = match b.art { Brueckenart::Steinbogen => 13.0, Brueckenart::Balken | Brueckenart::Platte | Brueckenart::Holz | Brueckenart::Durchlass => 20.0, Brueckenart::Fachwerk => 42.0, Brueckenart::Stahlbogen => 80.0, Brueckenart::Schraegseil => 100.0 };
     let n = crate::math::ceil(lang / feld).max(1.0) as usize;
     let pfeiler = (1..n).map(|i| i as f32 * lang / n as f32).collect();
-    Some(Bruecke { klasse: Klasse::Neben, art: b.art, linie, halb: b.halb, pfeiler, luecke: None, traegt: 60.0 })
+    // (what stands beside its deck is straight: none where it bends)
+    let (u, v) = (p[0], p[e]);
+    let krumm = p.iter().any(|q| crate::lot(q.0, q.1, u.0, u.1, v.0, v.1)[0] > 0.25);
+    let art = if krumm && matches!(b.art, Brueckenart::Stahlbogen | Brueckenart::Fachwerk) { Brueckenart::Balken } else { b.art };
+    Some(Bruecke { klasse: Klasse::Neben, art, linie, halb: b.halb, pfeiler, luecke: None, traegt: 60.0, offen: Default::default() })
 }
 
 /// the turn of a block about the upright axis (radians), as physics engines ask for it: of its way along

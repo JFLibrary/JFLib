@@ -41,17 +41,27 @@ pub struct Bau<'a> {
     pub hang: bool,
     /// the station's ramp where tanks come off the train (Kaserne::rampe)
     pub laderampe: Option<(P, P)>,
+    /// where a port's blocks look to the water (uferzone)
+    pub kaien: Vec<super::uferzone::Kaiseite>,
 }
 
 impl<'a> Bau<'a> {
     pub fn neu(a: &'a Auftrag<'a>, boden: &'a Boden<'a>, c: Charakter, rng: Rng) -> Bau<'a> {
         let r = 1.05 * a.radius;
-        Bau { a, boden, c, rng, b: Bestand::default(), strassen: Vec::new(), stueck_von: Vec::new(), sr: Raster::neu(r, 24.0), kisten: Vec::new(), hr: Raster::neu(r, 20.0), reihe: 0, gassen_typ: Vec::new(), hang: false, laderampe: None }
+        Bau { a, boden, c, rng, b: Bestand::default(), strassen: Vec::new(), stueck_von: Vec::new(), sr: Raster::neu(r, 24.0), kisten: Vec::new(), hr: Raster::neu(r, 20.0), reihe: 0, gassen_typ: Vec::new(), hang: false, laderampe: None, kaien: Vec::new() }
     }
 
     pub fn strassen_ein(&mut self, n: &Netz) {
         for (l, t) in n.zuege() {
             self.strasse(l, t);
+        }
+        // (where a street ends one turns: a round place)
+        for i in 0..n.p.len() as u32 {
+            if n.grad(i, KEINE) == 1 {
+                let t = n.an(i, KEINE).next().map_or(WOHN, |e| n.k[e as usize].typ);
+                let w = weg(t);
+                self.besetzt(n.p[i as usize], n.p[i as usize], if w.art == Gassenart::Gasse { 6.6 } else { 8.6 } + w.gehweg, t);
+            }
         }
     }
 
@@ -66,8 +76,45 @@ impl<'a> Bau<'a> {
             self.stueck_von.push(self.b.gassen.len() as u32);
             self.sr.ein([s[0].0.min(s[1].0) - h, s[0].1.min(s[1].1) - h, s[0].0.max(s[1].0) + h, s[0].1.max(s[1].1) + h], self.strassen.len() as u32 - 1);
         }
-        self.b.gassen.push(Gasse { punkte: l, halb: w.halb, gehweg: w.gehweg, belag: w.belag, art: w.art, markiert: w.markiert });
+        self.b.gassen.push(Gasse { punkte: l, halb: w.halb, gehweg: w.gehweg, gruen: w.gruen, mitte: w.mitte, parken: w.parken, belag: self.belag(t, w.belag), art: w.art, markiert: w.markiert });
         self.gassen_typ.push(t);
+    }
+
+    /// what a town paves its streets with: cobbles where it is old, asphalt where it was built in one go or worked for its living
+    fn belag(&self, t: u16, sonst: Belag) -> Belag {
+        use Ortstyp as O;
+        match (self.c.typ, t) {
+            (_, t) if t >= KEINE => sonst,
+            (O::Metropole | O::Wiederaufbau | O::Gartenstadt | O::Werkstadt, MARKT) => Belag::Pflaster,
+            (O::Metropole | O::Wiederaufbau | O::Gartenstadt | O::Werkstadt | O::Zechenstadt | O::Eisenbahnstadt, _) => Belag::Asphalt,
+            (O::Residenz | O::Kurort | O::Universitaetsstadt | O::Planstadt, GASSE | ENGE | MARKT | GESCHAEFT) => Belag::Pflaster,
+            _ => sonst,
+        }
+    }
+
+    /// the roads out to the region's: nothing stands on them either
+    pub fn landwege_ein(&mut self, l: Vec<(Vec<P>, Klasse)>) {
+        for (l, k) in &l {
+            let h = k.halb() + 1.5;
+            for s in l.windows(2) {
+                self.besetzt(s[0], s[1], h, FELDWEG);
+            }
+        }
+        self.b.landwege = l;
+    }
+
+    /// ground of a street that is none of Bestand::gassen
+    fn besetzt(&mut self, a: P, b: P, h: f32, t: u16) {
+        self.strassen.push((a, b, h, t));
+        self.stueck_von.push(u32::MAX);
+        self.sr.ein([a.0.min(b.0) - h, a.1.min(b.1) - h, a.0.max(b.0) + h, a.1.max(b.1) + h], self.strassen.len() as u32 - 1);
+    }
+
+    /// a way that is laid already, `halb` to its edge: nothing is put on it
+    pub fn weg_belegen(&mut self, l: &[P], halb: f32) {
+        for s in l.windows(2) {
+            self.besetzt(s[0], s[1], halb, FELDWEG);
+        }
     }
 
     /// a drive, a path in a yard: nothing stands on it, nothing fronts on it
@@ -80,7 +127,7 @@ impl<'a> Bau<'a> {
             self.stueck_von.push(self.b.gassen.len() as u32);
             self.sr.ein([s[0].0.min(s[1].0) - halb, s[0].1.min(s[1].1) - halb, s[0].0.max(s[1].0) + halb, s[0].1.max(s[1].1) + halb], self.strassen.len() as u32 - 1);
         }
-        self.b.gassen.push(Gasse { punkte: l.to_vec(), halb, gehweg: 0.0, belag, art, markiert: false });
+        self.b.gassen.push(Gasse::weg(l.to_vec(), halb, belag, art));
         self.gassen_typ.push(FELDWEG);
     }
 
@@ -111,6 +158,11 @@ impl<'a> Bau<'a> {
         best
     }
 
+    /// room for a ramp: none of its corners in the round corner where two streets meet
+    pub fn platz_rampe(&self, k: &Kiste, haus: f32) -> bool {
+        self.platz(k, 0.0, haus) && eckig(k.m, k.u, 2.0 * k.a, 2.0 * k.b).iter().all(|q| self.zur_strasse(*q, 6.0) > 3.2)
+    }
+
     /// is there room for a box (its middle, along u, half sides): `luft` to streets, `haus` to other houses
     pub fn platz(&self, k: &Kiste, luft: f32, haus: f32) -> bool {
         let r = laenge((k.a, k.b)) + luft.max(haus) + 0.1;
@@ -130,7 +182,26 @@ impl<'a> Bau<'a> {
         }
         let e = eckig(k.m, k.u, 2.0 * k.a, 2.0 * k.b);
         let gut = |p: P| (self.a.wasser)(p.0, p.1) > 3.0 && (self.a.wege)(p.0, p.1) > 1.2 && (self.hang || self.boden.genau(p));
-        gut(k.m) && e.iter().all(|p| gut(*p)) && (0..4).all(|i| gut(mi(e[i], e[(i + 1) % 4], 0.5))) && (k.a < 14.0 || (gut(hin(k.m, k.u, -0.5 * k.a)) && gut(hin(k.m, k.u, 0.5 * k.a))))
+        if !(gut(k.m) && e.iter().all(|p| gut(*p)) && (0..4).all(|i| gut(mi(e[i], e[(i + 1) % 4], 0.5))) && (k.a < 14.0 || (gut(hin(k.m, k.u, -0.5 * k.a)) && gut(hin(k.m, k.u, 0.5 * k.a))))) {
+            return false;
+        }
+        // (one of the region's own ways is narrower than a barn is long: along the whole of its middle and its sides, no gap wider than the way)
+        let nah = (self.a.wege)(k.m.0, k.m.1);
+        nah > r || {
+            let v = innen(k.u);
+            let (n, m) = ((2.0 * k.a / 2.4) as i32 + 1, (2.0 * k.b / 2.4) as i32 + 1);
+            (0..=n).all(|i| (0..=m).all(|j| { let q = hin(hin(k.m, k.u, (2.0 * i as f32 / n as f32 - 1.0) * k.a), v, (2.0 * j as f32 / m as f32 - 1.0) * k.b); (self.a.wege)(q.0, q.1) > 1.2 }))
+        }
+    }
+
+    /// every house's ground about a box (some more than once)
+    pub fn kisten_in(&self, k: [f32; 4], luft: f32, f: &mut dyn FnMut(&Kiste)) {
+        self.hr.irgend([k[0] - luft, k[1] - luft, k[2] + luft, k[3] + luft], |n| { f(&self.kisten[n as usize]); false });
+    }
+
+    /// every piece of a street or a drive about a box (some more than once): from, to, half its width
+    pub fn wege_in(&self, k: [f32; 4], luft: f32, f: &mut dyn FnMut(P, P, f32)) {
+        self.sr.irgend([k[0] - luft, k[1] - luft, k[2] + luft, k[3] + luft], |n| { let s = &self.strassen[n as usize]; f(s.0, s.1, s.2); false });
     }
 
     pub fn kiste(t: &Trakt, reihe: u32) -> Kiste {
@@ -291,11 +362,156 @@ impl<'a> Bau<'a> {
         v[self.wurf(v.len() as u32) as usize]
     }
 
+    /// a ramp beside the region's own line, where it runs straight and nothing stands: for a town whose station had no room for one.  As near to its middle
+    /// as there is one, so that tanks come off the train in every town that has a railway
+    fn rampe_an_der_strecke(&mut self) {
+        let mut best: Option<(f32, Kiste, P)> = None;
+        for l in self.a.bahn {
+            let ganz = bogenmass(l);
+            let mut s = 20.0;
+            while s < ganz - 20.0 {
+                let (p, d) = an_stelle(l, s);
+                // (beside a bend of 400 m it still fits)
+                let gerade = kreuz(an_stelle(l, s - 20.0).1, an_stelle(l, s + 20.0).1).abs() < 0.11;
+                let weit = laenge(p);
+                if gerade && best.is_none_or(|b| weit < b.0) {
+                    let frei = [6.6f32, -6.6, 8.4, -8.4].into_iter().map(|ab| Kiste { m: hin(p, innen(d), ab), u: d, a: 17.0, b: 3.3, reihe: 0 }).find(|k| {
+                        [-19.0f32, 0.0, 19.0].iter().all(|q| { let q = hin(k.m, d, *q); (self.a.wasser)(q.0, q.1) > 3.0 }) && self.platz_rampe(k, 0.4)
+                    });
+                    if let Some(k) = frei {
+                        best = Some((weit, k, p));
+                    }
+                }
+                s += 7.0;
+            }
+        }
+        let Some((_, k, p)) = best else { return };
+        let d = k.u;
+        self.grund(eckig(k.m, d, 34.0, 6.6).to_vec(), Grund::Beton);
+        self.belegen(k);
+        let m = hin(k.m, d, 4.5);
+        self.b.rampen.push(Rampe { x: m.0, z: m.1, hin: d, lang: 25.0, breit: 6.6, hoch: crate::ladehof::RAMPENHOCH, auf: [9.0, 0.0] });
+        self.laderampe = Some((p, d));
+    }
+
     pub fn fertig(mut self) -> Bestand {
+        if self.laderampe.is_none() && self.b.kaserne.as_ref().is_some_and(|k| k.rampe.is_none()) {
+            self.rampe_an_der_strecke();
+        }
         // (no siding into the barracks: its tanks come off the train at the station)
         if let Some(k) = &mut self.b.kaserne {
             k.rampe = k.rampe.or(self.laderampe);
         }
+        for g in &mut self.b.gassen {
+            ohne_spitzen(&mut g.punkte);
+        }
+        self.wege_um_haeuser();
+        self.wege_an_bruecken();
         self.b
+    }
+
+    /// a path beside a bridge that is not its own ends before its walls; two bridges in one place: the lesser path has none and ends at the water
+    fn wege_an_bruecken(&mut self) {
+        type Br = (u32, Vec<P>, f32);
+        let mut alle: Vec<Br> = self.b.bruecken.iter().map(|b| (b.gasse, b.linie.clone(), b.halb)).collect();
+        alle.sort_by(|a, b| { let g = |b: &Br| &self.b.gassen[b.0 as usize]; g(a).art.cmp(&g(b).art).then(b.2.total_cmp(&a.2)) });
+        let mut br: Vec<Br> = Vec::new();
+        let mut ohne: Vec<u32> = Vec::new();
+        for b in alle {
+            let weg = self.b.gassen[b.0 as usize].art == Gassenart::Fussweg;
+            if weg && br.iter().any(|q| q.0 != b.0 && gleichmaessig(&b.1, 2.0).iter().any(|p| an_linie(&q.1, *p).0 < q.2 + b.2 + 0.4)) {
+                self.b.bruecken.retain(|x| x.gasse != b.0 || x.linie != b.1);
+                ohne.push(b.0);
+            } else {
+                br.push(b);
+            }
+        }
+        let mut mehr = Vec::new();
+        for g in 0..self.b.gassen.len() {
+            let w = &self.b.gassen[g];
+            if w.art != Gassenart::Fussweg || w.punkte.len() < 2 {
+                continue;
+            }
+            // (its own bridge it keeps)
+            let eigene: Vec<&Br> = br.iter().filter(|b| b.0 == g as u32).collect();
+            let fremde: Vec<&Br> = br.iter().filter(|b| b.0 != g as u32).collect();
+            let trocken = ohne.contains(&(g as u32));
+            let r = w.halb + 0.5;
+            let auf = |b: &Br, p: P, r: f32| { let (d, s) = an_linie(&b.1, p); d < b.2 + r && s > 0.4 && s < bogenmass(&b.1) - 0.4 };
+            let frei = |p: P| eigene.iter().any(|b| auf(b, p, 0.0)) || !fremde.iter().any(|b| auf(b, p, r)) && (!trocken || (self.a.wasser)(p.0, p.1) > 0.8);
+            let zahl = (bogenmass(&w.punkte) / 1.5) as i32 + 1;
+            if (0..=zahl).all(|i| frei(an_stelle(&w.punkte, bogenmass(&w.punkte) * i as f32 / zahl as f32).0)) {
+                continue;
+            }
+            let mut teile: Vec<Vec<P>> = super::plan::teile_wo(&w.punkte, 1.0, &frei).into_iter().filter(|t| bogenmass(t) > 6.0).collect();
+            // (the part with its bridge keeps its number)
+            if let Some(i) = teile.iter().position(|t| eigene.iter().any(|b| an_linie(t, b.1[0]).0 < 1.0)) {
+                teile.swap(0, i);
+            }
+            let vorlage = Gasse { punkte: Vec::new(), ..w.clone() };
+            let mut teile = teile.into_iter();
+            let erster = teile.next().unwrap_or_default();
+            mehr.extend(teile.map(|t| Gasse { punkte: t, ..vorlage.clone() }));
+            self.b.gassen[g].punkte = erster;
+        }
+        self.b.gassen.extend(mehr);
+    }
+
+    /// no path goes through a house: it ends before it, and goes on behind it; a drive comes from its road up to the house
+    fn wege_um_haeuser(&mut self) {
+        let mut mehr = Vec::new();
+        for g in 0..self.b.gassen.len() {
+            let w = &self.b.gassen[g];
+            if !matches!(w.art, Gassenart::Fussweg | Gassenart::Zufahrt) || w.punkte.len() < 2 {
+                continue;
+            }
+            let r = w.halb + if w.art == Gassenart::Zufahrt { 0.45 } else { 0.4 };
+            // (for a drive the buildings themselves count too, with what hangs over)
+            let k = w.punkte.iter().fold([f32::MAX, f32::MAX, f32::MIN, f32::MIN], |k, p| [k[0].min(p.0), k[1].min(p.1), k[2].max(p.0), k[3].max(p.1)]);
+            let teile: Vec<Trakt> = if w.art == Gassenart::Zufahrt { self.b.haeuser.iter().filter(|h| h.x > k[0] - h.r - 3.0 && h.x < k[2] + h.r + 3.0 && h.z > k[1] - h.r - 3.0 && h.z < k[3] + h.r + 3.0).flat_map(|h| self.b.teile(h).iter().filter(|t| t.ab < super::haus::DURCHFAHRT[1] - 0.1).copied()).collect() } else { Vec::new() };
+            let im_haus = |b: &Bau, p: P, r: f32| b.im_haus(p, r) || teile.iter().any(|t| { let (u, v) = t.innen(p.0, p.1); u.abs() < 0.5 * t.breit + r && v.abs() < 0.5 * t.tief + r });
+            if !w.punkte.windows(2).any(|s| { let n = (abstand(s[0], s[1]) / 1.5) as i32 + 1; (0..=n).any(|i| im_haus(self, mi(s[0], s[1], i as f32 / n as f32), r)) }) {
+                continue;
+            }
+            let teile = super::plan::teile_wo(&w.punkte, 1.0, &|p| !im_haus(self, p, r));
+            if w.art == Gassenart::Zufahrt {
+                // (a single place's drive begins farthest out, one in a town at its street)
+                let e = [w.punkte[0], w.punkte[w.punkte.len() - 1]];
+                let aussen = |p: P| if self.a.art == crate::orte::OrtArt::Einzel { -laenge(p) } else { self.zur_strasse_ohne(p, g) };
+                let a = if aussen(e[0]) <= aussen(e[1]) { e[0] } else { e[1] };
+                let nah = teile.into_iter().filter(|t| t.len() > 1).min_by(|x, y| { let d = |t: &Vec<P>| abstand(t[0], a).min(abstand(t[t.len() - 1], a)); d(x).total_cmp(&d(y)) });
+                match nah.filter(|t| bogenmass(t) > 4.0) {
+                    Some(t) => self.b.gassen[g].punkte = t,
+                    // (its house stands at the street)
+                    None if self.a.art != crate::orte::OrtArt::Einzel => self.b.gassen[g].punkte.clear(),
+                    None => {}
+                }
+                continue;
+            }
+            let mut teile = teile.into_iter().filter(|t| bogenmass(t) > 5.0);
+            let vorlage = Gasse { punkte: Vec::new(), ..w.clone() };
+            // (its number stays: the bridges know it by that)
+            let erster = teile.next().unwrap_or_default();
+            mehr.extend(teile.map(|t| Gasse { punkte: t, ..vorlage.clone() }));
+            self.b.gassen[g].punkte = erster;
+        }
+        self.b.gassen.extend(mehr);
+    }
+}
+
+/// a line that turns back on itself goes on from there without that
+fn ohne_spitzen(p: &mut Vec<P>) {
+    let mut i = 1;
+    while i + 1 < p.len() {
+        let (a, b) = (minus(p[i], p[i - 1]), minus(p[i + 1], p[i]));
+        if skalar(einheit(a), einheit(b)) < -0.985 {
+            p.remove(i);
+            if i < p.len() && abstand(p[i - 1], p[i]) < 0.8 {
+                p.remove(i);
+            }
+            i = i.max(2) - 1;
+        } else {
+            i += 1;
+        }
     }
 }

@@ -19,11 +19,10 @@ use physics::Vec3;
 
 use crate::bilder::{aufloesung, speichern, Studio};
 use crate::out;
-use crate::szene::Wetter;
 use crate::t_jet_bilder::{setzen, zeit, Foto};
 
 pub fn bilder(dir: &str) -> i32 {
-    match if crate::flag("--flug") { flug } else if crate::flag("--wege") { crate::t_wege_bilder::lauf } else if crate::flag("--wald") { crate::t_wald_bilder::lauf } else { lauf }(dir.trim_end_matches(['/', '\\'])) {
+    match if crate::arg("--messen").as_deref() == Some("laden") { crate::t_laden::lauf } else if crate::flag("--baumfilm") { crate::t_baumfilm::lauf } else if crate::flag("--film") { crate::t_laden::film } else if crate::flag("--flug") { flug } else if crate::flag("--kreuzungen") { crate::t_strassen::bilder } else if crate::flag("--rundgang") { crate::t_rundgang::bilder } else if crate::flag("--wege") { crate::t_wege_bilder::lauf } else if crate::flag("--himmel") { crate::t_himmel_bilder::lauf } else if crate::flag("--wald") { crate::t_wald_bilder::lauf } else if crate::flag("--felder") { crate::t_feld_bilder::lauf } else { lauf }(dir.trim_end_matches(['/', '\\'])) {
         Ok(n) => i32::from(n > 0),
         Err(e) => {
             out(&format!("game2 --landstrich-bilder: {e}\n"));
@@ -37,7 +36,7 @@ fn lauf(dir: &str) -> Result<u32, String> {
     let (w, h) = aufloesung();
     let t0 = plat::time_us();
     let mut st = Studio::munster(w, h)?;
-    st.sz.bild.wetter = crate::arg("--wetter").and_then(|s| Wetter::aus(&s)).unwrap_or(Wetter::Klar);
+    st.sz.bild.wetter = crate::luft::wetter_arg();
     let g = st.s.karte.as_ref().map(|k| k.gelaende.clone()).ok_or("keine Karte")?;
     let l = g.land.ok_or("--landstrich fehlt")?.0;
     out(&format!("  bereit nach {:.1} s\n", (plat::time_us() - t0) as f64 / 1e6));
@@ -63,6 +62,7 @@ fn lauf(dir: &str) -> Result<u32, String> {
         f.von(&mut st, "tief_dorf", hoch(x - 190.0, z + 10.0, 3.0), hoch(x, z, 4.0), 60.0)?;
     }
     orte(&mut st, &mut f, &g, l)?;
+    crate::t_autoland::lauf(&mut st, &mut f, &g, g.land.ok_or("kein Land")?)?;
     // ---- the great river, a bridge over it
     let s = &l.wasser.stroeme[0];
     let p = s.punkte[s.punkte.len() / 2];
@@ -86,7 +86,7 @@ fn lauf(dir: &str) -> Result<u32, String> {
     let q = l.feld.ort(best.1);
     f.von(&mut st, "luft_gebirge", hoch(q.0 as f64 - 5200.0, q.1 as f64 - 3000.0, 520.0), hoch(q.0 as f64, q.1 as f64, 0.0), 60.0)?;
     // ---- the flag of a town's barracks
-    let fahne = st.s.karte.as_ref().and_then(|k| k.kasernen.as_ref()).and_then(|k| k.liste.iter().find(|k| !k.haupt)).map(|k| k.fahne);
+    let fahne = st.s.karte.as_ref().and_then(|k| k.kasernen.as_ref()).and_then(|k| k.liste.iter().find(|k| !k.haupt && !k.lager)).map(|k| k.fahne);
     if let Some(p) = fahne {
         f.von(&mut st, "kaserne_fahne", p + Vec3::new(11.0, 2.2, 14.0), p + Vec3::new(0.0, 5.0, 0.0), 60.0)?;
         f.von(&mut st, "kaserne_luft", p + Vec3::new(120.0, 60.0, 150.0), p, 55.0)?;
@@ -125,7 +125,7 @@ fn lauf(dir: &str) -> Result<u32, String> {
 }
 
 /// `--messen`: how long the GPU takes for the view as it is, the median of 40 frames (after 12), and the scene's preparation
-fn messen(st: &mut Studio, name: &str) -> Result<(), String> {
+pub(crate) fn messen(st: &mut Studio, name: &str) -> Result<(), String> {
     if !crate::flag("--messen") {
         return Ok(());
     }
@@ -142,6 +142,11 @@ fn messen(st: &mut Studio, name: &str) -> Result<(), String> {
     gpu.sort_unstable_by(f64::total_cmp);
     vor.sort_unstable_by(f64::total_cmp);
     out(&format!("  {name}: GPU {:.2} ms (Median), {:.2} (90 %); sonst {:.2} ms; {}\n", gpu[20], gpu[36], vor[20], st.sz.land_stand()));
+    // (`--messen teile`: and each pass)
+    if crate::arg("--messen").as_deref() == Some("teile") {
+        let (a, b) = crate::im_bild::messen(st, 6, 24, 0, &mut |_, _| {})?;
+        crate::im_bild::bericht(&crate::im_bild::titel(name, &st.sz), &a, &b);
+    }
     Ok(())
 }
 
@@ -365,10 +370,10 @@ fn umgefahren(st: &mut Studio, f: &mut Foto, g: &game2_core::munster::Gelaende, 
         let game2_core::spiel::Spiel { karte, sim, .. } = &mut st.s;
         let b = karte.as_mut().and_then(|k| k.land_boden.as_mut()).ok_or("kein Boden")?;
         b.tick(sim, &[game2_core::land_boden::Bedarf { ort: ziel, weg: Vec3::ZERO, weit: 40.0, eng: 40.0 }]);
-        let mut n = b.unter(sim, ziel, [u.1 as f64, -u.0 as f64], [1.8, 3.6], [5.0 * u.1 as f64, -5.0 * u.0 as f64], 60_000.0);
+        let mut n = b.unter(sim, ziel, [u.1 as f64, -u.0 as f64], [1.8, 3.6], [5.0 * u.1 as f64, -5.0 * u.0 as f64], 60_000.0).zahl();
         for d in ort.bestand.dinge.iter().filter(|d| nah((d.x, d.z), m, 16.0)) {
             let p = ((ort.x + d.x) as f64, (ort.z + d.z) as f64);
-            n += b.unter(sim, Vec3::new(p.0, g.hoehe(p.0, p.1), p.1), [u.1 as f64, -u.0 as f64], [1.8, 3.6], [5.0, 0.0], 60_000.0);
+            n += b.unter(sim, Vec3::new(p.0, g.hoehe(p.0, p.1), p.1), [u.1 as f64, -u.0 as f64], [1.8, 3.6], [5.0, 0.0], 60_000.0).zahl();
         }
         n += b.umwerfen(sim, x, z, 16.0);
         out(&format!("  ort_umgefahren: {n} Dinge\n"));
@@ -398,14 +403,59 @@ pub fn run(c: &mut crate::Ctx) {
     let g = crate::app::munster_gelaende_in(Some(land));
     crate::t_land_boden::run(c, &g, teil.as_deref());
     // (the picture of its places against that ground: t_land_haus.rs)
-    if teil.as_deref().is_none_or(|t| t == "deckung") && let Err(e) = crate::t_land_haus::run(c, &g) {
+    if crate::t_land_boden::dabei(teil.as_deref(), "deckung") && let Err(e) = crate::t_land_haus::run(c, &g) {
         c.check(false, || format!("deckung: {e}"));
     }
-    if teil.as_deref().is_some_and(|t| t != "land") || samen != crate::app::SAMEN {
+    // (kept on the disk and back: land_lager.rs)
+    if crate::t_land_boden::dabei(teil.as_deref(), "lager_datei") {
+        crate::land_lager::probe(c, l);
+    }
+    // ---- the net of ways: what its graph promises, what stands in it
+    if crate::t_land_boden::dabei(teil.as_deref(), "regeln") {
+        crate::app::mit_werk(&|_, _| {}, |werk| {
+            for b in [landstrich::wege::pruefen::pruefen(l, werk), landstrich::wege::pruefen::im_weg(l, werk)] {
+                for z in b.zeilen() {
+                    c.note(&z);
+                }
+                for m in &b.was {
+                    c.check(m.orte.len() as u32 <= m.hoechstens, || format!("{}: {}, höchstens {}", m.name, m.orte.len(), m.hoechstens));
+                }
+            }
+        });
+    }
+    if crate::t_land_boden::dabei(teil.as_deref(), "regeln") {
+        // ---- the rivers: calm bends, narrow loops on about a tenth of their way
+        let v: Vec<_> = landstrich::pruefen::laeufe(&l.wasser).into_iter().filter(|q| q.halb > 6.0).collect();
+        let km: f32 = v.iter().map(|q| q.lang).sum();
+        let mittel = |f: &dyn Fn(&landstrich::pruefen::Lauf) -> f32| v.iter().map(|q| f(q) * q.lang).sum::<f32>() / km.max(1.0);
+        let (windung, eng) = (mittel(&|q| q.windung), mittel(&|q| q.eng));
+        c.note(&format!("{} Flüsse, {:.0} km: Lauf durch Luftlinie {windung:.2}, {:.0} % in engen Schlingen", v.len(), km / 1000.0, 100.0 * eng));
+        c.check((1.01..1.25).contains(&windung) && eng < 0.15, || format!("die Flüsse winden sich {windung:.2}, eng auf {:.0} %", 100.0 * eng));
+        // ---- the motorways' banks, the boards with names
+        let d = landstrich::wege::pruefen::boeschungen(l).0;
+        c.note(&format!("Autobahndamm: {} Querschnitte, {:.1} m über dem Land, {:.0} % zwischen 1,2 und 3,5 m", d.schnitte, d.hoch, 100.0 * d.soll));
+        c.check(d.schnitte > 100 && d.soll > 0.7, || format!("der Autobahndamm liegt falsch: {d:?}"));
+        let t = crate::app::mit_werk(&|_, _| {}, |werk| landstrich::wege::schilder::tafeln(l, werk));
+        let falsch = landstrich::wege::schilder::falsche(l, &t);
+        c.note(&format!("{} Tafeln mit Namen", t.len()));
+        c.check(t.len() > 1000 && falsch.is_empty(), || format!("{} Tafeln, {} davon falsch, z. B. {:?}", t.len(), falsch.len(), falsch.first()));
+    }
+    // (walls against pictures, everything against the roads: t_land_waende.rs)
+    if crate::t_land_boden::dabei(teil.as_deref(), "waende") && let Err(e) = crate::t_land_waende::run(c, &g) {
+        c.check(false, || format!("waende: {e}"));
+    }
+    if !crate::t_land_boden::dabei(teil.as_deref(), "land") || samen != crate::app::SAMEN {
         return;
     }
     let zahl = |a: OrtArt| l.orte.iter().filter(|o| o.art == a).count();
-    c.check((4..=8).contains(&zahl(OrtArt::Grossstadt)) && zahl(OrtArt::Stadt) >= 14 && zahl(OrtArt::Dorf) > 400, || format!("{} Großstädte, {} Städte, {} Dörfer", zahl(OrtArt::Grossstadt), zahl(OrtArt::Stadt), zahl(OrtArt::Dorf)));
+    c.check([5, 7].contains(&zahl(OrtArt::Grossstadt)) && zahl(OrtArt::Stadt) >= 16 && zahl(OrtArt::Dorf) > 400 && zahl(OrtArt::Stuetzpunkt) == 4, || format!("{} Großstädte, {} Städte, {} Dörfer", zahl(OrtArt::Grossstadt), zahl(OrtArt::Stadt), zahl(OrtArt::Dorf)));
+    crate::t_baeume::standorte(c, l);
+    // ---- the field of play: both sides alike (pruefen::spiel; how much so is measured over many lands, here only that nothing is wrong)
+    let (_, spiel) = landstrich::pruefen::spiel(l);
+    c.check(spiel.fehler.is_empty(), || format!("die Karte taugt nicht fürs Spiel: {}", spiel.fehler.join("; ")));
+    for z in &spiel.zahlen {
+        c.note(z);
+    }
     let ohne = l.orte.iter().filter(|o| !matches!(o.art, OrtArt::Platz | OrtArt::Einzel) && o.einfahrten.is_empty()).count();
     c.check(ohne <= 4, || format!("{ohne} Orte ohne Straße"));
     let (mut summe, mut nass, mut haeuser) = (0xcbf2_9ce4_8422_2325u64, 0, 0);
@@ -450,18 +500,27 @@ pub fn run(c: &mut crate::Ctx) {
     c.check(rand < 24.0, || format!("um den Platz im Osten geht es {rand:.1} m auf oder ab"));
     // ---- the air: free over the land, back before its edge; the runway that lies ahead
     let raum = Luftraum::ueber(Some(land));
-    c.check(raum.rand(Vec3::new(44_000.0, 900.0, 3000.0)).0 == 0.0 && raum.rand(Vec3::new(93_000.0, 900.0, 0.0)).0 > 0.5, || String::from("der Luftraum endet nicht am Rand des Landes"));
+    c.check(raum.rand(Vec3::new(44_000.0, 900.0, 3000.0)).0 == 0.0 && raum.rand(Vec3::new(95_000.0, 900.0, 0.0)).0 > 0.5, || String::from("der Luftraum endet nicht am Rand des Landes"));
+    // (4 km behind the barracks' fence nothing turns one back yet)
+    c.check([-5250.0, OST + 5250.0].iter().all(|x| raum.rand(Vec3::new(*x, 900.0, 0.0)).0 == 0.0), || String::from("hinter den Kasernen ist kein Platz zum Wenden"));
     let (_, heim) = raum.rand(Vec3::new(20_000.0, 900.0, -29_800.0));
     c.check(heim.z > 0.0, || format!("am Nordrand geht es nach {heim:?} zurück"));
     let o = anflug(Vec3::new(60_000.0, 900.0, 4000.0), Vec3::new(1.0, 0.0, 0.0));
     let w = anflug(Vec3::new(30_000.0, 900.0, 4000.0), Vec3::new(-1.0, 0.0, 0.0));
     c.check(platz(o.schwelle.x) > 0.0 && platz(w.schwelle.x) == 0.0, || format!("die Landehilfe zeigt nach {:.0} und {:.0}", o.schwelle.x, w.schwelle.x));
+    // (over a lesser base its own runway, one threshold or the other)
+    for b in l.landebahnen() {
+        let e = b.enden.map(|q| Vec3::new(q.0 as f64, b.y as f64, q.1 as f64));
+        let hin = (e[1] - e[0]).normalize_or_zero();
+        let a = game2_core::flugplatz::anflug_im(Some(land), e[0] - hin * 5000.0 + Vec3::new(0.0, 300.0, 0.0), hin);
+        c.check((a.schwelle - e[0]).length() < 1.0 && a.hin.dot(hin) > 0.999, || format!("die Landehilfe von {} zeigt nach {:.0}, {:.0}", l.orte[b.ort].name, a.schwelle.x, a.schwelle.z));
+    }
     c.note(&format!("Startwert {}: {haeuser} Häuser, {} Straßenstücke, Summe {summe:016x}", l.seed, l.netz.stuecke.len()));
     c.check(summe == SUMME, || format!("das Land ist ein anderes: Summe {summe:016x}, erwartet {SUMME:016x} (gewollt geändert: SUMME in t_landstrich.rs nachziehen)"));
 }
 
 /// what the region of app.rs SAMEN adds up to
-const SUMME: u64 = 0xf665_2cbd_1166_fee0;
+const SUMME: u64 = 0x7c9e_547c_879f_7a2c;
 
 /// the region as a map, without the game: the whole of it, or a piece (`--ort` its middle and width in m)
 pub fn karte(dir: &str) -> i32 {
@@ -498,7 +557,7 @@ fn flug(dir: &str) -> Result<u32, String> {
     }
     let (w, h) = aufloesung();
     let mut st = Studio::munster(w, h)?;
-    st.sz.bild.wetter = crate::arg("--wetter").and_then(|s| Wetter::aus(&s)).unwrap_or(Wetter::Klar);
+    st.sz.bild.wetter = crate::luft::wetter_arg();
     let land = st.s.karte.as_ref().and_then(|k| k.gelaende.land).ok_or("--landstrich fehlt")?;
     let art = crate::arg("--flug").filter(|a| !a.starts_with("--")).unwrap_or_else(|| String::from("a400m"));
     let i = st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art.datei() == art && p.jet().is_some())).ok_or_else(|| format!("kein Flugzeug {art} auf dem Platz"))?;

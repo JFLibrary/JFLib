@@ -1138,7 +1138,9 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                                                 ("FS_LOOK_IMPOSTOR", "fs_look_impostor"), ("FS_LOOK_SPLIT_IMPOSTOR", "fs_look_split_impostor"),
                                                 // (L2) the impostors' coverage alone
                                                 ("FS_LOOK_IMPOSTOR_COVER", "fs_look_impostor_cover"), ("FS_LOOK_MASK_COVER", "fs_look_mask_cover")][..]),
-                        (render3d::TERRAIN_LOOK_WGSL, &["vertex", "draw", "terrain", "look", "look_terrain", "air_over", "air_cloud"][..], &[("FS_TERRAIN_LOOK", "fs_terrain_look"), ("FS_TERRAIN_LOOK_SPLIT", "fs_terrain_look_split"), ("FS_TERRAIN_LOOK_CUT", "fs_terrain_look_cut"), ("FS_TERRAIN_LOOK_SPLIT_CUT", "fs_terrain_look_split_cut")][..]),
+                        (render3d::TERRAIN_LOOK_WGSL, &["vertex", "draw", "terrain", "look", "look_terrain", "air_over", "air_cloud"][..], &[("FS_TERRAIN_LOOK", "fs_terrain_look"), ("FS_TERRAIN_LOOK_SPLIT", "fs_terrain_look_split")][..]),
+                        // (GAME2, the region) a terrain with a map on it
+                        (render3d::GROUND_WGSL, &["vertex", "draw", "terrain", "look", "look_terrain", "look_ground", "air_over", "air_cloud"][..], &[("FS_TERRAIN_GROUND", "fs_terrain_ground"), ("FS_TERRAIN_GROUND_SPLIT", "fs_terrain_ground_split")][..]),
                         (render3d::HDR_WGSL, &["hdr"][..], &[("VS_HDR", "vs_hdr"), ("FS_AO", "fs_ao"), ("FS_AO_BLUR", "fs_ao_blur"), ("FS_COMPOSE", "fs_compose"), ("FS_DOWN0", "fs_down0"),
                                                ("FS_DOWN", "fs_down"), ("FS_UP", "fs_up"), ("FS_FINAL", "fs_final"), ("CS_HISTOGRAM", "cs_histogram"),
                                                ("CS_EXPOSURE", "cs_exposure")][..]),
@@ -1154,10 +1156,11 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                         (render3d::SMOKE_SHEET_WGSL, &["smoke_sheet"][..], &[("CS_NOISE", "cs_noise"), ("CS_FLOW", "cs_flow"), ("CS_DENSITY", "cs_density"), ("CS_SUM", "cs_sum"), ("CS_PROJECT", "cs_project"),
                                                        ("CS_MIP", "cs_mip")][..]),
                         // (engine wave 1) the air
-                        (render3d::AIR_WGSL, &["hdr", "air_over", "air_cloud", "air"][..], &[("FS_SKY", "fs_sky"), ("FS_AIR", "fs_air"), ("FS_COMPOSE_AIR", "fs_compose_air"), ("FS_FINAL_AIR", "fs_final_air")][..]),
+                        (render3d::AIR_WGSL, &["hdr", "air_over", "air_cloud", "air", "air_body", "air_trace"][..], &[("FS_SKY", "fs_sky"), ("FS_AIR", "fs_air"), ("FS_COMPOSE_AIR", "fs_compose_air"), ("FS_FINAL_AIR", "fs_final_air"),
+                                                 ("FS_BODY_TRACE", "fs_body_trace"), ("FS_BODY_RESOLVE", "fs_body_resolve"), ("FS_BODY_MOVED", "fs_body_moved")][..]),
                         (render3d::PARTICLES_AIR_WGSL, &["particles", "air_over", "particles_air"][..], &[("FS_PARTICLE_AIR", "fs_particle_air")][..]),
                         // (GAME2, the river) the water
-                        (render3d::WATER_WGSL, &["hdr", "air_over", "air_cloud", "air", "water"][..], &WATER_ENTRIES[..])] {
+                        (render3d::WATER_WGSL, &["hdr", "air_over", "air_cloud", "air", "air_body", "water"][..], &WATER_ENTRIES[..])] {
         let src = source(built, files)?;
         match wgsl::compile(&src, &opt) {
             Ok(o) => {
@@ -1225,12 +1228,12 @@ fn shaders(t: &mut T) {
                                        ("VS_TERRAIN", render3d::VS_TERRAIN_SPV), ("FS_TERRAIN", render3d::FS_TERRAIN_SPV), ("VS_TERRAIN_DEPTH", render3d::VS_TERRAIN_DEPTH_SPV),
                                        ("CS_SKIN", render3d::CS_SKIN_SPV)];
     // (GAME2 wave 2b) the picture of style 1
-    let look: [(&str, &[u32]); 37] = [("FS_SKY", render3d::FS_SKY_SPV), ("FS_AIR", render3d::FS_AIR_SPV), ("FS_COMPOSE_AIR", render3d::FS_COMPOSE_AIR_SPV), ("FS_FINAL_AIR", render3d::FS_FINAL_AIR_SPV),
+    let look: [(&str, &[u32]); 40] = [("FS_BODY_TRACE", render3d::FS_BODY_TRACE_SPV), ("FS_BODY_RESOLVE", render3d::FS_BODY_RESOLVE_SPV), ("FS_BODY_MOVED", render3d::FS_BODY_MOVED_SPV), ("FS_SKY", render3d::FS_SKY_SPV), ("FS_AIR", render3d::FS_AIR_SPV), ("FS_COMPOSE_AIR", render3d::FS_COMPOSE_AIR_SPV), ("FS_FINAL_AIR", render3d::FS_FINAL_AIR_SPV),
                                       ("FS_PARTICLE_AIR", render3d::FS_PARTICLE_AIR_SPV), ("FS_BLEND_LOOK_AIR", render3d::FS_BLEND_LOOK_AIR_SPV),
                                       ("VS_MOTION", render3d::VS_MOTION_SPV), ("FS_MOTION", render3d::FS_MOTION_SPV), ("FS_RESOLVE", render3d::FS_RESOLVE_SPV), ("FS_SHARPEN", render3d::FS_SHARPEN_SPV),
                                       ("FS_LOOK", render3d::FS_LOOK_SPV), ("FS_LOOK_MASK", render3d::FS_LOOK_MASK_SPV), ("FS_LOOK_SPLIT", render3d::FS_LOOK_SPLIT_SPV),
                                       ("FS_LOOK_SPLIT_MASK", render3d::FS_LOOK_SPLIT_MASK_SPV), ("FS_BLEND_LOOK", render3d::FS_BLEND_LOOK_SPV),
-                                      ("FS_TERRAIN_LOOK", render3d::FS_TERRAIN_LOOK_SPV), ("FS_TERRAIN_LOOK_SPLIT", render3d::FS_TERRAIN_LOOK_SPLIT_SPV), ("FS_TERRAIN_LOOK_CUT", render3d::FS_TERRAIN_LOOK_CUT_SPV), ("FS_TERRAIN_LOOK_SPLIT_CUT", render3d::FS_TERRAIN_LOOK_SPLIT_CUT_SPV),
+                                      ("FS_TERRAIN_LOOK", render3d::FS_TERRAIN_LOOK_SPV), ("FS_TERRAIN_LOOK_SPLIT", render3d::FS_TERRAIN_LOOK_SPLIT_SPV), ("FS_TERRAIN_GROUND", render3d::FS_TERRAIN_GROUND_SPV), ("FS_TERRAIN_GROUND_SPLIT", render3d::FS_TERRAIN_GROUND_SPLIT_SPV),
                                       ("VS_HDR", render3d::VS_HDR_SPV), ("FS_AO", render3d::FS_AO_SPV), ("FS_AO_BLUR", render3d::FS_AO_BLUR_SPV),
                                       ("FS_COMPOSE", render3d::FS_COMPOSE_SPV), ("FS_DOWN0", render3d::FS_DOWN0_SPV), ("FS_DOWN", render3d::FS_DOWN_SPV),
                                       ("FS_UP", render3d::FS_UP_SPV), ("FS_FINAL", render3d::FS_FINAL_SPV), ("CS_HISTOGRAM", render3d::CS_HISTOGRAM_SPV),
@@ -1531,7 +1534,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 63] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 65] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1549,7 +1552,7 @@ pub fn run() -> i32 {
                                           // (GAME2 wave 3a) cells and compressed textures (celltest.rs)
                                           ("cells", crate::celltest::cells), ("compressed", crate::celltest::compressed),
                                           // (GAME2 wave 4b) the detail levels' cross-fade (fadetest.rs)
-                                          ("fade", crate::fadetest::fade), ("casters", crate::castertest::casters), ("impostor", crate::imptest::impostor),
+                                          ("fade", crate::fadetest::fade), ("casters", crate::castertest::casters), ("impostor", crate::imptest::impostor), ("leaves", crate::leaftest::leaves), ("rooms", crate::roomtest::rooms),
                                           ("celllods", crate::celllodtest::celllods),
                                           // (GAME2 before wave 5) a cell's meshes within a byte budget per update (cellmeshtest.rs)
                                           ("cellmeshes", crate::cellmeshtest::cellmeshes),

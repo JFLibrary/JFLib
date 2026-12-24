@@ -43,5 +43,6 @@ apps/game2/content/spiel/*.txt -text
 apps/game2/content/spiel/geschichte/*.txt -text
 # game 2: what lies under the feet, a square metre each (apps/game2/tools/klangkarte.py), built into the program
 apps/game2/content/klang/boden.karte binary
+apps/game2/content/vorlagen/waffen/** binary
 apps/game2/content/klang/*.txt -text
 apps/game2/content/spiel/geraete/*.jfs -text

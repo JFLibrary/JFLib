@@ -88,8 +88,10 @@ fn takt(s: Stoff) -> f32 {
     match s {
         m::ZIEGEL => 1.0,
         m::QUADER => 1.2,
+        m::BOSSE => 0.4,
         m::SCHINDEL => 1.0 / 3.0,
         m::DACHZIEGEL => 0.3,
+        m::BIBER => 0.3,
         m::SCHIEFER => 2.4 / 7.0,
         m::BRUCH | m::BETON => 1.0,
         _ => 0.25,
@@ -109,11 +111,59 @@ pub struct Bauplatz {
     /// the middle its points are about (in the region)
     pub um: [f64; 2],
     pub teile: Vec<(Stoff, Netz)>,
+    /// faces narrower than this share the corners of the body they belong to, their normals the mean of both sides: ledges, small boxes, a
+    /// chimney look as if their edges were a little round and cost half (0: no face does)
+    pub klein: f32,
+    /// the last corners of such faces: where, which colour, the point's number, the sum of its normals
+    ecken: Vec<(V, Fach, u32, V)>,
 }
 
 impl Bauplatz {
     pub fn neu(um: [f64; 2]) -> Bauplatz {
-        Bauplatz { um, teile: Vec::new() }
+        Bauplatz { um, ..Bauplatz::default() }
+    }
+
+    /// for a part of a town: faces narrower than `klein` share corners
+    pub fn sparsam(um: [f64; 2], klein: f32) -> Bauplatz {
+        Bauplatz { um, klein, ..Bauplatz::default() }
+    }
+
+    /// a small face in one colour: corners that were there a moment ago are taken again
+    fn kleine(&mut self, s: Stoff, f: Fach, p: &[V], n: V, q: &[[f32; 2]]) {
+        let mut ecken = core::mem::take(&mut self.ecken);
+        let m = self.netz(s);
+        let mut nr = [0u32; 12];
+        for (i, v) in p.iter().enumerate() {
+            let da = ecken.iter().position(|e| e.1 == f && (e.0[0] - v[0]).abs() + (e.0[1] - v[1]).abs() + (e.0[2] - v[2]).abs() < 2e-3 && punkt(e.3, n) > -0.3);
+            nr[i] = match da {
+                Some(k) => {
+                    let e = &mut ecken[k];
+                    e.3 = plus(e.3, n);
+                    m.1[e.2 as usize] = einheit(e.3);
+                    e.2
+                }
+                None => {
+                    let k = m.0.len() as u32;
+                    m.0.push(*v);
+                    m.1.push(n);
+                    m.2.push(f.mitte(q[i][0]));
+                    if ecken.len() > 23 {
+                        ecken.remove(0);
+                    }
+                    ecken.push((*v, f, k, n));
+                    k
+                }
+            };
+        }
+        let mut g = [0.0; 3];
+        for i in 1..p.len() - 1 {
+            g = plus(g, kreuz(minus(p[i], p[0]), minus(p[i + 1], p[0])));
+        }
+        let um = punkt(g, n) < 0.0;
+        for i in 1..p.len() - 1 {
+            m.3.extend(if um { [nr[0], nr[i + 1], nr[i]] } else { [nr[0], nr[i], nr[i + 1]] });
+        }
+        self.ecken = ecken;
     }
 
     pub fn netz(&mut self, s: Stoff) -> &mut Netz {
@@ -150,6 +200,7 @@ impl Bauplatz {
         let mut uv: [[f32; 2]; 12] = [[0.0; 2]; 12];
         let k = p.len().min(12);
         match m {
+            Muster::Farbe(f) if self.klein > 0.0 && s == super::stoffe::GLATT && k > 2 && { let l = |a: V, b: V| { let d = minus(a, b); punkt(d, d) }; l(p[0], p[1]).min(l(p[1], p[2])) < self.klein * self.klein } => self.kleine(s, f, &p[..k], n, q),
             Muster::Farbe(f) => {
                 for (a, b) in uv.iter_mut().zip(q) {
                     *a = f.mitte(b[0]);
@@ -215,8 +266,22 @@ impl Bauplatz {
         let v = kreuz(d, u);
         let m = self.netz(s);
         let o = m.0.len() as u32;
-        // (a square bar has edges, a tube is smooth)
+        // (a square bar has edges, a tube is smooth; a thin bar's edges nobody sees)
         let kantig = n <= 4;
+        if kantig && r[0].max(r[1]) < 0.075 {
+            let e = |i: u32| einheit(richtung_um(u, v, n, i as f32 + 0.5));
+            for i in 0..n as u32 {
+                let p = e(i);
+                m.0.extend([plus(a, mal(p, r[0] * 1.414)), plus(b, mal(p, r[1] * 1.414))]);
+                m.1.extend([p; 2]);
+                m.2.extend([f.mitte(0.5 * (a[0] + a[2]).abs()); 2]);
+            }
+            for i in 0..n as u32 {
+                let (k, j) = (o + 2 * i, o + 2 * ((i + 1) % n as u32));
+                m.3.extend([k, j, j + 1, k, j + 1, k + 1]);
+            }
+            return;
+        }
         let richtung = |i: f32| { let w = i * core::f32::consts::TAU / n as f32; let (c, s) = (landstrich::math::cos(w), landstrich::math::sin(w)); plus(mal(u, c), mal(v, s)) };
         let uv = f.mitte(0.5 * (a[0] + a[2]).abs());
         if kantig {
@@ -267,6 +332,12 @@ impl Bauplatz {
             }
         }
     }
+}
+
+/// a direction round an axis: the i-th of n, u and v square to it
+fn richtung_um(u: V, v: V, n: usize, i: f32) -> V {
+    let w = i * core::f32::consts::TAU / n as f32;
+    plus(mal(u, landstrich::math::cos(w)), mal(v, landstrich::math::sin(w)))
 }
 
 /// the part of a face between two heights of its own measure

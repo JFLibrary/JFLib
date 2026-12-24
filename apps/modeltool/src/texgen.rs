@@ -163,7 +163,8 @@ pub type TexCache = BTreeMap<String, TexMaps>;
 #[cfg(not(target_arch = "wasm32"))]
 pub fn maps<'c>(cache: &'c mut TexCache, t: &TexSpec, size: usize) -> &'c TexMaps {
     let key = alloc::format!("{} {}", t.key(), size);
-    cache.entry(key).or_insert_with(|| generate(t, size))
+    // ((Munster) the pictures of a model made elsewhere, as large as they are: vorlage.rs)
+    cache.entry(key).or_insert_with(|| crate::vorlage::maps(&t.kind).unwrap_or_else(|| generate(t, size)))
 }
 
 /// (L3, B14) the maps of all these textures the cache does not have yet, several at a time beside each other: the same maps in the cache as

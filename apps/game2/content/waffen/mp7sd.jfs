@@ -1,12 +1,22 @@
-// (Munster) Die MP7SD als Modell: die MP7A2 (mp7a2.jfs) mit einem Schalldämpfer auf dem kurzen Lauf, an der Stelle ihrer Mündung.  sd_teile.jfs
-// setzt sie zusammen und sagt, wie; die Parameter sind die jeder Waffe (teile, gelenk_NAME, auf, halb).
-let sd = import("sd_teile.jfs")
-let A = import("mp7a2.jfs")
+// (Munster) Die MP7SD nach J4FFs Modell (vorlage.jfs, WAFFE.md): die MP7A2 mit Schalldämpfer, die Klappvisiere umgelegt, auf der Schiene unser Rotpunktvisier.
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let vl = import("vorlage.jfs")
+let vf = import("visier_fein.jfs")
+let wf = import("waffe_fein.jfs")
 let M = import("mp7sd_masse.jfs")
 
-fn waffe() { return sd.ohne(A.waffe(), "waffe muendung") + sd.daempfer(0.1500, M.MUENDUNG[2], 0.0175, M.MUENDUNG[1], "waffe_schwarz") }
-let gelenk = A.gelenk
+pm.all()
+wm.all()
 
-sd.bauen(M, {waffe: waffe, gelenk: gelenk}, A.M)
-sd.kameras(M)
-sd.budget(12000)
+wf.materialien()
+let SCHIENE = 0.0672   // ihre Oberkante
+let punkt = vf.rotpunkt_rohr(-0.055, SCHIENE, 0.03, 0.0125, 0.062, "waffe_schwarz", "waffe_scheibe", "waffe_blank")
+let T = vl.lade(M, punkt)
+let waffe = T.waffe
+let gelenk = T.gelenk
+
+bau.bauen(M, T)
+bau.kameras(M)
+bau.budget(60000)

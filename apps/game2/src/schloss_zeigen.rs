@@ -112,7 +112,7 @@ pub fn stadtzeit(zeit: Tageszeit, takt: f64) -> f64 {
         Tageszeit::Morgen => 9.0 * 60.0 + 12.0,
         Tageszeit::Mittag => 12.0 * 60.0 + 20.0,
         Tageszeit::Abend => 18.0 * 60.0 + 40.0,
-        Tageszeit::Daemmerung => 20.0 * 60.0 + 50.0,
+        Tageszeit::Daemmerung | Tageszeit::Nacht => 20.0 * 60.0 + 50.0,
     };
     rest(ab + takt * DT / 60.0, 1440.0)
 }

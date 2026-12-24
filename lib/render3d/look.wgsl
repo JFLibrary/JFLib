@@ -32,7 +32,7 @@ struct Look {
     ground: vec4f,
     glow: vec4f,
     sun_h: vec4f,
-    // the terrain: x triplanar on steep slopes, y its layers' normal maps; z, w: 6 and 4, the bounds of look_shade's loop
+    // the terrain: x triplanar on steep slopes, y its layers' normal maps; z, w: 7 and 4, the bounds of look_shade's loop
     // over its textures and of terrain_look's over the layers (from the block, not constants: compilers unroll loops of
     // a constant bound, and every copy of sample_texture, a large switch over the arrays, costs a browser seconds)
     terrain: vec4f,
@@ -42,6 +42,8 @@ struct Look {
     rot: array<vec4f, 8>,
     // the filter's Vogel disc (32 points of unit radius), then the search's (16 points), two to an entry
     disk: array<vec4f, 24>,
+    // (GAME2, the region's houses) the origin's place in the world modulo 1024 m
+    place: vec4f,
 }
 
 // a material's detail textures (look.rs: per slot of the material table; Material::flags 8 says it has them)
@@ -53,18 +55,26 @@ struct Detail {
     normal_scale: f32,
     fade0: f32,
     fade1: f32,
-    reserved: f32,
+    // (GAME2, the region's houses) what the years leave (look.rs Weather): its texture's word, its strength in sevenths in the three highest bits
+    weather: u32,
 }
 
 @group(0) @binding(8) var<uniform> look: Look;
 @group(2) @binding(4) var<storage, read> details: array<Detail>;
 // (engine wave 1) the air (air_over.wgsl's block, zeros without it), the noise of its clouds (air_cloud.wgsl)
 @group(2) @binding(5) var<uniform> air: AirBlock;
-@group(2) @binding(6) var air_noise: texture_2d<f32>;
+@group(2) @binding(6) var air_noise: texture_2d_array<f32>;
 @group(2) @binding(7) var air_rep: sampler;
 
-// Material::flags: detail textures
+// Material::flags: detail textures; a window with a room behind it (MaterialDesc::rooms); the first of a family of materials
 const DETAIL: u32 = 8u;
+const ROOMS: u32 = 32u;
+const FAMILY: u32 = 64u;
+// (GAME2, the region's houses) a picture of whole storeys with panes in it (Rooms::storeys)
+const STOREYS: u32 = 128u;
+// the pipeline may draw windows with rooms: MASK, single-sided (their lists are apart from walls' and from leaves', so that neither pays for a shader
+// that holds a whole room)
+@id(10) override WINDOWS: bool = false;
 
 // what a point's shading gives: the light of the sun, the point and spot lights and the emission; the ambient light (or the
 // sky's) times the material's occlusion; the geometric normal (turned round on a back face) for the ambient occlusion
@@ -72,6 +82,8 @@ struct LookLight {
     direct: vec3f,
     ambient: vec3f,
     normal: vec3f,
+    // how much of the sun reaches it (no light yet)
+    sun: f32,
 }
 
 // ---------------------------------------------------------------- soft shadows
@@ -216,10 +228,16 @@ fn look_shadow(p: vec3f, ng: vec3f, px: vec3f, py: vec3f, pix: vec2f) -> f32 {
     return sun_shadow(p, ng);
 }
 
+const CROWN_LIT: f32 = 0.55;
+const CROWN_OUT: f32 = 9.0;
+
 // (GAME2, the region's woods) the same for leaves: the cascade that holds the point, one tap a little beside it, elsewhere in each frame (the
 // leaves are finer than a penumbra; over time the taps settle)
-fn leaf_shadow(p: vec3f, pix: vec2f) -> f32 {
+// `beyond`: what is left of the sun where no cascade reaches: a crown of cards (Leaves::cards) shades itself; it goes over to the mean of
+// that from the middle of the last cascade on, not at its edge, where one would see a tree grow light
+fn leaf_shadow(p: vec3f, pix: vec2f, beyond: f32) -> f32 {
     let n = u32(lights.shadow.x);
+    let band = select(max(look.soft.w, 0.05), 0.5, beyond < 1.0);
     let lo = 3.0 / lights.shadow.y;
     let turn = fract(52.9829189 * fract(dot(pix + 5.588238 * f32(look.ground.w), vec2f(0.06711056, 0.00583715)))) * 6.2831853;
     let beside = vec2f(cos(turn), sin(turn)) * (1.3 / lights.shadow.y);
@@ -230,10 +248,10 @@ fn leaf_shadow(p: vec3f, pix: vec2f) -> f32 {
         if look_inside(s, lo) {
             let e = max(abs(s.x - 0.5), abs(s.y - 0.5)) / (0.5 - lo);
             let v = textureSampleCompareLevel(shadow_map, shadow_cmp, s.xy + beside, k, s.z + c.info.x * c.info.y * 2.0);
-            return select(v, mix(v, 1.0, smoothstep(1.0 - max(look.soft.w, 0.05), 1.0, e)), k + 1u == n);
+            return select(v, mix(v, beyond, smoothstep(1.0 - band, 1.0, e)), k + 1u == n);
         }
     }
-    return 1.0;
+    return beyond;
 }
 
 // ---------------------------------------------------------------- the sun's shadows beyond the cascades (GAME2 engine wave 1; far_shadow.rs)
@@ -250,6 +268,9 @@ struct FarMap {
 // a texel: up to which height over the floor the shadow stands there, how far away what throws it stands (far_shadow.wgsl)
 @group(2) @binding(8) var far_map: texture_2d_array<f32>;
 @group(2) @binding(10) var<uniform> far: FarMap;
+
+// (GAME2, the region) how much of the sun what stands on a terrain's map leaves a point of it (look_ground.wgsl)
+var<private> sun_left: f32 = 1.0;
 
 // (an impostor is seen at its middle, the light falls on its outside: its points are looked up this much farther out)
 var<private> far_out: vec3f = vec3f(0.0);
@@ -358,6 +379,11 @@ fn sky_radiance(r: vec3f, roughness: f32) -> vec3f {
 
 // ---------------------------------------------------------------- shading
 
+// (GAME2, the region's houses) a window's surface: a normal of its own in place of the geometry's (0: none), how much of the point is a pane
+// (its mirror image is look_point's)
+var<private> bent: vec3f = vec3f(0.0);
+var<private> pane: f32 = 0.0;
+
 // shade's work, the light kept apart (direct, ambient).  mi: the material's slot (its detail textures); pix: the pixel
 fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: vec3f, dx: vec2f, dy: vec2f, px: vec3f, py: vec3f, back: bool, pix: vec2f) -> LookLight {
     var c = c0.xyz;
@@ -380,26 +406,88 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
         d = details[mi];
         dw = 1.0 - smoothstep(d.fade0, d.fade1, length(view.eye.xyz - world));
     }
-    // the textures through one call of sample_texture (look.terrain.z: 6 slots): metallic and roughness, the normal map,
-    // the detail's albedo and normal map (at its scale), the occlusion, the emission
-    let slots = u32(look.terrain.z);
+    // (GAME2, the region's houses) the years: laid over the world, on a wall along it and up, else as seen from above
+    var years = NO_TEXTURE;
+    var worn = 0.0;
+    var wuv = vec2f(0.0);
+    var wx = vec2f(0.0);
+    var wy = vec2f(0.0);
+    var aged = vec4f(0.5);
+    if (m.flags & DETAIL) != 0u && d.weather != NO_TEXTURE {
+        years = d.weather & 0x1fffffffu;
+        worn = f32(d.weather >> 29u) * (1.0 / 7.0);
+        let w = world + look.place.xyz;
+        wuv = w.xz;
+        wx = px.xz;
+        wy = py.xz;
+        if abs(ng.y) < 0.5 {
+            if abs(ng.x) > abs(ng.z) {
+                wuv = vec2f(w.z, -w.y);
+                wx = vec2f(px.z, -px.y);
+                wy = vec2f(py.z, -py.y);
+            } else {
+                wuv = vec2f(w.x, -w.y);
+                wx = vec2f(px.x, -px.y);
+                wy = vec2f(py.x, -py.y);
+            }
+        }
+    }
+    // the textures through one call of sample_texture (look.terrain.z: 7 slots): metallic and roughness, the normal map,
+    // the detail's albedo and normal map (at its scale), the occlusion, the emission, the years
     let lev = look.sun_h.w;
     var spread = 0.0;
-    for (var q = 0u; q < slots; q++) {
+    // (which of them there are: most surfaces have one or two, and a turn of the loop costs as much as a texture's look-up)
+    var todo = 0u;
+    if m.textures.y != NO_TEXTURE {
+        todo = 1u;
+    }
+    if m.textures.z != NO_TEXTURE {
+        todo = todo | 2u;
+    }
+    if dw > 0.0 {
+        if d.albedo != NO_TEXTURE {
+            todo = todo | 4u;
+        }
+        if d.normal != NO_TEXTURE {
+            todo = todo | 8u;
+        }
+    }
+    if m.textures.w != NO_TEXTURE {
+        todo = todo | 16u;
+    }
+    if m.emissive_texture != NO_TEXTURE {
+        todo = todo | 32u;
+    }
+    if years != NO_TEXTURE {
+        todo = todo | 64u;
+    }
+    while todo != 0u {
+        let q = firstTrailingBit(todo);
+        todo = todo & (todo - 1u);
         var t = NO_TEXTURE;
         switch q {
             case 0u: { t = m.textures.y; }
             case 1u: { t = m.textures.z; }
-            case 2u: { t = select(NO_TEXTURE, d.albedo, dw > 0.0); }
-            case 3u: { t = select(NO_TEXTURE, d.normal, dw > 0.0); }
+            case 2u: { t = d.albedo; }
+            case 3u: { t = d.normal; }
             case 4u: { t = m.textures.w; }
-            default: { t = m.emissive_texture; }
+            case 5u: { t = m.emissive_texture; }
+            default: { t = years; }
         }
-        if t == NO_TEXTURE {
-            continue;
+        var u = uv;
+        var gx = dx;
+        var gy = dy;
+        var k = 1.0;
+        if q == 2u || q == 3u {
+            k = d.scale;
         }
-        let k = select(1.0, d.scale, q == 2u || q == 3u);
-        let r = sample_texture(t, uv * k, dx * k * lev, dy * k * lev);
+        if q > 5u {
+            u = wuv;
+            gx = wx;
+            gy = wy;
+            k = 0.0390625;
+        }
+        let r = sample_texture(t, u * k, gx * k * lev, gy * k * lev);
         switch q {
             case 0u: {
                 roughness = roughness * r.y;
@@ -425,9 +513,23 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
             case 4u: {
                 ao = 1.0 + m.occlusion * (r.x - 1.0);
             }
-            default: {
+            case 5u: {
                 emissive = emissive * r.xyz;
             }
+            default: { aged = r; }
+        }
+    }
+    if worn > 0.0 {
+        let patches = 0.62 * (aged.x - 0.5);
+        if ng.y > 0.3 {
+            // (a roof, a ledge: patches; moss, more where the sun does not dry it; lichens in rings)
+            c = c * (1.0 + worn * patches * 0.95);
+            let north = clamp(0.15 - 1.3 * ng.z, 0.0, 1.0);
+            c = mix(c, vec3f(0.085, 0.095, 0.040) * (0.7 + 0.6 * aged.x), worn * 0.72 * smoothstep(0.70, 0.90, aged.z + 0.24 * north));
+            c = mix(c, vec3f(0.36, 0.36, 0.27), worn * 0.40 * aged.w * smoothstep(0.40, 0.62, aged.x));
+        } else {
+            c = c * (1.0 + worn * (patches + 0.20 * (aged.y - 0.5)));
+            c = c * mix(vec3f(1.0), vec3f(0.70, 0.68, 0.62), worn * 0.50 * smoothstep(0.54, 0.80, aged.y));
         }
     }
     metallic = clamp(metallic, 0.0, 1.0);
@@ -435,6 +537,9 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     var n = ng;
     if bump {
         n = bumped(ng, tn, px, py, dx, dy);
+    }
+    if dot(bent, bent) > 0.0 {
+        n = bent;
     }
     // (a card of leaves has its crown's normal on both sides)
     if back {
@@ -453,14 +558,21 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     if leaf != 0u {
         // (what one leaf lets through the next one still has: never quite dark in there)
         let some = 0.35 * f32(m.leaves & 255u) * (1.0 / 255.0);
-        sun = some + (1.0 - some) * leaf_shadow(world, pix);
+        // (seen from the sun a crown is light, from the side it is half in its own shade)
+        let own = select(1.0, clamp(CROWN_LIT + 0.22 * nl, 0.35, 1.0), (m.leaves & CARDS) != 0u);
+        if (m.leaves & CARDS) != 0u {
+            // (a crown throws a far shadow itself: its leaves are looked up as far out of it as it is large)
+            far_out = lights.sun_dir.xyz * CROWN_OUT;
+        }
+        sun = some + (1.0 - some) * leaf_shadow(world, pix, own);
     } else if lights.shadow.x > 0.0 && nl > 0.0 {
         sun = look_shadow(world, ng, px, py, pix);
     }
     // (engine wave 1) what stands farther away in the sun's way than the cascades reach: hills, woods, houses; the clouds
-    sun = far_shadow(world, ng, sun) * cloud_shadow(world);
+    sun = far_shadow(world, ng, sun) * cloud_shadow(world) * sun_left;
     var out: LookLight;
     out.normal = ng;
+    out.sun = sun;
     if (m.flags & TOON) != 0u {
         out = look_toon(m.toon, c, n, ng, v, world, ao, sun);
         out.direct = out.direct + emissive;
@@ -494,6 +606,7 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     if look.sky.w != 0.0 {
         diffuse = sky_irradiance(n);
         specular = sky_radiance(reflect(-v, n), roughness);
+        specular = specular * (1.0 - pane);
     } else if lights.env.x > 0.0 {
         diffuse = sh_irradiance(n) * lights.env.x;
         specular = textureSampleLevel(env_cube, env_smp, reflect(-v, n), roughness * lights.env.y).xyz * lights.env.x;
@@ -601,14 +714,396 @@ fn look_split(l: LookLight) -> LookSplit {
     return out;
 }
 
+// ---------------------------------------------------------------- windows with rooms behind them (MaterialDesc::rooms; docs/RENDER3D.md "Fenster mit Räumen")
+
+// what a window gives look_shade (its frame: c, n, roughness; how much of the point is a pane) and what is seen through the pane: the light on it
+// from the sky, from the sun (before its shadow), from the room's own lamp
+struct Room {
+    c: vec3f,
+    n: vec3f,
+    roughness: f32,
+    pane: f32,
+    sky: vec3f,
+    sun: vec3f,
+    lamp: vec3f,
+}
+
+// a number out of a window's own (0 ..= 1)
+fn room_dice(seed: f32, k: f32) -> f32 {
+    return fract(sin(seed * 12.9898 + k * 78.233) * 43758.547);
+}
+
+// what lies across the street from a window, as a pane shows it: a row of houses about the horizon, the sky and its clouds over them
+fn pane_mirror(r: vec3f, world: vec3f) -> vec3f {
+    let level = max(length(r.xz), 1e-3);
+    // (about the horizon in steps, each a house of its own height and colour)
+    let turn = atan2(r.z, r.x) * 5.7;
+    let i = floor(turn);
+    let a = fract(sin(i * 91.7) * 43758.547);
+    let b = fract(sin(i * 37.1 + 2.0) * 43758.547);
+    // (a gable now and then)
+    let top = 0.20 + 0.26 * a - select(0.0, 0.22 * abs(turn - i - 0.5), b > 0.5);
+    let up = r.y / level;
+    let side = vec3f(-r.x, 0.0, -r.z) / level;
+    let wall = mix(vec3f(0.42, 0.36, 0.29), vec3f(0.30, 0.27, 0.25), b) * (0.75 + 0.5 * a);
+    let house = wall * (sky_irradiance(side) + lights.sun_color.xyz * (0.55 * max(dot(side, lights.sun_dir.xyz), 0.0) / PI));
+    let street = vec3f(0.16, 0.155, 0.15) * sky_irradiance(vec3f(0.0, 1.0, 0.0));
+    var sky = look.sky.xyz * (1.0 - 0.35 * clamp(r.y, 0.0, 1.0)) + look.glow.xyz * (0.5 + 0.5 * dot(r, look.sun_h.xyz));
+    if air.body.w > 0.0 && r.y > 0.04 {
+        // (the clouds as their map has them, where the ray goes through their foot)
+        let q = world.xz + r.xz * (max(air.cloud.x + 0.2 * air.cloud.y - world.y, 0.0) / r.y);
+        let m = body_map(q, 1.0).x;
+        let cloud = look.sky.xyz * 0.9 + lights.sun_color.xyz * (0.30 / PI);
+        sky = mix(sky, cloud, smoothstep(-60.0, 260.0, m) * smoothstep(0.04, 0.16, r.y) * 0.8);
+    }
+    let high = smoothstep(top - 0.012, top + 0.012, up);
+    let low = smoothstep(-0.10, -0.06, up);
+    return mix(mix(street, house, low), sky, high);
+}
+
+// a window's point.  Its cell of the base texture is the window as one sees it from outside: the frame with its bars, premultiplied, its alpha how solid
+// it is; the normal map gives the frame its edges.  The length of the vertices' normal less 1 is the window's number: bits 0 ..= 7 its seed, 8 ..= 11 the
+// kind of room, 12: a lamp is on, 13: always, 14 ..= 16: what hangs behind the pane, 17: nothing does.  The whole
+// parts of its uv plus 1 are its breadth and height in sixteenths of a metre
+// (foot: how broad a pixel is on the wall, m)
+fn room_seen(mi: u32, m: Material, normal: vec3f, uv: vec2f, world: vec3f, dx: vec2f, dy: vec2f, foot: f32) -> Room {
+    let d = details[mi];
+    let len = max(length(normal), 1e-3);
+    let ng = normal / len;
+    let code = u32(max(len - 0.5, 0.0));
+    let lev = look.sun_h.w;
+    // the wall's own axes: to the right as one stands before it, up, out
+    var t = vec3f(ng.z, 0.0, -ng.x);
+    t = t * inverseSqrt(max(dot(t, t), 1e-6));
+    let b = cross(ng, t);
+    let away = world - view.eye.xyz;
+    let dist = max(length(away), 1e-3);
+    let v = away / dist;
+    // (metres aside and up for a metre into the room)
+    let into = max(-dot(v, ng), 0.05);
+    let slope = vec2f(dot(v, t), dot(v, b)) / into;
+    let cells = vec2f(d.scale, d.strength * 64.0);
+    let whole = floor(uv);
+    let at = (uv - whole) * cells;
+    let cell = floor(at);
+    let size = (whole + 1.0) * 0.0625;
+    // where in the window (m, from its lower left corner)
+    let q = ((at - cell) - 0.004) * (1.0 / 0.992);
+    let p = vec2f(q.x, 1.0 - q.y) * size;
+    let kind = (code >> 8u) & 15u;
+    // (one of the shops, 6 ..= 11)
+    let shop = kind - 6u < 6u;
+    let seed = f32(code & 255u) + f32(kind) * 3.0;
+    let r0 = room_dice(seed, 1.0);
+    let r1 = room_dice(seed, 2.0);
+    let r2 = room_dice(seed, 3.0);
+    let r3 = room_dice(seed, 4.0);
+    // ---- the room about the window: how far its walls stand from the window's edges, its floor, its ceiling, how deep it is
+    var lo = vec3f(-0.45 - 1.3 * r0, -0.85, 0.0);
+    var hi = vec3f(size.x + 0.45 + 1.3 * r1, size.y + 0.32, 3.2 + 1.8 * r2);
+    if shop {
+        lo = vec3f(-1.2 - 1.6 * r0, -0.28, 0.0);
+        hi = vec3f(size.x + 1.2 + 1.6 * r1, size.y + 0.55, 4.6 + 1.6 * r2);
+    }
+    if kind == 5u || kind == 14u {
+        // (a hall, a church)
+        lo = vec3f(-4.0, -1.4, 0.0);
+        hi = vec3f(size.x + 4.0, size.y + 1.4, 9.0);
+    }
+    let room = hi - lo;
+    // ---- where the look through the pane ends: a side wall, the floor or the ceiling, the back
+    const GLASS: f32 = 0.05;
+    let o = p + slope * GLASS;
+    let to_side = select(lo.x - o.x, hi.x - o.x, slope.x > 0.0) / select(min(slope.x, -1e-4), max(slope.x, 1e-4), slope.x > 0.0);
+    let to_flat = select(lo.y - o.y, hi.y - o.y, slope.y > 0.0) / select(min(slope.y, -1e-4), max(slope.y, 1e-4), slope.y > 0.0);
+    let deep = max(min(min(to_side, to_flat), hi.z), 0.0);
+    let end = vec3f(o + slope * deep, deep);
+    // ---- the tiles of what is inside: the curtain right behind the pane, what stands in the room, the wall it ends at
+    const TILE: f32 = 0.125;
+    const RIM: f32 = 0.012;
+    var tile = vec2f(f32((code >> 14u) & 7u), 0.0);
+    if (code & 131072u) != 0u {
+        tile.x = -1.0;
+    }
+    var stand = vec2f(floor(8.0 * room_dice(seed, 5.0)), 3.0);
+    var back = vec2f(floor(8.0 * room_dice(seed, 6.0)), 1.0);
+    if shop {
+        stand = vec2f(f32(kind) - 6.0, 5.0);
+        back = vec2f(f32(kind) - 6.0, 4.0);
+    } else if kind >= 1u {
+        stand = vec2f(f32(kind & 7u), 6.0);
+        back = vec2f(f32(kind & 7u), 2.0);
+    }
+    let zs = select(0.30 * room.z + 0.35, 0.62, shop);
+    let ps = o + slope * zs;
+    let wide = select(2.7, max(size.x, 1.2), shop);
+    let us = vec2f((ps.x - 0.5 * size.x - select(0.8 * (r1 - 0.5), 0.0, shop)) / wide + 0.5, (ps.y - lo.y) / select(2.7, 2.4, shop));
+    // (0 the back, 1 a side wall, 2 the floor or the ceiling)
+    var ends = 0u;
+    if to_side < hi.z {
+        ends = 1u;
+    }
+    if to_flat < min(hi.z, to_side) {
+        ends = 2u;
+    }
+    let at_back = ends == 0u;
+    let ub = vec2f(select(end.z / room.z, (end.x - lo.x) / room.x, at_back), (end.y - lo.y) / room.y);
+    var face = vec4f(0.0);
+    var inner = vec4f(0.0);
+    var solid = 0.0;
+    var frame = vec3f(0.0);
+    var tn = vec3f(0.0, 0.0, 1.0);
+    var cloth = vec4f(0.0);
+    var things = vec4f(0.0);
+    var wall = vec4f(0.0);
+    let slots = u32(look.terrain.z) - 1u;
+    for (var k = 0u; k < slots; k++) {
+        var w = NO_TEXTURE;
+        var u = uv;
+        var gx = dx * lev;
+        var gy = dy * lev;
+        switch k {
+            case 0u: { w = m.textures.x; }
+            case 1u: {
+                // (the pane lies behind the frame's face: what one sees there may be a bar's side)
+                if foot < 0.03 {
+                    let s = clamp(o / size, vec2f(0.0), vec2f(1.0));
+                    w = m.textures.x;
+                    u = (cell + 0.004 + 0.992 * vec2f(s.x, 1.0 - s.y)) / cells;
+                }
+            }
+            case 2u: { w = m.textures.z; }
+            case 3u: {
+                if tile.x >= 0.0 {
+                    let s = clamp(o / size, vec2f(0.0), vec2f(1.0));
+                    w = d.albedo;
+                    u = (tile + RIM + (1.0 - 2.0 * RIM) * vec2f(select(s.x, 1.0 - s.x, r0 > 0.5), 1.0 - s.y)) * TILE;
+                    let g = foot * TILE / size;
+                    gx = vec2f(g.x, 0.0);
+                    gy = vec2f(0.0, g.y);
+                }
+            }
+            case 4u: {
+                if zs < deep && us.x > 0.0 && us.x < 1.0 && us.y > 0.0 && us.y < 1.0 {
+                    w = d.albedo;
+                    u = (stand + RIM + (1.0 - 2.0 * RIM) * vec2f(select(us.x, 1.0 - us.x, r2 > 0.5), 1.0 - us.y)) * TILE;
+                    let g = foot * (1.0 + zs / (dist * into)) * TILE / wide;
+                    gx = vec2f(g, 0.0);
+                    gy = vec2f(0.0, g);
+                }
+            }
+            default: {
+                if ends < 2u {
+                    w = d.albedo;
+                    // (a side wall shows another of them)
+                    var c = back;
+                    if !at_back && kind == 0u {
+                        c.x = fract((back.x + 3.0) * 0.125) * 8.0;
+                    }
+                    u = (c + RIM + (1.0 - 2.0 * RIM) * vec2f(ub.x, 1.0 - ub.y)) * TILE;
+                    let g = foot * (1.0 + end.z / (dist * into)) * TILE / room.y;
+                    gx = vec2f(g, 0.0);
+                    gy = vec2f(0.0, g);
+                }
+            }
+        }
+        if w == NO_TEXTURE {
+            continue;
+        }
+        let s = sample_texture(w, u, gx, gy);
+        switch k {
+            case 0u: { face = s; }
+            case 1u: { inner = s; }
+            case 2u: { tn = s.xyz * 2.0 - 1.0; }
+            case 3u: { cloth = s; }
+            case 4u: { things = s; }
+            default: { wall = s; }
+        }
+    }
+    // ---- the frame, on its inner edges a bar's side
+    solid = face.w;
+    frame = face.xyz;
+    let edge = (1.0 - solid) * inner.w;
+    frame = frame + inner.xyz * (0.55 * (1.0 - solid));
+    solid = solid + edge;
+    let open = clamp(1.0 - solid, 0.0, 1.0);
+    var out: Room;
+    out.c = frame * m.base_color.xyz;
+    out.pane = open;
+    out.roughness = mix(0.07, 0.55, solid);
+    let outside = sky_irradiance(ng);
+    let ls = vec3f(dot(lights.sun_dir.xyz, t), dot(lights.sun_dir.xyz, b), dot(lights.sun_dir.xyz, ng));
+    let sunny = lights.sun_color.xyz * (1.0 / PI);
+    // (each pane hangs a little askew and is not quite flat: every one mirrors another piece of the sky)
+    let tilt = vec2f(room_dice(seed, 7.0 + floor(2.0 * q.x)), room_dice(seed, 9.0 + floor(2.0 * q.x))) - 0.5;
+    let wave = vec2f(sin(p.y * 5.0 + seed), sin(p.x * 6.0 + 1.7 * seed)) * 0.004;
+    let lean = tilt * 0.05 + wave;
+    out.n = normalize(ng * mix(1.0, max(tn.z, 0.2), solid) + t * mix(lean.x, tn.x * m.normal_scale, solid) + b * mix(lean.y, tn.y * m.normal_scale, solid));
+    // ---- the room's own colours: paper on its walls, boards or a carpet, a white ceiling
+    let tone = room_dice(seed, 11.0);
+    var paper = mix(vec3f(0.62, 0.55, 0.42), vec3f(0.46, 0.52, 0.50), smoothstep(0.3, 0.7, tone));
+    paper = mix(paper, vec3f(0.66, 0.63, 0.58), step(0.55, room_dice(seed, 12.0)));
+    if kind >= 1u {
+        paper = vec3f(0.60, 0.59, 0.55);
+    }
+    var ni = vec3f(0.0, 0.0, 1.0);
+    // (the tiles are premultiplied)
+    var ci = paper * (1.0 - wall.w) + wall.xyz;
+    if ends > 0u {
+        if ends == 1u {
+            ni = vec3f(select(1.0, -1.0, slope.x > 0.0), 0.0, 0.0);
+            ci = ci * 0.9;
+        } else if slope.y > 0.0 {
+            ni = vec3f(0.0, -1.0, 0.0);
+            ci = vec3f(0.70, 0.69, 0.66);
+        } else {
+            ni = vec3f(0.0, 1.0, 0.0);
+            let boards = 0.85 + 0.3 * room_dice(floor(end.x * 7.0), 3.0);
+            ci = mix(vec3f(0.24, 0.15, 0.085) * boards, vec3f(0.24, 0.10, 0.08), step(0.6, r3) * step(abs(end.x - 0.5 * size.x), 1.1) * step(abs(end.z - 1.8), 0.9));
+            if kind >= 1u && !shop {
+                // (slabs, a floor that is washed)
+                ci = vec3f(0.27, 0.27, 0.25) * (0.94 + 0.12 * room_dice(floor(end.x * 2.0) + 7.0 * floor(end.z * 2.0), 2.0));
+            }
+        }
+    }
+    // (darker into its corners)
+    let c0 = abs((end - lo) / room - 0.5) * 2.0;
+    let e0 = select(max(c0.y, select(c0.z, c0.x, at_back)), max(c0.x, c0.z), ends == 2u);
+    var dim = 1.0 - 0.45 * smoothstep(0.72, 1.0, e0);
+    var spot = end;
+    var ct = ci;
+    if things.w > 0.0 {
+        ct = ci * (1.0 - things.w) + things.xyz;
+        spot = mix(end, vec3f(ps, zs), things.w);
+        ni = normalize(mix(ni, vec3f(0.0, 0.3, 1.0), things.w));
+        dim = mix(dim, 1.0, things.w);
+    }
+    // ---- the light in there: the day through the window, the less the deeper; the sun's patch; the lamp under the ceiling
+    let through = open * 0.84;
+    let fall = 0.07 + 0.42 / (1.0 + spot.z * spot.z * 0.55);
+    let bare = 1.0 - cloth.w;
+    out.sky = outside * ct * (fall * dim * through * bare);
+    if shop {
+        // (its lamps are on by day, and its panes are large)
+        out.sky = out.sky + (0.30 * dim * through) * max(outside.x, outside.y) * vec3f(1.0, 0.90, 0.74) * ct;
+    }
+    if ls.z > 0.02 {
+        let e = spot.xy + ls.xy * (spot.z / ls.z);
+        let soft = 0.012 + 0.012 * spot.z;
+        let inside = smoothstep(vec2f(-soft), vec2f(soft), e) * smoothstep(vec2f(-soft), vec2f(soft), size - e);
+        // (the frame's middle bar throws its own)
+        let bar = 1.0 - 0.85 * (1.0 - smoothstep(0.03, 0.03 + soft, abs(e.x - 0.5 * size.x))) * select(1.0, 0.0, shop);
+        out.sun = sunny * ct * (max(dot(ni, vec3f(ls.x, ls.y, ls.z)), 0.0) * inside.x * inside.y * bar * 0.7 * through * bare);
+    }
+    // ---- cloth behind the pane: the day on it from outside
+    let cc = cloth.xyz;
+    out.sky = out.sky + outside * cc * (0.72 * through);
+    out.sun = out.sun + sunny * cc * (max(ls.z, 0.0) * 0.72 * through);
+    if ((code >> 12u) & 1u) != 0u {
+        // (a lamp's light: warm, now and then a cooler one)
+        let hue = room_dice(seed, 13.0);
+        var warm = mix(vec3f(1.0, 0.62, 0.30), vec3f(1.0, 0.80, 0.56), hue);
+        if shop || kind == 4u || kind == 5u {
+            warm = vec3f(1.0, 0.90, 0.74);
+        }
+        let bulb = vec3f(mix(lo.x, hi.x, 0.5), hi.y - 0.45, 0.5 * hi.z);
+        let g = spot - bulb;
+        let power = m.emissive.x * (0.55 + 0.9 * room_dice(seed, 14.0)) * select(3.2, 5.0, shop);
+        let lit = 0.30 + 0.85 / (1.0 + dot(g, g) * 0.45);
+        // (the lamp itself)
+        let ray = normalize(vec3f(slope, 1.0));
+        let off = bulb - vec3f(o, 0.0);
+        let miss = length(off - ray * dot(off, ray));
+        let glow = smoothstep(0.17, 0.12, miss) * step(dot(off, ray), length(vec3f(slope, 1.0)) * deep + 0.1);
+        out.lamp = warm * (power * through) * (bare * (ct * (lit * dim) + vec3f(1.6) * glow * (1.0 - things.w)) + cc * 0.30);
+    }
+    return out;
+}
+
+// what stands across the street and the sky over it as a pane shows them from afar, without clouds
+fn far_mirror(up: f32, here: vec3f) -> vec3f {
+    return mix(here * vec3f(0.36, 0.32, 0.28), look.sky.xyz * 0.85, smoothstep(0.22, 0.34, up));
+}
+
+// a point of an opaque list: its material, of a family the one its normal's length names (Renderer::add_material_family: 4 to the
+// number; a smooth surface's normal is shorter between its corners, by less than a member), a storey's picture with its panes.  (look_shade is called
+// in one place: compilers put its whole body wherever it is called)
+fn look_point(f: VsOut, dx: vec2f, dy: vec2f, px: vec3f, py: vec3f, back: bool) -> LookLight {
+    var mi = f.material;
+    var normal = f.normal;
+    if (materials[mi].flags & FAMILY) != 0u {
+        let l2 = max(dot(normal, normal), 1e-6);
+        mi = mi + u32(max(floor(log2(l2) * 0.25 + 0.85), 0.0));
+        normal = normal * inverseSqrt(l2);
+    }
+    var m = materials[mi];
+    let c = base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w);
+    var open = 0.0;
+    if (m.flags & STOREYS) != 0u {
+        // (a storey from afar: its panes are open in the picture.  Its wall gets old as others do: its row has no finer pattern, only the years)
+        open = clamp(1.0 - c.w, 0.0, 1.0);
+        m.roughness = 0.9;
+        m.flags = DETAIL;
+    }
+    var o = look_shade(mi, m, c, normal, f.uv, f.world, dx, dy, px, py, back, f.position.xy);
+    if open > 0.0 {
+        // (dark rooms, some darker than others, the sky or the houses across in them)
+        let cells = vec2f(details[mi].scale, details[mi].strength * 64.0);
+        let bay = floor((f.uv - floor(f.uv)) * cells);
+        let r = room_dice(bay.x + bay.y * 7.0, 1.0);
+        let v = normalize(f.world - view.eye.xyz);
+        let x = 1.0 - clamp(-dot(v, o.normal), 0.0, 1.0);
+        let up = reflect(v, normalize(o.normal + vec3f(0.0, 0.05 * (r - 0.5), 0.0))).y;
+        let here = sky_irradiance(o.normal);
+        o.ambient = o.ambient + (here * vec3f(1.0, 0.95, 0.88) * (0.045 + 0.07 * r) + far_mirror(up, here) * (0.085 + 0.915 * x * x * x * x * x)) * open;
+    }
+    return o;
+}
+
+// a point of a MASK list after its test; in the pipelines for windows (WINDOWS) one of those: its frame shaded as anything else, behind it the room, on
+// the pane what lies across
+fn mask_point(f: VsOut, m0: Material, c0: vec4f, dx: vec2f, dy: vec2f, px: vec3f, py: vec3f, back: bool) -> LookLight {
+    var m = m0;
+    var c = c0;
+    var r: Room;
+    r.pane = -1.0;
+    if WINDOWS {
+        if (m.flags & ROOMS) != 0u {
+            r = room_seen(f.material, m, f.normal, f.uv, f.world, dx, dy, min(length(px), length(py)));
+            bent = r.n;
+            pane = r.pane;
+            m.textures = vec4u(NO_TEXTURE);
+            m.emissive_texture = NO_TEXTURE;
+            m.emissive = vec3f(0.0);
+            m.metallic = 0.0;
+            m.roughness = r.roughness;
+            m.flags = 0u;
+            c = vec4f(r.c, 1.0);
+        }
+    }
+    var o = look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, back, f.position.xy);
+    if WINDOWS {
+        if r.pane >= 0.0 {
+            o.direct = o.direct + r.sun * o.sun + r.lamp;
+            o.ambient = o.ambient + r.sky;
+        }
+        if r.pane > 0.0 {
+            let v = normalize(f.world - view.eye.xyz);
+            let x = 1.0 - clamp(-dot(v, r.n), 0.0, 1.0);
+            // (two panes, each with two faces)
+            o.ambient = o.ambient + pane_mirror(reflect(v, r.n), f.world) * (r.pane * (0.085 + 0.915 * x * x * x * x * x));
+        }
+    }
+    return o;
+}
+
 @fragment
 fn fs_look(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4f {
     let dx = dpdxFine(f.uv);
     let dy = dpdyFine(f.uv);
     let px = dpdxFine(f.world);
     let py = dpdyFine(f.world);
-    let m = materials[f.material];
-    return look_out(look_shade(f.material, m, base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w), f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
+    return look_out(look_point(f, dx, dy, px, py, DOUBLE_SIDED && !front));
 }
 
 @fragment
@@ -623,7 +1118,7 @@ fn fs_look_mask(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) ve
     if c.w < m.alpha_cutoff || look_faded(f.fade, f.position.xy) {
         discard;
     }
-    return look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
+    return look_out(mask_point(f, m, c, dx, dy, px, py, DOUBLE_SIDED && !front));
 }
 
 // (GAME2, the region's woods) a MASK fragment's coverage alone, as fs_look_mask and fs_look_split_mask decide it: a pass of these writes the depth
@@ -645,8 +1140,7 @@ fn fs_look_split(f: VsOut, @builtin(front_facing) front: bool) -> LookSplit {
     let dy = dpdyFine(f.uv);
     let px = dpdxFine(f.world);
     let py = dpdyFine(f.world);
-    let m = materials[f.material];
-    return look_split(look_shade(f.material, m, base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w), f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
+    return look_split(look_point(f, dx, dy, px, py, DOUBLE_SIDED && !front));
 }
 
 @fragment
@@ -661,7 +1155,7 @@ fn fs_look_split_mask(f: VsOut, @builtin(front_facing) front: bool) -> LookSplit
     if c.w < m.alpha_cutoff || look_faded(f.fade, f.position.xy) {
         discard;
     }
-    return look_split(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
+    return look_split(mask_point(f, m, c, dx, dy, px, py, DOUBLE_SIDED && !front));
 }
 
 // blended instances as fs_blend draws them, shaded here (premultiplied alpha)
@@ -700,6 +1194,12 @@ fn fs_blend_look_air(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location
     return air_over(vec4f(s.xyz * a, a), f.world);
 }
 
+// (GAME2, the region's trees) a deep impostor shows wood among its leaves: what is not greener than it is red lets no light through
+fn impostor_leaves(w: u32, c: vec3f) -> u32 {
+    let leaf = clamp((c.y - c.x) / max(c.y, 1e-4) * 6.0 + 0.4, 0.0, 1.0);
+    return (w & ~255u) | u32(f32(w & 255u) * leaf + 0.5);
+}
+
 // (GAME2 wave 4b) impostors in the picture of style 1 (draw.wgsl's impostor_sample)
 @fragment
 fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
@@ -712,9 +1212,13 @@ fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
     if i.albedo.w < 0.5 || look_faded(f.fade, f.position.xy) {
         discard;
     }
-    let m = impostor_material(f.material);
-    far_out = lights.sun_dir.xyz * f.radius_frames.x;
-    return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
+    var m = impostor_material(f.material);
+    if f.radius_frames.y >= DEEP {
+        m.leaves = impostor_leaves(m.leaves, i.albedo.xyz);
+    } else {
+        far_out = lights.sun_dir.xyz * f.radius_frames.x;
+    }
+    return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), i.at, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }
 
 // (L2) an impostor's coverage alone, as fs_look_impostor and fs_look_split_impostor decide it (the frames' albedo, its alpha, the
@@ -742,7 +1246,11 @@ fn fs_look_split_impostor(f: ImpOut) -> LookSplit {
     if i.albedo.w < 0.5 || look_faded(f.fade, f.position.xy) {
         discard;
     }
-    let m = impostor_material(f.material);
-    far_out = lights.sun_dir.xyz * f.radius_frames.x;
-    return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
+    var m = impostor_material(f.material);
+    if f.radius_frames.y >= DEEP {
+        m.leaves = impostor_leaves(m.leaves, i.albedo.xyz);
+    } else {
+        far_out = lights.sun_dir.xyz * f.radius_frames.x;
+    }
+    return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), i.at, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }

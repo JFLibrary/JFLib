@@ -66,7 +66,7 @@ fn hallen(bau: &mut Bau, y: &Hof, d0: f32, d1: f32, breit: (f32, f32), tief: (f3
                     let art = match kind {
                         0 => { k.dach = if bau.ja(0.7) { Dachform::Shed } else { Dachform::Flach }; k.fassade = if bau.ja(0.6) { Fassade::Klinker } else { Fassade::Beton }; k.hoch = 6.0; Hausart::Fabrik }
                         1 => { k.dach = Dachform::Sattel; k.steil = 0.28; k.hoch = bau.z(9.0, 15.0); k.fassade = Fassade::Blech; Hausart::Fabrik }
-                        3 => { k.fassade = Fassade::Backstein; k.dach = bau.einer(&[Dachform::Flach, Dachform::Sattel]); k.hoch = 4.2; Hausart::Fabrik }
+                        3 => { k.fassade = bau.einer(&[Fassade::Backstein, Fassade::Backstein, Fassade::Klinker, Fassade::Putz, Fassade::Beton]); k.dach = bau.einer(&[Dachform::Flach, Dachform::Sattel, Dachform::Shed, Dachform::Sattel]); k.hoch = bau.z(3.4, 4.8); Hausart::Fabrik }
                         4 => { k.dach = Dachform::Flach; k.hoch = bau.z(8.0, 12.0); Hausart::Lager }
                         _ => { k.dach = bau.einer(&[Dachform::Flach, Dachform::Flach, Dachform::Sattel, Dachform::Tonne]); Hausart::Halle }
                     };
@@ -221,8 +221,13 @@ fn werkshof(bau: &mut Bau, y: &Hof, kind: u8) {
     let q = eckig(y.ort(tor + s * (br + 28.0), 13.0), y.u, 34.0, 16.0);
     if q.iter().all(|e| drin(y.p, *e) && !bau.im_haus(*e, 1.0)) && !bau.im_haus(mi(q[0], q[2], 0.5), 6.0) {
         parkplatz(bau, q.to_vec(), 0.5);
+        let k = kasten(&q);
+        bau.belegen(super::bau::Kiste { m: k.m, u: k.u, a: 0.5 * k.lang, b: 0.5 * k.kurz, reihe: 0 });
     }
-    bau.baeume_in(y.p, 7.0, 1);
+    // ---- the rest of the yard: goods, lorries, heaps
+    let mut raum = super::hofraum::Raum::neu(bau, y.p, y.u, 2.0, 2.2, 1.2);
+    super::hofraum::gewerbehof(bau, y.p, &mut raum);
+    bau.baeume_in(y.p, 5.0, 1);
 }
 
 /// a fence round a polygon with an opening at `tor`
@@ -312,6 +317,8 @@ pub fn kraftwerk(bau: &mut Bau, b: &Block) {
         }
     }
     hallen(bau, &y, 8.0, y.tief - 6.0, (20.0, 40.0), (14.0, 26.0), 16.0, 0.5, 5);
+    let mut raum = super::hofraum::Raum::neu(bau, y.p, y.u, 2.0, 2.2, 1.2);
+    super::hofraum::gewerbehof(bau, y.p, &mut raum);
     zaun_mit_tor(bau, &q, p.o, 5.0, Zaunart::Maschen, 2.4);
 }
 
@@ -398,26 +405,14 @@ pub fn hafen(bau: &mut Bau, b: &Block) {
         hallen(bau, &y, 7.0, y.tief - 6.0, (32.0, 70.0), (24.0, 42.0), 14.0, 0.7, 4);
         return;
     }
-    // ---- cranes on their rails along the quay, a track behind them, tall warehouses
-    for d in [4.5f32, 14.5] {
-        let l: Vec<P> = (0..=8).map(|i| y.ort((i as f32 / 8.0 - 0.5) * 0.94 * y.lang, d)).filter(|q| drin(y.p, *q)).collect();
-        gleis(bau, l);
-    }
-    let n = ((y.lang / 62.0) as i32).max(1);
-    for i in 0..n {
-        let m = y.ort((i as f32 + bau.z(0.3, 0.7)) * y.lang / n as f32 - 0.5 * y.lang, 6.0);
-        let k = Kleid { fassade: Fassade::Blech, farbe: farbe(&mut bau.rng), dach: Dachform::Flach, dachfarbe: 12, hoch: 18.0, steil: 0.0, merkmale: merkmal::FENSTERLOS };
-        let mut x = Riss::neu(m, y.h, k);
-        x.fluegel((-3.0, 3.0), (-3.0, 3.0), 1);
-        x.aufsatz((-1.1, 1.1), (-21.0, 7.0), 18.0, 2.2, Dachform::Flach, 0.0);
-        bau.haus(Hausart::Kran, &x.t, 0, 0.0, 1.0);
-    }
+    // ---- the quay with its cranes lies before the block, by the water (uferzone); here the tall warehouses behind it
+    bau.kaien.extend(super::uferzone::seite(y.o, y.h, y.lang));
     let c = bau.c;
     // (the ground behind the quay to the block's last corner)
     let quai = skalar(y.o, y.h);
     let y = hof_von(&f.p, u);
     let vor = skalar(y.o, y.h) - quai;
-    let mut d = 22.0 + vor;
+    let mut d = 5.0 + vor;
     let mut reihe_nr = 0;
     while d + 16.0 < y.tief {
         let t = bau.z(15.0, 22.0);
@@ -428,7 +423,7 @@ pub fn hafen(bau: &mut Bau, b: &Block) {
                 0 => lager(bau, y.p, y.ort(v + 0.5 * br, d + 0.5 * t), y.u, br, t),
                 1 if reihe_nr > 0 => { let h = bau.z(10.0, 18.0); tanks(bau, y.p, y.ort(v + 0.5 * br, d + 0.5 * t), y.u, 2, 7.0, h); }
                 _ => {
-                    let k = Kleid { fassade: if c.weise.alt[2] > 0.1 || bau.ja(0.6) { Fassade::Backstein } else { Fassade::Beton }, farbe: farbe(&mut bau.rng), dach: bau.einer(&[Dachform::Sattel, Dachform::Flach, Dachform::Mansarde]), dachfarbe: c.dachfarbe(&mut bau.rng), hoch: 3.6, steil: 0.7, merkmale: merkmal::TORE };
+                    let k = Kleid { fassade: if c.nord() || bau.ja(0.6) { Fassade::Backstein } else { Fassade::Beton }, farbe: farbe(&mut bau.rng), dach: bau.einer(&[Dachform::Sattel, Dachform::Flach, Dachform::Mansarde]), dachfarbe: c.dachfarbe(&mut bau.rng), hoch: 3.6, steil: 0.7, merkmale: merkmal::TORE };
                     let g = 3 + bau.wurf(4) as u8;
                     let mut x = Riss::neu(y.ort(v + 0.5 * br, d), y.h, k);
                     x.fluegel((-0.5 * br, 0.5 * br), (0.0, t), g);
@@ -488,6 +483,8 @@ pub fn zeche(bau: &mut Bau, plan: &Plan, b: &Block, u: P) {
         bau.stelle(y.p, Hausart::Buero, &x, 0, 1.0, 2.0);
     }
     hallen(bau, &y, 24.0, 0.78 * y.tief, (18.0, 34.0), (14.0, 24.0), 12.0, 0.5, 3);
+    let mut raum = super::hofraum::Raum::neu(bau, y.p, y.u, 2.0, 2.2, 1.2);
+    super::hofraum::gewerbehof(bau, y.p, &mut raum);
     zaun_mit_tor(bau, &f.p, y.ort(-0.12 * y.lang, 0.0), 5.0, Zaunart::Mauer, 2.4);
 }
 
@@ -699,7 +696,7 @@ pub fn bahnhof(bau: &mut Bau, plan: &Plan) {
                 let s = if i % 2 == 0 { 0.09 } else { -0.09 } * ((i + 1) / 2) as f32;
                 let (p, d) = an_stelle(l, (h.s + s * halb).clamp(5.0, ganz - 5.0));
                 let k = Kiste { m: hin(p, innen(d), (ab - 5.3) * h.seite), u: d, a: lang, b: 3.3, reihe: 0 };
-                if bau.platz(&k, 0.0, 0.0) {
+                if bau.platz_rampe(&k, 0.0) {
                     bau.grund(eckig(k.m, d, 2.0 * lang, 6.6).to_vec(), Grund::Beton);
                     bau.belegen(k);
                     // (its slope at one end, the rest level: bodies and picture come from it)

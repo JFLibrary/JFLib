@@ -1,0 +1,4 @@
+#!args --test rooms
+# (GAME2, the houses of the region) three materials of a family (Renderer::add_material_family) in one mesh against three
+# meshes; a window (MaterialDesc::rooms): its frame as a wall, the room behind its pane with and without a lamp; the years on
+# a wall (Detail::weather); refusals; Voll and Basis

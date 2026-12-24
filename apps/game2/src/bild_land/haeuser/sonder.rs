@@ -17,7 +17,7 @@ pub fn sonder(f: &Fluegel, bp: &mut Bauplatz, nr: usize) -> bool {
     let r = f.r.a.min(f.r.b);
     let o = |y: f32| f.r.p(0.0, y, 0.0);
     let (fern, nah) = (f.stufe == Stufe::Fern, f.stufe == Stufe::Nah);
-    let n = match f.stufe { Stufe::Nah => 28, Stufe::Mittel => 18, Stufe::Fern => 10 };
+    let n = match f.stufe { Stufe::Nah => 28, Stufe::Mittel | Stufe::Weit => 18, Stufe::Fern => 10 };
     match f.haus.art {
         // (the roof over the pumps stands on posts, the pumps between them)
         Hausart::Tankstelle if t.ab > 0.5 => {

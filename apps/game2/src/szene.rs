@@ -220,7 +220,8 @@ fn stufe(l: &Licht) -> f32 {
 /// (Engine wave 1) the air of the place, the time and the weather at the GPU's costs (luft.rs, render3d's Air: sky, haze, fog, clouds); the
 /// sun's colour and the sky light follow from it
 pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
-    s.set_air(Some(&l.luft.for_class(q.class)))?;
+    let luft = l.luft.for_class(q.class);
+    s.set_air(Some(&luft))?;
     s.set_wind(l.wind);
     let mal = |a: [f32; 3], b: [f32; 3]| [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
     let f = s.air_light(l.sonne).ok_or(GpuError::Invalid("game2: die Szene hat keine Luft"))?;
@@ -700,6 +701,7 @@ struct Gpu {
     handwaffen: Option<crate::bild_handwaffe::Teile>,
     /// (engine wave 1) the town's smoke and dust (None: on the training area, in the replica)
     stadtrauch: Option<crate::stadtrauch::Stadtrauch>,
+    autowolken: Option<crate::bild_autowolken::Autowolken>,
     /// (wave 5, the story) the arrival's train and the suitcase, where the town's people are
     zug: Option<crate::bild_zug::Teile>,
     /// (2026-12-16) the GPU's time of the window's pictures: two stamps for each of MESSPLAETZE pictures that take turns (None: the
@@ -812,6 +814,8 @@ pub struct Szene {
     /// renderer's arrays are reserved for all of them first
     /// (false: as in wave 4a, every texture that is ready at once, the arrays growing as they come; game2 --bench compares)
     pub budget: bool,
+    /// (2026-12-24) the rooms of the renderer's growing stores in the last picture: the log says when one of them grew
+    platz_bisher: Vec<u32>,
     /// (wave 5) the tram and the vehicles loaded in any baked world, not only where the town's life is (their pictures and their test)
     pub fuhrpark: bool,
     /// (Munster) the training area's ground instead of the town
@@ -975,7 +979,7 @@ impl Szene {
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
         let soldat = SoldatDaten::eingebaut()?;
-        Ok(Szene { mitschnitt: crate::mitschnitt::Kamera::neu(), uniform: String::new(), welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, stand: [0; 4], spielzeit: (0.0, 0), kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
+        Ok(Szene { platz_bisher: Vec::new(), mitschnitt: crate::mitschnitt::Kamera::neu(), uniform: String::new(), welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, stand: [0; 4], spielzeit: (0.0, 0), kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
     }
 
     /// (Munster) the training area: the town's models, none of its cells
@@ -1011,8 +1015,24 @@ impl Szene {
         self.gpu.as_ref().and_then(|g| g.munster.as_ref()).and_then(|m| m.land_stand()).unwrap_or_default()
     }
 
+    /// (for the measurements) the region's cars out of the picture, in it again
+    pub fn autos_zeigen(&mut self, wie: f32) -> gpu::Result<()> {
+        let Some(g) = self.gpu.as_mut() else { return Ok(()) };
+        g.munster.as_ref().map_or(Ok(()), |m| m.autos_zeigen(&mut g.r, wie))
+    }
+
+    /// (for the measurements) the cars that were touched
+    pub fn autos_stand(&self) -> String {
+        self.gpu.as_ref().and_then(|g| g.munster.as_ref()).and_then(|m| m.autos_stand()).unwrap_or_default()
+    }
+
+    /// (for the measurements) what of it is missing about the eye (t_laden.rs)
+    pub fn land_fehlt(&self) -> crate::t_laden::Fehlt {
+        self.gpu.as_ref().and_then(|g| g.munster.as_ref()).and_then(|m| m.land_fehlt()).unwrap_or_default()
+    }
+
     /// (for the measurements) what its parts took in the last picture (µs, bild_land/mod.rs)
-    pub fn land_zeiten(&self) -> Option<[u64; 8]> {
+    pub fn land_zeiten(&self) -> Option<[u64; 10]> {
         self.gpu.as_ref()?.munster.as_ref()?.land_zeiten()
     }
 
@@ -1258,7 +1278,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, tuer: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, waerme: false, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
+            return Ok(Gpu { munster: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, waerme: false, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, autowolken: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1497,7 +1517,7 @@ impl Szene {
         // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
         // instance goes up anew and the smoke in the air is gone)
         let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, waerme: false, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
+        let mut g = Gpu { munster, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, waerme: false, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, autowolken: None, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1507,6 +1527,7 @@ impl Szene {
         let sofort = self.sofort() && !self.geduldig;
         // (Munster) the magnification of the Tiger's sight: the pieces in full detail and the sun's shadows reach as much farther
         let nah = self.bild.leben.gefecht.meiner().filter(|p| self.bild.im_panzer && p.platz == game2_core::panzer::Platz::Richtschuetze).map_or(1.0, |p| p.zoom.clamp(1.0, 2.6));
+        let ort = match &self.gelaende { Some(g) if g.land.is_some() => Ort::Land, Some(_) => Ort::Heide, None => Ort::Stadt };
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
         // (over open land one looks farther)
         let weit = if self.gelaende.is_some() { 1.9 * SCHATTEN } else { SCHATTEN };
@@ -1565,8 +1586,16 @@ impl Szene {
         }
         // the light of the time of day and the weather
         if g.zeit != Some((self.bild.zeit, self.bild.wetter)) {
-            let ort = if self.gelaende.is_some() { Ort::Heide } else { Ort::Stadt };
-            let l = licht(ort, self.bild.zeit, self.bild.wetter);
+            let mut l = licht(ort, self.bild.zeit, self.bild.wetter);
+            // ((the region) each land has its own clouds (one of 241 skies), and the mist lies in its valleys: the lowest fifth of it)
+            if let Some(land) = self.gelaende.as_ref().and_then(|g| g.land) {
+                if let Some(b) = l.luft.clouds.as_mut().and_then(|c| c.body.as_mut()) {
+                    b.seed = (land.0.seed % 241) as u32;
+                }
+                if let Some(f) = l.luft.fog.as_mut() {
+                    f.base = crate::luft::talhoehe(&land.0.feld.v);
+                }
+            }
             einstellen(&mut g.s, &g.q, &l)?;
             if let Some(p) = &mut g.panzer {
                 p.rauch.stufe = stufe(&l);
@@ -1580,7 +1609,7 @@ impl Szene {
             if let Some(p) = &g.panzer {
                 p.erwaermen(&mut g.r, g.waerme.then(|| 1.0 / g.s.exposure().max(1e-6)))?;
             }
-            let l = licht(if self.gelaende.is_some() { Ort::Heide } else { Ort::Stadt }, self.bild.zeit, self.bild.wetter);
+            let l = licht(ort, self.bild.zeit, self.bild.wetter);
             g.s.set_grading(Some(&if g.waerme { waermebild()? } else { toenung(&l)? }))?;
             g.s.set_temporal_cut();
         }
@@ -1837,11 +1866,14 @@ impl Szene {
         if let Some(f) = g.fahrten.as_mut() {
             f.setzen(&mut g.s, &leben.fahrten, &self.orte)?;
         }
-        if let Some(h) = g.handwaffen.as_mut() {
+        if let Some(hw) = g.handwaffen.as_mut() {
             let fx = g.panzer.as_mut().map(|p| &mut p.rauch().fx);
             let gel = self.gelaende.clone();
             if let Some(gel) = gel {
-                h.setzen(&mut g.s, fx, &gel, &leben.waffe, &self.bild.ansicht, hand)?;
+                hw.setzen(&mut g.s, fx, &gel, &leben.waffe, &self.bild.ansicht, hand)?;
+                let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
+                let sofort = !matches!(self.laden, Loading::Background) && !self.geduldig;
+                hw.strom(&mut g.r, &leben.waffe, self.bild.ansicht.eye, 0.5 * h as f64 * cs / sn.max(1e-6), sofort)?;
             }
         }
         if let Some(p) = g.panzer.as_mut() {
@@ -1849,7 +1881,7 @@ impl Szene {
                 p.rauch().eigene.extend(crate::schirme::licht(game2_core::bauart::Art::ALLE[st.art], &st.lage, self.bild.ansicht.eye));
             }
             if let Some(gel) = self.gelaende.as_deref() {
-                p.rauch().eigene.extend(crate::bild_kaserne::lichter(gel, self.bild.ansicht.eye, self.bild.zeit == Tageszeit::Daemmerung));
+                p.rauch().eigene.extend(crate::bild_kaserne::lichter(gel, self.bild.ansicht.eye, matches!(self.bild.zeit, Tageszeit::Daemmerung | Tageszeit::Nacht)));
             }
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
             // ((L1, L2 R2: --mip-strom) the vehicles' textures as large as they are seen)
@@ -1867,9 +1899,19 @@ impl Szene {
         }
         if let Some(m) = g.munster.as_mut() {
             m.sofort = !matches!(self.laden, Loading::Background) && !self.geduldig;
-            m.setzen(&mut g.r, &mut g.s, &leben.munster, self.bild.ansicht.eye)?;
+            let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
+            m.setzen(&mut g.r, &mut g.s, &leben.munster, self.bild.ansicht.eye, self.bild.ansicht.forward, 2.0 * sn / cs / h.max(1) as f64)?;
             m.abend(&mut g.r, self.bild.zeit)?;
-            m.spuren(&mut g.s, &leben.gefecht)?;
+            m.spuren(&mut g.s, &leben.gefecht, &leben.munster)?;
+            // (the region) what the cars give off that are driven over
+            if let (Some(p), Some(gel), false) = (g.panzer.as_mut(), self.gelaende.as_deref(), leben.munster.autos.is_empty()) {
+                if g.autowolken.is_none() {
+                    g.autowolken = Some(crate::bild_autowolken::Autowolken::neu(&mut g.s)?);
+                }
+                if let Some(w) = g.autowolken.as_mut() {
+                    w.setzen(&mut g.s, p.rauch(), &leben.munster.autos, gel, self.bild.ansicht.eye)?;
+                }
+            }
         }
         if let Some(b) = g.bank.as_mut() {
             b.setzen(&mut g.r, &mut g.s, &leben.bank)?;
@@ -2019,9 +2061,35 @@ impl Szene {
         self.gpu.as_ref().and_then(|g| g.panzer.as_ref()).and_then(|p| p.mip_stand())
     }
 
+    /// the hand weapons' streamed textures: bytes now, bytes whole (bild_handwaffe::Teile::strom)
+    pub fn waffen_strom(&self) -> Option<(u64, u64)> {
+        self.gpu.as_ref().and_then(|g| g.handwaffen.as_ref()).map(|h| h.strom_stand())
+    }
+
     /// (S35) the texture arrays: texels a side, sRGB, in use, layers, bytes
     pub fn textur_klassen(&self) -> Vec<(u32, bool, u32, u32, u64)> {
         self.gpu.as_ref().map_or_else(Vec::new, |g| g.r.texture_classes())
+    }
+
+    /// (2026-12-24) the log: which of the renderer's stores grew with this picture, or what they hold when it failed.  A store that grows needs
+    /// its new self beside the old one: on a nearly full card that is what fails ("out of GPU or host memory")
+    fn platz_melden(&mut self, fehler: Option<&GpuError>) {
+        let Some(g) = &self.gpu else { return };
+        let (becken, felder) = (g.r.pool_use(), g.r.texture_classes());
+        let jetzt: Vec<u32> = becken.iter().map(|b| b.1).chain(felder.iter().map(|f| f.3)).collect();
+        if fehler.is_none() && jetzt == self.platz_bisher {
+            return;
+        }
+        let dev = g.r.device();
+        let mb = |b: u64| b / 1_000_000;
+        let karte = dev.memory_budget().map_or(String::from("?"), |b| format!("{} von {} MB", mb(b.usage), mb(b.budget)));
+        let text = format!("Netzbecken (belegt, Platz, Lücken) {becken:?}; Texturfelder (Kante, Lagen, Platz, MB) {:?}; Texturen {} MB; das Gerät {} MB, davon {} für die CPU; die Karte {karte}",
+            felder.iter().map(|f| (f.0, f.2, f.3, mb(f.4))).collect::<Vec<_>>(), mb(g.r.texture_bytes()), mb(dev.memory_reserved()), mb(dev.memory_reserved_host()));
+        match fehler {
+            Some(x) => plat::log_error("speicher", &format!("das Bild ging nicht: {x}. {text}")),
+            None => plat::log_info("speicher", &format!("{}: {text}", if self.platz_bisher.is_empty() { "am Anfang" } else { "gewachsen" })),
+        }
+        self.platz_bisher = jetzt;
     }
 
     /// (the measurement) the renderer, once there is one
@@ -2070,7 +2138,9 @@ impl ui::GpuContent for Szene {
 
     fn draw<'a>(&'a mut self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>, (w, h): (u32, u32)) -> gpu::Result<()> {
         let t0 = plat::time_us();
-        if let Err(x) = self.prepare(w, h) {
+        let r = self.prepare(w, h);
+        self.platz_melden(r.as_ref().err());
+        if let Err(x) = r {
             self.fehler = Some(format!("{x}"));
             return Err(x);
         }

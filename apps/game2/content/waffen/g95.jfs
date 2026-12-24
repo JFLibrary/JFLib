@@ -1,72 +1,22 @@
-// (Munster) Das Sturmgewehr G95 als Modell (nach dem HK416 A8, in RAL 8000): Gehäuse nach dem Muster des AR-15, ein schlanker Handschutz mit
-// Langlöchern und durchgehender Schiene, ein Rotpunktvisier mit Fenster, umgelegte Klappvisiere, der verstellbare Schaft.  WAFFE.md und
-// waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+// (Munster) Das Sturmgewehr G95 nach J4FFs Modell (vorlage.jfs, WAFFE.md): die Klappvisiere umgelegt, auf der Schiene unser Rotpunktvisier.
 let pm = import("../fahrzeuge/panzer_material.jfs")
 let wm = import("waffe_material.jfs")
 let bau = import("waffe_bau.jfs")
-let ww = import("waffe_werkzeug.jfs")
-let ar = import("ar_teile.jfs")
+let vl = import("vorlage.jfs")
+let vf = import("visier_fein.jfs")
+let wf = import("waffe_fein.jfs")
 let M = import("g95_masse.jfs")
 
 pm.all()
 wm.all()
+wf.materialien()
 
-let teil = ww.teil
-let kiste = ww.kiste
-let SAND = "waffe_sand"
-let o = {k: 1.0, mat: SAND, kunst: "waffe_sand_griff", ambi: true, helfer: false, zahl: 30}
-let S = ar.SEELE
-let SCHIENE = ar.OBEN + 0.0095   // die Oberkante der Schiene
+let SCHIENE = 0.0915   // ihre Oberkante
+let punkt = vf.rotpunkt_kasten(0.030, SCHIENE, 0.035, "waffe_schwarz", "waffe_scheibe", "waffe_blank")
+let T = vl.lade(M, punkt)
+let waffe = T.waffe
+let gelenk = T.gelenk
 
-/// der Handschutz: ein Achteck um den Lauf, oben die Schiene, an den Seiten und unten Langlöcher
-fn handschutz() {
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe handschutz ${name}")) }
-  let q = [[-0.023, 0.039], [-0.016, 0.030], [0.016, 0.030], [0.023, 0.039], [0.023, 0.071], [0.016, 0.080], [-0.016, 0.080], [-0.023, 0.071]]
-  add(ww.laengs(q, 0.120, 0.400, 0.0030), SAND, "rohr")
-  add(ww.laengs([[p[0] * 0.80, 0.055 + (p[1] - 0.055) * 0.80] for p in q], 0.3990, 0.4006), "panzer_dunkel", "innen")
-  let l = []
-  for i in 0..5 {
-    let z = 0.150 + i * 0.050
-    l.push(ww.langloch(0.023, 0.055, z, z + 0.030))
-    l.push(ww.langloch(-0.030, 0.0, z, z + 0.030).rotate_z(-90))
-  }
-  add(ww.seiten(geom.merge(l)), "panzer_dunkel", "langloecher")
-  // die Mutter vorn am Gehäuse, die Schrauben der Klemmung
-  add(ww.laengs([[p[0] * 1.04, 0.055 + (p[1] - 0.055) * 1.04] for p in q], 0.1160, 0.1250, 0.0015), SAND, "mutter")
-  add(ww.seiten(geom.merge(ww.walze_x(0.0028, 0.0225, 0.0245, 0.040, 0.136, 8), ww.walze_x(0.0028, 0.0225, 0.0245, 0.040, 0.152, 8))), "waffe_stahl", "schrauben")
-  return t
-}
-
-fn waffe() {
-  let t = ar.gehaeuse(o) + ar.puffer(o, -0.270) + ar.pistolengriff(o, "hk") + handschutz()
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
-  add(ww.schiene(-0.054, 0.400, ar.OBEN), SAND, "schiene")
-  add(ww.dreh([[0, 0.130], [0.0100, 0.130], [0.0100, 0.420], [0.0092, 0.430], [0.0092, 0.541], [0, 0.541]], S, 16), "waffe_stahl", "lauf")
-  let fd = ww.feuerdaempfer(0.0112, 0.540, 0.600, S)
-  add(fd[0], "waffe_stahl", "feuerdaempfer")
-  add(fd[1], "panzer_dunkel", "feuerdaempfer schlitze")
-  add(geom.merge(ww.klappvisier(0.370, 0.026, SCHIENE), ww.klappvisier(-0.052, 0.028, SCHIENE)), "waffe_schwarz", "klappvisiere")
-  return t + ww.rotpunkt_kasten(0.002, SCHIENE, 0.035, "waffe_schwarz", "waffe_scheibe")
-}
-
-/// der Schaft auf dem Pufferrohr: der Ursprung vorn an ihm auf der Achse des Rohrs; das Polster hinten, darunter der Hebel, seitlich die
-/// Buchsen für den Riemen
-fn schaft() {
-  let z = -0.172
-  let r = fn(pts) { return [[p[0] - z, p[1] - S] for p in pts] }
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "schaft ${name}")) }
-  add(ww.profil(r([[-0.172, 0.0765], [-0.172, 0.040], [-0.184, 0.034], [-0.236, -0.010], [-0.262, -0.038], [-0.283, -0.045], [-0.283, 0.088], [-0.262, 0.091], [-0.240, 0.086], [-0.215, 0.0775]]), 0.038, 0.0055), "waffe_sand_kunststoff", "koerper")
-  add(ww.profil(r([[-0.283, 0.090], [-0.283, -0.047], [-0.2885, -0.049], [-0.2900, 0.000], [-0.2885, 0.092]]), 0.041, 0.0025), "panzer_gummi", "polster")
-  add(geom.merge(kiste(-0.0060, 0.034 - S, -0.198 - z, 0.0060, 0.038 - S, -0.176 - z).bevel(0.0012, 1), kiste(-0.0070, 0.030 - S, -0.200 - z, 0.0070, 0.035 - S, -0.192 - z).bevel(0.0015, 1)), "waffe_schwarz", "hebel")
-  add(ww.seiten(ww.walze_x(0.0055, 0.0185, 0.0205, 0.050 - S, -0.268 - z, 12)), "waffe_stahl", "buchsen")
-  return t
-}
-
-let G = {verschluss: ar.verschluss, ladehebel: ar.ladehebel, fang: ar.fang, abzug: ar.abzug, sicherung: ar.sicherung, magazin: ar.magazin}
-fn gelenk(n) { return n == "schaft" ? schaft() : G[n](o) }
-
-bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.bauen(M, T)
 bau.kameras(M)
-bau.budget(12000)
+bau.budget(60000)

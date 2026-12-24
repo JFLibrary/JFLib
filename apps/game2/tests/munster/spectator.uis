@@ -1,0 +1,57 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster) the pause menu's Spectator Cam on the training area: from on foot over the barracks, over the range and back; out of the flying jet (`cmd 20 3`), where T says
+# why not and Esc goes on in the same turn; out of a tank, which stays where it is
+click "Militär"
+wait 600
+size 1600 900
+click "Starten"
+wait 9000
+shot build/spectator_platz_vorher.png
+key esc
+wait 200
+shot build/spectator_pause.png
+click "Spectator Cam"
+wait 200
+expect text:"Spectator Cam" exists
+wheel 800,450 240
+keydown space
+wait 1600
+keyup space
+keydown s
+wait 1500
+keyup s
+wait 1500
+shot build/spectator_platz.png
+key esc
+wait 1500
+expect text:"Spectator Cam" missing
+shot build/spectator_platz_nachher.png
+# the jet in its turn
+cmd 20 3
+wait 600
+key f3
+wait 600
+shot build/spectator_jet_vorher.png
+key esc
+wait 200
+click "Spectator Cam"
+wait 200
+expect text:"T: Kein Teleport: Erst landen." exists
+keydown d
+wait 1600
+keyup d
+motion -420 60
+wait 900
+key t
+wait 200
+expect text:"Kein Teleport: Erst landen." exists
+expect text:"Spectator Cam" exists
+shot build/spectator_jet.png
+key esc
+wait 200
+shot build/spectator_jet_nachher.png
+expect text:"Spectator Cam" missing
+wait 1500
+shot build/spectator_jet_weiter.png
+expect_nowarn

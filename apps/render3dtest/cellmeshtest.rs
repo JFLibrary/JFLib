@@ -15,6 +15,7 @@
 //   Voll and Basis
 
 use alloc::format;
+use alloc::vec;
 use alloc::vec::Vec;
 
 use game::assets::Loading;
@@ -22,7 +23,7 @@ use game::cellfile::{CellData, CellInstance, CellMesh, Pack, PackCell, PackMater
 use game::cells::{CellId, StreamParams, Streamer};
 use game_render3d::cells::{CellScene, mesh_bytes};
 use gpu::*;
-use render3d::{Camera, Renderer, Scene, Sun};
+use render3d::{Camera, MeshData, Renderer, Scene, Sun};
 
 use crate::common::{Off, diff, linear_desc};
 use crate::tests::{T, on_levels, shot};
@@ -235,6 +236,36 @@ fn budget(t: &mut T, dev: &Device, level: &str, pack: &Pack) -> Option<()> {
         t.ok(pack.cells.iter().all(|c| cs.is_shown(c.id)) && caps(before) == caps(after) && caps(r.pool_use()) == caps(before) && before[0].1 as u64 >= vertices && after[0].0 as u64 == vertices,
              &format!("{level}: reserve_meshes for the 9 cells: pools {:?} before, {:?} after streaming them in ({vertices} vertices), a smaller reserve leaves them",
                       caps(before), caps(after)));
+    }
+    // a pool that is full while the device has no room for twice as much beside it: it grows by less, what it held stays
+    #[cfg(any(windows, target_os = "linux"))]
+    {
+        let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "renderer")?;
+        t.res(r.reserve_meshes(1 << 20, 1 << 20, 16), "reserve_meshes")?;
+        let n = 60_000usize;
+        let p: Vec<[f32; 3]> = (0..n).map(|k| [(k % 300) as f32, 0.0, (k / 300) as f32]).collect();
+        let (nn, uv) = (vec![[0.0f32, 1.0, 0.0]; n], vec![[0.0f32; 2]; n]);
+        let mesh = MeshData { positions: &p, normals: &nn, uvs: &uv, indices: &[0, 1, 300] };
+        while r.pool_use()[0].0 as usize + n <= r.pool_use()[0].1 as usize {
+            t.res(r.add_mesh(&mesh), "add_mesh")?;
+        }
+        let full = r.pool_use()[0];
+        // (vk_mem.rs asks 21 times on Windows, once elsewhere, and does not wait again right after)
+        dev.test_refuse_memory(if cfg!(windows) { 21 } else { 1 });
+        let one = r.add_mesh(&mesh);
+        dev.test_refuse_memory(0);
+        let now = r.pool_use()[0];
+        t.ok(one.is_ok() && now.0 == full.0 + n as u32 && now.1 >= now.0 && now.1 < 2 * full.1, &format!("{level}: twice the pool refused: {full:?} -> {now:?} (elements, room, holes), {:?}", one.err()));
+        // (and nothing at all given: an error, the pool as it was)
+        while r.pool_use()[0].0 as usize + n <= r.pool_use()[0].1 as usize {
+            t.res(r.add_mesh(&mesh), "add_mesh")?;
+        }
+        let full = r.pool_use()[0];
+        dev.test_refuse_memory(u32::MAX);
+        let one = r.add_mesh(&mesh);
+        dev.test_refuse_memory(0);
+        t.ok(matches!(one, Err(gpu::GpuError::OutOfMemory)) && r.pool_use()[0] == full, &format!("{level}: no memory at all: {:?}, the pool {:?}", one.err(), r.pool_use()[0]));
+        t.ok(r.add_mesh(&mesh).is_ok(), &format!("{level}: with memory again the mesh goes up"));
     }
     // hidden while partly up: the meshes that went up go again
     let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "renderer")?;

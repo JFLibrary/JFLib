@@ -47,6 +47,9 @@ pub fn pruefen(a: &Auftrag, b: &Bestand) -> Befund {
     let mut stuecke: Vec<(P, P, f32)> = Vec::new();
     let mut netz = Netz::neu(r);
     for g in &b.gassen {
+        if g.punkte.is_empty() && g.art == Gassenart::Fussweg {
+            continue;
+        }
         if g.punkte.iter().any(|p| !p.0.is_finite() || !p.1.is_finite() || laenge(*p) > 1.6 * r) || g.punkte.len() < 2 {
             f.kaputt += 1;
             continue;
@@ -59,6 +62,16 @@ pub fn pruefen(a: &Auftrag, b: &Bestand) -> Befund {
         for w in g.punkte.windows(2) {
             sr.ein([w[0].0.min(w[1].0) - g.halb, w[0].1.min(w[1].1) - g.halb, w[0].0.max(w[1].0) + g.halb, w[0].1.max(w[1].1) + g.halb], stuecke.len() as u32);
             stuecke.push((w[0], w[1], g.halb));
+        }
+    }
+    // (the roads out to the region's)
+    for (l, k) in &b.landwege {
+        netz.legen(l, 0);
+        f.strassen_km += bogenmass(l) / 1000.0;
+        for w in l.windows(2) {
+            let h = k.halb();
+            sr.ein([w[0].0.min(w[1].0) - h, w[0].1.min(w[1].1) - h, w[0].0.max(w[1].0) + h, w[0].1.max(w[1].1) + h], stuecke.len() as u32);
+            stuecke.push((w[0], w[1], h));
         }
     }
     // ---- do they hang together (each piece's length by its part)
@@ -76,7 +89,7 @@ pub fn pruefen(a: &Auftrag, b: &Bestand) -> Befund {
     }
     f.zusammen = if ganz > 0.0 { best / ganz } else { 1.0 };
     for (p, _) in a.einfahrten {
-        let nah = b.gassen.iter().filter(|g| g.art != Gassenart::Fussweg || a.art == OrtArt::Einzel).any(|g| abstand(g.punkte[0], *p) < 2.5 || abstand(g.punkte[g.punkte.len() - 1], *p) < 2.5 || an_linie(&g.punkte, *p).0 < 2.5);
+        let nah = b.gassen.iter().filter(|g| g.punkte.len() > 1 && (g.art != Gassenart::Fussweg || a.art == OrtArt::Einzel)).map(|g| &g.punkte).chain(b.landwege.iter().map(|l| &l.0)).any(|l| an_linie(l, *p).0 < 2.5);
         f.ohne_anschluss += u32::from(!nah);
     }
     // ---- houses

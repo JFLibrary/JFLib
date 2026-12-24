@@ -122,6 +122,8 @@ pub struct Stelle {
     pub moor: f32,
     /// mountains, not hills (0 .. 1)
     pub berg: f32,
+    /// a low plain whose ground is wet: meadows, willows, ditches (0 .. 1)
+    pub nieder: f32,
     pub gestein: Gestein,
 }
 
@@ -129,6 +131,47 @@ pub struct Stelle {
 #[repr(u8)]
 pub enum Form {
     Massiv, Kaemme, Stufe, Graben, Schild, Alpen, Bogen, Kuppen, Sander, Tafel, Rumpf, Huegel, Ring, Moor, Duenen, Loess, Senke, Ruecken,
+}
+
+/// what a landscape between the mountains is
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Raumart {
+    /// a level plain of loess: large fields, hardly a wood
+    Boerde,
+    /// low swells of loess and clay: fields, orchards, copses on the tops
+    Gaeu,
+    /// hills with woods on them, valleys between
+    Huegelland,
+    /// low mountains, wooded all over
+    Waldberge,
+    /// what the ice left: short swells and hollows of till
+    Moraenen,
+    /// sand, dunes, pines
+    Heide,
+    /// low and wet: meadows
+    Niederung,
+    /// high level land, its streams cut deep into it
+    Platte,
+}
+
+impl Raumart {
+    pub const ALLE: [Raumart; 8] = [Raumart::Boerde, Raumart::Gaeu, Raumart::Huegelland, Raumart::Waldberge, Raumart::Moraenen, Raumart::Heide, Raumart::Niederung, Raumart::Platte];
+}
+
+/// a landscape: all that lies nearer to its middle than to any other's
+#[derive(Clone, Copy, Debug)]
+pub struct Raum {
+    pub art: Raumart,
+    pub x: f32,
+    pub z: f32,
+    /// the way its hills run
+    pub hin: P,
+    /// how high its hills are (1: as its kind's are)
+    pub stark: f32,
+    /// farther from its middle than others it still wins (1: as they)
+    pub weit: f32,
+    pub salz: u32,
 }
 
 /// one of the things a plan is made of
@@ -203,8 +246,24 @@ pub struct Mulde {
     pub hin: P,
     pub l: f32,
     pub b: f32,
+    /// how deep (< 0: a hill in a lake, an island)
     pub tief: f32,
     pub salz: u32,
+    /// hollows of one number are one lake
+    pub gruppe: u16,
+}
+
+impl Mulde {
+    /// how far from its middle (1: its edge); it winds a little
+    pub fn q(&self, x: f32, z: f32) -> f32 {
+        let (dx, dz) = (x - self.x, z - self.z);
+        let (b, s) = (self.b, self.salz);
+        let w = |q: u32| 0.62 * b * grad(x / (1.5 * b), z / (1.5 * b), s ^ q) + 0.30 * b * grad(x / (0.55 * b), z / (0.55 * b), s ^ q ^ 1) + 0.10 * b * grad(x / (0.2 * b), z / (0.2 * b), s ^ q ^ 5);
+        let (dx, dz) = (dx + w(0), dz + w(2));
+        let u = dx * self.hin.0 + dz * self.hin.1;
+        let v = dz * self.hin.0 - dx * self.hin.1 + 0.16 * self.l * grad(u / (0.8 * self.l), 0.5, s ^ 4) * (1.0 - b / self.l);
+        sqrt_fast(u * u / (self.l * self.l) + v * v / (b * b))
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -214,8 +273,8 @@ pub struct Plan {
     pub salz: u32,
     /// the ground between the mountains: its height in the middle, how it leans (m per km along x, along z), its waves (m)
     pub grund: [f32; 4],
-    /// hill country between plains: how high, how much of the land (-0.3: nearly all, 0.4: here and there)
-    pub huegel: [f32; 2],
+    /// the landscapes that fill the land between its mountains
+    pub raeume: Vec<Raum>,
     pub steine: Vec<Baustein>,
     pub fluesse: Vec<Wunsch>,
     pub meer: Option<Meer>,
@@ -229,7 +288,14 @@ pub struct Plan {
     /// how many lakes behind dams it may have, how many chains of ponds
     pub stauseen: usize,
     pub teiche: usize,
+    /// the basin on the line between the two sides where its great city lies, the main river in it
+    pub mitte: P,
+    /// the lesser bases: west north, west south, east north, east south
+    pub stuetzen: [P; 4],
 }
+
+/// so far round a lesser base's middle its ground is level (m); so far the land takes to it
+pub const STUETZE: [f32; 2] = [880.0, 1500.0];
 
 /// 0 .. 1 .. 0 round zero
 pub fn glocke(t: f32) -> f32 {
@@ -251,6 +317,67 @@ impl Plan {
             w = w.max(1.0 - smooth(e[0], e[0] + e[1], d));
         }
         w
+    }
+
+    /// how much the mountains keep off a place (1: all of them): the great city's basin, the bases, the green land behind the barracks
+    pub fn ruhig(&self, x: f32, z: f32) -> f32 {
+        let hinten = 1.0 - smooth(-4000.0, 600.0, crate::tiefe(x));
+        let nah = |p: P, r: f32| (x - p.0).abs() < r && (z - p.1).abs() < r;
+        if !nah(self.mitte, 11_000.0) && !self.stuetzen.iter().any(|&p| nah(p, 6000.0)) {
+            return hinten;
+        }
+        let w = 1700.0 * grad(x / 4700.0, z / 4700.0, self.salz ^ 0x21) + 600.0 * grad(x / 1700.0, z / 1700.0, self.salz ^ 0x22);
+        let weg = |p: P| sqrt_fast((x - p.0) * (x - p.0) + (z - p.1) * (z - p.1));
+        let mut r = hinten.max(1.0 - smooth(3000.0, 7800.0, weg(self.mitte) + w));
+        for &p in &self.stuetzen {
+            r = r.max(1.0 - smooth(1500.0, 4200.0, weg(p) + 0.45 * w));
+        }
+        r
+    }
+
+    /// how much a place belongs to each of the landscapes between the mountains (their sum is 1): (its number, how much)
+    fn anteile(&self, x: f32, z: f32) -> [(usize, f32); 3] {
+        let s = self.salz;
+        let (wx, wz) = (x + 5200.0 * grad(x / 14_000.0, z / 14_000.0, s ^ 0x25) + 1900.0 * grad(x / 4700.0, z / 4700.0, s ^ 0x26) + 500.0 * grad(x / 1500.0, z / 1500.0, s ^ 0x29), z + 5200.0 * grad(x / 14_000.0, z / 14_000.0, s ^ 0x27) + 1900.0 * grad(x / 4700.0, z / 4700.0, s ^ 0x28) + 500.0 * grad(x / 1500.0, z / 1500.0, s ^ 0x2A));
+        let mut nah = [(0usize, f32::MAX); 3];
+        for (n, r) in self.raeume.iter().enumerate() {
+            let d = sqrt_fast((wx - r.x) * (wx - r.x) + (wz - r.z) * (wz - r.z)) / r.weit;
+            let mut neu = (n, d);
+            for v in &mut nah {
+                if neu.1 < v.1 {
+                    core::mem::swap(v, &mut neu);
+                }
+            }
+        }
+        let erster = nah[0].1;
+        let mut summe = 0.0;
+        for v in &mut nah {
+            v.1 = if v.1 < f32::MAX { 1.0 - smooth(0.0, 3600.0, v.1 - erster) } else { 0.0 };
+            summe += v.1;
+        }
+        nah.map(|v| (v.0, v.1 / summe.max(0.01)))
+    }
+
+    /// the landscapes a place lies in or near the border of: which, how much it is each one's (their sum is 1)
+    pub fn raeume_an(&self, x: f32, z: f32) -> impl Iterator<Item = (Raumart, f32)> + '_ {
+        self.anteile(x, z).into_iter().filter(|a| a.1 > 0.0).filter_map(|(n, w)| self.raeume.get(n).map(|r| (r.art, w)))
+    }
+
+    /// the landscape between the mountains a place lies in
+    pub fn raum(&self, x: f32, z: f32) -> Option<&Raum> {
+        self.raeume.get(self.anteile(x, z)[0].0)
+    }
+
+    /// which of its mountains or other singular lands a place belongs to (its number in `steine`): the one that counts most there
+    pub fn naturraum(&self, x: f32, z: f32) -> Option<usize> {
+        let mut best = (0.30f32, None);
+        for (n, b) in self.steine.iter().enumerate() {
+            let w = b.anteil(x, z);
+            if w > best.0 {
+                best = (w, Some(n));
+            }
+        }
+        best.1
     }
 
     /// how far the sea's shore is (> 0: land)
@@ -278,23 +405,29 @@ impl Plan {
             loess: 0.0,
             moor: 0.0,
             berg: 0.0,
+            nieder: 0.0,
             gestein: Gestein::Schwemmland,
         };
-        // ---- hills here, a plain there
-        let hue = smooth(self.huegel[1], self.huegel[1] + 0.45, fbm(x / 20_000.0, z / 20_000.0, s ^ 0x16, 3));
-        if hue > 0.0 {
-            let form = ridged(x / 5600.0, z / 5600.0, s ^ 0x17, 3);
-            o.h += self.huegel[0] * hue * (0.22 + 0.30 * form);
-            o.hebt += self.huegel[0] * hue * (0.16 + 0.38 * form);
-            o.weich += 0.25 * hue;
-            o.steil += 0.12 * hue;
-            if hue > 0.4 {
-                o.gestein = if fbm(x / 13_000.0, z / 13_000.0, s ^ 0x18, 2) > 0.0 { Gestein::Ton } else { Gestein::Sandstein };
+        let ruhig = self.ruhig(x, z);
+        // ---- the landscapes: each its own hills, soil, wetness; they pass into each other over some kilometres
+        for (n, w) in self.anteile(x, z) {
+            if w > 0.0 && let Some(r) = self.raeume.get(n) {
+                r.wirken(x, z, w * (1.0 - 0.8 * ruhig), &mut o);
             }
-            o.loess = 0.7 * hue * smooth(-0.1, 0.3, fbm(x / 11_000.0, z / 11_000.0, s ^ 0x19, 2));
         }
+        let frei = (1.0 - eben) * (1.0 - 0.95 * ruhig);
         for b in &self.steine {
-            b.wirken(x, z, 1.0 - eben, &mut o);
+            b.wirken(x, z, frei, &mut o);
+        }
+        if ruhig > 0.0 {
+            // (level enough for a city, a runway)
+            let k = 1.0 - ruhig;
+            o.steil = misch(0.07, o.steil, k);
+            o.hebt *= misch(0.35, 1.0, k);
+            for v in [&mut o.kuppig, &mut o.duene, &mut o.moor, &mut o.karst, &mut o.berg] {
+                *v *= k;
+            }
+            o.nieder *= 0.5 + 0.5 * k;
         }
         if let Some(m) = self.meer {
             // (the land comes down to the sea; the marsh is as high as the tide once was)
@@ -316,7 +449,7 @@ impl Plan {
                 o.h = misch(o.h, grund, k);
                 o.hebt *= 1.0 - k;
                 o.steil = misch(o.steil, 0.02, k);
-                for v in [&mut o.kuppig, &mut o.berg, &mut o.sand, &mut o.duene, &mut o.moor, &mut o.karst] {
+                for v in [&mut o.kuppig, &mut o.berg, &mut o.sand, &mut o.duene, &mut o.moor, &mut o.karst, &mut o.loess] {
                     *v *= 1.0 - k;
                 }
                 if k > 0.5 {
@@ -329,7 +462,10 @@ impl Plan {
                 }
             }
         }
-        // ---- the airfields: even land that its river laid down
+        // ---- the airfields: even land that its river laid down; towards them the whole land sinks (or they lie in a pit)
+        if o.h > EBEN_Y {
+            o.h = EBEN_Y + (o.h - EBEN_Y) * misch(0.16, 1.0, smooth(4000.0, 21_000.0, crate::vom_platz(x, z)));
+        }
         let k = 1.0 - eben;
         o.h = misch(EBEN_Y, o.h, k);
         o.steil = misch(0.05, o.steil, k);
@@ -364,6 +500,82 @@ fn hart(o: &mut Stelle, w: f32, weich: f32, steil: f32) {
     o.steil = misch(o.steil, steil, w);
 }
 
+impl Raum {
+    /// `w`: how much the place is its own.  What it adds, it adds by that share
+    fn wirken(&self, x: f32, z: f32, w: f32, o: &mut Stelle) {
+        let s = self.salz;
+        let t = self.stark;
+        let (u, v) = ((x - self.x) * self.hin.0 + (z - self.z) * self.hin.1, (z - self.z) * self.hin.0 - (x - self.x) * self.hin.1);
+        let weich = |o: &mut Stelle, weich: f32, steil: f32| { o.weich += w * (weich + 0.6); o.steil += w * (steil - 0.09); };
+        // (its rock: that of the greater share)
+        let stein = |o: &mut Stelle, g: Gestein| if w > 0.5 { o.gestein = g; };
+        match self.art {
+            Raumart::Boerde => {
+                o.h += w * 7.0 * fbm(x / 9500.0, z / 9500.0, s, 2);
+                o.hebt += w * 5.0;
+                weich(o, -0.3, 0.06);
+                o.loess = o.loess.max(0.95 * w);
+                stein(o, Gestein::Loess);
+            }
+            Raumart::Gaeu => {
+                let form = ridged(u / 7600.0, v / 4600.0, s, 3);
+                o.h += w * t * 62.0 * (0.25 + 0.36 * form);
+                o.hebt += w * t * 62.0 * (0.20 + 0.42 * form);
+                weich(o, -0.05, 0.15);
+                o.loess = o.loess.max(w * (0.35 + 0.5 * smooth(-0.2, 0.3, fbm(x / 8000.0, z / 8000.0, s ^ 1, 2))));
+                stein(o, if grad(x / 7000.0, z / 7000.0, s ^ 2) > 0.1 { Gestein::Ton } else { Gestein::Loess });
+            }
+            Raumart::Huegelland => {
+                let reihe = 0.5 + 0.5 * cos(core::f32::consts::TAU * (v / 3300.0 + 0.8 * grad(u / 7000.0, v / 7000.0, s ^ 1)));
+                let wild = ridged(x / 5000.0, z / 5000.0, s ^ 2, 3);
+                let k = misch(wild, reihe, 0.35);
+                o.h += w * t * 135.0 * (0.20 + 0.40 * k);
+                o.hebt += w * t * 135.0 * (0.14 + 0.44 * k);
+                weich(o, -0.25, 0.24);
+                stein(o, if grad(x / 9000.0, z / 9000.0, s ^ 3) > 0.0 { Gestein::Ton } else { Gestein::Sandstein });
+            }
+            Raumart::Waldberge => {
+                let k = ridged(u / 8200.0, v / 5600.0, s, 3);
+                o.h += w * t * 230.0 * (0.24 + 0.36 * k);
+                o.hebt += w * t * 230.0 * (0.12 + 0.50 * k);
+                weich(o, -0.6, 0.34);
+                o.berg = o.berg.max(0.28 * w);
+                stein(o, if grad(x / 11_000.0, z / 11_000.0, s ^ 3) > 0.0 { Gestein::Sandstein } else { Gestein::Schiefer });
+            }
+            Raumart::Moraenen => {
+                let k = ridged(x / 4300.0, z / 4300.0, s, 3);
+                o.h += w * t * 34.0 * k;
+                o.hebt += w * 7.0;
+                weich(o, -0.8, 0.13);
+                o.kuppig = o.kuppig.max(w * t * 5.5 * smooth(-0.4, 0.4, fbm(x / 6000.0, z / 6000.0, s ^ 1, 2)));
+                stein(o, Gestein::Geschiebe);
+            }
+            Raumart::Heide => {
+                o.h += w * 11.0 * fbm(x / 7000.0, z / 7000.0, s, 3);
+                o.hebt += w * 4.0;
+                weich(o, -0.7, 0.10);
+                o.sand = o.sand.max(0.9 * w);
+                o.duene = o.duene.max(w * t * 8.0 * smooth(-0.1, 0.45, grad(x / 5600.0, z / 5600.0, s ^ 1)));
+                stein(o, Gestein::Sand);
+            }
+            Raumart::Niederung => {
+                o.h -= w * 13.0;
+                o.hebt *= 1.0 - 0.9 * w;
+                weich(o, -0.7, 0.03);
+                o.nieder = o.nieder.max(w);
+                o.moor = o.moor.max(w * smooth(0.18, 0.42, fbm(x / 6500.0, z / 6500.0, s, 3)));
+                stein(o, Gestein::Schwemmland);
+            }
+            Raumart::Platte => {
+                o.h += w * t * 125.0 * (1.0 + 0.22 * fbm(x / 9000.0, z / 9000.0, s, 3));
+                o.hebt += w * t * 26.0;
+                weich(o, -1.0, 0.42);
+                stein(o, if grad(x / 12_000.0, z / 12_000.0, s ^ 3) > -0.1 { Gestein::Kalk } else { Gestein::Ton });
+            }
+        }
+    }
+}
+
 impl Baustein {
     /// a place in its own frame (m along it, across it), the frame bent as nature bends things
     pub fn innen(&self, x: f32, z: f32, krumm: f32) -> P {
@@ -377,7 +589,99 @@ impl Baustein {
     /// how far from its middle (1: its edge)
     fn rund(&self, x: f32, z: f32, krumm: f32) -> (f32, f32, f32) {
         let (u, v) = self.innen(x, z, krumm);
-        (u, v, sqrt_fast(u * u / (self.l * self.l) + v * v / (self.b * self.b)))
+        // (spurs and bays: nothing that rose is an ellipse)
+        let je = 0.75 * self.b.min(self.l) + 900.0;
+        let q = sqrt_fast(u * u / (self.l * self.l) + v * v / (self.b * self.b));
+        (u, v, (q + 0.34 * krumm.min(1.0) * fbm(x / je, z / je, self.salz ^ 0x3F, 4) * smooth(0.0, 0.6, q)).max(0.0))
+    }
+
+    /// The land before a mountain's foot.  `d`: how far from the foot a place lies (m, < 0: on the mountain), `fuss`: where along it (m, two numbers that go
+    /// round the mountain as its foot does), `weit`: how far its last hills stand off -> (its spurs, 1 at the foot at most; its hills, 1 at most; how much a
+    /// valley comes in there, 0 .. 1)
+    fn vorland(&self, x: f32, z: f32, d: f32, fuss: P, weit: f32) -> (f32, f32, f32) {
+        let s = self.salz;
+        if d > 1.6 * weit {
+            return (0.0, 0.0, 0.0);
+        }
+        // ---- spurs: every two or three kilometres one, bent as they go; this one is short, that one runs out for miles, saddles on its back
+        let f = (fuss.0 + 1250.0 * grad(x / 3100.0, z / 3100.0, s ^ 0x61) + 260.0 * grad(x / 900.0, z / 900.0, s ^ 0x62), fuss.1 + 1250.0 * grad(x / 3100.0, z / 3100.0, s ^ 0x63) + 260.0 * grad(x / 900.0, z / 900.0, s ^ 0x64));
+        let k = 1.0 - grad(f.0 / 3100.0, f.1 / 3100.0, s ^ 0x65).abs() - 0.35 * grad(f.0 / 1300.0, f.1 / 1300.0, s ^ 0x66).abs();
+        let lang = weit * (0.42 + 0.62 * grad(fuss.0 / 5300.0, fuss.1 / 5300.0, s ^ 0x67)).clamp(0.12, 1.0);
+        let t = (d / lang).max(0.0);
+        let sattel = 0.72 + 0.55 * grad(x / 1250.0, z / 1250.0, s ^ 0x68);
+        // (and long stretches have hardly any)
+        let ab = 0.46 + 0.30 * grad(fuss.0 / 7300.0, fuss.1 / 7300.0, s ^ 0x6F);
+        let sporn = smooth(ab, 0.95, k) * (1.0 - t).max(0.0) * (1.0 - 0.45 * t.min(1.0)) * misch(1.0, sattel.clamp(0.25, 1.15), smooth(0.0, 0.35, t));
+        // ---- hills that stand by themselves: fewer, the farther out; round, long, one beside another
+        const JE: f32 = 2300.0;
+        let (i, j) = (floor_i(x / JE), floor_i(z / JE));
+        let mut berg = 0.0f32;
+        let da = smooth(-600.0, 500.0, d) * (1.0 - smooth(0.55 * weit, 1.25 * weit, d + 1500.0 * grad(x / 4100.0, z / 4100.0, s ^ 0x69)));
+        if da > 0.0 {
+            for (a, b) in (-1..=1).flat_map(|a| (-1..=1).map(move |b| (i + a, j + b))) {
+                if rand01(a, b, s ^ 0x6A) > 0.62 {
+                    continue;
+                }
+                let w = |q: u32| rand01(a, b, s ^ 0x6A ^ (q << 8));
+                let m = ((a as f32 + 0.15 + 0.7 * w(1)) * JE, (b as f32 + 0.15 + 0.7 * w(2)) * JE);
+                let (si, c) = crate::noise::sin_cos(core::f32::consts::PI * w(3));
+                let (dx, dz) = (x - m.0 + 190.0 * grad(x / 720.0, z / 720.0, s ^ 0x6B), z - m.1 + 190.0 * grad(x / 720.0, z / 720.0, s ^ 0x6C));
+                let (r, streck) = (420.0 + 560.0 * w(4) * w(4), 1.0 + 0.9 * w(5));
+                let (u, v) = ((dx * c + dz * si) / (r * streck), (dz * c - dx * si) / r);
+                let q = sqrt_fast(u * u + v * v) + 0.26 * grad(x / 430.0, z / 430.0, s ^ 0x6D);
+                berg = berg.max((0.35 + 0.65 * w(6)) * (1.0 - smooth(0.05, 1.0, q)));
+            }
+        }
+        (sporn, berg * da, smooth(0.62, 0.30, k) * (1.0 - smooth(0.2 * weit, 0.8 * weit, d)))
+    }
+
+    /// what the land before its foot adds to a place (`hoch`: how high the mountain is, `frei`: how much of it may be there)
+    #[allow(clippy::too_many_arguments)]
+    fn vorhuegel(&self, x: f32, z: f32, d: f32, fuss: P, weit: f32, hoch: f32, frei: f32, o: &mut Stelle) {
+        let (sporn, berg, tal) = self.vorland(x, z, d, fuss, weit);
+        // (a swell of the whole land up to the mountain, broken by the valleys that come out of it)
+        let saum = (1.0 - smooth(0.0, 0.85 * weit, d + 900.0 * grad(x / 3300.0, z / 3300.0, self.salz ^ 0x6E))) * (1.0 - 0.75 * tal);
+        let (hs, hb) = ((0.36 * hoch).clamp(40.0, 250.0), (0.28 * hoch).clamp(42.0, 190.0));
+        let v = frei * (hs * sporn).max(hb * berg);
+        o.h += 0.45 * v + frei * (0.035 * hoch).min(26.0) * saum;
+        o.hebt += 0.62 * v + frei * (0.03 * hoch).min(16.0) * saum;
+        let w = frei * smooth(0.06, 0.45, sporn.max(berg));
+        hart(o, w, -0.75, 0.31);
+        if w > 0.4 && matches!(o.gestein, Gestein::Schwemmland | Gestein::Loess) {
+            o.gestein = if self.gestein == Gestein::Granit { Gestein::Schiefer } else { self.gestein };
+        }
+        o.loess *= 1.0 - 0.8 * w;
+        for v in [&mut o.sand, &mut o.moor, &mut o.kuppig, &mut o.duene] {
+            *v *= 1.0 - w;
+        }
+        // (the valley's floor: meadows, no field)
+        if tal > 0.0 && d > -400.0 {
+            o.nieder = o.nieder.max(0.55 * tal * frei * (1.0 - w));
+        }
+    }
+
+    /// how far a spur pushes a mountain's foot out, a valley lets it back (in kilometres or so, about -0.6 .. 1): for the forms that have a foot
+    fn fusslinie(&self, x: f32, z: f32, fuss: P) -> f32 {
+        let (sporn, _, tal) = self.vorland(x, z, 0.0, fuss, 5000.0);
+        sporn - 0.6 * tal
+    }
+
+    /// how much a place is this one's (0 .. 1): roughly, for whoever counts or names the landscapes
+    pub fn anteil(&self, x: f32, z: f32) -> f32 {
+        let (dx, dz) = (x - self.x, z - self.z);
+        let (u, v) = (dx * self.hin.0 + dz * self.hin.1, dz * self.hin.0 - dx * self.hin.1);
+        match self.art {
+            Form::Stufe => (1.0 - smooth(0.75 * self.l, 1.1 * self.l, u.abs())) * smooth(-1800.0, 600.0, v) * (1.0 - smooth(0.3, 0.8, v / self.p[0])),
+            Form::Graben => 1.0 - smooth(0.4, 0.8, (v.abs() - self.b) / self.p[1]),
+            Form::Alpen => smooth(-0.8 * self.p[0], 0.0, v) * (1.0 - smooth(0.8 * self.l, 1.15 * self.l, u.abs())),
+            Form::Bogen => {
+                let d = sqrt_fast(dx * dx + dz * dz);
+                let c = u / d.max(1.0);
+                1.2 * (1.0 - smooth(self.l + 2.0 * self.b, self.l + 5.0 * self.b, d)) * smooth(self.p[1] - 0.3, self.p[1] + 0.2, c + 0.9 * (1.0 - smooth(0.0, 0.5 * self.l, d)))
+            }
+            Form::Kaemme | Form::Sander | Form::Ruecken => (1.0 - smooth(0.85, 1.15, (u / self.l).abs())) * (1.0 - smooth(0.85, 1.25, (v / self.b).abs())),
+            _ => 1.0 - smooth(0.8, 1.25, sqrt_fast(u * u / (self.l * self.l) + v * v / (self.b * self.b))),
+        }
     }
 
     /// has it no bounds of its own (a scarp, a mountain front, a rift)
@@ -390,17 +694,22 @@ impl Baustein {
             return;
         }
         let s = self.salz;
-        let r = 2.1 * self.l.max(self.b) + 6000.0;
+        let r = 2.4 * self.l.max(self.b) + 6000.0;
         if (x - self.x).abs() > r || (z - self.z).abs() > r {
             return;
         }
         match self.art {
             Form::Massiv => {
                 // (p0: steeper on one side; p1: how flat its top is; p2: how much it is ridges)
-                let (_, v, q) = self.rund(x, z, 1.0);
+                let (u, v, q) = self.rund(x, z, 1.0);
                 let q = q * (1.0 + self.p[0] * v / self.b / q.max(0.2));
+                // (its foot: where it lies round it)
+                let m = self.b.min(self.l);
+                let fuss = (u / q.max(0.05), v / q.max(0.05));
+                let q = q - if q > 0.4 && q < 1.7 { 1500.0 / m.max(3500.0) * self.fusslinie(x, z, fuss) * smooth(0.45, 0.95, q) * (1.0 - smooth(1.15, 1.6, q)) } else { 0.0 };
+                self.vorhuegel(x, z, (q - 1.02) * m, fuss, (900.0 + 7.5 * self.hoch).clamp(1800.0, 6200.0), self.hoch, frei * smooth(0.72, 1.0, q), o);
                 let w = (1.0 - smooth(0.35 + 0.35 * self.p[1], 1.08, q)) * frei;
-                let vor = (1.0 - smooth(0.75, 1.75, q)) * frei;
+                let vor = (1.0 - smooth(0.75, 2.05, q)) * frei;
                 if vor <= 0.0 {
                     return;
                 }
@@ -423,17 +732,21 @@ impl Baustein {
             }
             Form::Kaemme => {
                 let (u, v) = self.innen(x, z, 0.6);
-                let (a, b) = ((u / self.l).abs(), (v / self.b).abs());
+                let (a, b) = ((u / self.l).abs() + 0.30 * fbm(x / 3900.0, z / 3900.0, s ^ 5, 3), (v / self.b).abs() + 0.32 * fbm(x / 5200.0, z / 5200.0, s ^ 6, 3));
                 let w = (1.0 - smooth(0.62, 1.12, a)) * (1.0 - smooth(0.70, 1.15, b)) * frei;
                 let vor = (1.0 - smooth(0.8, 1.6, a)) * (1.0 - smooth(0.85, 1.7, b)) * frei;
+                let (da, db) = ((a - 0.98) * self.l, (b - 1.0) * self.b);
+                let d = if da > 0.0 && db > 0.0 { sqrt_fast(da * da + db * db) } else { da.max(db) };
+                self.vorhuegel(x, z, d, (u.clamp(-self.l, self.l), v.clamp(-self.b, self.b)), (900.0 + 9.0 * self.hoch).clamp(1800.0, 5200.0), self.hoch, frei * smooth(-900.0, 100.0, d), o);
                 if vor <= 0.0 {
                     return;
                 }
                 // (p0: from ridge to ridge; the bands bend along their way, one ends, another begins)
-                let t = v / self.p[0] + 0.55 * grad(u / 15_000.0, v / 26_000.0, s ^ 1) + 0.16 * grad(u / 5200.0, v / 5200.0, s ^ 2);
+                // (nor are they evenly spaced: two close together here, a broad valley there)
+                let t = v / self.p[0] + 0.85 * grad(v / (2.7 * self.p[0]), 3.5, s ^ 8) + 0.95 * grad(u / 13_000.0, v / 17_000.0, s ^ 1) + 0.26 * grad(u / 5200.0, v / 5200.0, s ^ 2);
                 let band = floor_i(t + 0.5);
                 let c = 1.0 - 2.0 * (t - band as f32).abs();
-                let da = smooth(-0.42, 0.05, grad(u / 11_000.0, band as f32 * 3.7 + 0.5, s ^ 3) + 0.30) * (0.72 + 0.28 * rand01(band, 7, s));
+                let da = smooth(-0.30, 0.16, grad(u / 7600.0, band as f32 * 3.7 + 0.5, s ^ 3) + 0.24) * if rand01(band, 9, s) < 0.24 { 0.30 } else { 0.66 + 0.34 * rand01(band, 7, s) };
                 let fest = smooth(0.42, 0.78, c) * da;
                 let hoch = self.hoch * (0.70 + 0.5 * rand01(band, 5, s) * da);
                 o.h += 0.10 * self.hoch * vor + w * hoch * (0.34 + 0.30 * fest);
@@ -480,16 +793,27 @@ impl Baustein {
             Form::Graben => {
                 // (hin: along it.  b: half its floor; hoch and p0: its left and right shoulder, p1: how far they fall away, p2: the floor's height, p3: m per km along)
                 let (dx, dz) = (x - self.x, z - self.z);
-                let u = dx * self.hin.0 + dz * self.hin.1;
-                let v = dz * self.hin.0 - dx * self.hin.1 + 2600.0 * grad(u / 24_000.0, 0.5, s);
+                // (nothing of it is square to its line: neither its gates nor the ends of its ranges)
+                let u = dx * self.hin.0 + dz * self.hin.1 + 1500.0 * grad(x / 6100.0, z / 6100.0, s ^ 0x41) + 520.0 * grad(x / 2100.0, z / 2100.0, s ^ 0x42);
+                let v = dz * self.hin.0 - dx * self.hin.1 + 2600.0 * grad(u / 24_000.0, 0.5, s) + 1100.0 * grad(u / 9500.0, 1.5, s ^ 0x43);
                 let recht = v > 0.0;
-                // (its faults come in pieces, one beside the other)
-                let st = u / 9000.0 + if recht { 31.4 } else { 0.0 };
-                let sprung = 1500.0 * (rand01(floor_i(st), 3, s) - 0.5) * smooth(0.0, 0.12, st - floor_i(st) as f32) + 700.0 * grad(u / 3600.0, if recht { 4.5 } else { 9.5 }, s ^ 1) + 260.0 * grad(x / 1100.0, z / 1100.0, s ^ 2);
+                let seite = |a: f32, b: f32| if recht { a } else { b };
+                // (its faults come in pieces, one beside the other; bays and spurs between them; broad here, narrow there)
+                let st = u / 8200.0 + seite(31.4, 0.0);
+                let sprung = 2300.0 * (rand01(floor_i(st), 3, s) - 0.5) * smooth(0.0, 0.2, st - floor_i(st) as f32) * (1.0 - smooth(0.8, 1.0, st - floor_i(st) as f32)) + 1300.0 * grad(u / 14_000.0, seite(3.5, 8.5), s ^ 0x44)
+                    + 1000.0 * grad(x / 3900.0, z / 3900.0, s ^ 1) + 480.0 * grad(x / 1500.0, z / 1500.0, s ^ 2) + 170.0 * grad(x / 600.0, z / 600.0, s ^ 0x45);
                 let d = v.abs() - self.b - sprung;
-                let hoch = if recht { self.p[0] } else { self.hoch };
-                let auf = smooth(-300.0, 1500.0, d);
-                let weg = 1.0 - smooth(0.06, 1.0, d / self.p[1]);
+                let fuss = (u, seite(self.b, -self.b));
+                let d = d + if d.abs() < 4000.0 { 1500.0 * self.fusslinie(x, z, fuss) * (1.0 - smooth(1200.0, 4000.0, d.abs())) } else { 0.0 };
+                // (its shoulders are ranges of their own: gates between them, one end lower than the other)
+                let un = 0.16 + 1.0 * smooth(-0.34, 0.30, grad(u / 13_500.0, seite(12.5, 22.5), s ^ 5) + 0.35 * grad(u / 5200.0, seite(14.5, 24.5), s ^ 6));
+                // (and at least one broad gate in every 30 km of each of them: none is a wall across the whole land)
+                let zelle = u / 30_000.0 + rand01(if recht { 5 } else { 6 }, 11, s);
+                let tor = (zelle - floor_i(zelle) as f32 - (0.28 + 0.44 * rand01(floor_i(zelle), if recht { 13 } else { 14 }, s))).abs() * 30_000.0;
+                let un = un * (0.10 + 0.90 * smooth(1200.0, 7600.0, tor + 2400.0 * grad(x / 5200.0, z / 5200.0, s ^ 9) + 1000.0 * grad(x / 1900.0, z / 1900.0, s ^ 0x46)));
+                let hoch = un * if recht { self.p[0] } else { self.hoch };
+                let auf = smooth(-500.0, 2100.0, d);
+                let weg = 1.0 - smooth(0.06, 1.0, d / (self.p[1] * (0.86 + 0.55 * grad(u / 8800.0, seite(17.5, 27.5), s ^ 0x47)) + 900.0 * grad(x / 3300.0, z / 3300.0, s ^ 0x48)));
                 let w = auf * weg * frei;
                 let kamm = ridged(x / 6000.0, z / 6000.0, s ^ 3, 3);
                 let boden = (1.0 - auf) * frei;
@@ -508,6 +832,11 @@ impl Baustein {
                 o.loess = o.loess.max(0.9 * glocke((d - 400.0) / 2600.0) * frei);
                 for v in [&mut o.sand, &mut o.kuppig] {
                     *v *= 1.0 - w;
+                }
+                // (hills before its edge, on its floor)
+                if d < 600.0 {
+                    let hoch = if recht { self.p[0] } else { self.hoch };
+                    self.vorhuegel(x, z, -d, fuss, 3900.0, 0.75 * hoch * (0.30 + 0.70 * un), frei * smooth(-600.0, 200.0, -d), o);
                 }
             }
             Form::Schild => {
@@ -533,6 +862,8 @@ impl Baustein {
                 let (dx, dz) = (x - self.x, z - self.z);
                 let (u, v) = (dx * self.hin.0 + dz * self.hin.1, dz * self.hin.0 - dx * self.hin.1);
                 let v = v + 3400.0 * grad(u / 17_000.0, 0.5, s) + 1800.0 * grad(x / 6200.0, z / 6200.0, s ^ 1) + 500.0 * grad(x / 1900.0, z / 1900.0, s ^ 2);
+                // (the range ends in the west and in the east; it stands back here and there)
+                let v = v - 26_000.0 * smooth(0.55 * self.l, 1.15 * self.l, u.abs() + 2600.0 * grad(u / 6000.0, 1.5, s ^ 7));
                 let w = smooth(-600.0, 9500.0, v) * frei;
                 let wand = smooth(-900.0, 2600.0, v) * frei;
                 let vor = smooth(-self.p[0], 0.0, v) * frei;
@@ -651,8 +982,11 @@ impl Baustein {
             }
             Form::Rumpf => {
                 // (p0: 1 limestone, p1: how hard)
-                let (_, _, q) = self.rund(x, z, 1.0);
+                let (u, v, q) = self.rund(x, z, 1.0);
                 let q = q + 0.16 * fbm(x / 9000.0, z / 9000.0, s ^ 1, 3);
+                let (m, fuss) = (self.b.min(self.l), (u / q.max(0.05), v / q.max(0.05)));
+                let q = q - if q > 0.4 && q < 1.7 { 1400.0 / m.max(3500.0) * self.fusslinie(x, z, fuss) * smooth(0.45, 0.95, q) * (1.0 - smooth(1.15, 1.6, q)) } else { 0.0 };
+                self.vorhuegel(x, z, (q - 1.0) * m, fuss, (1000.0 + 10.0 * self.hoch).clamp(1800.0, 5200.0), self.hoch, frei * smooth(0.72, 1.0, q), o);
                 let w = (1.0 - smooth(0.72, 1.08, q)) * frei;
                 let vor = (1.0 - smooth(0.85, 1.6, q)) * frei;
                 if vor <= 0.0 {
@@ -705,7 +1039,7 @@ impl Baustein {
                 let (u, v, q) = self.rund(x, z, 1.35);
                 let dick = self.p[0] * (1.0 + 0.6 * grad(u / (0.8 * self.l), v / (0.8 * self.b), s ^ 7));
                 let t = ((q - 1.0) / dick).abs();
-                if t > 1.6 {
+                if t > 3.0 {
                     return;
                 }
                 let c = (u / self.l * cos(self.p[1]) + v / self.b * sin(self.p[1])) / q.max(0.1);
@@ -715,6 +1049,8 @@ impl Baustein {
                 let vor = (1.0 - smooth(0.6, 1.6, t)) * tor * frei;
                 let kamm = ridged(x / 6200.0, z / 6200.0, s ^ 2, 3);
                 let hoch = self.hoch * un;
+                let m = self.b.min(self.l);
+                self.vorhuegel(x, z, (t - 0.98) * dick * m, (u / q.max(0.05), v / q.max(0.05)), (900.0 + 8.0 * hoch).clamp(1500.0, 5000.0), hoch * tor, frei * smooth(0.7, 1.0, t), o);
                 o.h += hoch * (0.08 * vor + 0.36 * w);
                 o.hebt += hoch * (0.06 * vor + w * (0.10 + 0.50 * kamm));
                 hart(o, w, -0.6, 0.18 + 0.36 * w);
@@ -774,6 +1110,9 @@ impl Baustein {
                 let t = v / self.b;
                 let quer = if t < 0.0 { 1.0 - smooth(0.0, 0.55, -t) } else { 1.0 - smooth(0.0, 1.25, t) };
                 let w = quer * (1.0 - smooth(0.6, 1.1, (u / self.l).abs())) * frei;
+                let (da, db) = ((u / self.l).abs() * self.l - 0.95 * self.l, if t < 0.0 { -t - 0.50 } else { t - 1.05 } * self.b);
+                let d = if da > 0.0 && db > 0.0 { sqrt_fast(da * da + db * db) } else { da.max(db) };
+                self.vorhuegel(x, z, d, (u.clamp(-self.l, self.l), if t < 0.0 { -self.b } else { self.b }), (900.0 + 9.0 * self.hoch).clamp(1500.0, 4500.0), self.hoch, frei * smooth(-700.0, 100.0, d), o);
                 if w <= 0.0 {
                     return;
                 }

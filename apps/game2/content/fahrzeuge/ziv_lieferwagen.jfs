@@ -1,0 +1,72 @@
+// (Landstrich) Ein Lieferwagen, halbhoch, ohne Fenster im Laderaum, zwei Türen hinten: nur seine Tabelle, gebaut von ziv_bau.jfs.
+let mat = import("ziv_material.jfs")
+let bau = import("ziv_bau.jfs")
+mat.all()
+
+let W = {
+  L: 2.62, B: 0.99, hoch: 2.06, grund: 0.195, rad: 0.340, radb: 0.215, spur: 0.850, achsen: [-1.60, 1.62], bogen: 0.396, felge: 0.64, speichen: 8, doppelt: false,
+  umriss: [[0.0, 2.62], [0.36, 2.602], [0.64, 2.535], [0.82, 2.405], [0.925, 2.180], [0.975, 1.880], [0.99, 1.45], [0.99, 0.30], [0.99, -1.50], [0.988, -2.25], [0.970, -2.46], [0.90, -2.575], [0.64, -2.612], [0.30, -2.618], [0.0, -2.62]],
+  seite: [[0.18, 0.075], [0.27, 0.030], [0.42, 0.010], [0.58, 0.0], [0.66, 0.0], [0.70, 0.016], [0.90, 0.014], [1.02, 0.018], [1.12, 0.026], [1.25, 0.045]],
+  bug: [[0.18, 0.12], [0.27, 0.044], [0.38, 0.008], [0.55, 0.0], [0.72, 0.016], [0.84, 0.048], [0.92, 0.092], [1.00, 0.165]],
+  heck: [[0.18, 0.10], [0.27, 0.030], [0.40, 0.0], [0.56, 0.0], [0.62, 0.026], [0.90, 0.026], [1.12, 0.028], [1.20, 0.040]],
+  reihen: [0.195, 0.30, 0.350, 0.46, 0.58, 0.66, 0.70, 0.86, 0.98, 1.115],
+  schulter: [[-2.62, 1.150], [-1.90, 1.150], [-0.40, 1.140], [0.70, 1.120], [1.35, 1.085], [1.85, 1.015], [2.20, 0.940], [2.46, 0.878], [2.62, 0.848]],
+  schwarz: [0.30, 0.44, 0.46], laufkante: "ziv_schwarz", griffe: "ziv_schwarz",
+  haube: {ecke: 0.84, ende: 1.50, z0: 1.76, mitte: [[0.0, 1.150], [0.30, 1.125], [0.65, 1.048], [0.90, 0.936], [1.0, 0.848]]},
+  saeulen: [
+    {u: ["mitte"], o: [0.0, 1.945, 0.80], bis: "v", n: 6},
+    {u: ["wurzel", 0.91], o: [0.720, 1.912, 0.690], bis: "lack", n: 1},
+    {u: [1.380], o: [0.780, 1.890, 0.600], bis: "l", n: 4},
+    {u: [0.280], o: [0.830, 1.925, 0.250], bis: "lack", n: 2},
+    {u: [0.100], o: [0.835, 1.930, 0.080], bis: "lack", n: 3},
+    {u: [-1.200], o: [0.840, 1.935, -1.200], bis: "lack", n: 3},
+    {u: [-2.360], o: [0.832, 1.920, -2.330], bis: "lack", n: 3},
+    {u: ["heck", 0.84], o: [0.760, 1.915, -2.480], bis: "lack", n: 3},
+    {u: ["heck", 0.0], o: [0.0, 1.960, -2.520]},
+  ],
+  hausmitte: -0.4, bauch: 0.020,
+  dachrund: 3.0,
+  dach: [[0.0, 1.945], [0.15, 2.010], [0.45, 2.056], [0.85, 2.030], [1.0, 1.960]],
+  tueren: [[1.080, 0.150]], tuer_u: 0.350, griff: 0.990,
+  spiegel: [0.960, 1.130, 1.180], flosse: false,
+  front: [
+    {s: [0.0, 0.52], u: [0.640, 0.660], o: [0.775, 0.800], mat: "ziv_schwarz", vor: 0.004, ns: 5, ny: 2, ab: 1},
+    {s: [0.0, 0.50], u: [0.700, 0.718], o: [0.714, 0.732], mat: "ziv_schwarzglanz", vor: 0.012, ns: 5, ny: 1},
+    {s: [0.55, 1.12], u: [0.665, 0.760], o: [0.810, 0.910], mat: "ziv_lampe", vor: 0.004, ns: 7, ny: 4, ab: 2},
+    {s: [0.60, 0.82], u: [0.695, 0.725], o: [0.795, 0.832], mat: "ziv_licht", vor: 0.010, ns: 4, ny: 3, ab: 2},
+    {s: [0.88, 1.06], u: [0.770, 0.800], o: [0.850, 0.885], mat: "ziv_orange", vor: 0.010, ns: 3, ny: 2},
+    {s: [0.0, 0.62], u: [0.290, 0.300], o: [0.400, 0.390], mat: "ziv_fuge", vor: 0.004, ns: 5, ny: 1, ab: 1},
+    {s: [0.0, 0.26], u: [0.465, 0.465], o: [0.575, 0.575], mat: "ziv_schild", vor: 0.012, ns: 2, ny: 1, ab: 1},
+  ],
+  hinten: [
+    {vonhinten: true, s: [0.86, 1.10], u: [0.660, 0.665], o: [1.080, 1.085], mat: "ziv_rot", vor: 0.006, ns: 4, ny: 4, ab: 2},
+    {vonhinten: true, s: [0.90, 1.04], u: [0.700, 0.700], o: [0.760, 0.760], mat: "ziv_licht", vor: 0.011, ns: 2, ny: 1},
+    {vonhinten: true, s: [0.90, 1.06], u: [0.930, 0.930], o: [0.985, 0.985], mat: "ziv_orange", vor: 0.011, ns: 2, ny: 1},
+    {vonhinten: true, s: [0.24, 0.50], u: [0.640, 0.640], o: [0.750, 0.750], mat: "ziv_schild", vor: 0.012, ns: 2, ny: 1},
+  ],
+  innen: {vorn: 1.48, hinten: 0.10, brett: 1.110, sitze: [[0.44, 0.52, 0.62, 0.52, 0.62]]},
+  // (die zwei Türen hinten, die Schiebetür, die Trennwand hinter den Sitzen)
+  extra: fn(add, E) {
+    if E.nr > 0 { return nil }
+    let F = E.F
+    let G = E.haus
+    let l = F.l
+    let q = [bau.linie(fn(t) { return F.band(l - 0.002, 0.62 + (F.kante(l) - 0.62) * t) }, fn(t) { return vec(0, 0, -1) }, 5, 0.009),
+      bau.linie(fn(t) { return G(8.0, t * 0.94) }, fn(t) { return vec(0, 0, -1) }, 5, 0.009),
+      bau.linie(fn(t) { return F.band(l - 0.84, 0.62 + (F.kante(l - 0.84) - 0.62) * t) }, fn(t) { return F.normale(l - 0.84, 0.8) }, 5, 0.009),
+      bau.linie(fn(t) { return G(7.05, t * 0.94) }, fn(t) { return vec(0.3, 0, -0.95) }, 5, 0.009),
+      bau.linie(fn(t) { return F.band(l - 0.84 * (1 - t), 0.62) }, fn(t) { return F.normale(l - 0.84 * (1 - t), 0.62) }, 6, 0.009),
+      bau.linie(fn(t) { return G(8.0 - 0.95 * t, 0.94) }, fn(t) { return vec(0, 0.1, -1) }, 5, 0.009)]
+    add(bau.spiegeln(geom.merge(q)), "ziv_fuge", "karosse hecktueren")
+    let s = [bau.linie(fn(t) { let z = 0.06 - 1.18 * t; return F.band(F.sz(z), 0.36) }, fn(t) { return vec(1, 0, 0) }, 6, 0.008),
+      bau.linie(fn(t) { return F.band(F.sz(-1.12), 0.62 + (1.12 - 0.62) * t) }, fn(t) { return vec(1, 0, 0) }, 4, 0.008),
+      bau.linie(fn(t) { return G(4.94, t * 0.9) }, fn(t) { return vec(1, 0.05, 0) }, 4, 0.008),
+      bau.linie(fn(t) { return G(4.02 + 0.92 * t, 0.9) }, fn(t) { return vec(1, 0.1, 0) }, 4, 0.008)]
+    add(geom.merge(s).mirror("x"), "ziv_fuge", "karosse schiebetuer")
+    add(bau.linie(fn(t) { let z = -1.18 - 1.0 * t; return F.band(F.sz(z), 1.06) }, fn(t) { return vec(1, 0, 0) }, 3, 0.022, 0.003).mirror("x"), "ziv_schwarz", "karosse schiene")
+    add(geom.box(1.72, 1.45, 0.03).move(0, 0.34, 0.12), "ziv_innen", "innen trennwand")
+    add(bau.spiegeln(geom.merge([geom.box(0.03, 0.09, 0.03).move(0.93, y, -2.500) for y in [0.74, 0.96]])), "ziv_schwarz", "karosse scharniere")
+    return nil
+  },
+}
+bau.bauen(W, "Lieferwagen")

@@ -468,10 +468,11 @@ const GESTALTEN: [&str; 58] = [
     include_str!("../content/waffen/starstreak_hvm.jfs"),
 ];
 
-/// a weapon's script as a number: FNV-1a of its lines without comments (tools/soldat_posen.py: gestalt)
-fn gestalt(text: &str) -> String {
+/// a weapon's script as a number: FNV-1a of its lines without comments; of a weapon after a model made elsewhere the line of its points that
+/// names it and its checksum too (tools/soldat_posen.py: gestalt)
+fn gestalt(text: &str, masse: &str) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for z in text.lines() {
+    for z in text.lines().chain(masse.lines().filter(|z| z.starts_with("let VORLAGE"))) {
         let z = z.split("//").next().unwrap_or("").trim_end();
         if !z.is_empty() {
             for b in z.bytes().chain(core::iter::once(b'\n')) {
@@ -501,7 +502,8 @@ fn fuer_diese_waffen(c: &mut Ctx, d: &game2_core::soldat::SoldatDaten, waffen: &
         if (f.neigung - w.griff_neigung).abs() > 1e-6 {
             alt.push("GRIFF_NEIGUNG");
         }
-        if f.gestalt != gestalt(text) {
+        let masse = game2_core::handwaffen::DATEIEN.iter().find(|d| d.0 == *name).map_or("", |d| d.1);
+        if f.gestalt != gestalt(text, masse) {
             alt.push("Gestalt");
         }
         c.check(alt.is_empty(), || format!("{name}: waffenhaltung.jfs ist für eine andere Waffe geschrieben ({}): tools/soldat_posen.py --nur {name}", alt.join(", ")));
@@ -581,8 +583,16 @@ fn posen(c: &mut Ctx) {
                     let e = m[kopf].pos + m[kopf].rot.rotate(auge) - a;
                     let (vor, quer) = (e.dot(d), (e - d * e.dot(d)).length());
                     // (a pistol's eye point lies at arm's length: nearer to it with the arms bent)
-                    if quer > 0.015 || vor > if w.ohne_schaft { 0.24 } else { 0.01 } || vor < -0.15 {
-                        blind = alloc::format!("{name} {haltung:?}: das Auge {:.0} mm neben der Visierlinie, {:.0} mm vor dem Augpunkt", quer * 1000.0, vor * 1000.0);
+                    // (named exception, 2026-12-24: the L7A2's butt plate stands above its line of sight, the head only finds room before it: the eye up to 87 mm
+                    // before the eye point, still 2 cm and more behind the rear sight, which stands 11 cm before that point)
+                    let nah = if w.ohne_schaft { 0.24 } else if *name == "l7a2_gpmg" { 0.09 } else { 0.01 };
+                    // (named exception, 2026-12-24: the HK69A1's ladder sight stands high above its short stock: the eye 17 mm beside the line at most)
+                    let weg = if *name == "hk69a1" { 0.018 } else { 0.015 };
+                    if quer > weg || vor > nah || vor < -0.15 {
+                        if !blind.is_empty() {
+                            blind.push_str("; ");
+                        }
+                        blind += &alloc::format!("{name} {haltung:?}: das Auge {:.0} mm neben der Visierlinie, {:.0} mm vor dem Augpunkt", quer * 1000.0, vor * 1000.0);
                     }
                     neben = neben.max(quer);
                 }

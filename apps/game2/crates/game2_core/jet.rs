@@ -706,7 +706,9 @@ impl Panzer {
             return;
         }
         // (a region: broken and down on a slope or among trunks it lies as it fell, no air turns it over)
-        if tot && v.length() < 26.0 && j.raum.is_some_and(|r| r.land.is_some()) && sim.world().ray_cast(l.pos + Vec3::new(0.0, 1.0, 0.0), -Vec3::Y, 9.0, &Filter::mask(EBENE_WELT)).is_some() {
+        // (its zero may well lie under the ground when it leans on a house's wall: a ray down from there finds nothing, and it fell through the land for good)
+        if let Some(land) = j.raum.and_then(|r| r.land).filter(|_| tot && v.length() < 26.0 && self.unten.is_none())
+            && (l.pos.y < crate::land_boden::fest(land, l.pos.x, l.pos.z) + 8.0 || sim.world().ray_cast(l.pos + Vec3::new(0.0, 1.0, 0.0), -Vec3::Y, 9.0, &Filter::mask(EBENE_WELT)).is_some()) {
             (j.boden, j.haelt, j.gas, j.nb, j.schirm, j.tempo) = (true, true, [0.0; 2], [0.0; 2], 0.0, v.length());
             f.dreht = hin(f.dreht, 0.0, DT / 2.0);
             (f.vorher, f.ueber, f.luft) = (v - Vec3::new(0.0, G * DT, 0.0), 0.0, false);
@@ -1182,7 +1184,8 @@ impl Panzer {
         }
         // (the wall at the map's edge does not hold it, nor does the ground it flies over; near it its body is there)
         let rand = land.is_none() && j.raum.is_some() && (l.pos.x - flugplatz::platz(l.pos.x)).abs().max(l.pos.z.abs()) > crate::munster::HALB - 60.0;
-        let fest = f.ueber < 12.0 && !aussen && !(rand && f.ueber > 1.2);
+        // (what is left of it never goes through anything that is there)
+        let fest = (f.ueber < 12.0 || tot) && !aussen && !(rand && f.ueber > 1.2);
         if self.deck.is_empty() {
             sim.set_layers(self.koerper, EBENE_PANZER, if fest { EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER | EBENE_LADUNG } else { 0 });
         }

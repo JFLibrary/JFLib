@@ -2,6 +2,8 @@
 //
 //   land_tick     before anybody moves: the tiles round the player, the vehicles, their loads, what falls, what flies low; for an aircraft over
 //                 land without a body how high that is (Panzer::unten)
+//   umkehren      the region has no wall one runs into: some km behind the barracks, some hundred metres before the northern and the southern edge whatever
+//                 drives gets slower the farther out it goes, until it stands; the player is told to turn round
 //
 // What stands on the ground keeps the tiles under it, however far away the player is: nothing that was left behind falls through the land.  An
 // aircraft needs them only near the ground and only as slow as one lands: faster it flies over the land by its heights, crowns and roofs
@@ -22,7 +24,48 @@ const LANGSAM: f64 = 135.0;
 /// what falls: from this height on
 const FAELLT: f64 = 130.0;
 
+/// so far before the region's edge (m) what drives begins to slow down, so far before it it stands: in the west and the east (4 km behind the barracks'
+/// fence), in the north and the south
+const HALT: [[f64; 2]; 2] = [[2650.0, 1900.0], [950.0, 250.0]];
+
+/// how far out beyond where one should turn back (0 .. 1), which way that is (x, z)
+pub fn draussen(p: Vec3) -> (f64, [f64; 2]) {
+    let (x0, x1, z0, z1) = (landstrich::X0 as f64, landstrich::X1 as f64, landstrich::Z0 as f64, landstrich::Z1 as f64);
+    let k = |innen: f64, h: [f64; 2]| ((h[0] - innen) / (h[0] - h[1])).clamp(0.0, 1.0);
+    [(k(p.x - x0, HALT[0]), [-1.0, 0.0]), (k(x1 - p.x, HALT[0]), [1.0, 0.0]), (k(p.z - z0, HALT[1]), [0.0, -1.0]), (k(z1 - p.z, HALT[1]), [0.0, 1.0])].into_iter().fold((0.0, [0.0; 2]), |a, b| if b.0 > a.0 { b } else { a })
+}
+
 impl Spiel {
+    /// (each tick) who drives out of the region: no faster than what is left of the way
+    pub(crate) fn umkehren(&mut self) {
+        if self.karte.as_ref().is_none_or(|k| k.gelaende.land.is_none()) {
+            return;
+        }
+        let mein = self.gefecht.as_ref().map(|g| g.mein);
+        let mut sagen = false;
+        let mut neu: Vec<(physics::BodyId, Vec3, Vec3)> = Vec::new();
+        for (n, p) in self.gefecht.iter().flat_map(|g| g.panzer.iter()).enumerate() {
+            if p.flug.is_some() || p.fracht.is_some() || p.ruht {
+                continue;
+            }
+            let (t, hin) = draussen(p.lage(&self.sim).pos);
+            let Some((v, w)) = (t > 0.0).then(|| self.sim.velocity(p.koerper)).flatten() else { continue };
+            let aus = v.x * hin[0] + v.z * hin[1];
+            let darf = 24.0 * (1.0 - t) * (1.0 - t);
+            if aus > darf {
+                let weg = aus - darf;
+                neu.push((p.koerper, v - Vec3::new(hin[0] * weg, 0.0, hin[1] * weg), w));
+            }
+            sagen |= Some(n) == mein && self.modus == Modus::ImPanzer && aus > 0.2 && self.takt % 600 == 0;
+        }
+        for (k, v, w) in neu {
+            self.sim.set_velocity(k, v, w);
+        }
+        if sagen {
+            self.melde("Hier endet der Landstrich: umkehren.", Vec::new());
+        }
+    }
+
     pub(crate) fn land_tick(&mut self) {
         let Some(k) = self.karte.as_mut() else { return };
         let Some(mut b) = k.land_boden.take() else { return };

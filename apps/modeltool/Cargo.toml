@@ -28,6 +28,10 @@ anim.workspace = true
 gpu.workspace = true
 render3d.workspace = true
 img_png.workspace = true
+# (Munster) the pictures of models made elsewhere, kept as JPEG XL (vorlage.rs)
+img_core.workspace = true
+img_jxl.workspace = true
+img_jxl_enc.workspace = true
 # (GAME2 wave 3a) the cells of a streamed world (--zellen: cellbake.rs, cellshow.rs): lib/game's files and streamer, their
 # colliders (physics), game_render3d's CellScene, img_dds's BC7 levels
 game.workspace = true

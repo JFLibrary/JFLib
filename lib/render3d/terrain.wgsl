@@ -30,22 +30,40 @@ struct TerrainU {
     layers: array<vec4u, 4>,
     // per level: the window's start (cells), then f32 bits of the camera's place in it
     levels: array<vec4i, 16>,
-    // (GAME2, the region) TerrainCut: its corner (x, z relative to the origin), 1 / a square's edge, 1 with one; how many squares (x, z), the
-    // rectangles where all of it is drawn, the boxes that are open
-    cut: vec4f,
-    cut_n: vec4i,
-    keep: array<vec4f, 2>,
-    // a bit a square: hidden
-    bits: array<vec4u, 32>,
-    // three each: the middle and its share along the box's first axis (n.p + d), the same along the second, the third
-    holes: array<vec4f, 24>,
-    // (GAME2, the region) ground_paint.rs, per square: where its first valid texel lies (x, z relative to the origin), 1 / its spacing (0: none);
-    // how far it is valid (texels), where in the texture it begins; x: a texture's side, yz: from here to there `near` goes over into 1
-    paint_at: array<vec4f, 2>,
-    paint_size: array<vec4f, 2>,
-    paint_more: vec4f,
-    // the layers' mean colours
+    // (GAME2, the region) x: the boxes that are open; three rows each: the middle and its share along the box's first axis (n.p + d), the same
+    // along the second, the third
+    open_n: vec4i,
+    open: array<vec4f, 24>,
+    // (GAME2, the region) ground_map.rs, per level: where its window begins (x, z relative to the origin), 1 / its texels' spacing, the spacing
+    ground_at: array<vec4f, 12>,
+    // per level: where in the texture the window begins (0 .. 1), then in i32 bits the window's first tile in the ring
+    ground_ring: array<vec4f, 12>,
+    // levels (0: no map), tiles a side, levels with kinds, the finest level whose heights throw shadows
+    ground_n: vec4i,
+    // x: texels a pixel is wide at a distance of one on the finest level, y: 1 / a level's texels, zw: between these distances a material's own
+    // colour goes over into the map's
+    ground_f: vec4f,
+    // xy: between these distances the heights begin to throw shadows, z: how wide a pixel is at a distance of one (m), w: a level's texels
+    ground_s: vec4f,
+    // per material: its slot (0xffffffff: none), then f32 bits of 1 / a repeat, how much of its own colour it has near by, its pattern's strength
+    // (below 0: along the rows)
+    ground_mat: array<vec4u, 16>,
+    // their mean colours; number 0 is none: there the colour of a wood's edge, w: what comes through leaves (GroundCrowns; 0: no woods)
+    ground_mean: array<vec4f, 16>,
+    // the layers' mean colours; the first two's w: the origin (x, z), the others': between these distances the caller's own trees end
     mean: array<vec4f, 4>,
+    // a byte a tile: how much it counts (its level, its row in the ring, its place in the row)
+    ground_tiles: array<vec4u, 192>,
+    // (GAME2, the region) tracks.rs: x: levels (0: nothing was pressed into the ground anywhere)
+    track_n: vec4i,
+    // the soil that comes out where it is worn, w: how deep a rut looks (m)
+    track_soil: vec4f,
+    // per level: where its window begins (x, z relative to the origin), 1 / its texels' spacing, the spacing
+    track_at: array<vec4f, 8>,
+    // per level: where in the texture the window begins (0 .. 1), then in i32 bits its first tile in the ring
+    track_ring: array<vec4f, 8>,
+    // a bit a tile (its level, its row in the ring, its place in the row): there is something in it
+    track_tiles: array<vec4u, 4>,
 }
 
 @group(0) @binding(11) var terrain_heights: texture_2d_array<f32>;
@@ -54,17 +72,81 @@ struct TerrainU {
 // a patch: its first sample (x, z) on its level, the level, the vertices of a row of its mesh
 @group(0) @binding(14) var<storage, read> patches: array<vec4i>;
 
-// (GAME2, the region) the paint: a colour times its share, the share; what grows, how much of it, how much of the colour is seen near by
+// (GAME2, the region) the map: a layer a level; the colour (the map's share in its alpha), the normals (x, z), behind those the heights and how wet it
+// is; the kinds, tile by tile, 64 x 64 each: a material, what grows, how much of it, which way its rows run
 @group(0) @binding(24) var ground_color: texture_2d_array<f32>;
-@group(0) @binding(25) var ground_what: texture_2d_array<f32>;
+@group(0) @binding(25) var ground_shape: texture_2d_array<f32>;
+@group(0) @binding(26) var<storage, read> ground_what: array<u32>;
 
-// a place on square k of the paint: its texel (with its fraction; not yet wrapped), how much the square counts there
-fn ground_at(k: u32, p: vec2f) -> vec3f {
-    let a = terrain.paint_at[k];
-    let u = (p - a.xy) * a.z;
-    let s = terrain.paint_size[k];
-    let e = min(min(u.x, u.y), min(s.x - u.x, s.y - u.y));
-    return vec3f(u + s.zw, select(0.0, clamp((e - 1.0) * 0.1, 0.0, 1.0), a.z > 0.0));
+const GROUND_TILE: f32 = 128.0;
+
+// how much tile t (counted from the window's first) of level k counts: 0 outside of the window, and where it is not there yet
+fn ground_tile(k: u32, t: vec2i) -> f32 {
+    let n = terrain.ground_n.y;
+    if t.x < 0 || t.y < 0 || t.x >= n || t.y >= n {
+        return 0.0;
+    }
+    let ring = bitcast<vec2i>(terrain.ground_ring[k].zw);
+    let q = (t + ring) & vec2i(n - 1);
+    let i = k * 256u + u32(q.y * n + q.x);
+    let word = terrain.ground_tiles[i >> 4u][(i >> 2u) & 3u];
+    return f32((word >> ((i & 3u) * 8u)) & 255u) * (1.0 / 255.0);
+}
+
+// the kinds' word of level k at texel i (counted from the window's first, two of the map's texels each); the tile has to be there
+fn ground_kind(k: u32, i: vec2i) -> u32 {
+    let n = terrain.ground_n.y;
+    let ring = bitcast<vec2i>(terrain.ground_ring[k].zw);
+    let q = ((i >> vec2u(6u)) + ring) & vec2i(n - 1);
+    let e = i & vec2i(63);
+    let tile = (i32(k) * n + q.y) * n + q.x;
+    return ground_what[u32(tile * 4096 + e.y * 64 + e.x)];
+}
+
+// (GAME2, the region) the tracks: a layer a level; xy: the way it went times how flat it is (about 128/255), z: how flat (some 0.6: rolled over once, 1:
+// worn down to the soil), w: how much it was only brushed
+@group(0) @binding(27) var ground_tracks: texture_2d_array<f32>;
+@group(0) @binding(28) var track_smp: sampler;
+
+const TRACK_TEXELS: f32 = 1024.0;
+
+// one level's at u (texels from its window's first)
+fn track_level(k: u32, u: vec2f) -> vec4f {
+    let ring = bitcast<vec2i>(terrain.track_ring[k].zw);
+    let q = (vec2i(floor(u * (1.0 / GROUND_TILE))) + ring) & vec2i(7);
+    let i = k * 64u + u32(q.y * 8 + q.x);
+    let word = terrain.track_tiles[i >> 7u][(i >> 5u) & 3u];
+    if ((word >> (i & 31u)) & 1u) == 0u {
+        return vec4f(0.0);
+    }
+    let v = textureSampleLevel(ground_tracks, track_smp, u * (1.0 / TRACK_TEXELS) + terrain.track_ring[k].xy, k, 0.0);
+    return vec4f(v.xy * 2.0 - 256.0 / 255.0, v.zw);
+}
+
+// the tracks at p (relative to the origin), no sharper than texels of `wide` m show them
+fn tracks_at(p: vec2f, wide: f32) -> vec4f {
+    let n = terrain.track_n.x;
+    if n <= 0 {
+        return vec4f(0.0);
+    }
+    let lod = max(log2(max(wide * terrain.track_at[0].z, 1e-3)), 0.0);
+    for (var k = min(i32(lod), n - 1); k < n; k++) {
+        let a = terrain.track_at[k];
+        let u = (p - a.xy) * a.z;
+        let e = max(abs(u.x - 0.5 * TRACK_TEXELS), abs(u.y - 0.5 * TRACK_TEXELS)) * (2.0 / TRACK_TEXELS);
+        if e > 0.985 {
+            continue;
+        }
+        let c = track_level(u32(k), u);
+        // (into the next coarser level before the pixels outgrow this one, and towards its window's edge)
+        let over = max(clamp(lod - f32(k), 0.0, 1.0), smoothstep(0.80, 0.97, e));
+        if over <= 0.0 || k + 1 >= n {
+            return c;
+        }
+        let b = terrain.track_at[k + 1];
+        return mix(c, track_level(u32(k + 1), (p - b.xy) * b.z), over);
+    }
+    return vec4f(0.0);
 }
 
 struct TerrainOut {
@@ -161,26 +243,15 @@ fn vs_terrain(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) 
     return out;
 }
 
-// (GAME2, the region) is a place (relative to the origin) where the terrain is not drawn?
-fn terrain_cut(p: vec3f) -> bool {
-    for (var k = 0; k < terrain.cut_n.w; k++) {
-        let q = abs(vec3f(dot(terrain.holes[3 * k], vec4f(p, 1.0)), dot(terrain.holes[3 * k + 1], vec4f(p, 1.0)), dot(terrain.holes[3 * k + 2], vec4f(p, 1.0))));
-        if all(q < vec3f(1.0)) {
+// (GAME2, the region) is a place (relative to the origin) in one of the boxes that are open?
+fn terrain_open(p: vec3f) -> bool {
+    for (var k = 0; k < terrain.open_n.x; k++) {
+        let q = abs(vec3f(dot(terrain.open[3 * k], vec4f(p, 1.0)), dot(terrain.open[3 * k + 1], vec4f(p, 1.0)), dot(terrain.open[3 * k + 2], vec4f(p, 1.0))));
+        if max(q.x, max(q.y, q.z)) < 1.0 {
             return true;
         }
     }
-    let c = vec2i(floor((p.xz - terrain.cut.xy) * terrain.cut.z));
-    if any(c < vec2i(0)) || any(c >= terrain.cut_n.xy) {
-        return false;
-    }
-    for (var k = 0; k < terrain.cut_n.z; k++) {
-        let r = terrain.keep[k];
-        if p.x > r.x && p.z > r.y && p.x < r.z && p.z < r.w {
-            return false;
-        }
-    }
-    let i = u32(c.y * terrain.cut_n.x + c.x);
-    return ((terrain.bits[i >> 7u][(i >> 5u) & 3u] >> (i & 31u)) & 1u) == 1u;
+    return false;
 }
 
 // a cascade's depth pass: the same positions, flattened onto its near plane as vs_depth does

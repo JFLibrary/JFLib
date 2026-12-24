@@ -16,6 +16,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - (engine wave L2) Vulkan: a write to a buffer or texture submits the uploads so far once more than 64 MB are staged, so a world that puts a gigabyte up before its first frame no longer holds all of it in staging buffers at once
 
+### Fixed
+
+- Windows, Vulkan: a request for GPU memory the driver refuses is made again for up to a second. While Windows grows its page file every request fails, however empty the graphics card is, and one refused block cost a window's 3D view its device (the picture stopped with "out of GPU or host memory")
+
 ## [0.2.2] - 2026-12-02
 
 ### Fixed

@@ -1,111 +1,20 @@
-// (Munster) Das Präzisionsgewehr G28 als Modell (nach dem HK417, in RAL 8000): das große Gehäuse nach dem Muster des AR-15 (k = 1,15), ein
-// langer Handschutz mit Schienen oben, unten und an den Seiten, der schwere Lauf, das Zweibein unter dem Handschutz, ein Zielfernrohr 3-20 x 50
-// auf einer Montage, der Schaft mit Wangenauflage.  WAFFE.md und waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+// (Munster) Das Gewehr G28 nach J4FFs Modell (vorlage.jfs, WAFFE.md): das Zweibein angeklappt, das Korn umgelegt, auf der Schiene unser Zielfernrohr.
 let pm = import("../fahrzeuge/panzer_material.jfs")
 let wm = import("waffe_material.jfs")
 let bau = import("waffe_bau.jfs")
-let ww = import("waffe_werkzeug.jfs")
-let wz = import("../fahrzeuge/panzer_werkzeug.jfs")
-let ar = import("ar_teile.jfs")
+let vl = import("vorlage.jfs")
+let pt = import("praezision_teile.jfs")
 let M = import("g28_masse.jfs")
 
 pm.all()
 wm.all()
 
-let teil = ww.teil
-let kiste = ww.kiste
-let SAND = "waffe_sand"
-let SCHWARZ = "waffe_schwarz"
-let K = 1.15
-let o = {k: K, mat: SAND, kunst: "waffe_sand_griff", ambi: true, helfer: false, zahl: 20}
-let S = ar.SEELE * K
-let OBEN = ar.OBEN * K
-let SCHIENE = OBEN + 0.0095
+let ort = M.GELENKE[6].ort   // (sein Ursprung liegt auf der Schiene)
+let optik = [{m: t.m.move(ort[0], ort[1], ort[2]), mat: t.mat, name: t.name} for t in pt.zielfernrohr({a: 0.0425, z0: -0.040, z1: 0.330, rohr: 0.0170, okular: 0.0205, objektiv: 0.0305, glocke: 0.112, turm: 0.0815, ringe: [-0.010, 0.128], fuss: [-0.040, 0.150], mat: "waffe_schwarz"})]
+let T = vl.lade(M, optik)
+let waffe = T.waffe
+let gelenk = T.gelenk
 
-/// der Handschutz: ein Achteck um den Lauf, oben die durchgehende Schiene, vorn Schienen unten (für das Zweibein) und an den Seiten, dahinter
-/// Langlöcher; darunter die Klemme des Zweibeins mit den Augen seines Scharniers
-fn handschutz() {
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe handschutz ${name}")) }
-  let c = OBEN - 0.028
-  let q = [[-0.026, c - 0.020], [-0.018, c - 0.028], [0.018, c - 0.028], [0.026, c - 0.020], [0.026, c + 0.020], [0.018, c + 0.028], [-0.018, c + 0.028], [-0.026, c + 0.020]]
-  add(ww.laengs(q, 0.138, 0.500, 0.0030), SAND, "rohr")
-  add(ww.laengs([[p[0] * 0.80, c + (p[1] - c) * 0.80] for p in q], 0.4990, 0.5006), "panzer_dunkel", "innen")
-  add(ww.laengs([[p[0] * 1.04, c + (p[1] - c) * 1.04] for p in q], 0.1330, 0.1440, 0.0015), SAND, "mutter")
-  add(geom.merge(ww.schiene(0.380, 0.495, 0).rotate_z(180).move(0, c - 0.028, 0), ww.schiene(0.400, 0.480, 0).rotate_z(-90).move(0.026, c, 0), ww.schiene(0.400, 0.480, 0).rotate_z(90).move(-0.026, c, 0)), SAND, "schienen")
-  let l = []
-  for i in 0..4 { l.push(ww.langloch(0.026, c, 0.165 + i * 0.055, 0.200 + i * 0.055)) }
-  add(ww.seiten(geom.merge(l)), "panzer_dunkel", "langloecher")
-  let y = c - 0.028 - 0.0095
-  add(geom.merge(kiste(-0.0150, y - 0.0090, 0.428, 0.0150, y + 0.0010, 0.470).bevel(0.0020, 1), ww.seiten(ww.walze_x(0.0055, 0.0092, 0.0150, M.GELENKE[5].ort[1], M.GELENKE[5].ort[2], 12))), SCHWARZ, "klemme")
-  return t
-}
-
-/// der Schaft mit Wangenauflage und Polster, fest auf dem Pufferrohr
-fn schaft() {
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe schaft ${name}")) }
-  add(ww.profil([[-0.190, 0.0915], [-0.190, 0.0455], [-0.212, 0.036], [-0.268, -0.020], [-0.303, -0.049], [-0.303, 0.103], [-0.290, 0.106], [-0.240, 0.100], [-0.215, 0.093]], 0.042, 0.0050), "waffe_sand_kunststoff", "koerper")
-  add(ww.profil([[-0.208, 0.0905], [-0.208, 0.099], [-0.217, 0.108], [-0.284, 0.110], [-0.292, 0.101]], 0.034, 0.0040), "waffe_sand_kunststoff", "wange")
-  add(ww.profil([[-0.303, 0.105], [-0.303, -0.050], [-0.311, -0.052], [-0.312, 0.000], [-0.311, 0.107]], 0.045, 0.0025), "panzer_gummi", "polster")
-  add(ww.seiten(ww.walze_x(0.0055, 0.0205, 0.0225, 0.060, -0.285, 12)), "waffe_stahl", "buchsen")
-  return t
-}
-
-fn waffe() {
-  let t = ar.gehaeuse(o) + ar.puffer(o, -0.300) + ar.pistolengriff(o, "hk") + handschutz() + schaft()
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
-  // (der Fang bewegt sich beim G28 im Spiel nicht: er sitzt fest an seinem Platz)
-  for f in ar.fang(o) { t.push(teil(f.m.move(0.0138 * K, 0.026 * K, 0.082 * K), f.mat, "waffe ${f.name}")) }
-  add(ww.schiene(-0.062, 0.500, OBEN), SAND, "schiene")
-  add(ww.dreh([[0, 0.150], [0.0120, 0.150], [0.0120, 0.520], [0.0108, 0.530], [0.0108, 0.681], [0, 0.681]], S, 16), "waffe_stahl", "lauf")
-  let fd = ww.feuerdaempfer(0.0126, 0.680, 0.735, S, 4)
-  add(fd[0], "waffe_stahl", "feuerdaempfer")
-  add(fd[1], "panzer_dunkel", "feuerdaempfer schlitze")
-  add(ww.klappvisier(0.468, 0.026, SCHIENE), SCHWARZ, "korn")
-  return t
-}
-
-/// das Zweibein: das Joch am Scharnier im Ursprung, zwei Beine aus zwei Rohren, zusammengeklappt nach vorn unter dem Lauf, leicht gespreizt
-fn zweibein() {
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "zweibein ${name}")) }
-  add(geom.merge(kiste(-0.0090, -0.0080, -0.0060, 0.0090, 0.0045, 0.0140).bevel(0.0015, 1), ww.walze_x(0.0030, -0.0105, 0.0105, 0, 0, 8)), SCHWARZ, "joch")
-  let r = []
-  let f = []
-  for s in [1, -1] {
-    let a = [s * 0.0060, -0.0040, 0.0100]
-    let b = [s * 0.0140, -0.0040, 0.1300]
-    let e = [s * 0.0200, -0.0040, 0.2000]
-    r.push(wz.rohr_durch(0.0062, [a, b], 10))
-    r.push(wz.rohr_durch(0.0047, [b, e], 10))
-    f.push(ww.walze(0.0072, 0.0, 0.016, 0, 10).move(e[0], e[1], e[2] - 0.004))
-  }
-  add(geom.merge(r), SCHWARZ, "beine")
-  add(geom.merge(f), "panzer_gummi", "fuesse")
-  return t
-}
-
-/// das Zielfernrohr auf seiner Montage: der Ursprung auf der Schiene unter ihrer Mitte; Okular hinten, drei Türme, das Objektiv vorn
-fn zielfernrohr() {
-  let z0 = M.GELENKE[6].ort[2]
-  let c = M.VISIERE[0].auge[1] - SCHIENE
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m.move(0, 0, -z0), mat, "zielfernrohr ${name}")) }
-  add(geom.merge(kiste(-0.0115, -0.0040, -0.040 , 0.0115, 0.0070, 0.105).bevel(0.0020, 1), kiste(-0.0140, -0.0060, 0.010 , -0.0110, 0.0050, 0.040).bevel(0.0010, 1), kiste(-0.0140, -0.0060, 0.060 , -0.0110, 0.0050, 0.090).bevel(0.0010, 1)), SCHWARZ, "montage")
-  for z in [-0.020, 0.088] {
-    add(geom.merge(kiste(-0.0095, 0.0060, z - 0.008 , 0.0095, c - 0.0160, z + 0.008).bevel(0.0015, 1), ww.dreh([[0.0168, z - 0.008], [0.0215, z - 0.008], [0.0215, z + 0.008], [0.0168, z + 0.008]], c, 20)), SCHWARZ, "ring")
-  }
-  add(ww.dreh([[0, -0.040], [0.0185, -0.040], [0.0205, -0.036], [0.0205, -0.008], [0.0190, 0.000], [0.0170, 0.012], [0.0170, 0.180], [0.0280, 0.215], [0.0305, 0.222], [0.0305, 0.326], [0.0285, 0.330], [0, 0.330]], c, 20), SCHWARZ, "rohr")
-  add(ww.dreh([[0.0180, -0.034], [0.0212, -0.034], [0.0212, -0.014], [0.0180, -0.014]], c, 20), "panzer_gummi", "okular")
-  add(geom.merge(kiste(-0.0200, c - 0.0170, 0.055, 0.0200, c + 0.0170, 0.108).bevel(0.0040, 1), ww.walze(0.0135, 0.0, 0.019, 0, 16).rotate_x(-90).move(0, c + 0.0160, 0.0815), ww.walze(0.0120, 0.0, 0.017, 0, 16).rotate_y(-90).move(-0.0190, c, 0.0815), ww.walze(0.0105, 0.0, 0.013, 0, 16).rotate_y(90).move(0.0190, c, 0.0815)), SCHWARZ, "tuerme")
-  add(geom.merge(ww.dreh([[0, -0.0408], [0.0150, -0.0408], [0.0150, -0.0396], [0, -0.0396]], c, 16), ww.dreh([[0, 0.3296], [0.0262, 0.3296], [0.0262, 0.3308], [0, 0.3308]], c, 20)), "panzer_optik", "linsen")
-  return t
-}
-
-let G = {verschluss: ar.verschluss, ladehebel: ar.ladehebel, abzug: ar.abzug, sicherung: ar.sicherung, magazin: ar.magazin}
-fn gelenk(n) { return n == "zweibein" ? zweibein() : n == "zielfernrohr" ? zielfernrohr() : G[n](o) }
-
-bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.bauen(M, T)
 bau.kameras(M)
-bau.budget(12000)
+bau.budget(60000)

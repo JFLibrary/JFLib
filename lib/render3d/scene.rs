@@ -25,6 +25,7 @@
 // the visible lists: the camera's culling puts them into one list for all of them (`blend`), sort.wgsl sorts it, blocks.wgsl
 // cuts it into blocks of one number of vertices (blend_k, block_vertices below), one draw draws them (lib.rs draw_blend).
 
+use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -39,7 +40,9 @@ use crate::smoke::{Emission, SmokeDetail};
 use crate::post::{Antialias, OUTLINE_BYTES, Outline};
 use crate::shadow::{self, CASCADES_MAX, Cascade, Shadows};
 use crate::store::{Use, give, give_all, take};
-use crate::terrain::{Terrain, TerrainCut, TerrainDesc, TerrainInfo, TerrainSource, TerrainUpdate};
+use crate::ground_map::{GroundMap, GroundTile};
+use crate::tracks::GroundTracks;
+use crate::terrain::{Terrain, TerrainDesc, TerrainHole, TerrainInfo, TerrainSource, TerrainUpdate};
 
 // (GAME2 wave 2a) skinning: a child of scene, it reads the slots
 #[path = "skin.rs"]
@@ -665,6 +668,8 @@ pub struct Scene {
     pub(crate) culling: bool,
     pub(crate) stats_on: bool,
     cap: u32,
+    /// (reserve_instances) as many as there is to be room for
+    cap_wanted: u32,
     list_cap: u32,
     visible_cap: u32,
     pub(crate) spheres: Buffer,
@@ -706,6 +711,7 @@ pub struct Scene {
     /// instances came or changed their mesh since prepare
     pub(crate) stale: bool,
     waited: bool,
+    patience: crate::Patience,
     pub(crate) changed: u32,
     pub(crate) full_up: Option<Buffer>,
     pub(crate) lists_up: Option<Buffer>,
@@ -749,6 +755,8 @@ pub struct Scene {
     pub(crate) detail: crate::detail::SceneDetail,
     /// (L2) the CPU's prepare by part (set_cpu_clock, cpu_parts): the app's clock, the last prepare's parts
     cpu_clock: Option<fn() -> u64>,
+    /// (set_hands)
+    hands: Option<Hands>,
     cpu_parts: Vec<(&'static str, u64)>,
     /// (L1 prototype) cascade k is drawn every cascade_every[k]-th frame; between, it keeps its map and the cascade it was drawn
     /// for (cascade_held, with the sun of then); the cascades this frame does not draw
@@ -836,9 +844,9 @@ fn same_bits(a: &Transform, b: &Transform) -> bool {
 /// the record of a slot: its bounding sphere relative to origin, safe against what f32 rounds (nothing
 /// visible may go missing), and its instance words.  (G7f) A viewmodel's slot: its transform in the camera's space (x
 /// right, y up, -z forward) taken to the world
-fn records(s: &Slot, r: &Renderer, origin: V3, cam: &Camera) -> ([f32; 4], [u32; INSTANCE_WORDS]) {
+fn records(s: &Slot, bounds: &[([f64; 3], f64)], origin: V3, cam: &Camera) -> ([f32; 4], [u32; INSTANCE_WORDS]) {
     // (G5d) the sphere grown to hold the mesh's detail levels
-    let (mc, mr) = s.bounds.unwrap_or(r.bounds[slot(s.mesh)]);
+    let (mc, mr) = s.bounds.unwrap_or(bounds[slot(s.mesh)]);
     let t = &s.t;
     let rot = math::rotation(t.rot);
     let (sx, sy, sz) = (t.scale[0] as f64, t.scale[1] as f64, t.scale[2] as f64);
@@ -866,6 +874,12 @@ fn records(s: &Slot, r: &Renderer, origin: V3, cam: &Camera) -> ([f32; 4], [u32;
     let radius = mr * sx.abs().max(sy.abs()).max(sz.abs()) * (1.0 + 2e-6) + big * 5e-7;
     ([center[0] as f32, center[1] as f32, center[2] as f32, radius as f32], words)
 }
+
+/// runs jobs side by side and returns when all are done (Scene::set_hands)
+pub type Hands = &'static (dyn Fn(Vec<Box<dyn FnOnce() + Send + '_>>) + Sync);
+
+/// some slots' spheres, lists, matrices on their way up
+type Part = (Vec<[f32; 4]>, Vec<u32>, Vec<[u32; INSTANCE_WORDS]>);
 
 /// the sphere of a free slot: its first plane test rejects it
 const FREE_SPHERE: [f32; 4] = [0.0, 0.0, 0.0, -f32::MAX];
@@ -961,6 +975,7 @@ impl Scene {
             culling: true,
             stats_on: false,
             cap,
+            cap_wanted: 0,
             list_cap,
             visible_cap,
             spheres,
@@ -985,6 +1000,7 @@ impl Scene {
             ts: None,
             detail: Default::default(),
             cpu_clock: None,
+            hands: None,
             cpu_parts: Vec::new(),
             cascade_every: [1; CASCADES_MAX],
             cascade_held: [None; CASCADES_MAX],
@@ -996,6 +1012,7 @@ impl Scene {
             sent: false,
             stale: false,
             waited: false,
+            patience: r.patience,
             changed: 0,
             full_up: None,
             lists_up: None,
@@ -1169,7 +1186,9 @@ impl Scene {
     /// (GAME2 before wave 5, S32) Only the lists whose instances or levels changed since the last prepare are worked out
     /// again: what each gave is taken back, what it has now given
     fn fit_lists(&mut self, r: &Renderer) {
-        let fade = self.fading();
+        // ((GAME2, the region's trees) in the scene's band all of them, else those with a band of their own)
+        let fade = self.fading(r);
+        let every = self.lod_fade > 0.0;
         // the meshes that changed (a new one in an old slot, other detail levels): their lists
         let end = r.mesh_log_at + r.mesh_log.len() as u64;
         if fade != self.fit_fade || self.seen_log < r.mesh_log_at {
@@ -1252,7 +1271,7 @@ impl Scene {
             // (GAME2 wave 4b) a fading instance goes into the MASK lists of its mesh and of each level's mesh (two of them at
             // a time, a list's own instances at most once each): each level names its mesh's and that of the level before (the
             // list's own mesh's before the first)
-            if fade && !vm && class != AlphaClass::Blend && n > 0 {
+            if fade && (every || r.lod_bands.get(mesh).is_some_and(|b| *b > 0)) && !vm && class != AlphaClass::Blend && n > 0 {
                 let id = self.lists[i].id;
                 let mut before = self.list_for(r, id, mirrored, AlphaClass::Mask, double, vm);
                 self.room(before as usize, count, true);
@@ -1676,6 +1695,12 @@ impl Scene {
         self.culling = on;
     }
 
+    /// (GAME2, the region's trees) room for so many instances made with the next frame (84 bytes each on the GPU): else it doubles whenever it runs out,
+    /// and that frame sends every instance anew (a million: some 60 ms).  Less than there is now changes nothing
+    pub fn reserve_instances(&mut self, n: u32) {
+        self.cap_wanted = n;
+    }
+
     /// (G5d) the camera's occlusion test against a depth pyramid in two phases (docs/RENDER3D.md "Verdeckung"): true
     /// at first.  It runs when the depth attachment can be sampled (the renderer's own can) and culling is on
     pub fn set_occlusion(&mut self, on: bool) {
@@ -1754,8 +1779,8 @@ impl Scene {
     }
 
     /// (GAME2 wave 4b) the cross-fade is on and every slot fits the 24 bits a faded entry of a visible list keeps for it
-    fn fading(&self) -> bool {
-        self.lod_fade > 0.0 && self.slots.len() < FADE_SLOTS as usize
+    fn fading(&self, r: &Renderer) -> bool {
+        (self.lod_fade > 0.0 || r.banded) && self.slots.len() < FADE_SLOTS as usize
     }
 
     /// (G5d; tests, tools) phase 2's draw records and visible list after a frame (laid out as draws_buffer and
@@ -1781,6 +1806,12 @@ impl Scene {
     /// frames still in flight after collect_stats)
     pub fn take_pass_detail(&mut self) -> Vec<crate::detail::PassDetail> {
         self.detail.take()
+    }
+
+    /// (GAME2, the region) who runs many small jobs at once and comes back when all are done (the crate has no threads of its own): where a scene of
+    /// a million instances sends them all anew, as for a new origin, they share the work.  None (the default): one thread does it
+    pub fn set_hands(&mut self, hands: Option<Hands>) {
+        self.hands = hands;
     }
 
     /// (L2) prepare's CPU time by part, measured with `clock` (microseconds; the crate has no clock of its own); None (the default):
@@ -2143,7 +2174,7 @@ impl Scene {
         }
         let slot = (self.frame % self.frames.len() as u64) as usize;
         if let Some((id, f)) = self.frames[slot].last {
-            let done = self.dev.wait(id, 10_000_000_000)?;
+            let done = self.patience.wait(&self.dev, id)?;
             if !done && !cfg!(target_arch = "wasm32") {
                 // not marked as waited: the next call waits again (it went on writing into the
                 // slot the GPU still used)
@@ -2297,8 +2328,8 @@ impl Scene {
         if need > r.max_instances {
             return Err(GpuError::Unsupported("Scene: more instances than this device's bindings and one dispatch reach"));
         }
-        if need > self.cap {
-            self.cap = need.max(self.cap.saturating_mul(2)).min(r.max_instances);
+        if need.max(self.cap_wanted.min(r.max_instances)) > self.cap {
+            self.cap = need.max(if self.cap_wanted > self.cap { self.cap_wanted } else { self.cap.saturating_mul(2) }).min(r.max_instances);
             self.spheres = storage(&dev, self.cap as u64 * 16, none)?;
             self.list_of = storage(&dev, self.cap as u64 * 4, none)?;
             self.instances = storage(&dev, self.cap as u64 * 64, none)?;
@@ -2476,6 +2507,8 @@ impl Scene {
             let v = r.views.get(l.mesh as usize).copied().unwrap_or(0);
             // ((GAME2 engine wave 1) bit 21: no caster of the far shadows)
             let views = ((v & !crate::VIEWS_FAR) as u32) << 16 | if v & crate::VIEWS_FAR == 0 { crate::far_shadow::FAR_BIT } else { 0 };
+            // ((GAME2, the region's trees) bits 22 to 26: the mesh's own band)
+            let views = views | (r.lod_bands.get(l.mesh as usize).copied().unwrap_or(0) as u32) << 22;
             places.push([first, n as u32 + l.levels_at, l.levels_n | views | flags, l.record]);
             // (Basis: no first instance is sure to work: the list's start is an offset of the vertex buffer)
             let [indices, first_index, base_vertex] = self.shapes[i];
@@ -2520,16 +2553,15 @@ impl Scene {
         const CHUNK: usize = 4096;
         let size = n as u64 * 84;
         let up = self.dev.create_buffer(&BufferDesc { size, usage: BufferUsage::NONE, memory: MemoryKind::Upload })?;
-        let (mut spheres, mut lists, mut words) = (Vec::with_capacity(CHUNK), Vec::with_capacity(CHUNK), Vec::with_capacity(CHUNK));
-        let (origin, cam) = (self.origin, self.camera);
-        for (k, chunk) in self.slots.chunks_mut(CHUNK).enumerate() {
+        let (origin, cam, bounds) = (self.origin, self.camera, &r.bounds[..]);
+        let work = |chunk: &mut [Slot], (spheres, lists, words): &mut Part| {
             spheres.clear();
             lists.clear();
             words.clear();
             for s in chunk.iter_mut() {
                 s.dirty = false;
                 if s.live {
-                    let (sphere, w) = records(s, r, origin, &cam);
+                    let (sphere, w) = records(s, bounds, origin, &cam);
                     spheres.push(sphere);
                     lists.push(s.list);
                     words.push(w);
@@ -2539,10 +2571,47 @@ impl Scene {
                     words.push([0; INSTANCE_WORDS]);
                 }
             }
+        };
+        let send = |k: usize, (spheres, lists, words): &Part| -> Result<()> {
             let at = (k * CHUNK) as u64;
-            up.write(at * 16, &spheres)?;
-            up.write(n as u64 * 16 + at * 4, &lists)?;
-            up.write(n as u64 * 20 + at * 64, &words)?;
+            up.write(at * 16, spheres)?;
+            up.write(n as u64 * 16 + at * 4, lists)?;
+            up.write(n as u64 * 20 + at * 64, words)
+        };
+        let part = || -> Part { (Vec::with_capacity(CHUNK), Vec::with_capacity(CHUNK), Vec::with_capacity(CHUNK)) };
+        // (many hands: so many chunks to a job.  In the browser a buffer belongs to its thread)
+        #[cfg(not(target_arch = "wasm32"))]
+        let hands = self.hands.filter(|_| n > 8 * CHUNK);
+        #[cfg(target_arch = "wasm32")]
+        let hands: Option<Hands> = None;
+        match hands {
+            #[cfg(not(target_arch = "wasm32"))]
+            Some(run) => {
+                const JOB: usize = 4;
+                let failed = core::sync::atomic::AtomicBool::new(false);
+                let (work, send, part, failed) = (&work, &send, &part, &failed);
+                run(self.slots.chunks_mut(CHUNK * JOB).enumerate().map(|(j, many)| {
+                    Box::new(move || {
+                        let mut p = part();
+                        for (i, chunk) in many.chunks_mut(CHUNK).enumerate() {
+                            work(chunk, &mut p);
+                            if send(j * JOB + i, &p).is_err() {
+                                failed.store(true, core::sync::atomic::Ordering::Relaxed);
+                            }
+                        }
+                    }) as Box<dyn FnOnce() + Send + '_>
+                }).collect());
+                if failed.load(core::sync::atomic::Ordering::Relaxed) {
+                    return Err(GpuError::Invalid("Scene: the instances' way to the GPU"));
+                }
+            }
+            _ => {
+                let mut p = part();
+                for (k, chunk) in self.slots.chunks_mut(CHUNK).enumerate() {
+                    work(chunk, &mut p);
+                    send(k, &p)?;
+                }
+            }
         }
         self.dirty.clear();
         self.full_dirty = false;
@@ -2571,7 +2640,7 @@ impl Scene {
             let mut row = [0u32; CHANGE_WORDS];
             row[0] = i;
             if s.live {
-                let (sphere, w) = records(s, r, origin, &cam);
+                let (sphere, w) = records(s, &r.bounds, origin, &cam);
                 row[1] = s.list;
                 for j in 0..4 {
                     row[4 + j] = sphere[j].to_bits();
@@ -2812,7 +2881,8 @@ impl Scene {
             ([d.triplanar, d.normals], core::array::from_fn(|k| d.layers[k].map_or(first, |l| l.scale as f64)))
         });
         // (the look's pipelines its lists draw with: the renderer makes those it lacks)
-        let mut need = crate::look::Need { blend: self.blend_on, terrain: self.terrain.is_some(), terrain_cut: self.terrain.as_ref().is_some_and(|t| t.cut.is_some()), ..Default::default() };
+        let ground = self.terrain.as_ref().is_some_and(|t| t.grounded());
+        let mut need = crate::look::Need { blend: self.blend_on, terrain: self.terrain.is_some() && !ground, terrain_ground: ground, ..Default::default() };
         for run in &self.runs {
             // (GAME2 wave 4b) impostors: their own pipeline
             if run.imp {
@@ -2864,8 +2934,9 @@ impl Scene {
             Scene::shifted(&mut view, shift);
         }
         // (GAME2 wave 4b) the cross-fade's band (the camera's views only: the cascades take the levels without it)
-        if self.fading() {
-            view[57] = self.lod_fade;
+        // ((GAME2, the region's trees) next to nothing: the meshes' own bands alone)
+        if self.fading(r) {
+            view[57] = self.lod_fade.max(1e-9);
         }
         // ((S31) the levels' bias: the size every view's levels compute (view.lod.w, fy or the orthographic scale) scaled)
         if self.lod_bias != 1.0 {
@@ -2892,7 +2963,7 @@ impl Scene {
         // (engine wave 1) the air: its tables, its block (the clouds' and the fog's drift with the wind)
         if let Some(a) = &mut self.look.air {
             let turn = self.temporal.averaged().then(|| self.temporal.turn());
-            let fr = crate::air::Frame { camera: &self.camera, sun: self.sun.direction, origin: self.origin, exposure: self.exposure, time: self.time, wind: self.wind, size, shift, turn,
+            let fr = crate::air::Frame { camera: &self.camera, sun: self.sun.direction, origin: self.origin, exposure: self.exposure, time: self.time, wind: self.wind, size, shift, turn, cut: self.temporal.on && !self.temporal.continues(),
                                          viewmodel: self.viewmodel.is_some(), cascades: &self.cascade_info, map: self.shadows.map_or(1, |s| s.size), stage: &f.stage };
             a.prepare(r, &fr)?;
         }
@@ -2989,7 +3060,10 @@ impl Scene {
             let far = self.far.as_ref().and_then(|f| f.view.as_ref()).map(|v| &v.ubo);
             if let Some(t) = &mut self.terrain {
                 t.groups(r, &ubos, far, &self.lights, &self.punctual_buf, self.punctual_cap)?;
-                t.prepare(r, slot, self.camera.eye, self.origin, &planes, above.as_ref().map(planes_of).as_ref())?;
+                // (how wide a pixel is at a distance of one: the block's scale of the view's height)
+                let pixel = if view[45] > 0.0 && size.1 > 0 { 2.0 / (view[45] as f64 * size.1 as f64) } else { 0.001 };
+                self.upload.bytes += t.map.upload(&self.dev, slot)? + t.tracks.upload(&self.dev, slot)?;
+                t.prepare(r, slot, self.camera.eye, self.origin, pixel, &planes, above.as_ref().map(planes_of).as_ref())?;
             }
         }
         self.cpu_lap(&mut lap, "gelaende");
@@ -3013,11 +3087,12 @@ impl Scene {
                 terrain_gen: self.terrain_gen,
             };
             let made = crate::plants::prepare(&mut p, r, self.terrain.as_deref_mut(), &fr);
+            self.cpu_lap(&mut lap, "pflanzen");
             let drawn = made.and_then(|()| r.plant_variant(&p, self.look.variant.unwrap_or(crate::look::Variant::Plain), self.temporal.on));
             self.plants = Some(p);
             drawn?;
         }
-        self.cpu_lap(&mut lap, "pflanzen");
+        self.cpu_lap(&mut lap, "pflanzen_pipelines");
         self.upload.bytes += crate::VIEW_BYTES * (1 + self.cascade_info.len() as u64) + crate::LIGHTS_BYTES;
         if self.casters_on() {
             self.upload.bytes += (crate::CASCADE_VIEW_BYTES - crate::VIEW_BYTES) * self.cascade_info.len() as u64;
@@ -3043,38 +3118,94 @@ impl Scene {
         Ok(())
     }
 
-    /// (GAME2, the region) where the terrain is not drawn from the next frame on (TerrainCut): squares other meshes stand in for (what lies wholly in
-    /// them costs nothing), boxes that are open.  None (at first): all of it is.  Invalid without a terrain and for more than a cut holds
-    pub fn set_terrain_cut(&mut self, cut: Option<&TerrainCut>) -> Result<()> {
-        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::set_terrain_cut: no terrain (set_terrain)")) };
-        if let Some(c) = cut {
-            c.check()?;
+    /// (GAME2, the region) boxes in which the terrain's faces are left out from the next frame on, at most TERRAIN_HOLES_MAX (TerrainHole); none: all of it
+    /// is drawn.  Invalid without a terrain, for more of them or one without an extent
+    pub fn set_terrain_holes(&mut self, holes: &[TerrainHole]) -> Result<()> {
+        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::set_terrain_holes: no terrain (set_terrain)")) };
+        if holes.len() > crate::terrain::TERRAIN_HOLES_MAX || !holes.iter().all(|h| h.fine()) {
+            return Err(GpuError::Invalid("Scene::set_terrain_holes: at most 8 boxes, each with an extent"));
         }
-        t.cut = cut.map(|c| alloc::boxed::Box::new(c.clone()));
+        t.holes.clear();
+        t.holes.extend_from_slice(holes);
         Ok(())
     }
 
-    /// (GAME2, the region) a paint for the terrain (ground_paint.rs): colours and what grows, for two squares of texels about the eye.  None: the layers
-    /// alone.  Nothing is painted at first (paint_ground, show_ground_paint).  Invalid without a terrain; set_terrain takes it away
-    pub fn set_ground_paint(&mut self, p: Option<&crate::ground_paint::GroundPaint>) -> Result<()> {
-        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::set_ground_paint: no terrain (set_terrain)")) };
-        let none = crate::ground_paint::GroundPaint { size: 1, ..crate::ground_paint::GroundPaint::new(64, [1.0; 2]) };
-        t.set_paint(crate::ground_paint::Paint::new(&self.dev, p.unwrap_or(&none))?);
+    /// (GAME2, the region) a map for the terrain (ground_map.rs, docs/RENDER3D.md "Bodenkarte"): colour, relief, wetness, materials and what grows, in levels
+    /// about the eye.  None: the layers alone.  Nothing of it is there at first (move_ground, put_ground_tile, fade_ground_tile).  Invalid without a terrain;
+    /// set_terrain takes it away
+    pub fn set_ground_map(&mut self, r: &Renderer, m: Option<&GroundMap>) -> Result<()> {
+        let frames = self.frames.len();
+        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::set_ground_map: no terrain (set_terrain)")) };
+        t.set_map(crate::ground_map::Map::new(&self.dev, m, r.compressed_textures(), frames)?);
         self.terrain_gen += 1;
         Ok(())
     }
 
-    /// (GAME2, the region) texels of the paint's square `level` from the place `at` (times the square's spacing: world x, z) on, `size` of them, row by
-    /// row; they wrap round the square
-    pub fn paint_ground(&mut self, level: u32, at: [i64; 2], size: [u32; 2], texels: &[crate::ground_paint::GroundTexel]) -> Result<()> {
-        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::paint_ground: no terrain (set_terrain)")) };
-        t.paint.write(&self.dev, level, at, size, texels)
+    /// (GAME2, the region) the window of a level begins with this tile (x, z; tile (i, k) lies at the world's (i, k) GroundMap::tile m): what lies outside
+    /// of it now is gone
+    pub fn move_ground(&mut self, level: u32, first: [i64; 2]) -> Result<()> {
+        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::move_ground: no terrain (set_terrain)")) };
+        t.map.start(level, first)
     }
 
-    /// (GAME2, the region) which of a square's texels are whole: x0, z0, x1, z1 (the last two not with it), as paint_ground counts them; None: none
-    pub fn show_ground_paint(&mut self, level: u32, valid: Option<[i64; 4]>) -> Result<()> {
-        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::show_ground_paint: no terrain (set_terrain)")) };
-        t.paint.show(level, valid)
+    /// (GAME2, the region) a tile goes up with the next frame, `now`: at once (before the next submission, any number of them); it does not count yet
+    /// (fade_ground_tile).  false: this frame takes no more (GROUND_TILES_A_FRAME, ground_room)
+    pub fn put_ground_tile(&mut self, level: u32, tile: [i64; 2], t: &GroundTile, now: bool) -> Result<bool> {
+        let Some(n) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::put_ground_tile: no terrain (set_terrain)")) };
+        n.map.put(&self.dev, level, tile, t, now)
+    }
+
+    /// (GAME2, the region) how much a tile counts against the next coarser level (0 ..= 1); nothing for one that is not there
+    pub fn fade_ground_tile(&mut self, level: u32, tile: [i64; 2], weight: f32) -> Result<()> {
+        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::fade_ground_tile: no terrain (set_terrain)")) };
+        t.map.fade(level, tile, weight)
+    }
+
+    /// (GAME2, the region) how many tiles the next frame still takes
+    pub fn ground_room(&self) -> usize {
+        self.terrain.as_ref().map_or(0, |t| t.map.room())
+    }
+
+    /// (GAME2, the region) the map as it was set, its bytes on the GPU
+    pub fn ground_map(&self) -> Option<(GroundMap, u64)> {
+        self.terrain.as_ref().filter(|t| t.map.on).map(|t| (t.map.desc, t.map.gpu_bytes()))
+    }
+
+    /// (GAME2, the region) what was pressed into the terrain's ground (tracks.rs, docs/RENDER3D.md "Spuren"), in levels about the eye; None: nothing.  There
+    /// is nothing at first (move_tracks, put_tracks).  Invalid without a terrain; set_terrain takes it away
+    pub fn set_ground_tracks(&mut self, t: Option<&GroundTracks>) -> Result<()> {
+        let frames = self.frames.len();
+        let Some(n) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::set_ground_tracks: no terrain (set_terrain)")) };
+        n.set_tracks(crate::tracks::Tracks::new(&self.dev, t, frames)?);
+        self.terrain_gen += 1;
+        Ok(())
+    }
+
+    /// (GAME2, the region) the window of a level begins with this tile (x, z; tile (i, k) lies at the world's (i, k) GroundTracks::tile m): what lies
+    /// outside of it now is gone, what came in is empty until it is put
+    pub fn move_tracks(&mut self, level: u32, first: [i64; 2]) -> Result<()> {
+        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::move_tracks: no terrain (set_terrain)")) };
+        t.tracks.start(level, first)
+    }
+
+    /// (GAME2, the region) new texels for a rectangle of a tile (`at`: its first texel, row by row), with the next frame; the first of a tile is all of
+    /// it.  A texel: the way it went times how flat it is (x, z; 128: 0, 255: 1), how flat (about 160: rolled over once, 255: worn down to the soil), how
+    /// much it was only brushed
+    pub fn put_tracks(&mut self, level: u32, tile: [i64; 2], at: [u32; 2], size: [u32; 2], texels: &[[u8; 4]]) -> Result<()> {
+        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::put_tracks: no terrain (set_terrain)")) };
+        t.tracks.put(level, tile, at, size, texels)
+    }
+
+    /// (GAME2, the region) nothing was ever there
+    pub fn clear_tracks(&mut self) {
+        if let Some(t) = &mut self.terrain {
+            t.tracks.clear();
+        }
+    }
+
+    /// (GAME2, the region) the tracks as they were set, their bytes on the GPU
+    pub fn ground_tracks(&self) -> Option<(GroundTracks, u64)> {
+        self.terrain.as_ref().filter(|t| t.tracks.on).map(|t| (t.tracks.desc, t.tracks.gpu_bytes()))
     }
 
     /// (GAME2 wave 1c) the terrain's description
@@ -3122,6 +3253,10 @@ impl Scene {
         // (GAME2 wave 2b) the frame zeroed a new exposure state
         self.look.submitted();
         self.temporal.submitted();
+        if let Some(t) = &mut self.terrain {
+            t.map.gone_up();
+            t.tracks.gone_up();
+        }
         if let Some(p) = &mut self.plants {
             p.submitted();
         }
@@ -3193,7 +3328,7 @@ impl Scene {
         if s.vm && self.viewmodel.is_none() || !crate::temporal::writes_depth(r.kind_of(s.material).class) {
             return None;
         }
-        let (sphere, _) = records(s, r, self.origin, &self.camera);
+        let (sphere, _) = records(s, &r.bounds, self.origin, &self.camera);
         let mesh = slot(s.mesh);
         let levels = r.lods.get(mesh).is_some_and(|l| !l.is_empty());
         let camera = self.viewmodel.filter(|_| s.vm).map_or(self.camera, |v| v.camera(&self.camera));

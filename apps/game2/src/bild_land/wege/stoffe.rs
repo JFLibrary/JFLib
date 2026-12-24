@@ -36,51 +36,50 @@ pub const BETON: Stoff = Stoff(M, 20);
 pub const RISSE: Stoff = Stoff(M, 21);
 pub const FLICKEN: Stoff = Stoff(M, 22);
 pub const PFUETZE: Stoff = Stoff(M, 23);
-/// the tracks with their own grass: over the fields' pictures
-pub const SPUR_FERN: Stoff = Stoff(M, 24);
-pub const WALDWEG_FERN: Stoff = Stoff(M, 25);
 // ---- what is built
-pub const STEIN: Stoff = Stoff(M, 26);
+pub const STEIN: Stoff = Stoff(M, 24);
 /// the dressed stones round an arch
-pub const STEINRING: Stoff = Stoff(M, 27);
-pub const BOHLEN: Stoff = Stoff(M, 28);
-pub const HOLZ: Stoff = Stoff(M, 29);
-pub const HOLZWAND: Stoff = Stoff(M, 30);
+pub const STEINRING: Stoff = Stoff(M, 25);
+pub const BOHLEN: Stoff = Stoff(M, 26);
+pub const HOLZ: Stoff = Stoff(M, 27);
+pub const HOLZWAND: Stoff = Stoff(M, 28);
 /// concrete where it broke
-pub const BRUCH: Stoff = Stoff(M, 31);
-pub const STAHL: Stoff = Stoff(M, 32);
-pub const STAHL_GRUEN: Stoff = Stoff(M, 33);
-pub const STAHL_GRAU: Stoff = Stoff(M, 34);
-pub const STAHL_BLAU: Stoff = Stoff(M, 35);
-pub const STAHL_ROST: Stoff = Stoff(M, 36);
-pub const SEIL: Stoff = Stoff(M, 37);
-pub const ROST: Stoff = Stoff(M, 38);
-pub const ROTWEISS: Stoff = Stoff(M, 39);
-pub const GELB: Stoff = Stoff(M, 40);
-pub const SCHILDER: Stoff = Stoff(M, 41);
-pub const SCHILDER_HINTEN: Stoff = Stoff(M, 42);
+pub const BRUCH: Stoff = Stoff(M, 29);
+pub const STAHL: Stoff = Stoff(M, 30);
+pub const STAHL_GRUEN: Stoff = Stoff(M, 31);
+pub const STAHL_GRAU: Stoff = Stoff(M, 32);
+pub const STAHL_BLAU: Stoff = Stoff(M, 33);
+pub const STAHL_ROST: Stoff = Stoff(M, 34);
+pub const SEIL: Stoff = Stoff(M, 35);
+pub const ROST: Stoff = Stoff(M, 36);
+pub const ROTWEISS: Stoff = Stoff(M, 37);
+pub const GELB: Stoff = Stoff(M, 38);
+pub const SCHILDER: Stoff = Stoff(M, 39);
+pub const SCHILDER_HINTEN: Stoff = Stoff(M, 40);
 /// rails of steel: worn bright on top
-pub const SCHIENE: Stoff = Stoff(M, 43);
-pub const SCHWELLE: Stoff = Stoff(M, 44);
-pub const SCHOTTER: Stoff = Stoff(M, 45);
+pub const SCHIENE: Stoff = Stoff(M, 41);
+pub const SCHWELLE: Stoff = Stoff(M, 42);
+pub const SCHOTTER: Stoff = Stoff(M, 43);
 /// a lamp that shines
-pub const LICHT: Stoff = Stoff(M, 46);
-pub const LEITPFOSTEN: Stoff = Stoff(M, 47);
-pub const FELS: Stoff = Stoff(M, 48);
-pub const KERAMIK: Stoff = Stoff(M, 49);
-pub const DRAHT: Stoff = Stoff(M, 50);
-pub const SCHWARZ: Stoff = Stoff(M, 51);
-pub const ROT: Stoff = Stoff(M, 52);
-pub const LAMPE_ROT: Stoff = Stoff(M, 53);
-pub const LAMPE_GRUEN: Stoff = Stoff(M, 54);
+pub const LICHT: Stoff = Stoff(M, 44);
+pub const LEITPFOSTEN: Stoff = Stoff(M, 45);
+pub const FELS: Stoff = Stoff(M, 46);
+pub const KERAMIK: Stoff = Stoff(M, 47);
+pub const DRAHT: Stoff = Stoff(M, 48);
+pub const SCHWARZ: Stoff = Stoff(M, 49);
+pub const ROT: Stoff = Stoff(M, 50);
+pub const LAMPE_ROT: Stoff = Stoff(M, 51);
+pub const LAMPE_GRUEN: Stoff = Stoff(M, 52);
 // ---- inside a tunnel: what light there is lies in the pictures (a lamp's repeat along it)
-pub const TUNNELWAND: Stoff = Stoff(M, 55);
-pub const TUNNELSTEIN: Stoff = Stoff(M, 56);
-pub const TUNNELBETON: Stoff = Stoff(M, 57);
-pub const TUNNEL_AUTOBAHN: Stoff = Stoff(M, 58);
-pub const TUNNEL_HAUPT: Stoff = Stoff(M, 59);
-pub const TUNNEL_NEBEN: Stoff = Stoff(M, 60);
-pub const TUNNEL_GLEIS: Stoff = Stoff(M, 61);
+pub const TUNNELWAND: Stoff = Stoff(M, 53);
+pub const TUNNELSTEIN: Stoff = Stoff(M, 54);
+pub const TUNNELBETON: Stoff = Stoff(M, 55);
+pub const TUNNEL_AUTOBAHN: Stoff = Stoff(M, 56);
+pub const TUNNEL_HAUPT: Stoff = Stoff(M, 57);
+pub const TUNNEL_NEBEN: Stoff = Stoff(M, 58);
+pub const TUNNEL_GLEIS: Stoff = Stoff(M, 59);
+/// names on boards: letters, arrows, their ground (tafeln.rs)
+pub const SCHRIFT: Stoff = Stoff(M, 60);
 
 /// metres along a road its picture covers (a whole number of the paint's dashes)
 pub fn lang(s: Stoff) -> f64 {
@@ -462,7 +461,7 @@ pub fn stoffe() -> Vec<Stoffbild> {
                 s.rgba[(y * N + x) * 4 + 3] = (clamp(0.5 + (0.017 + 0.010 * fleck(u, v, [20, 20], 1186) - d) * 60.0, 0.0, 1.0) * 255.0) as u8;
             }
         }
-        (s.maske, s.rau) = (true, 0.6);
+        (s.maske, s.rau) = (true, 0.93);
         s
     });
     // (a patch: fresh and dark, tar round it)
@@ -489,8 +488,6 @@ pub fn stoffe() -> Vec<Stoffbild> {
         (s.maske, s.rau) = (true, 0.06);
         s
     });
-    v.push(Stoffbild { rau: 0.95, ..Stoffbild::wie(SPUR.1 as usize) });
-    v.push(Stoffbild { rau: 0.95, ..Stoffbild::wie(WALDWEG.1 as usize) });
     v.extend(gebautes());
     v
 }
@@ -653,5 +650,6 @@ fn gebautes() -> Vec<Stoffbild> {
     for (nr, f) in [(AUTOBAHN, 0.17f32), (HAUPT_DURCH, 0.17), (NEBEN_RAND, 0.15), (GLEIS, 0.13)] {
         v.push(Stoffbild { rau: 0.8, farbe: [1.6 * f; 3], leuchtet: [f * 2.1, f * 2.0, f * 1.72], ..Stoffbild::wie(nr.1 as usize) });
     }
+    v.push(super::tafeln::stoff());
     v
 }

@@ -1,0 +1,664 @@
+// (Landstrich) Der Bau der stehengelassenen zivilen Wagen: aus einer Tabelle je Wagen (ziv_*.jfs) die ganze Karosserie in drei Stufen.  Leicht gebaut: viele
+// hundert stehen in einer Stadt.  Kein Wagen ist ein Nachbau; niemand sitzt darin.  Der Bezug wie überall: y oben, vorn +z, +x links, der Boden y = 0.
+//
+// Die Haut besteht aus wenigen Flächen, jede eine Funktion, an der alles andere haftet:
+//   band(s, y)     der Unterwagen ringsum: vom Bug in der Mitte (s = 0) links herum zum Heck (s = l), vom Schweller bis zur Schulter
+//   haus(c, h)     das Fensterhaus ringsum: Spalten c (Scheibe, A-Säule, Türen, B-Säule .., Heckscheibe), h von der Gürtellinie (0) bis zum Dachrand (1)
+//   haube, dach, deckel    dazwischen gespannt (coons)
+// Darauf liegen Lampen, Grill, Fugen, Griffe.  Alles ist ein Blatt ohne Rückseite.
+//
+// Namen der Teile: "s0 GRUPPE ..", "s1 ..", "s2 .."  (die Stufen: nah, mittel, fern); GRUPPE: "karosse", "haube", "klappe", "tuer vl|vr|hl|hr", "rad vl|vr|hl|hr",
+// "scheibe v|h|l|r", "innen".  Das Spiel bewegt sie einzeln, wenn ein Panzer darüberfährt (src/bild_autos).  Materialien: ziv_material.jfs.
+//
+// Die Tabelle eines Wagens W (Meter):
+//   L halbe Länge, B halbe Breite, grund: Bodenfreiheit, rad: Halbmesser, radb: Breite des Reifens, spur: x der Reifenmitte, achsen: [z hinten, z vorn], bogen: Halbmesser der Radläufe
+//   umriss     der Grundriss der größten Breite [[x, z], ...] vom Bug (Mitte) links herum bis zum Heck (Mitte)
+//   seite, bug, heck   wie weit die Haut in der Höhe y darunter zurückspringt: [[y, d], ...] an der Seite, vorn, hinten
+//   schulter   [[z, y], ...] die Oberkante des Bands von hinten nach vorn
+//   haube      {ecke: s der Haubenecke, ende: z der Haubenwurzel an der Seite, mitte: [[v, y], ...] die Mittellinie von der Scheibe (0) bis zum Bug (1), z0: z der Wurzel in der Mitte}
+//   deckel     dasselbe hinten für Stufenhecks, ecke von der Mitte des Hecks an (fehlt: keiner)
+//   saeulen    [{u: [x, y, z] unten, o: [x, y, z] oben, bis: was von hier bis zur nächsten Spalte ist, n: Felder}, ...] von der Mitte vorn links herum zur Mitte hinten
+//   dach       [[v, y], ...] die Mittellinie des Dachs von vorn (0) nach hinten (1)
+//   lauf       welche Achsen das Band überdeckt (fehlt: alle); extra(add, E): was dazukommt (Pritsche, Koffer); eigen(add, nr): baut alles selbst
+//   tueren     [[z vorn, z hinten], ...] die Fugen (eine oder zwei Türen je Seite); klappe: {s, yu} die Fuge der Heckklappe
+let Z = import("zivil_teile.jfs")
+let kurve = Z.kurve
+let gerade = Z.gerade
+let misch = Z.misch
+let weich = Z.weich
+
+fn um_x(p, n, glatt = 40) { return geom.lathe(p, n, glatt).rotate_z(-90) }
+fn um_z(p, n, glatt = 40) { return geom.lathe(p, n, glatt).rotate_x(90) }
+
+/// eine Fläche aus einem Gitter von Punkten P[i][j]; wer(i, j): das Material des Felds (nil: keins) -> {material: mesh}
+fn gitter(P, wer, innen = [0.0, 0.7, 0.0]) {
+  let c = cage.loft([[vec(p) for p in r] for r in P], false)
+  let m = len(P[0]) - 1
+  let da = {}
+  for i in 0..len(P) - 1 {
+    for j in 0..m {
+      let w = wer(i, j)
+      if w != nil { if da.get(w, nil) == nil { da[w] = [] }; da[w].push(i * m + j) }
+    }
+  }
+  // (nach außen: weg von einem Punkt innen)
+  let i = int(len(P) / 2)
+  let j = int(m / 2)
+  let a = vec(P[i][j])
+  let b = vec(P[math.min(i + 1, len(P) - 1)][j]) - vec(P[math.max(i - 1, 0)][j])
+  let d = vec(P[i][math.min(j + 1, m)]) - vec(P[i][math.max(j - 1, 0)])
+  let q = d.cross(b).dot(a - vec(innen)) > 0
+  for k in da.keys() { c = c.tag(da[k], k) }
+  let out = {}
+  for k in da.keys() { let t = c.mesh(0, k); out[k] = _richtig(t, a, innen, q) }
+  return out
+}
+/// so gedreht, dass die Vorderseite von `innen` weg zeigt
+fn _richtig(t, a, innen, q) {
+  let n = t.closest([[a.x, a.y, a.z]])[0]
+  let v = n.point - vec(innen)
+  return n.normal.dot(v) < 0 ? t.flip() : t
+}
+
+/// ein Blatt durch Reihen von Punkten; seine Vorderseite zeigt von `innen` weg
+fn blatt(P, innen, glatt = 40) {
+  let m = cage.loft(P, false).mesh(0).smooth(glatt)
+  let i = int((len(P) - 1) / 2)
+  let j = int((len(P[0]) - 1) / 2)
+  let a = (vec(P[i][j]) + vec(P[i + 1][j]) + vec(P[i][j + 1]) + vec(P[i + 1][j + 1])) / 4.0
+  let n = m.closest([[a.x, a.y, a.z]])[0]
+  return n.normal.dot(n.point - vec(innen)) < 0 ? m.flip() : m
+}
+
+/// eine Fläche zwischen vier Rändern: c0(u), c1(u) bei v = 0 und 1, d0(v), d1(v) bei u = 0 und 1
+/// (`rund`: über 1 bleibt sie zur Mitte hin länger hoch und fällt erst am Rand: ein Dach)
+fn coons(c0, c1, d0, d1, rund = 1.0) {
+  let a = vec(c0(0.0))
+  let b = vec(c0(1.0))
+  let c = vec(c1(0.0))
+  let d = vec(c1(1.0))
+  return fn(u, v) {
+    let p = (vec(c0(u)) * (1.0 - v) + vec(c1(u)) * v) + (vec(d0(v)) * (1.0 - u) + vec(d1(v)) * u) - ((a * (1.0 - u) + b * u) * (1.0 - v) + (c * (1.0 - u) + d * u) * v)
+    if rund == 1.0 { return [p.x, p.y, p.z] }
+    let w = math.pow(u, rund)
+    let y = c0(u)[1] * (1.0 - v) + c1(u)[1] * v + d0(v)[1] * (1.0 - w) + d1(v)[1] * w - ((a.y * (1.0 - w) + b.y * w) * (1.0 - v) + (c.y * (1.0 - w) + d.y * w) * v)
+    return [p.x, y, p.z]
+  }
+}
+
+fn stellen(a, b, n) { return [a + (b - a) * k / (n * 1.0) for k in 0..n + 1] }
+
+/// die Form eines Wagens als Funktionen
+fn form(W) {
+  // (in der Mitte geht er gerade durch: von rechts kommt dasselbe)
+  let nu = len(W.umriss)
+  let um = [W.umriss[0], [W.umriss[1][0] * 0.35, W.umriss[0][1] - 0.0004]] + [W.umriss[k] for k in 1..nu - 1] + [[W.umriss[nu - 2][0] * 0.35, W.umriss[nu - 1][1] + 0.0004], W.umriss[nu - 1]]
+  let b = Z.bahn(um)
+  let S = kurve(W.seite)
+  let V = kurve(W.bug)
+  let H = kurve(W.heck)
+  let schulter = kurve(W.schulter)
+  let such = fn(f, a0, e0, wert, steigt) { let a = a0; let e = e0; for k in 0..34 { let m = (a + e) / 2; if (f(m) < wert) == steigt { a = m } else { e = m } }; return (a + e) / 2 }
+  let sz = fn(z) { return such(b.z, 0.0, b.l, z, false) }
+  let punkt = fn(s, y) {
+    let q = Z.quer(b, math.clamp(s, 0.01, b.l - 0.01))
+    let n = [-q[0], -q[1]]
+    let wv = Z.weich((n[1] - 0.20) / 0.70)
+    let wh = Z.weich((-n[1] - 0.20) / 0.70)
+    let t = V(y) * wv + H(y) * wh + S(y) * math.max(1.0 - wv - wh, 0.0)
+    return [math.max(b.x(s) - n[0] * t, 0.0), y, b.z(s) - n[1] * t]
+  }
+  // (die Oberkante läuft vorn um die Ecke mit herunter)
+  let kante = fn(s) { return schulter(b.z(s)) }
+  return {b: b, l: b.l, sz: sz, band: punkt, kante: kante, W: W, such: such,
+    normale: fn(s, y) { let h = 0.004; let n = (vec(punkt(math.min(s + h, b.l), y)) - vec(punkt(math.max(s - h, 0.0), y))).cross(vec(punkt(s, y + h)) - vec(punkt(s, y - h))).normalized(); let p = punkt(s, y); return n.dot(vec(p[0], 0.0, p[2])) < 0 ? -n : n }}
+}
+
+/// der untere Rand des Bands bei s: der Schweller, über den Rädern der Radlauf
+fn unterkante(F, s) {
+  let W = F.W
+  let z = F.b.z(s)
+  let u = W.grund
+  if F.b.x(s) < 0.8 * W.B { return u }
+  for a in W.get("lauf", W.achsen) {
+    let d = math.abs(z - a) / W.bogen
+    if d < 1.0 { u = math.max(u, W.rad + (W.bogen - 0.0) * math.pow(1.0 - math.pow(d, 2.3), 1.0 / 2.3)) }
+  }
+  return u
+}
+
+// ---- eine Stufe
+
+let DICHT = [
+  {bug: 7, ecke: 5, bogen: 10, tuer: 5, zeilen: 9, haube: [9, 7], dach: [9, 7], haus: 5, felder: 1.0, rad: 24, radlauf: true},
+  {bug: 2, ecke: 3, bogen: 5, tuer: 2, zeilen: 4, haube: [4, 3], dach: [4, 3], haus: 2, felder: 0.4, rad: 14, radlauf: true},
+  {bug: 1, ecke: 1, bogen: 0, tuer: 1, zeilen: 2, haube: [2, 1], dach: [2, 1], haus: 1, felder: 0.0, rad: 8, radlauf: false},
+]
+
+/// die Winkel eines Radlaufs, an den Enden dichter: dort steigt er steil
+fn bogenwinkel(n) { return n > 6 ? [0.0, 5.0, 12.0, 23.0, 38.0, 55.0, 73.0, 90.0, 107.0, 125.0, 142.0, 157.0, 168.0, 175.0, 180.0] : [180.0 * k / n for k in 0..n + 1] }
+
+/// die Spalten des Bands: [s, ...]
+fn spalten(F, D) {
+  let W = F.W
+  let se = F.sz(W.umriss[0][1] - 0.42)
+  let sh = F.sz(W.umriss[len(W.umriss) - 1][1] + 0.34)
+  let l = stellen(0.0, 0.55 * se, D.bug)
+  for q in stellen(0.55 * se, se, D.ecke) { l.push(q) }
+  let zs = []
+  let lauf = W.get("lauf", W.achsen)
+  for a in lauf {
+    if D.bogen > 0 {
+      for w in bogenwinkel(D.bogen) { zs.push(a + W.bogen * 0.9995 * math.cos_deg(w)) }
+      zs.push(a + W.bogen * 1.004)
+      zs.push(a - W.bogen * 1.004)
+    } else { zs.push(a) }
+  }
+  let z1 = lauf[len(lauf) - 1] - W.bogen
+  let z0 = len(lauf) > 1 ? lauf[0] + W.bogen : W.umriss[len(W.umriss) - 1][1] + 0.12
+  for k in 1..D.tuer * 2 { zs.push(z1 + (z0 - z1) * k / (D.tuer * 2.0)) }
+  if D.tuer > 2 { for t in W.tueren { for z in t { zs.push(z) } } }
+  let fest = [F.sz(z) for z in zs]
+  // (die Radläufe und die Türen haben ihre Spalten, was zu nah daran liegt, fällt weg)
+  l = [q for q in l if len([f for f in fest if math.abs(f - q) < 0.02]) == 0] + fest
+  for q in stellen(sh, 0.45 * sh + 0.55 * F.l, D.ecke) { l.push(q) }
+  for q in stellen(0.45 * sh + 0.55 * F.l, F.l, D.bug) { l.push(q) }
+  l.sort()
+  let out = [l[0]]
+  for q in l { if q > out[len(out) - 1] + 0.0012 { out.push(q) } }
+  out[len(out) - 1] = F.l
+  return out
+}
+
+fn spiegeln(m) { return geom.merge(m, m.mirror("x")) }
+
+/// das Band: Lack, unten schwarzer Kunststoff, wo W.schwarz es sagt (seite, bug, heck: bis zu welcher Höhe)
+fn band(add, F, D) {
+  let W = F.W
+  let sp = spalten(F, D)
+  let n = D.zeilen
+  // (nah: Reihen in festen Höhen, wo Sicken laufen; über den Radläufen rücken sie zusammen)
+  let oben = F.kante(F.sz(W.get("mitte", 0.0)))
+  let reihen = n > 4 ? [(y - W.grund) / (oben - W.grund) for y in W.get("reihen", [W.grund, 0.265, 0.305, 0.40, 0.50, 0.59, 0.675, 0.715, 0.80, 0.87, oben])] : stellen(0.0, 1.0, n)
+  let P = []
+  let U = []
+  for s in sp {
+    let u = D.bogen > 0 ? unterkante(F, s) : W.grund + 0.02
+    let o = F.kante(s)
+    // (die Reihen: dichter an der Schulter, wo sich die Haut rundet)
+    // (über einem Radlauf bleibt jede Reihe, wo sie ist; nur die darunter rücken zwischen ihn und die nächste)
+    let r = []
+    let ys = [W.grund + (o - W.grund) * t for t in reihen]
+    let m = 1
+    while m < len(ys) - 1 && ys[m] < u + 0.035 { m += 1 }
+    for j in 0..len(ys) { r.push(F.band(s, j >= m ? ys[j] : u + (ys[m] - u) * j / (m * 1.0))) }
+    P.push(r)
+    U.push(u)
+  }
+  let K = W.schwarz
+  // (welche Farbe, zu welcher Tür es gehört: "MATERIAL@v")
+  // (am Rand eines Radlaufs stehen zwei Spalten beieinander, die eine bis unten, die andere bis zum Bogen: dazwischen ist nichts)
+  let wer = fn(i, j) {
+    if sp[i + 1] - sp[i] < 0.006 { return nil }
+    let s = (sp[i] + sp[i + 1]) / 2.0
+    let y = W.grund + (oben - W.grund) * (reihen[j] + reihen[j + 1]) / 2.0
+    let z = F.b.z(s)
+    let lauf = U[i] > W.grund + 0.03 && U[i + 1] > W.grund + 0.03
+    let bis = F.b.x(s) < 0.86 * W.B ? (z > 0 ? K[1] : K[2]) : K[0]
+    let m = lauf ? (W.get("laufrand", false) && j < 2 ? "ziv_schwarz" : "ziv_lack") : (y < bis ? "ziv_schwarz" : "ziv_lack")
+    if n > 4 && y > W.tuer_u {
+      for k in 0..len(W.tueren) { if z < W.tueren[k][0] && z > W.tueren[k][1] { return "${m}@${k == 0 ? "v" : "h"}" } }
+    }
+    return m
+  }
+  let t = gitter(P, wer)
+  for k in t.keys() {
+    let q = k.split("@")
+    if len(q) > 1 { add(t[k], q[0], "tuer ${q[1]}l"); add(t[k].mirror("x"), q[0], "tuer ${q[1]}r") } else { add(spiegeln(t[k]), k, "karosse band") }
+  }
+  if !D.radlauf { return nil }
+  // ---- die Radläufe: die Kante nach innen, das Radhaus
+  let ww = bogenwinkel(D.bogen)
+  let m = len(ww) - 1
+  for a in W.get("lauf", W.achsen) {
+    let ring = fn(x, r) { return [[x, W.rad + r * math.pow(math.max(math.sin_deg(w), 0.0), 0.92), a + r * math.cos_deg(w)] for w in ww] }
+    let aussen = []
+    for w in ww {
+      let z = a + W.bogen * 0.9995 * math.cos_deg(w)
+      let s = F.sz(z)
+      aussen.push(F.band(s, unterkante(F, s)))
+    }
+    let xi = W.spur - 0.5 * W.radb - 0.05
+    let in1 = [[p[0] - 0.030, p[1] - 0.006, p[2]] for p in aussen]
+    let h = cage.loft([[vec(p) for p in aussen], [vec(p) for p in in1]], false).mesh(0)
+    let e = cage.loft([[vec(p) for p in in1], [vec(p) for p in ring(xi, W.bogen + 0.01)]], false).mesh(0)
+    let deckel = cage.loft([[vec(p) for p in ring(xi, W.bogen + 0.01)], [vec(xi, W.rad + 0.004 * math.sin_deg(w), a + 0.004 * math.cos_deg(w)) for w in ww]], false).mesh(0)
+    let ab = fn(x) { return x.closest([[xi + 0.12, W.rad + W.bogen, a]])[0].normal.y > 0 ? x.flip() : x }
+    add(spiegeln(ab(h)), W.get("laufkante", "ziv_schwarz"), "karosse lauf")
+    let dk = deckel.closest([[xi, W.rad + 0.1, a]])[0].normal.x < 0 ? deckel.flip() : deckel
+    add(spiegeln(geom.merge(ab(e), dk)), "ziv_dunkel", "karosse radhaus")
+  }
+  return nil
+}
+
+/// die Haube: zwischen der Wurzel an der Scheibe, der Schulter links und rechts und der Kante am Bug
+fn haube(F, H, vorn = true) {
+  let se = vorn ? H.ecke : F.l - H.ecke
+  let sc = F.sz(H.ende)
+  let ende = vorn ? 0.0 : F.l
+  let oben = fn(s) { return F.band(s, F.kante(s)) }
+  let mitte = kurve(H.mitte)
+  let w = oben(sc)
+  let v1 = oben(ende)
+  // (die Wurzel folgt der Scheibe: in der Mitte weiter vorn)
+  let c0 = fn(u) { let q = u * u; return [w[0] * u, mitte(0.0) + (w[1] - mitte(0.0)) * math.pow(u, 3.0), H.z0 + (w[2] - H.z0) * q] }
+  let c1 = fn(u) { return oben(ende + (se - ende) * u) }
+  let d0 = fn(v) { let y = mitte(v); return [0.0, v >= 1.0 ? v1[1] : y, H.z0 + (v1[2] - H.z0) * v] }
+  let d1 = fn(v) { return oben(sc + (se - sc) * v) }
+  return coons(c0, c1, d0, d1)
+}
+
+/// wo eine Säule unten steht: ["mitte"] vor der Scheibe, ["wurzel", u] an der Haubenwurzel, [z] auf der Schulter, ["heck", s] so weit von der Mitte des Hecks,
+/// ["deckel", u] an der Wurzel des Kofferdeckels, oder [x, y, z]
+fn _unten(W, F, q) {
+  let H = W.haube
+  if len(q) == 3 { return q }
+  // (gerade unter der Schulter: kein Spalt dazwischen)
+  let innen = fn(s) { let p = F.band(s, F.kante(s)); return [p[0], p[1] - 0.012, p[2]] }
+  if type(q[0]) != "str" { return innen(F.sz(q[0])) }
+  if q[0] == "mitte" { return [0.0, kurve(H.mitte)(0.0) - 0.004, H.z0 - 0.012] }
+  if q[0] == "wurzel" { let p = haube(F, H)(q[1], 0.0); return [p[0], p[1] - 0.004, p[2] - 0.012] }
+  if q[0] == "deckel" { let p = haube(F, W.deckel, false)(q[1], 0.0); return [p[0], p[1] - 0.004, p[2] + 0.010] }
+  return innen(F.l - math.max(q[1], 0.0))
+}
+
+/// das Fensterhaus: Punkt (c, h); c zählt die Spalten
+fn haus(W, F) {
+  let S = W.saeulen
+  let n = len(S)
+  let U = [_unten(W, F, s.u) for s in S]
+  // (jenseits der Mitte geht es gespiegelt weiter: dort läuft jede Linie waagerecht durch)
+  let wert = fn(w, i, j) { let q = j < 0 ? 1 : (j >= n ? n - 2 : j); let v = w == "u" ? U[q][i] : S[q][w][i]; return i == 0 && q != j ? -v : v }
+  let k = fn(w, i) { return kurve([[j * 1.0, wert(w, i, j)] for j in -1..n + 1]) }
+  let u = [k("u", i) for i in 0..3]
+  let o = [k("o", i) for i in 0..3]
+  let bauch = W.get("bauch", 0.018)
+  return fn(c, h) {
+    let a = vec(u[0](c), u[1](c), u[2](c))
+    let b = vec(o[0](c), o[1](c), o[2](c))
+    let p = a * (1.0 - h) + b * h
+    let d = vec(p.x, 0.0, p.z - W.saeulen[0].o[2] * 0.0).normalized()
+    // (gewölbt: am meisten auf halber Höhe; oben neigt sich der Dachrand nach innen)
+    let q = p + vec(d.x * (math.abs(p.x) > 0.3 ? 1.0 : 0.4), 0.0, d.z * 0.6) * (bauch * 4.0 * h * (1.0 - h))
+    return [math.max(q.x, 0.0), q.y, q.z]
+  }
+}
+
+/// die Rohdaten einer Stufe: alles in `add(mesh, material, name)`
+fn stufe(W, nr, add) {
+  let D = DICHT[nr]
+  let F = form(W)
+  band(add, F, D)
+  // ---- Haube, Kofferdeckel
+  let flaeche = fn(C, nu, nv, vs = nil) { return gitter([[C(u, v) for v in (vs == nil ? stellen(0.0, 1.0, nv) : vs)] for u in stellen(0.0, 1.0, nu)], fn(i, j) { return "ziv_lack" }, [0.0, -2.0, 0.0])["ziv_lack"] }
+  let HA = haube(F, W.haube)
+  add(spiegeln(flaeche(HA, D.haube[0], D.haube[1])), "ziv_lack", "haube blech")
+  if W.get("deckel", nil) != nil { let C = haube(F, W.deckel, false); add(spiegeln(flaeche(C, D.haube[0], math.max(int(D.haube[1] / 2), 1))), "ziv_lack", "klappe deckel") }
+  // ---- das Fensterhaus: Spalte für Spalte
+  let G = haus(W, F)
+  let S = W.saeulen
+  // (die erste Reihe steckt bei Blech unter der Schulter: man sieht nirgends hindurch)
+  let hs = nr == 0 ? [-0.075, 0.0, 0.035, 0.24, 0.48, 0.72, 0.925, 1.0] : (nr == 1 ? [-0.075, 0.0, 0.5, 0.92, 1.0] : [-0.075, 0.0, 0.92, 1.0])
+  let glasreihe = fn(j) { return nr == 0 ? j >= 2 && j <= 5 : j < len(hs) - 2 }
+  let cs = []
+  let art = []
+  for i in 0..len(S) - 1 {
+    let n = math.max(int(S[i].get("n", 1) * D.felder + 0.5), 1)
+    for k in 0..n { cs.push(i + k / (n * 1.0)); art.push(S[i]["bis"]) }
+  }
+  cs.push(len(S) - 1.0)
+  let P = [[G(c, h) for h in hs] for c in cs]
+  let glas = nr == 0 ? "ziv_glas" : "ziv_scheibe"
+  let wer = fn(i, j) {
+    let a = art[i]
+    if j == 0 && a != "lack" { return nil }
+    if a == "lack" { return "ziv_lack" }
+    if a == "schwarz" { return j == len(hs) - 2 ? "ziv_lack" : "ziv_schwarzglanz" }
+    // (Scheiben: v, h, l; ein schwarzer Rand)
+    if glasreihe(j) { return "glas ${a}" }
+    return j == len(hs) - 2 ? (a == "v" || a == "h" ? "ziv_schwarzglanz" : "ziv_lack") : "ziv_schwarz"
+  }
+  let t = gitter(P, wer, [0.0, 1.0, W.get("hausmitte", -0.5)])
+  for k in t.keys() {
+    if k == "glas l" { add(t[k], glas, "scheibe l"); add(t[k].mirror("x"), glas, "scheibe r") } else if k.starts_with("glas ") { add(spiegeln(t[k]), glas, "scheibe ${k.split(" ")[1]}") } else { add(spiegeln(t[k]), k, "karosse haus") }
+  }
+  // ---- das Dach
+  let nv = -1
+  let nh = -1
+  for i in 0..len(S) { if nv < 0 && S[i].bis != "v" { nv = i }; if nh < 0 && S[i].bis == "h" { nh = i } }
+  if nh < 0 { nh = len(S) - 2 }
+  let dm = kurve(W.dach)
+  let rand = fn(c) { return G(c, 1.0) }
+  let zv = S[0].o[2]
+  let zh = S[len(S) - 1].o[2]
+  let DA = coons(fn(u) { return rand(nv * u) }, fn(u) { return rand(len(S) - 1.0 + (nh - (len(S) - 1.0)) * u) }, fn(v) { return [0.0, v <= 0.0 ? rand(0.0)[1] : (v >= 1.0 ? rand(len(S) - 1.0)[1] : dm(v)), zv + (zh - zv) * v] }, fn(v) { let z = rand(nv * 1.0)[2] + (rand(nh * 1.0)[2] - rand(nv * 1.0)[2]) * v; return rand(v <= 0.0 ? nv * 1.0 : (v >= 1.0 ? nh * 1.0 : F.such(fn(c) { return rand(c)[2] }, nv * 1.0, nh * 1.0, z, false))) }, W.get("dachrund", 1.9))
+  add(spiegeln(flaeche(DA, D.dach[0], D.dach[1], nr < 2 ? W.get("dachstellen", nil) : nil)), "ziv_lack", "karosse dach")
+  // ---- der Boden
+  let y = W.grund + 0.02
+  let bo = []
+  for z in stellen(W.umriss[len(W.umriss) - 1][1] + 0.12, W.umriss[0][1] - 0.12, nr == 2 ? 1 : 6) { let x = 0.86 * W.B; bo.push([vec(-x, y, z), vec(x, y, z)]) }
+  let bm = cage.loft(bo, false).mesh(0)
+  add(bm.closest([[0, y, 0]])[0].normal.y > 0 ? bm.flip() : bm, "ziv_dunkel", "karosse boden")
+  // ---- Räder
+  for a in [["h", W.achsen[0]], ["v", W.achsen[1]]] {
+    let q = rad(W, D.rad, nr)
+    for k in q.keys() {
+      add(q[k].move(W.spur, W.rad, a[1]), k, "rad ${a[0]}l")
+      add(q[k].mirror("x").move(-W.spur, W.rad, a[1]), k, "rad ${a[0]}r")
+    }
+  }
+  let E = {F: F, haube: HA, haus: G, dach: DA, D: D, nr: nr}
+  lampen(add, W, E)
+  if nr == 0 { innen(add, W, E); fugen(add, W, E); kleines(add, W, E) }
+  return E
+}
+
+/// ein Rad: die Achse entlang x im Ursprung, außen +x -> {material: mesh}
+fn rad(W, n, nr) {
+  let r = W.rad
+  let b = 0.5 * W.radb
+  let f = W.get("felge", 0.66) * r
+  let out = {}
+  if nr == 2 {
+    out["ziv_gummi"] = um_x([[0.0, b], [r, b], [r, -b], [0.0, -b]], n, 20)
+    out["ziv_felge"] = um_x([[0.0, b + 0.004], [f, b + 0.004], [f, b]], n, 20)
+    return out
+  }
+  if nr == 1 {
+    out["ziv_gummi"] = um_x([[f, -b], [0.86 * r, -b * 1.02], [r, -0.72 * b], [r, 0.72 * b], [0.86 * r, b * 1.02], [f, b * 0.92]], n, 50)
+    out["ziv_felge"] = um_x([[0.0, b * 0.62], [0.9 * f, b * 0.50], [f, b * 0.92]], n, 40)
+    return out
+  }
+  // (Reifen mit vier Rillen, runde Schultern)
+  let q = 0.012
+  let pr = [[f, -b * 0.96], [0.80 * r, -b * 1.03], [0.93 * r, -b * 0.98], [0.985 * r, -b * 0.84]]
+  for x in [-0.36, 0.34] { pr = pr + [[r, (x - 0.24) * b], [r, (x - 0.045) * b], [r - q, (x - 0.03) * b], [r - q, (x + 0.05) * b], [r, (x + 0.065) * b]] }
+  pr = pr + [[0.985 * r, b * 0.84], [0.93 * r, b * 0.98], [0.80 * r, b * 1.03], [f, b * 0.96]]
+  out["ziv_gummi"] = um_x(pr, n, 35)
+  // die Felge: Horn, Bett, Speichen
+  let sp = W.get("speichen", 5)
+  let horn = um_x([[0.86 * f, b * 0.18], [0.93 * f, b * 0.78], [f * 0.985, b * 0.97], [f * 1.02, b * 0.95]], n, 30)
+  let arme = [horn]
+  let doppelt = W.get("doppelt", true)
+  for k in 0..sp {
+    for w in (doppelt ? [-0.19, 0.19] : [0.0]) {
+      let br = doppelt ? 0.060 : 0.13
+      let g = 360.0 * k / sp
+      let q0 = [vec(b * 0.62, 0.20 * f, (w * 0.32 - br * 1.0) * f), vec(b * 0.62, 0.20 * f, (w * 0.32 + br * 1.0) * f)]
+      let q1 = [vec(b * 0.70, 0.55 * f, (w * 0.75 - br * 0.8) * f), vec(b * 0.70, 0.55 * f, (w * 0.75 + br * 0.8) * f)]
+      let q2 = [vec(b * 0.80, 0.94 * f, (w * 1.10 - br * 1.05) * f), vec(b * 0.80, 0.94 * f, (w * 1.10 + br * 1.05) * f)]
+      let seit = fn(p, s) { return vec(p.x - b * 0.42, p.y, p.z + s * 0.012 * f) }
+      let ring = fn(p) { return [seit(p[0], -1.0), p[0], p[1], seit(p[1], 1.0)] }
+      let a = cage.loft([ring(q0), ring(q1), ring(q2)], false).mesh(0).smooth(25)
+      if a.closest([[b, 0.55 * f, w * 0.75 * f]])[0].normal.x < 0 { a = a.flip() }
+      arme.push(a.rotate_x(g))
+    }
+  }
+  arme.push(um_x([[0.0, b * 0.72], [0.10 * f, b * 0.72], [0.17 * f, b * 0.66], [0.25 * f, b * 0.58], [0.25 * f, b * 0.2]], 14, 30))
+  out["ziv_felge"] = geom.merge(arme)
+  // (Bremse und Dunkel dahinter)
+  out["ziv_stahl"] = um_x([[0.0, b * 0.06], [0.66 * f, b * 0.06], [0.66 * f, -b * 0.1]], 18, 30)
+  out["ziv_dunkel"] = um_x([[0.0, -b * 0.35], [0.90 * f, -b * 0.35], [0.92 * f, b * 0.20]], 16, 40)
+  return out
+}
+
+/// ein Feld auf dem Band: von s0 bis s1, unten lo(s), oben hi(s), `vor` davor
+fn auf_band(F, s0, s1, lo, hi, ns, ny, vor) {
+  let P = []
+  for s in stellen(s0, s1, ns) {
+    let a = lo(s)
+    let b = hi(s)
+    P.push([vec(F.band(s, a + (b - a) * j / (ny * 1.0))) + F.normale(s, a + (b - a) * j / (ny * 1.0)) * vor for j in 0..ny + 1])
+  }
+  let m = cage.loft(P, false).mesh(0)
+  let p = P[int(ns / 2)][int(ny / 2)]
+  let s = (s0 + s1) / 2
+  let n = F.normale(s, (lo(s) + hi(s)) / 2)
+  return m.closest([[p.x, p.y, p.z]])[0].normal.dot(n) < 0 ? m.flip() : m
+}
+
+/// eine runde Scheibe auf dem Band um (s, y), Halbmesser r, `vor` davor, in der Mitte um `w` gewölbt: ein rundes Auge
+fn auf_band_rund(F, s, y, r, ecken, vor, w) {
+  let P = []
+  for i in 0..ecken + 1 {
+    let a = 360.0 * i / ecken
+    P.push([vec(F.band(s + r * k * math.cos_deg(a), y + r * k * math.sin_deg(a))) + F.normale(s, y) * (vor + w * (1.0 - k * k)) for k in [0.03, 0.55, 1.0]])
+  }
+  let m = cage.loft(P, false).mesh(0)
+  let p = P[0][1]
+  return m.closest([[p.x, p.y, p.z]])[0].normal.dot(F.normale(s, y)) < 0 ? m.flip() : m
+}
+
+/// eine dünne Linie auf einer Fläche: f(t) die Punkte, n(t) nach außen, b breit
+fn linie(f, nach, n, b, vor = 0.0016) {
+  let A = []
+  let ps = [vec(f(k / (n * 1.0))) for k in 0..n + 1]
+  for k in 0..n + 1 {
+    let d = (ps[math.min(k + 1, n)] - ps[math.max(k - 1, 0)]).normalized()
+    let q = nach(k / (n * 1.0))
+    let s = d.cross(q).normalized() * (b / 2)
+    A.push([ps[k] - s + q * vor, ps[k] + s + q * vor])
+  }
+  let m = cage.loft(A, false).mesh(0)
+  let k = int(n / 2)
+  let p = (A[k][0] + A[math.min(k + 1, n)][1]) / 2
+  return m.closest([[p.x, p.y, p.z]])[0].normal.dot(nach(k / (n * 1.0))) < 0 ? m.flip() : m
+}
+
+/// Lampen, Grill, Kennzeichen: Felder auf dem Band.  W.front, W.hinten: Listen {s: [s0, s1], u: [y bei s0, y bei s1], o: [..], mat, vor, ab: bis zu welcher Stufe, ns, ny}
+/// oder {rund: [s, y, Halbmesser], w: Wölbung, mat, vor, ab}
+fn lampen(add, W, E) {
+  let F = E.F
+  for q in W.front + W.hinten {
+    if E.nr > q.get("ab", 0) { continue }
+    // (rund: [s, y, r] statt eines Felds; gewölbt)
+    if q.get("rund", nil) != nil {
+      let hinten = q.get("vonhinten", false)
+      let k = q.rund
+      add(spiegeln(auf_band_rund(F, hinten ? F.l - k[0] : k[0], k[1], k[2], [14, 8, 5][E.nr], q.get("vor", 0.004) + 0.014 * E.nr, q.get("w", 0.0))), q.mat, hinten ? "karosse licht h" : "karosse licht v")
+      continue
+    }
+    let s = q.get("vonhinten", false) ? [F.l - q.s[1], F.l - q.s[0]] : q.s
+    let w = q.get("vonhinten", false) ? [1, 0] : [0, 1]
+    let g = fn(l) { let a = l[w[0]]; let b = l[w[1]]; let bg = q.get("bogen", 0.0); return fn(x) { let t = (x - s[0]) / (s[1] - s[0]); return a + (b - a) * t + bg * 4 * t * (1 - t) } }
+    let ns = E.nr == 0 ? q.get("ns", 5) : (E.nr == 1 ? 2 : 1)
+    let ny = E.nr == 0 ? q.get("ny", 2) : 1
+    let vor = q.get("vor", 0.004) + 0.014 * E.nr
+    add(spiegeln(auf_band(F, s[0], s[1], g(q.u), g(q.o), ns, ny, vor)), q.mat, q.get("vonhinten", false) ? "karosse licht h" : "karosse licht v")
+  }
+}
+
+/// innen: Verkleidung, Armaturenbrett, Sitze, Lenkrad
+fn innen(add, W, E) {
+  let G = E.haus
+  let F = E.F
+  let S = W.saeulen
+  let n = len(S) - 1.0
+  let I = W.innen
+  // (das Blech von innen: ein Schlauch unter den Fenstern, der Himmel)
+  let tuer = fn(z) { for k in 0..len(W.tueren) { if z < W.tueren[k][0] && z > W.tueren[k][1] { return k == 0 ? "v" : "h" } }; return "" }
+  let zs = [I.vorn, I.hinten]
+  for t in W.tueren { for z in t { if z < I.vorn - 0.05 && z > I.hinten + 0.05 { zs.push(z) } } }
+  zs.sort()
+  for k in 0..len(zs) - 1 {
+    if zs[k + 1] - zs[k] < 0.02 { continue }
+    let quer = fn(z) { return [vec(F.band(F.sz(z), F.kante(F.sz(z)))) - vec(0.035, 0.012, 0), vec(F.band(F.sz(z), 0.62)) - vec(0.11, 0, 0), vec(F.band(F.sz(z), 0.35)) - vec(0.12, 0, 0)] }
+    let w = cage.loft([quer(zs[k]), quer((zs[k] + zs[k + 1]) / 2), quer(zs[k + 1])], false).mesh(0)
+    if w.closest([[W.B - 0.11, 0.62, (zs[k] + zs[k + 1]) / 2]])[0].normal.x > 0 { w = w.flip() }
+    let q = tuer((zs[k] + zs[k + 1]) / 2)
+    if q == "" { add(spiegeln(w), "ziv_innen", "innen wand") } else { add(w, "ziv_innen", "tuer ${q}l"); add(w.mirror("x"), "ziv_innen", "tuer ${q}r") }
+  }
+  let bo = cage.loft([[vec(x, W.grund + 0.10, z) for x in [-W.B + 0.12, W.B - 0.12]] for z in [I.hinten, I.vorn]], false).mesh(0)
+  add(bo.closest([[0, W.grund + 0.10, 0]])[0].normal.y < 0 ? bo.flip() : bo, "ziv_innen", "innen boden")
+  let hi = [[vec(E.dach(u, v)) - vec(0, 0.030, 0) for v in stellen(0.02, 0.98, 4)] for u in stellen(0.0, 0.94, 4)]
+  let hm = cage.loft(hi, false).mesh(0)
+  let hp = hi[2][2]
+  if hm.closest([[hp.x, hp.y, hp.z]])[0].normal.y > 0 { hm = hm.flip() }
+  add(spiegeln(hm), "ziv_himmel", "innen himmel")
+  // (die Säulen von innen)
+  for i in 0..len(S) - 1 {
+    if S[i].bis == "v" || S[i].bis == "h" || S[i].bis == "l" { continue }
+    let p = [[vec(G(i + c, h)) - vec(0.012, 0.004, 0) for h in [0.0, 0.5, 1.0]] for c in [0.0, 1.0]]
+    let m = cage.loft(p, false).mesh(0)
+    let q = (p[0][1] + p[1][1]) / 2
+    if m.closest([[q.x, q.y, q.z]])[0].normal.dot(vec(q.x, 0, q.z - I.hinten * 0.4)) > 0 { m = m.flip() }
+    add(spiegeln(m), "ziv_innen", "innen saeule")
+  }
+  // das Armaturenbrett: ein Profil quer durch den Wagen
+  let xb = W.B - 0.13
+  let y = I.brett
+  let zb = I.vorn - 0.02
+  let brett = geom.prism([[-0.30, zb], [0.30, zb]] + [[0.30, zb - 0.01], [-0.30, zb - 0.01]], 0.001)
+  let pr = [[y - 0.05, zb + 0.05], [y + 0.015, zb - 0.10], [y + 0.012, zb - 0.26], [y - 0.05, zb - 0.36], [y - 0.16, zb - 0.38], [y - 0.24, zb - 0.28], [y - 0.42, zb - 0.22]]
+  let bl = cage.loft([[vec(x, p[0], p[1]) for p in pr] for x in [-xb, -0.5 * xb, 0.0, 0.5 * xb, xb]], false).mesh(0).smooth(30)
+  if bl.closest([[0, y + 0.02, zb - 0.18]])[0].normal.y < 0 { bl = bl.flip() }
+  add(bl, "ziv_innen", "innen brett")
+  // (Instrumente und Bildschirm)
+  let xf = 0.40 * W.B
+  add(geom.box(0.26, 0.085, 0.10).move(xf, y - 0.012, zb - 0.30).rotate(0, 0, 1, 0), "ziv_innen", "innen haube")
+  add(geom.box(0.22, 0.12, 0.012).rotate_x(-14).move(0, y - 0.06, zb - 0.375), "ziv_schwarzglanz", "innen schirm")
+  // das Lenkrad
+  let lr = geom.torus(0.180, 0.0145, 20, 6)
+  let lk = geom.merge([lr, geom.cylinder(0.055, 0.03, 10).move(0, -0.02, 0), geom.box(0.30, 0.014, 0.036).move(0, -0.006, 0), geom.box(0.034, 0.014, 0.16).move(0, -0.006, -0.08)])
+  add(lk.rotate_x(-66).move(xf, y - 0.055, zb - 0.485), "ziv_schwarz", "innen lenkrad")
+  // Sitze: ein Polster als Käfig, zwei Unterteilungen wären zu viel; hier ein abgerundeter Klotz
+  let polster = fn(b, h, d) { return cage.box(b, h, d, 2, 1, 2).mesh(1) }
+  let sitz = fn(x, z, yb, br, lehne) {
+    let a = [polster(br, 0.17, 0.52).rotate_x(-6).move(0, yb, 0.02), polster(br * 0.94, lehne, 0.15).rotate_x(-14).move(0, yb + 0.12, -0.26)]
+    if br < 0.7 { a.push(polster(0.26, 0.18, 0.10).rotate_x(-10).move(0, yb + lehne + 0.09, -0.41)) }
+    return geom.merge(a).move(x, 0, z)
+  }
+  let t = []
+  for q in I.sitze { t.push(sitz(q[0], q[1], q[2], q[3], q[4])) }
+  for q in I.sitze { if q[0] > 0.1 && I.get("beide", true) { t.push(sitz(-q[0], q[1], q[2], q[3], q[4])) } }
+  add(geom.merge(t), "ziv_sitz", "innen sitze")
+}
+
+/// die Fugen: Türen, Haube, Klappe; Griffe
+fn fugen(add, W, E) {
+  let F = E.F
+  let G = E.haus
+  let S = W.saeulen
+  let l = []
+  let auf = fn(z) { return F.sz(z) }
+  for t in W.tueren {
+    for z in t {
+      let s = auf(z)
+      let u = math.max(unterkante(F, s) + 0.02, W.tuer_u)
+      let o = F.kante(s)
+      l.push(linie(fn(q) { return F.band(s, u + (o - u) * q) }, fn(q) { return F.normale(s, u + (o - u) * q) }, 7, 0.007))
+    }
+    let s0 = auf(t[0])
+    let s1 = auf(t[1])
+    l.push(linie(fn(q) { let s = s0 + (s1 - s0) * q; return F.band(s, math.max(unterkante(F, s) + 0.02, W.tuer_u)) }, fn(q) { return F.normale(s0 + (s1 - s0) * q, W.tuer_u) }, 10, 0.007))
+    // (der Griff)
+    let sg = auf(t[1] + 0.13)
+    let yg = W.griff
+    let p = vec(F.band(sg, yg))
+    let n = F.normale(sg, yg)
+    let gr = (geom.merge(geom.box(0.018, 0.026, 0.20).bevel(0.006, 1).move(p.x + 0.020, p.y - 0.013, p.z), geom.box(0.02, 0.018, 0.02).move(p.x + 0.006, p.y - 0.010, p.z + 0.08), geom.box(0.02, 0.018, 0.02).move(p.x + 0.006, p.y - 0.010, p.z - 0.08)))
+    let tn = t[0] == W.tueren[0][0] ? "v" : "h"
+    add(gr, W.get("griffe", "ziv_lack"), "tuer ${tn}l")
+    add(gr.mirror("x"), W.get("griffe", "ziv_lack"), "tuer ${tn}r")
+  }
+  // (Haube: am Kotflügel entlang, vorn quer)
+  let C = E.haube
+  let H = fn(u, v) { return vec(C(u, v)) }
+  let oben = fn(q) { return vec(0.15, 1, 0.1).normalized() }
+  l.push(linie(fn(q) { return H(0.955, 0.02 + 0.93 * q) }, oben, 10, 0.007, 0.0030))
+  let hv = linie(fn(q) { return H(-0.955 + 1.91 * q < 0 ? 0.955 - 1.91 * q : -0.955 + 1.91 * q, 0.95) }, oben, 12, 0.007, 0.0030)
+  let vorn = linie(fn(q) { return H(0.955 * q, 0.95) }, oben, 8, 0.007, 0.0030)
+  l.push(vorn)
+  // (die Klappe hinten)
+  if W.get("klappe", nil) == nil { add(spiegeln(geom.merge(l)), "ziv_fuge", "karosse fugen"); return nil }
+  let K = W.klappe
+  let sk = F.l - K.s
+  let kh = F.kante(sk)
+  l.push(linie(fn(q) { return F.band(sk, K.u + (kh - K.u) * q) }, fn(q) { return F.normale(sk, K.u + (kh - K.u) * q) }, 6, 0.008))
+  l.push(linie(fn(q) { return F.band(sk + (F.l - sk) * q, K.u) }, fn(q) { return F.normale(sk + (F.l - sk) * q, K.u) }, 6, 0.008))
+  // (Tankklappe, rechts)
+  add(spiegeln(geom.merge(l)), "ziv_fuge", "karosse fugen")
+}
+
+/// Spiegel, Wischer, Antenne, Auspuff, Dachreling
+fn kleines(add, W, E) {
+  let F = E.F
+  let G = E.haus
+  let M = W.spiegel
+  if len(M) > 3 {
+    // (ein großer Spiegel, wie ihn Lastwagen und Busse haben: hoch, an zwei Armen)
+    let h = M[3]
+    add(spiegeln(cage.box(0.23, h, 0.12, 2, 2, 2).mesh(1).move(M[0] + 0.20, M[1], M[2])), "ziv_schwarz", "karosse spiegel")
+    add(spiegeln(geom.merge(geom.box(0.24, 0.028, 0.030).move(M[0] + 0.05, M[1] + 0.06, M[2]), geom.box(0.24, 0.028, 0.030).move(M[0] + 0.05, M[1] + h - 0.08, M[2]))), "ziv_schwarz", "karosse spiegelfuss")
+    add(spiegeln(geom.box(0.18, h - 0.08, 0.004).move(M[0] + 0.20, M[1] + 0.04, M[2] - 0.058)), "ziv_chrom", "karosse spiegelglas")
+    M = nil
+  }
+  if M != nil {
+  let sp = cage.box(0.20, 0.135, 0.11, 2, 2, 2).mesh(1).move(M[0] + 0.10, M[1], M[2])
+  add(spiegeln(sp), "ziv_lack", "karosse spiegel")
+  add(spiegeln(geom.box(0.09, 0.030, 0.05).move(M[0] - 0.015, M[1] + 0.005, M[2])), "ziv_schwarz", "karosse spiegelfuss")
+  add(spiegeln(geom.box(0.155, 0.10, 0.004).move(M[0] + 0.10, M[1] + 0.018, M[2] - 0.050)), "ziv_chrom", "karosse spiegelglas")
+  }
+  // (die Wischer liegen unten auf der Scheibe)
+  let wi = fn(c0, c1, h0, h1) { let f = fn(q) { return G(c0 + (c1 - c0) * q, h0 + (h1 - h0) * q) }; return linie(f, fn(q) { return vec(0, 0.8, 0.6) }, 5, 0.018, 0.010) }
+  let nv = W.get("wischer", 1.0)
+  add(geom.merge(wi(0.05, nv * 0.86, 0.05, 0.115), wi(0.10, nv * 0.90, 0.045, 0.09).mirror("x")), "ziv_schwarz", "scheibe v wischer")
+  if W.get("flosse", true) { add(geom.box(0.040, 0.045, 0.13).bevel(0.012, 1).move(0, E.dach(0.0, 0.86)[1] - 0.012, E.dach(0.0, 0.86)[2]), "ziv_lack", "karosse flosse") }
+  if W.get("auspuff", nil) != nil { add(um_x([[0.026, 0.0], [0.030, 0.0], [0.030, 0.14], [0.026, 0.14]], 10).rotate_y(90).move(W.auspuff[0], W.auspuff[1], W.auspuff[2] + 0.10), "ziv_chrom", "karosse auspuff") }
+  if W.get("reling", nil) != nil {
+    let R = W.reling
+    let d = E.dach
+    let f = fn(q) { let p = d(R[0], R[1] + (R[2] - R[1]) * q); return [p[0], p[1] + 0.045 * math.pow(math.max(1.0 - math.pow(math.abs(2 * q - 1), 6.0), 0.0), 0.5), p[2]] }
+    add(spiegeln(geom.sweep(profile.circle(0.013, 6), [f(k / 10.0) for k in 0..11])), W.get("reling_mat", "ziv_schwarzglanz"), "karosse reling")
+  }
+}
+
+/// ein ganzer Wagen: alle Stufen, oder die eine aus --param stufe=N (für die Bilder)
+fn bauen(W, name) {
+  let nur = params.get("stufe", -1)
+  let teile = params.get("teile", 0)
+  model.name(name)
+  model.budget(60000)
+  let zahl = {}
+  for nr in (teile > 0 ? [0, 1, 2] : [math.max(nur, 0)]) {
+    let sammel = {}
+    let folge = []
+    let extra = W.get("extra", nil)
+    let add = fn(m, mat, was) { let k = "${was.split(" ")[0]} ${was.split(" ")[1]}|${mat}"; let g = _gruppe(was); k = "${g}|${mat}"; if sammel.get(k, nil) == nil { sammel[k] = []; folge.push(k) }; sammel[k].push(m) }
+    if W.get("eigen", nil) != nil { W.eigen(add, nr) } else {
+      let E = stufe(W, nr, add)
+      if extra != nil { extra(add, E) }
+    }
+    for k in folge { let q = k.split("|"); model.add(geom.merge(sammel[k]), q[1], "s${nr} ${q[0]}") }
+  }
+  model.sheet(["*"])
+  model.exempt(["*"], ["open"])
+  kameras(W)
+}
+fn _gruppe(was) {
+  let w = was.split(" ")
+  if w[0] == "rad" || w[0] == "scheibe" || w[0] == "tuer" { return "${w[0]} ${w[1]}" }
+  return w[0]
+}
+
+fn kameras(W) {
+  let f = W.L / 2.2
+  let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1400, 800) }
+  let h = W.get("hoch", 1.45)
+  kam("vl", [3.6 * f, 1.60, 4.4 * f], [0.0, 0.45 * h, 0.1], 34)
+  kam("hl", [3.8 * f, 1.75, -4.3 * f], [0.0, 0.45 * h, -0.1], 34)
+  kam("seite", [9.5 * f, 1.10, 0.0], [0.0, 0.48 * h, 0.0], 26)
+  kam("vorn", [0.0, 1.10, 8.0 * f], [0.0, 0.48 * h, 0.0], 20)
+  kam("hinten", [0.0, 1.20, -8.0 * f], [0.0, 0.48 * h, 0.0], 20)
+  kam("oben", [3.0 * f, 6.5 * f, 3.0 * f], [0.0, 0.5, 0.0], 34)
+}

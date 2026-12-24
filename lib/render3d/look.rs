@@ -325,12 +325,25 @@ pub struct Detail {
     pub normal_scale: f32,
     /// where it begins to fade and where it is gone (0 <= fade[0] < fade[1])
     pub fade: [f32; 2],
+    /// (GAME2, the region's houses) what years leave on it (None: nothing)
+    pub weather: Option<Weather>,
+}
+
+/// (GAME2, the region's houses) what weather and years leave on a surface, laid over the world rather than over its uv, so that it goes on from one wall
+/// piece, one roof, one house to the next and is the same whatever the mesh is (docs/RENDER3D.md "Alterung"; look.wgsl): a linear texture, 25.6 m a
+/// repeat.  r: patches lighter and darker, g: streaks that run down, b: where moss grows (on what looks up, more to the north, -z), a: lichens.
+/// 0.5 in r and g changes nothing.  It does not fade with the distance: from afar its mips are its mean
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Weather {
+    pub texture: TextureRef,
+    /// 0 ..= 1, kept in steps of a seventh
+    pub strength: f32,
 }
 
 impl Detail {
     /// at `scale` times the uv, full strength, fading out from 4 to 16 world units
     pub const fn new(scale: f32) -> Detail {
-        Detail { albedo: None, normal: None, scale, strength: 1.0, normal_scale: 1.0, fade: [4.0, 16.0] }
+        Detail { albedo: None, normal: None, scale, strength: 1.0, normal_scale: 1.0, fade: [4.0, 16.0], weather: None }
     }
 
     /// the 8 words of look.wgsl's Detail
@@ -340,21 +353,27 @@ impl Detail {
         if !fine {
             return Err(GpuError::Invalid("Detail: scale above 0, strength 0 ..= 1, finite normal_scale, 0 <= fade[0] < fade[1]"));
         }
+        let weather = match &self.weather {
+            Some(w) if !(0.0..=1.0).contains(&w.strength) => return Err(GpuError::Invalid("Weather: strength 0 ..= 1")),
+            // (a texture's word leaves its three highest bits free; all of them set is `none`)
+            Some(w) => t.word(&Some(w.texture))? | ((w.strength * 7.0 + 0.5) as u32) << 29,
+            None => u32::MAX,
+        };
         Ok([t.word(&self.albedo)?, t.word(&self.normal)?, self.scale.to_bits(), self.strength.to_bits(), self.normal_scale.to_bits(), self.fade[0].to_bits(),
-            self.fade[1].to_bits(), 0])
+            self.fade[1].to_bits(), weather])
     }
 
     /// its textures (u32::MAX: none), for their counts of users
     pub(crate) fn textures(&self) -> [u32; 5] {
         let id = |t: &Option<TextureRef>| t.map_or(u32::MAX, |t| t.texture.0);
-        [id(&self.albedo), id(&self.normal), u32::MAX, u32::MAX, u32::MAX]
+        [id(&self.albedo), id(&self.normal), id(&self.weather.map(|w| w.texture)), u32::MAX, u32::MAX]
     }
 }
 
 // ---------------------------------------------------------------- what the GPU gets
 
 /// bytes of look.wgsl's Look (group 0, binding 8: the scene's lights buffer at LOOK_OFFSET)
-pub(crate) const LOOK_BYTES: u64 = 640;
+pub(crate) const LOOK_BYTES: u64 = 656;
 pub(crate) const LOOK_OFFSET: u64 = 512;
 /// the scene's lights buffer: draw.wgsl's Lights, then (from LOOK_OFFSET) look.wgsl's Look
 pub(crate) const LIGHTS_SIZE: u64 = LOOK_OFFSET + LOOK_BYTES;
@@ -469,8 +488,8 @@ pub(crate) struct Need {
     /// (engine wave 1) the blended instances seen through the air
     pub blend_air: bool,
     pub terrain: bool,
-    /// (GAME2, the region) a terrain with a TerrainCut
-    pub terrain_cut: bool,
+    /// (GAME2, the region) a terrain with a map on it or holes in it
+    pub terrain_ground: bool,
     /// (GAME2 wave 4b) impostors
     pub impostor: bool,
 }
@@ -542,7 +561,7 @@ pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &
     let bias = (l.bias + fr.mip_bias) as f64;
     w[23] = if bias == 0.0 { 1.0 } else { math::pow(2.0, bias) as f32 };
     // (the bounds of look_shade's loop over its textures and of terrain_look's over the layers: look.wgsl Look::terrain)
-    w[26] = 6.0;
+    w[26] = 7.0;
     w[27] = 4.0;
     if let Some((t, scales)) = fr.terrain {
         w[24] = t[0] as u32 as f32;
@@ -573,6 +592,11 @@ pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &
             w[64 + 2 * (first + i)] = (r * c) as f32;
             w[65 + 2 * (first + i)] = (r * s) as f32;
         }
+    }
+    // (GAME2, the region's houses) where the origin lies in the world, modulo 1024 m (what is laid over the world: Weather)
+    for k in 0..3 {
+        let v = fr.origin[k] / 1024.0;
+        w[160 + k] = ((v - math::floor(v)) * 1024.0) as f32;
     }
     fr.stage.write(LOOK_AT, &w)?;
     if variant == Variant::Plain {
@@ -681,8 +705,8 @@ pub(crate) struct Pipes {
     /// (engine wave 1) seen through the air (fs_blend_look_air)
     pub blend_air: Option<RenderPipeline>,
     pub terrain: Option<RenderPipeline>,
-    /// (GAME2, the region) with a TerrainCut (fs_terrain_look_cut, fs_terrain_look_split_cut)
-    pub terrain_cut: Option<RenderPipeline>,
+    /// (GAME2, the region) with a map on it or holes in it (fs_terrain_ground, fs_terrain_ground_split)
+    pub terrain_ground: Option<RenderPipeline>,
     /// (GAME2 wave 4b) impostors (fs_look_impostor, fs_look_split_impostor)
     pub impostor: Option<RenderPipeline>,
     /// (L2) the impostors in two passes: their coverage into the depth buffer alone (fs_look_impostor_cover, no colour written), then the
@@ -733,8 +757,8 @@ pub(crate) struct Modules {
     pub vs_terrain: ShaderModule,
     pub fs_terrain_look: ShaderModule,
     pub fs_terrain_look_split: ShaderModule,
-    /// (GAME2, the region) fs_terrain_look_cut, fs_terrain_look_split_cut
-    pub fs_terrain_cut: [ShaderModule; 2],
+    /// (GAME2, the region) fs_terrain_ground, fs_terrain_ground_split
+    pub fs_terrain_ground: [ShaderModule; 2],
     pub hdr: [ShaderModule; 10],
     /// (GAME2 wave 4b) fs_look_impostor, fs_look_split_impostor, (L2) fs_look_impostor_cover
     pub imp: [ShaderModule; 3],
@@ -758,7 +782,7 @@ fn modules(dev: &Device) -> Result<Modules> {
         vs_terrain: m(crate::VS_TERRAIN_SPV)?,
         fs_terrain_look: m(crate::FS_TERRAIN_LOOK_SPV)?,
         fs_terrain_look_split: m(crate::FS_TERRAIN_LOOK_SPLIT_SPV)?,
-        fs_terrain_cut: [m(crate::FS_TERRAIN_LOOK_CUT_SPV)?, m(crate::FS_TERRAIN_LOOK_SPLIT_CUT_SPV)?],
+        fs_terrain_ground: [m(crate::FS_TERRAIN_GROUND_SPV)?, m(crate::FS_TERRAIN_GROUND_SPLIT_SPV)?],
         hdr: [m(crate::VS_HDR_SPV)?, m(crate::FS_AO_SPV)?, m(crate::FS_AO_BLUR_SPV)?, m(crate::FS_COMPOSE_SPV)?, m(crate::FS_DOWN0_SPV)?, m(crate::FS_DOWN_SPV)?,
               m(crate::FS_UP_SPV)?, m(crate::FS_FINAL_SPV)?, m(crate::CS_HISTOGRAM_SPV)?, m(crate::CS_EXPOSURE_SPV)?],
         imp: [m(crate::FS_LOOK_IMPOSTOR_SPV)?, m(crate::FS_LOOK_SPLIT_IMPOSTOR_SPV)?, m(crate::FS_LOOK_IMPOSTOR_COVER_SPV)?],
@@ -770,6 +794,7 @@ fn modules(dev: &Device) -> Result<Modules> {
 fn modules(dev: &Device) -> Result<Modules> {
     let l = ShaderModule::from_wgsl(dev, crate::LOOK_WGSL)?;
     let t = ShaderModule::from_wgsl(dev, crate::TERRAIN_LOOK_WGSL)?;
+    let g = ShaderModule::from_wgsl(dev, crate::GROUND_WGSL)?;
     let h = ShaderModule::from_wgsl(dev, crate::HDR_WGSL)?;
     Ok(Modules {
         fs_look: l.clone(),
@@ -782,8 +807,8 @@ fn modules(dev: &Device) -> Result<Modules> {
         mask_cover: l,
         vs_terrain: t.clone(),
         fs_terrain_look: t.clone(),
-        fs_terrain_look_split: t.clone(),
-        fs_terrain_cut: [t.clone(), t],
+        fs_terrain_look_split: t,
+        fs_terrain_ground: [g.clone(), g],
         hdr: [h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h],
     })
 }
@@ -942,13 +967,13 @@ impl Renderer {
             todo.blend = todo.blend && p.blend.is_none();
             todo.blend_air = todo.blend_air && p.blend_air.is_none();
             todo.terrain = todo.terrain && p.terrain.is_none();
-            todo.terrain_cut = todo.terrain_cut && p.terrain_cut.is_none();
+            todo.terrain_ground = todo.terrain_ground && p.terrain_ground.is_none();
             todo.impostor = todo.impostor && p.impostor.is_none();
         }
-        if !todo.blend && !todo.blend_air && !todo.terrain && !todo.terrain_cut && !todo.impostor && todo.main.iter().flatten().flatten().all(|w| !*w) {
+        if !todo.blend && !todo.blend_air && !todo.terrain && !todo.terrain_ground && !todo.impostor && todo.main.iter().flatten().flatten().all(|w| !*w) {
             return Ok(());
         }
-        if todo.terrain || todo.terrain_cut {
+        if todo.terrain || todo.terrain_ground {
             self.terrain_pipelines()?;
         }
         let m = self.look.modules.as_deref().ok_or(GpuError::Invalid("look: no modules"))?;
@@ -970,12 +995,17 @@ impl Renderer {
             }
             if double {
                 constants.push(Constant { id: 1, value: 1.0 });
+            } else if class == AlphaClass::Mask {
+                // (GAME2, the region's houses) the lists windows with rooms are in
+                constants.push(Constant { id: 10, value: 1.0 });
             }
             let fragment = match class {
                 AlphaClass::Mask => ShaderStage { module: fs_mask, entry: entry_mask, constants: &constants },
                 _ => ShaderStage { module: fs, entry, constants: &constants },
             };
-            look_pipeline(dev, &self.draw_pl, ShaderStage::new(&self.md.vs, "vs"), fragment, targets, double, front_cw)
+            // ((GAME2, the region's trees) MASK, double-sided: leaves' cards)
+            let cards: &[Constant] = if double && class == AlphaClass::Mask { &[Constant { id: 9, value: 1.0 }] } else { &[] };
+            look_pipeline(dev, &self.draw_pl, ShaderStage { module: &self.md.vs, entry: "vs", constants: cards }, fragment, targets, double, front_cw)
         };
         let mut main: [[[Option<RenderPipeline>; 2]; 2]; 2] = Default::default();
         for (d, row) in main.iter_mut().enumerate() {
@@ -997,7 +1027,7 @@ impl Renderer {
             }
             let made = |fragment: ShaderStage, targets: &[ColorTarget], depth: DepthState| dev.create_render_pipeline(&RenderPipelineDesc {
                 layout: &self.draw_pl,
-                vertex: ShaderStage::new(&self.md.vs, "vs"),
+                vertex: ShaderStage { module: &self.md.vs, entry: "vs", constants: if d == 1 { &[Constant { id: 9, value: 1.0 }] } else { &[] } },
                 fragment: Some(fragment),
                 buffers: &[],
                 topology: Topology::Triangles,
@@ -1008,9 +1038,7 @@ impl Renderer {
             });
             let silent: Vec<ColorTarget> = targets.iter().map(|t| ColorTarget { write_mask: 0, ..*t }).collect();
             let mut constants = Vec::new();
-            if d == 1 {
-                constants.push(Constant { id: 1, value: 1.0 });
-            }
+            constants.push(Constant { id: if d == 1 { 1 } else { 10 }, value: 1.0 });
             if enc {
                 constants.push(Constant { id: 0, value: 1.0 });
             }
@@ -1037,11 +1065,11 @@ impl Renderer {
         };
         let blend = blended(todo.blend, &m.fs_blend_look, "fs_blend_look")?;
         let blend_air = blended(todo.blend_air, &m.fs_blend_look_air, "fs_blend_look_air")?;
-        let terrain = |want: bool, cut: bool| -> Result<Option<RenderPipeline>> { Ok(match (&self.terrain, want) {
+        let terrain = |want: bool, ground: bool| -> Result<Option<RenderPipeline>> { Ok(match (&self.terrain, want) {
             (Some(t), true) => {
                 let tl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&t.layout, &self.textures.layout, &self.shadow.layout], push_constants: 4 })?;
                 let (module, entry) = if v == Variant::Split { (&m.fs_terrain_look_split, "fs_terrain_look_split") } else { (&m.fs_terrain_look, "fs_terrain_look") };
-                let (module, entry) = if !cut { (module, entry) } else if v == Variant::Split { (&m.fs_terrain_cut[1], "fs_terrain_look_split_cut") } else { (&m.fs_terrain_cut[0], "fs_terrain_look_cut") };
+                let (module, entry) = if !ground { (module, entry) } else if v == Variant::Split { (&m.fs_terrain_ground[1], "fs_terrain_ground_split") } else { (&m.fs_terrain_ground[0], "fs_terrain_ground") };
                 let tenc: &[Constant] = if enc { &[Constant { id: 0, value: 1.0 }] } else { &[] };
                 Some(dev.create_render_pipeline(&RenderPipelineDesc {
                     layout: &tl,
@@ -1057,7 +1085,7 @@ impl Renderer {
             }
             _ => None,
         }) };
-        let (terrain, terrain_cut) = (terrain(todo.terrain, false)?, terrain(todo.terrain_cut, true)?);
+        let (terrain, terrain_ground) = (terrain(todo.terrain, false)?, terrain(todo.terrain_ground, true)?);
         // (GAME2 wave 4b) impostors: both faces, look.wgsl's fragment shader of the variant
         let impostor = if !todo.impostor {
             None
@@ -1116,8 +1144,8 @@ impl Renderer {
         if terrain.is_some() {
             p.terrain = terrain;
         }
-        if terrain_cut.is_some() {
-            p.terrain_cut = terrain_cut;
+        if terrain_ground.is_some() {
+            p.terrain_ground = terrain_ground;
         }
         Ok(())
     }

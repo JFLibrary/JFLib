@@ -4,7 +4,7 @@
 // whole; a cylinder keeps its hard edges on its caps; small pieces go whole; borders locked meet their neighbour
 // without a crack; deviation() against every triangle by brute force; the same bits twice.  (GAME2 before wave 5, S32) With
 // max_distance no vertex of the original ends up farther than that from the result, where without it a twig loses its end;
-// the pieces of a mesh.
+// the pieces of a mesh; (Munster) two_sided keeps the slots of a plate open.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -282,6 +282,29 @@ fn no_point_farther_than_max_distance() {
 }
 
 #[test]
+fn holes_stay_open_two_sided() {
+    // a plate with six slots, each round at its ends: one way nothing keeps a triangle from lying across a slot
+    let end = cylinder(0.008, 0.1, 16).unwrap();
+    let mut cut = Vec::new();
+    for i in 0..6 {
+        let x = -0.15 + 0.06 * i as f64;
+        cut.extend([cuboid(0.03, 0.1, 0.016).unwrap().translated(Vec3::new(x, 0.0, 0.0)), end.translated(Vec3::new(x - 0.015, 0.0, 0.0)), end.translated(Vec3::new(x + 0.015, 0.0, 0.0))]);
+    }
+    let m = crate::csg::difference(&cuboid(0.4, 0.04, 0.06).unwrap(), &cut.iter().collect::<Vec<_>>()).unwrap();
+    // (one vertex a point: the shape alone, as simplify_across_seams asks)
+    let m = Mesh::from_triangles(m.positions.clone(), m.indices.clone()).unwrap();
+    let limit = 0.002;
+    let o = Options { max_distance: limit, ..Options::new(0) };
+    let one = simplify(&m, &o).unwrap();
+    let two = simplify(&m, &Options { two_sided: true, ..o }).unwrap();
+    assert!(deviation(&one.mesh, &m) > 2.0 * limit, "one way: {} off", deviation(&one.mesh, &m));
+    assert!(deviation(&two.mesh, &m) <= limit + 1e-12, "two ways: {} off", deviation(&two.mesh, &m));
+    assert!(deviation(&m, &two.mesh) <= 1.5 * limit);
+    assert!(two.mesh.triangle_count() * 2 < m.triangle_count(), "{} of {} triangles", two.mesh.triangle_count(), m.triangle_count());
+    assert_eq!(two.mesh.check().closed(), m.check().closed(), "{:?} -> {:?}", m.check(), two.mesh.check());
+}
+
+#[test]
 fn pieces_of_a_mesh() {
     let big = cuboid(2.0, 2.0, 2.0).unwrap();
     let screw = cuboid(0.01, 0.01, 0.01).unwrap().translated(Vec3::new(1.2, 1.0, 0.0));
@@ -294,4 +317,154 @@ fn pieces_of_a_mesh() {
     let s = simplify(&m, &Options { drop_below: 0.02, ..Options::new(0) }).unwrap();
     assert_eq!(s.dropped, p.iter().filter(|x| x.size() < 0.02).count());
     assert!(pieces(&Mesh::new()).is_empty());
+}
+
+/// (Munster) `m` with a chart for each eighth of space (by the triangles' middles): no vertex shared between two, UV = the position's x and y,
+/// ten further right for each chart
+fn in_charts(m: &Mesh) -> Mesh {
+    let mut out = Mesh::new();
+    let mut have = alloc::collections::BTreeMap::new();
+    for t in 0..m.triangle_count() {
+        let c = m.corners(t);
+        let mid = (c[0] + c[1] + c[2]) / 3.0;
+        let ch = u32::from(mid.x > 0.0) + 2 * u32::from(mid.y > 0.0) + 4 * u32::from(mid.z > 0.0);
+        for v in m.triangle(t) {
+            let i = *have.entry((ch, v)).or_insert_with(|| {
+                let p = m.positions[v as usize];
+                out.positions.push(p);
+                out.normals.push(m.normals[v as usize]);
+                out.uvs.push([p.x + 10.0 * ch as f64, p.y]);
+                out.points.push(m.points[v as usize]);
+                out.positions.len() as u32 - 1
+            });
+            out.indices.push(i);
+        }
+    }
+    out.validate().unwrap();
+    out
+}
+
+#[test]
+fn across_the_seams_of_an_atlas() {
+    let ball = sphere(1.0, 48, 24).unwrap();
+    let middle = ball.bounds().unwrap().center();
+    let b = in_charts(&ball.translated(-middle));
+    for limit in [0.02, 0.05] {
+        let o = Options { max_distance: limit, ..Options::new(0) };
+        let held = simplify(&b, &o).unwrap();
+        let s = simplify_across_seams(&b, &o, 1.0, None).unwrap();
+        // the same surface, closed, with fewer triangles than where the seams hold
+        let r = s.mesh.check();
+        assert!(r.closed() && r.outward(), "{limit}: {r:?}");
+        assert!(s.mesh.triangle_count() < held.mesh.triangle_count(), "{limit}: {} and {}", s.mesh.triangle_count(), held.mesh.triangle_count());
+        assert!(deviation(&b, &s.mesh) <= 1.5 * limit, "{limit}: {}", deviation(&b, &s.mesh));
+        // each triangle in one chart, its corners inside it, and most of them where they were
+        let (mut near, mut all) = (0, 0);
+        for t in 0..s.mesh.triangle_count() {
+            let v = s.mesh.triangle(t).map(|v| v as usize);
+            let ch = v.map(|v| crate::math::floor((s.mesh.uvs[v][0] + 5.0) / 10.0));
+            assert!(ch[0] == ch[1] && ch[1] == ch[2] && (0.0..8.0).contains(&ch[0]), "{limit}: {ch:?}");
+            for v in v {
+                let (p, u) = (s.mesh.positions[v], s.mesh.uvs[v]);
+                let off = crate::math::abs(u[0] - 10.0 * ch[0] - p.x).max(crate::math::abs(u[1] - p.y));
+                assert!(off < 0.6, "{limit}: {off}");
+                let n = s.mesh.normals[v];
+                assert!((n.length() - 1.0).abs() < 1e-9 && n.dot(p) > 0.7, "{limit}: {} {}", n.length(), n.dot(p));
+                near += u32::from(off <= 1e-9);
+                all += 1;
+            }
+        }
+        assert!(near * 10 >= all * 6, "{limit}: {near} of {all}");
+        assert_eq!(s.mesh.fingerprint(), simplify_across_seams(&b, &o, 1.0, None).unwrap().mesh.fingerprint());
+    }
+    // the picture held too: no chart's edge farther from its place than asked, corners and the triangles' middles
+    let o = Options { max_distance: 0.05, ..Options::new(0) };
+    for shift in [0.2, 0.1, 0.05] {
+        let s = simplify_across_seams(&b, &o, shift, None).unwrap();
+        assert!(s.mesh.check().closed() && deviation(&b, &s.mesh) <= 0.075 && s.mesh.triangle_count() < b.triangle_count() / 2);
+        let mut far = 0.0f64;
+        for t in 0..s.mesh.triangle_count() {
+            let v = s.mesh.triangle(t).map(|v| v as usize);
+            let ch = 10.0 * crate::math::floor((s.mesh.uvs[v[0]][0] + 5.0) / 10.0);
+            for w in [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0 / 3.0; 3]] {
+                let mix = |f: &dyn Fn(usize) -> f64| w[0] * f(v[0]) + w[1] * f(v[1]) + w[2] * f(v[2]);
+                far = far.max(crate::math::abs(mix(&|v| s.mesh.uvs[v][0]) - ch - mix(&|v| s.mesh.positions[v].x))).max(crate::math::abs(mix(&|v| s.mesh.uvs[v][1]) - mix(&|v| s.mesh.positions[v].y)));
+            }
+        }
+        assert!(far <= shift + 1e-9, "{shift}: {far}");
+    }
+    // all charts of one colour: no seam counts; one of another colour: its own edges alone
+    let none = simplify_across_seams(&b, &o, 1.0, None).unwrap();
+    let tight = simplify_across_seams(&b, &o, 0.05, None).unwrap();
+    let mut c = b.clone();
+    for u in &mut c.uvs {
+        *u = [(u[0] + 2.0) / 80.0, (u[1] + 2.0) / 80.0];
+    }
+    let mut rgba = vec![90u8; 4 * 256 * 256];
+    let one = simplify_across_seams(&c, &o, 0.05, Some(&Picture { n: 256, rgba: &rgba, alike: 20.0 })).unwrap();
+    assert_eq!(one.mesh.indices.len(), none.mesh.indices.len());
+    for x in 32 * 7 - 6..256 {
+        for y in 0..256 {
+            rgba[4 * (y * 256 + x)] = 200;
+        }
+    }
+    let two = simplify_across_seams(&c, &o, 0.05, Some(&Picture { n: 256, rgba: &rgba, alike: 20.0 })).unwrap();
+    assert!(two.mesh.triangle_count() <= tight.mesh.triangle_count(), "{} and {}", two.mesh.triangle_count(), tight.mesh.triangle_count());
+    for t in 0..two.mesh.triangle_count() {
+        let v = two.mesh.triangle(t).map(|v| v as usize);
+        let mid = (two.mesh.positions[v[0]] + two.mesh.positions[v[1]] + two.mesh.positions[v[2]]) / 3.0;
+        let red = two.mesh.uvs[v[0]][0] * 256.0 > (32 * 7 - 6) as f64;
+        let inside = mid.x.min(mid.y).min(mid.z);
+        assert!(if red { inside > -0.1 } else { inside < 0.1 }, "{red} {mid:?}");
+    }
+    // one chart, no seam: the original's own vertices, as simplify leaves them
+    let g = grid(8, 2.0, 0.0);
+    let s = simplify_across_seams(&g, &Options::new(2), 1.0, None).unwrap();
+    assert!(s.mesh.triangle_count() == 2 && subset(&g, &s.mesh));
+    assert_eq!(simplify_across_seams(&Mesh::new(), &Options::new(0), 1.0, None).unwrap().mesh.triangle_count(), 0);
+}
+
+#[test]
+fn light_of_what_is_left() {
+    // the top of a slab with a bevel of 4 mm on either side, one chart: from where 1 cm is nothing it is flat, its corners those of the bevels, where the
+    // normals lean outwards; and it is lit as flat
+    let line = [(-0.5, -0.004, -1.0), (-0.496, 0.0, 0.0), (-0.2, 0.0, 0.0), (0.2, 0.0, 0.0), (0.496, 0.0, 0.0), (0.5, -0.004, 1.0)];
+    let (mut p, mut n, mut ix) = (Vec::new(), Vec::new(), Vec::new());
+    for i in 0..21u32 {
+        for (k, &(x, y, lean)) in line.iter().enumerate() {
+            p.push(Vec3::new(x, y, 0.05 * i as f64));
+            n.push(Vec3::new(lean, 1.0, 0.0).try_normalize().unwrap());
+            if i > 0 && k > 0 {
+                let d = 6 * i + k as u32;
+                ix.extend([d - 7, d - 1, d, d - 7, d, d - 6]);
+            }
+        }
+    }
+    let mut m = Mesh::from_triangles(p, ix).unwrap();
+    m.normals = n;
+    // (one colour all over: no seam holds anything)
+    let grey = Picture { n: 1, rgba: &[128, 128, 128, 255], alike: 8.0 };
+    let s = simplify_across_seams(&m, &Options { max_distance: 0.01, two_sided: true, ..Options::new(0) }, 0.02, Some(&grey)).unwrap().mesh;
+    assert!(s.triangle_count() * 4 < m.triangle_count(), "{} of {} triangles", s.triangle_count(), m.triangle_count());
+    for t in 0..s.triangle_count() {
+        let c = s.corners(t);
+        let flat = (c[1] - c[0]).cross(c[2] - c[0]).try_normalize().unwrap();
+        // (the light in the middle of a triangle: near its own plane's)
+        let light = s.triangle(t).iter().fold(Vec3::ZERO, |a, &v| a + s.normals[v as usize]).try_normalize().unwrap();
+        assert!(light.dot(flat) > 0.97, "triangle {t}: {light:?} on {flat:?}");
+    }
+}
+
+#[test]
+fn bodies_that_touch_are_cut_apart() {
+    // two cylinders side by side share the points of one edge: four triangles there, nothing of it could move
+    let one = cylinder(0.5, 2.0, 64).unwrap();
+    let two = Mesh::merge(&[&one, &one.translated(Vec3::new(1.0, 0.0, 0.0))]).unwrap().weld(1e-9);
+    assert_eq!(two.point_count(), 2 * one.point_count() - 2, "they share an edge");
+    let o = Options { max_distance: 0.02, ..Options::new(0) };
+    let (a, b) = (simplify_across_seams(&one, &o, 1.0, None).unwrap(), simplify_across_seams(&two, &o, 1.0, None).unwrap());
+    assert!(a.mesh.check().closed() && a.mesh.triangle_count() < one.triangle_count() / 2, "{}", a.mesh.triangle_count());
+    assert!(b.mesh.triangle_count() <= 2 * a.mesh.triangle_count() + 4, "{} and {}", a.mesh.triangle_count(), b.mesh.triangle_count());
+    assert!(deviation(&two, &b.mesh) <= 0.03 && deviation(&b.mesh, &two) <= 0.03);
+    assert!((b.mesh.volume() - 2.0 * a.mesh.volume()).abs() < 0.03 * a.mesh.volume(), "{} {}", a.mesh.volume(), b.mesh.volume());
 }

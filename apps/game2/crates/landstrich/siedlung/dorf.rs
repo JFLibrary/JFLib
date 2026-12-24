@@ -9,6 +9,7 @@ use super::geo::*;
 use super::haus::*;
 use super::hof::*;
 use super::linien::{Block, Netz};
+use super::ordnen::{kappen, landwege, stichwege, Ordner};
 use super::parzellen::{baufeld, Parzelle, Regel};
 use super::plan::{teile_wo, zu};
 use super::stadt::innenpunkt;
@@ -17,7 +18,7 @@ use super::suche::Suche;
 use super::teilen::{Enden, Muster, Teiler};
 use super::viertel::{an_strassen, baumhoehe, spielwiese};
 use super::Auftrag;
-use crate::noise::{grad, smooth};
+use crate::noise::grad;
 use crate::orte::OrtArt;
 use crate::rng::Rng;
 use crate::typen::*;
@@ -100,8 +101,10 @@ impl Dorf<'_> {
     }
 
     /// a road from p into what is there
-    fn hinein(&mut self, p: P, typ: u16) {
-        let w = self.suche.weg(p, None, (0.0, 0.0), 0.82);
+    fn hinein(&mut self, p: P, r: P, typ: u16) {
+        let vor = hin(p, r, (0.12 * self.a.radius).min(30.0));
+        let mut w = if self.b.wasser(vor) > 4.0 { self.suche.weg(vor, None, (0.0, 0.0), 0.82) } else { Vec::new() };
+        if w.len() < 2 { w = self.suche.weg(p, None, (0.0, 0.0), 0.82) } else { w.insert(0, p) }
         if w.len() < 2 {
             if let Some(q) = self.naechster(p) && abstand(p, q) > 3.0 {
                 self.weg(&[p, q], typ);
@@ -204,13 +207,14 @@ impl Dorf<'_> {
 
     /// two lines beside a piece of the axis that part and meet again: the green between them
     fn anger(&mut self, l: &[P], s0: f32, s1: f32, breit: f32, was: Fleck, typ: u16) {
-        let t = gleichmaessig(&stueck(l, s0, s1), 13.0);
+        let t = gleichmaessig(&stueck(l, s0, s1), 7.0);
         let n = t.len();
-        let weite = |i: usize| { let s = i as f32 / (n - 1) as f32; 0.5 * breit * smooth(0.0, 0.22, s) * smooth(0.0, 0.22, 1.0 - s) + 0.6 };
+        // (blunt at both its ends: the road parts squarely there)
+        let weite = |i: usize| { let s = (2.0 * i as f32 / (n - 1) as f32 - 1.0).abs(); 0.5 * breit * crate::math::sqrt((1.0 - s * s * s).max(0.0)) };
         let q = daneben(&t, 1.0);
         let seite = |v: f32| -> Vec<P> { t.iter().zip(&q).enumerate().map(|(i, (p, q))| hin(*p, minus(*q, *p), v * weite(i))).collect() };
         let (a, b) = (seite(1.0), seite(-1.0));
-        let p: Vec<P> = b.iter().copied().chain(a.iter().rev().copied()).collect();
+        let p: Vec<P> = b.iter().copied().chain(a[1..n - 1].iter().rev().copied()).collect();
         let u = einheit(minus(t[n - 1], t[0]));
         self.platz(duenn(&p, 0.3), was, u, typ);
         let ganz = bogenmass(l);
@@ -286,7 +290,7 @@ fn anlage(d: &mut Dorf, typ: Ortstyp) {
             let l = d.achse_linie(m0, v, (a, b), 0.45);
             let ganz = bogenmass(&l);
             let lang = (z(&mut d.rng, 0.42, 0.66) * ganz).max(90.0);
-            let breit = z(&mut d.rng, 30.0, 58.0);
+            let breit = z(&mut d.rng, 42.0, 70.0);
             let ab = (0.5 * (ganz - lang)).max(4.0);
             d.anger(&l, ab, (ab + lang).min(ganz - 4.0), breit, Fleck::Anger, DORF);
             d.regel.tief = 82.0;
@@ -369,7 +373,7 @@ fn anlage(d: &mut Dorf, typ: Ortstyp) {
             d.hoefe = 0.08;
         }
         Rundling => {
-            let ri = z(&mut d.rng, 27.0, 40.0);
+            let ri = z(&mut d.rng, 31.0, 43.0);
             let p: Vec<P> = (0..18).map(|i| { let q = richtung(i as f32 * TAU / 18.0); hin(m0, q, ri * (1.0 + 0.16 * grad(1.2 * q.0, 1.2 * q.1, salz))) }).collect();
             let f = if d.rng.chance(0.6) { Fleck::Anger } else { Fleck::Platz };
             d.platz(p, f, u, DORF);
@@ -431,7 +435,7 @@ fn anlage(d: &mut Dorf, typ: Ortstyp) {
             d.regel.tief = 70.0;
         }
         Kirchdorf => {
-            let ri = z(&mut d.rng, 21.0, 29.0);
+            let ri = z(&mut d.rng, 26.0, 34.0);
             let p: Vec<P> = (0..16).map(|i| { let q = richtung(i as f32 * TAU / 16.0); hin(hin(m0, (1.0, 0.0), 1.2 * ri * q.0), (0.0, 1.0), ri * q.1 * (1.0 + 0.1 * grad(q.0, q.1, salz))) }).collect();
             d.platz(p, Fleck::Kirche, (1.0, 0.0), DORFGASSE);
             kern = Some(rund(z(&mut d.rng, 0.6, 0.86) * r, 0.28, m0));
@@ -440,7 +444,7 @@ fn anlage(d: &mut Dorf, typ: Ortstyp) {
             let v = gedreht(u, z(&mut d.rng, -0.3, 0.3));
             let q = d.achse_linie(m0, v, (0.9 * r, 0.9 * r), 0.9);
             let ganz = bogenmass(&q);
-            d.anger(&q, 0.5 * ganz - 22.0, 0.5 * ganz + 24.0, 20.0, Fleck::Platz, DORF);
+            d.anger(&q, 0.5 * ganz - 32.0, 0.5 * ganz + 34.0, 38.0, Fleck::Platz, DORF);
             kern = Some(rund(z(&mut d.rng, 0.5, 0.72) * r, 0.3, m0));
             d.geschlossen = true;
             d.regel = Regel { breit: (12.0, 19.0), tief: 46.0, mindest: 12.0, eck: Some((13.0, 12.0)), ueber: 26.0 };
@@ -495,7 +499,7 @@ fn anlage(d: &mut Dorf, typ: Ortstyp) {
         }
         _ => {
             // a heap: a small place where the roads meet, lanes any way
-            let (lang, breit) = (z(&mut d.rng, 26.0, 46.0), z(&mut d.rng, 17.0, 28.0));
+            let (lang, breit) = (z(&mut d.rng, 46.0, 68.0), z(&mut d.rng, 38.0, 50.0));
             let v = gedreht(u, z(&mut d.rng, -0.5, 0.5));
             let mut p = eckig(m0, v, lang, breit).to_vec();
             for e in &mut p {
@@ -506,14 +510,15 @@ fn anlage(d: &mut Dorf, typ: Ortstyp) {
             kern = Some(rund(z(&mut d.rng, 0.62, 0.92) * r, 0.36, m0));
         }
     }
-    let bis = weit.min(0.95 * d.a.radius);
+    // (from there on the roads are the region's again)
+    let bis = weit.min(0.86 * d.a.radius);
     d.rand = rund(bis, 0.0, (0.0, 0.0));
     if let Some(mut k) = kern {
         // (inside the edge of the place, and dry)
         for q in &mut k {
             let r = minus(*q, m0);
             let mut t = 1.0;
-            while t > 0.3 && !(d.gut(hin(m0, r, t), 6.0) && laenge(hin(m0, r, t)) < 0.93 * d.a.radius) {
+            while t > 0.3 && !(d.gut(hin(m0, r, t), 6.0) && laenge(hin(m0, r, t)) < 0.86 * d.a.radius) {
                 t -= 0.06;
             }
             *q = hin(m0, r, t);
@@ -533,10 +538,10 @@ pub fn planen(a: &Auftrag) -> Bestand {
     c.gross = false;
     c.gruen = 0.3;
     let weiler = a.art == OrtArt::Weiler;
-    let mut e: Vec<(P, Klasse)> = a.einfahrten.to_vec();
+    let mut e: Vec<(P, Klasse, P)> = a.einfahrten.iter().enumerate().map(|(i, e)| (e.0, e.1, a.einwaerts.get(i).copied().unwrap_or(mal(einheit(e.0), -1.0)))).collect();
     if e.is_empty() {
         let w = rng.range_f32(0.0, TAU);
-        e.push((mal(richtung(w), 0.97 * a.radius), Klasse::Weg));
+        e.push((mal(richtung(w), 0.97 * a.radius), Klasse::Weg, mal(richtung(w), -1.0)));
     }
     e.sort_by(|a, b| a.1.cmp(&b.1).then(laenge(a.0).total_cmp(&laenge(b.0))));
     let mut achse = einheit(mal(e[0].0, -1.0));
@@ -556,24 +561,42 @@ pub fn planen(a: &Auftrag) -> Bestand {
     let hoefe = rng.range_f32(0.35, 0.75);
     let mut d = Dorf { a, b: &boden, c, rng, r, wege: Vec::new(), suche, flecken: Vec::new(), rand: Vec::new(), achse, regel: Regel { breit: (24.0, 38.0), tief: 64.0, mindest: 22.0, eck: None, ueber: 26.0 }, hoefe, form, geschlossen: false };
     anlage(&mut d, typ);
-    for (i, (p, k)) in e.iter().enumerate() {
-        d.hinein(*p, if weiler || (*k > Klasse::Neben && i > 0) { DORFGASSE } else { DORF });
+    for (i, (p, k, r)) in e.iter().enumerate() {
+        // (a federal road goes through the village as wide as it comes)
+        d.hinein(*p, *r, if weiler || (*k > Klasse::Neben && i > 0) { DORFGASSE } else if *k <= Klasse::Haupt { HAUPT } else { DORF });
     }
     if !weiler {
         neubau(&mut d);
     }
     // ---- one graph, its faces
-    let mut netz = Netz::neu(1.05 * a.radius);
-    for (l, t) in d.wege.iter().filter(|w| w.1 >= KEINE) {
-        netz.legen(l, *t);
+    let ein = |p: P| e.iter().any(|q| abstand(q.0, p) < 1.5);
+    let alt = |_: P| false;
+    let wasser = |p: P| boden.wasser(p);
+    let mut ordner = Ordner { netz: Netz::neu(1.05 * a.radius), alt: &alt, wasser: &wasser };
+    // (a green's, a square's edge, a small bridge lie where they are; then the village's own street, then the others)
+    let geschlossen = |l: &[P]| abstand2(l[0], l[l.len() - 1]) < 0.01;
+    for (l, t) in d.wege.iter().filter(|w| w.1 >= KEINE || geschlossen(&w.0)) {
+        ordner.fest(l, *t);
     }
-    for (l, t) in d.wege.iter().filter(|w| w.1 < KEINE) {
-        netz.legen(l, *t);
+    for gross in [true, false] {
+        for (l, t) in d.wege.iter().filter(|w| w.1 < KEINE && !geschlossen(&w.0) && (w.1 <= HAUPT || w.1 == DORF) == gross) {
+            ordner.strasse(l, *t, [true, true]);
+        }
     }
-    netz.legen(&zu(&d.rand), RAND);
+    ordner.fest(&zu(&d.rand), RAND);
+    ordner.zusammenfuehren(DORFGASSE, 260.0, &|p, q| {
+        let l = abstand(p, q);
+        let n = (l / 6.0) as i32 + 1;
+        let nass = (1..n).filter(|i| boden.wasser(mi(p, q, *i as f32 / n as f32)) < 2.0).count();
+        if d.flecken.iter().any(|f| !matches!(f.1, Fleck::Kern | Fleck::Neubau) && (1..n).any(|i| drin(&f.0, mi(p, q, i as f32 / n as f32)))) { f32::MAX } else { l + 8.0 * nass as f32 }
+    }, &ein);
+    ordner.maschen(&|_| false);
+    let mut netz = ordner.netz;
+    kappen(&mut netz, &ein, if weiler { 24.0 } else { 40.0 }, 12.0);
     netz.verbinden(GRENZE, 2.2 * a.radius, d.achse);
     let (faces, _) = netz.flaechen(true);
     let mut teiler = Teiler { boden: &boden, enden: Enden::neu(1.05 * a.radius), zuege: Vec::new(), salz: c.salz ^ 0x5EED };
+    teiler.enden.vom_netz(&netz);
     let mut bloecke: Vec<(Block, Fleck, P)> = Vec::new();
     for mut f in faces {
         f.putzen();
@@ -586,14 +609,14 @@ pub fn planen(a: &Auftrag) -> Bestand {
             Fleck::Kern => {
                 let mut out = Vec::new();
                 let eng = d.geschlossen;
-                let m = Muster { lang: if eng { 105.0 } else { 128.0 }, kurz: if eng { 72.0 } else { 88.0 }, streu: 0.95, bogen: 0.45, skala: 90.0, flucht: 0.25, fest: None, hang: 1.0, mindest: 22.0, typ: [DORFGASSE, DORFGASSE] };
+                let m = Muster { lang: if eng { 105.0 } else { 128.0 }, kurz: if eng { 76.0 } else { 92.0 }, streu: 0.95, bogen: 0.45, skala: 90.0, flucht: 0.25, fest: None, hang: 1.0, mindest: 30.0, typ: [DORFGASSE, DORFGASSE] };
                 teiler.teilen(f, &m, &gewicht, &mut d.rng, &mut out);
                 bloecke.extend(out.into_iter().map(|b| (b, Fleck::Kern, was.1)));
             }
             Fleck::Neubau => {
                 let mut out = Vec::new();
                 let kr = d.rng.chance(0.5);
-                let m = Muster { lang: 150.0, kurz: 72.0, streu: 0.5, bogen: if kr { 0.4 } else { 0.05 }, skala: 120.0, flucht: 0.4, fest: None, hang: 0.8, mindest: 26.0, typ: [WOHN, WOHN] };
+                let m = Muster { lang: 154.0, kurz: 78.0, streu: 0.5, bogen: if kr { 0.4 } else { 0.05 }, skala: 120.0, flucht: 0.4, fest: None, hang: 0.8, mindest: 30.0, typ: [WOHN, WOHN] };
                 teiler.teilen(f, &m, &gewicht, &mut d.rng, &mut out);
                 bloecke.extend(out.into_iter().map(|b| (b, Fleck::Neubau, was.1)));
             }
@@ -603,18 +626,16 @@ pub fn planen(a: &Auftrag) -> Bestand {
     for (l, t) in &teiler.zuege {
         netz.legen(l, *t);
     }
-    netz.stutzen(&|p| e.iter().any(|q| abstand(q.0, p) < 1.5) || laenge(p) < 0.92 * a.radius);
-    netz.zusammenfuehren(KEINE, DORFGASSE, 260.0, &|p, q| {
-        let l = abstand(p, q);
-        let n = (l / 6.0) as i32 + 1;
-        let nass = (1..n).filter(|i| boden.wasser(mi(p, q, *i as f32 / n as f32)) < 2.0).count();
-        if d.flecken.iter().any(|f| !matches!(f.1, Fleck::Kern | Fleck::Neubau) && (1..n).any(|i| drin(&f.0, mi(p, q, i as f32 / n as f32)))) { f32::MAX } else { l + 8.0 * nass as f32 }
-    });
+    kappen(&mut netz, &ein, if weiler { 24.0 } else { 36.0 }, 12.0);
+    stichwege(&mut netz, 40.0);
+    let land = landwege(&mut netz, &d.rand, a.einfahrten, a.einwaerts);
     let rng = Rng::new(d.rng.next_u64());
     let mut bau = Bau::neu(a, &boden, c, rng);
     bau.strassen_ein(&netz);
+    bau.landwege_ein(land);
     bebauen(&mut bau, &d, &bloecke, weiler);
     super::strassenbild::ausstatten(&mut bau);
+    freileitungen(&mut bau);
     kreuzungen(&mut bau, &d);
     umriss(&mut bau, &d);
     bau.b.typ = Some(typ);
@@ -624,7 +645,7 @@ pub fn planen(a: &Auftrag) -> Bestand {
 fn kreuzungen(bau: &mut Bau, d: &Dorf) {
     for g in 0..bau.b.gassen.len() {
         let l = bau.b.gassen[g].punkte.clone();
-        let halb = bau.b.gassen[g].halb + bau.b.gassen[g].gehweg.max(0.4);
+        let halb = bau.b.gassen[g].halb + bau.b.gassen[g].gehweg.max(0.42);
         for t in teile_wo(&l, 1.5, &|q| (bau.a.wasser)(q.0, q.1) < 0.5) {
             let lang = bogenmass(&t);
             if lang < 0.6 {
@@ -721,7 +742,9 @@ fn bebauen(bau: &mut Bau, d: &Dorf, bloecke: &[(Block, Fleck, P)], weiler: bool)
             continue;
         }
         let Some(feld) = baufeld(b) else { continue };
-        let regel = if *f == Fleck::Neubau { Regel { breit: (17.0, 24.0), tief: 38.0, mindest: 17.0, eck: None, ueber: 26.0 } } else { d.regel };
+        // (narrower round the church and the green than at the ends)
+        let kern = *f == Fleck::Kern || laenge(schwerpunkt(&feld.p)) < 0.4 * d.r;
+        let regel = if *f == Fleck::Neubau { Regel { breit: (17.0, 24.0), tief: 38.0, mindest: 17.0, eck: None, ueber: 26.0 } } else if kern && !weiler && !matches!(typ, Ortstyp::Waldhufendorf | Ortstyp::Marschhufendorf | Ortstyp::Bergdorf) { Regel { breit: (0.70 * d.regel.breit.0, 0.78 * d.regel.breit.1), tief: 0.85 * d.regel.tief, mindest: 0.72 * d.regel.mindest, ..d.regel } } else { d.regel };
         // (a brook is no front: only the far side of the street beside it)
         let mut z = feld.parzellen(&regel, &an_strassen, &mut bau.rng);
         // (what the wide plots left free along the streets takes smaller ones)
@@ -735,7 +758,7 @@ fn bebauen(bau: &mut Bau, d: &Dorf, bloecke: &[(Block, Fleck, P)], weiler: bool)
         if *f == Fleck::Kern {
             // (yards where it is built up closely, else what grows there)
             let voll = z.iter().map(|q| q.breit * q.tief).sum::<f32>() / inhalt(&feld.p).max(1.0);
-            bau.grund(feld.p.clone(), if d.geschlossen && voll > 0.45 { Grund::Hof } else if voll > 0.2 { Grund::Garten } else { Grund::Wiese });
+            bau.grund(feld.p.clone(), if d.geschlossen && voll > 0.45 { Grund::Hof } else { Grund::Wiese });
         }
         for z in z {
             // (as deep as it is dry)
@@ -806,10 +829,9 @@ fn bebauen(bau: &mut Bau, d: &Dorf, bloecke: &[(Block, Fleck, P)], weiler: bool)
                 continue;
             }
         }
-        let leer = match typ { Ortstyp::Einzelhoefe => 0.5, Ortstyp::Waldhufendorf | Ortstyp::Reihendorf => 0.14, Ortstyp::Bergdorf => 0.2, _ => 0.06 + 0.12 * weit };
+        let leer = match typ { Ortstyp::Einzelhoefe => 0.5, Ortstyp::Waldhufendorf | Ortstyp::Reihendorf => 0.12, Ortstyp::Bergdorf => 0.16, _ => 0.02 + 0.13 * weit };
         if bau.ja(leer) {
-            let g = bau.einer(&[Grund::Obst, Grund::Wiese, Grund::Nutzgarten]);
-            if g == Grund::Obst { hinterland(bau, &z, 2.0) } else { bau.grund(z.e.to_vec(), g) }
+            hinterland(bau, &z, 1.0);
             continue;
         }
         let hof = z.breit > 21.0 && z.tief > 30.0 && bau.ja(if weiler { 0.88 } else { d.hoefe * (1.25 - 0.5 * weit) });
@@ -840,6 +862,23 @@ fn bebauen(bau: &mut Bau, d: &Dorf, bloecke: &[(Block, Fleck, P)], weiler: bool)
             hinterland(bau, &z, 52.0);
         }
     }
+    // ---- between and behind them, as far as people go from their doors
+    let haeuser: Vec<P> = bau.b.haeuser.iter().map(|h| (h.x, h.z)).collect();
+    for (nr, (b, f, u)) in bloecke.iter().enumerate() {
+        if !matches!(f, Fleck::Offen | Fleck::Kern) {
+            continue;
+        }
+        let Some(feld) = baufeld(b) else { continue };
+        let nahe: Vec<P> = haeuser.iter().copied().filter(|h| drin(&feld.p, *h)).collect();
+        if nahe.is_empty() {
+            continue;
+        }
+        let mut raum = super::hofraum::Raum::bei(bau, &feld.p, *u, 2.0, 2.5, 1.2, Some((&nahe, if weiler { 38.0 } else { 52.0 })));
+        for (z, _, _) in p.iter().filter(|p| p.2 == nr as u32) {
+            raum.nimm_vieleck(&Bau::stueck_von(z, 0.0, z.tief, -0.8));
+        }
+        super::hofraum::dorfgruen(bau, &feld.p, &mut raum);
+    }
     if weiler {
         if typ == Ortstyp::Muehlenweiler {
             muehle_am_bach(bau, (0.0, 0.0), 0.9 * d.a.radius);
@@ -849,8 +888,11 @@ fn bebauen(bau: &mut Bau, d: &Dorf, bloecke: &[(Block, Fleck, P)], weiler: bool)
     // ---- outside: sports, a graveyard, a farm of today, a hall for machines
     let c = bau.c;
     let r = d.a.radius;
-    let wege: Vec<Vec<P>> = d.wege.iter().filter(|w| w.1 <= DORFGASSE).map(|w| w.0.clone()).collect();
-    for (was, w, la, ti) in [(0u8, 0.62f32, 116.0f32, 84.0f32), (1, 0.4, 62.0, 48.0), (2, 0.5, 92.0, 74.0), (3, 0.35, 52.0, 44.0), (4, 0.14, 60.0, 50.0)] {
+    let wege: Vec<Vec<P>> = bau.b.gassen.iter().zip(&bau.gassen_typ).filter(|g| *g.1 <= DORFGASSE).map(|g| g.0.punkte.clone()).chain(bau.b.landwege.iter().map(|l| l.0.clone())).filter(|l| bogenmass(l) > 60.0).collect();
+    if wege.is_empty() {
+        return;
+    }
+    for (was, w, la, ti) in [(0u8, 0.62f32, 116.0f32, 84.0f32), (1, 0.4, 62.0, 48.0), (2, 0.5, 92.0, 74.0), (3, 0.35, 52.0, 44.0), (4, 0.14, 60.0, 50.0), (5, if bau.zelle_ja(22, 0.12) || d.c.typ == Ortstyp::Fischerdorf { 0.8 } else { 0.0 }, 96.0, 66.0)] {
         if !bau.ja(w) {
             continue;
         }
@@ -881,6 +923,7 @@ fn bebauen(bau: &mut Bau, d: &Dorf, bloecke: &[(Block, Fleck, P)], weiler: bool)
             1 => { bau.grund(e.clone(), Grund::Friedhof); graeber(bau, &e, 60); bau.zaun(zu(&e), Zaunart::Hecke, 1.5); bau.baeume_in(&e, 50.0, 1); let mut x = kirche(&c, &mut bau.rng, m, h, 0.5, 0); x.t.truncate(1); anlagen::mittig(&mut x, m); bau.stelle(&e, Hausart::Kapelle, &x, 0, 0.5, 0.5); }
             2 => aussiedlerhof(bau, &e, hin(m, h, 0.5 * ti), h, la, ti),
             4 => anlagen::gaertnerei(bau, &e, m, h, la, ti),
+            5 => anlagen::campingplatz(bau, &e, m, h, la, ti),
             _ => { bau.grund(e.clone(), Grund::Kies); let x = gewerbehalle(&mut bau.rng, hin(m, h, 0.5 * ti - 7.0), h, 0.7 * la, 0.6 * ti); bau.stelle(&e, Hausart::Werkstatt, &x, 0, 1.0, 1.0); for i in 0..5 { let q = hin(hin(m, h, 0.5 * ti - 3.5), u, (i as f32 - 2.0) * 7.0); let a = bau.einer(&[Dingart::Traktor, Dingart::Anhaenger, Dingart::Auto]); bau.ding(q, h, a); } }
         }
     }
@@ -1086,6 +1129,28 @@ pub fn muehle_am_bach(bau: &mut Bau, m: P, weit: f32) -> bool {
 }
 
 /// the built up ground's edge: as far as plots and grounds reach in each direction
+/// wires on poles along one side of the village's streets
+fn freileitungen(bau: &mut Bau) {
+    if !bau.zelle_ja(21, 0.7) {
+        return;
+    }
+    for g in 0..bau.b.gassen.len() {
+        let (typ, w) = (bau.gassen_typ[g], &bau.b.gassen[g]);
+        let l = w.punkte.clone();
+        if !matches!(typ, HAUPT | DORF | DORFGASSE) || bogenmass(&l) < 60.0 || abstand2(l[0], l[l.len() - 1]) < 1.0 {
+            continue;
+        }
+        let ab = w.halb + w.gehweg + 0.75;
+        let s = if bau.ja(0.5) { 1.0f32 } else { -1.0 };
+        let l = daneben(&gleichmaessig(&l, 9.0), s * ab);
+        for t in super::plan::teile_wo(&l, 3.0, &|p| !bau.im_haus(p, 1.1) && (bau.a.wasser)(p.0, p.1) > 1.0 && bau.zur_strasse_ohne(p, g) > 1.0) {
+            if bogenmass(&t) > 30.0 {
+                bau.zaun(duenn(&t, 0.3), Zaunart::Freileitung, 7.4);
+            }
+        }
+    }
+}
+
 fn umriss(bau: &mut Bau, d: &Dorf) {
     const N: usize = 56;
     let mut r = [0.0f32; N];

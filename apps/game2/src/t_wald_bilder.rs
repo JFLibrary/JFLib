@@ -4,8 +4,11 @@
 //   wald_..      inside: spruces, beeches, oaks, pines, a bog's wood, alders, a thicket; along a forest road, a clearing with its hut, a wood's edge
 //   feld_..      maize, rape, wheat and the others from a man's height and from a rotor's; an avenue, a hedge, an orchard
 //   offen_..     heath, bog, a stream, the tree line
-//   luft_..      from 60, 200, 800, 3000 m
+//   ort_..       a village, a town: from the air, their parks and graveyards
+//   luft_..      from 30, 60, 150, 200, 800, 3000 m
+//   .._gegen, .._mit   a wood's edge and woods from the air against the sun and with it
 //   --messen     what the GPU needs for each, pass by pass (im_bild.rs)
+//   --farben     nothing else: each kind of wood from 2.7 km away (high, low; the sun behind, ahead) with its trees and as the map has it by itself; how much lighter the one is (linear)
 //   fahrt, flug  along a forest road at 25 m/s, over the land at 230 m/s: the frames one by one (only when --nur names them)
 
 use alloc::format;
@@ -13,8 +16,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use landstrich::baeume::{bestand, Alter, Bestand};
-use landstrich::orte::Einzelart;
-use landstrich::typen::{Baumart, Decke, Frucht, Klasse};
+use landstrich::orte::{Einzelart, OrtArt};
+use landstrich::typen::{Baumart, Decke, Frucht, Grund, Klasse};
 use physics::math::{sincos, sqrt};
 use physics::Vec3;
 
@@ -34,6 +37,9 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
     out(&format!("  bereit nach {:.1} s\n", (plat::time_us() - t0) as f64 / 1e6));
     let mut f = Foto { dir, nur: nur.as_deref(), w, h, fehler: 0 };
     let hoch = |x: f64, z: f64, y: f64| Vec3::new(x, g.hoehe(x, z) + y, z);
+    if crate::flag("--farben") {
+        return farben(&mut st, &g, l, dir, (w, h));
+    }
     // ---- the places: the first of a row of thrown ones that is as it should be
     let wurf = |n: u64, k: u64| game2_core::munster::wurf(n as i64, 40 + k as i64, 4711);
     let finden = |pruefen: &dyn Fn(f32, f32) -> bool| -> Option<(f64, f64)> { (0..400_000u64).map(|n| (-4000.0 + 96_000.0 * wurf(n, 0), -28_000.0 + 56_000.0 * wurf(n, 1))).find(|p| (p.0 - game2_core::flugplatz::platz(p.0)).abs().max(p.1.abs()) > 4000.0 && pruefen(p.0 as f32, p.1 as f32)) };
@@ -49,7 +55,7 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
     let orte: Vec<(&str, Option<(f64, f64)>)> = {
         use Baumart as B;
         let b = |a: B, alter: Alter| finden(&|x, z| mitten(x, z, &|b| b.arten[0].0 == a && b.arten[0].1 > 0.6 && b.alter == alter));
-        let feld = |fr: Frucht| finden(&|x, z| l.fluren.decke(x, z) != Decke::Ort && l.fluren.feld(x, z).is_some_and(|f| f.frucht == fr && landstrich::geo::flaeche(l.fluren.ecken(f)).abs() > 12_000.0) && l.netz.nah(x, z, 0.0) > 20.0);
+        let feld = |fr: Frucht| finden(&|x, z| matches!(l.fluren.decke(x, z), Decke::Feld | Decke::Wiese) && l.fluren.feld(x, z).is_some_and(|f| f.frucht == fr && landstrich::geo::flaeche(l.fluren.ecken(f)).abs() > 12_000.0) && l.netz.nah(x, z, 0.0) > 20.0);
         alloc::vec![
             ("wald_fichten", b(B::Fichte, Alter::Baumholz)),
             ("wald_stangen", b(B::Fichte, Alter::Stangen)),
@@ -96,7 +102,20 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
             }
             continue;
         };
-        let (s, c) = sincos(blick(x, z));
+        // (not with one's head in a bush: beside it, and with some room ahead)
+        let w0 = blick(x, z);
+        let (x, z, w0) = (0..400).map(|i| { let ((s, c), r) = (sincos(i as f64 * 2.4), 0.9 * sqrt(i as f64)); (x + r * c, z + r * s, w0 + 0.12 * (i % 5) as f64 - 0.24) }).find(|(x, z, w)| {
+            let (s, c) = sincos(*w);
+            let mut zu = false;
+            landstrich::baeume::im_kasten(l, [*x as f32 - 11.0, *z as f32 - 11.0, *x as f32 + 11.0, *z as f32 + 11.0], &mut |b| {
+                let (p, q) = (b.x as f64 - x, b.z as f64 - z);
+                let (vor, quer) = (p * c + q * s, (q * c - p * s).abs());
+                let breit = 0.30 * b.hoch as f64 * if b.wuchs == landstrich::baeume::Wuchs::Bestand { 0.0 } else { 1.0 };
+                zu |= vor > -1.0 - breit && vor < 6.0 + breit && quer < 0.8 + breit;
+            });
+            !zu
+        }).unwrap_or((x, z, w0));
+        let (s, c) = sincos(w0);
         let auge = if name.starts_with("feld") { 1.75 } else { 1.8 };
         zeigen(&mut st, &mut f, name, hoch(x, z, auge), hoch(x + 40.0 * c, z + 40.0 * s, if name.starts_with("feld") { 0.4 } else { 4.5 }), 62.0)?;
         if name.starts_with("feld") {
@@ -112,9 +131,13 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
         let (a, b) = (t.a, t.b);
         zeigen(&mut st, &mut f, "wald_weg", hoch(a.0 as f64, a.1 as f64, 1.9), hoch(b.0 as f64, b.1 as f64, 1.6), 62.0)?;
     }
-    if let Some((x, z)) = finden(&|x, z| matches!(l.fluren.decke(x, z), Decke::Feld | Decke::Wiese) && l.fluren.decke(x + 70.0, z).wald() && l.fluren.decke(x + 120.0, z + 40.0).wald() && l.fluren.decke(x + 120.0, z - 40.0).wald() && (0..5).all(|i| !l.fluren.decke(x + 10.0 * i as f32, z).wald()) && l.landschaft.boden(x, z).stufe < landstrich::gelaende::Hoehenstufe::Gebirge) {
-        zeigen(&mut st, &mut f, "wald_rand", hoch(x, z, 1.8), hoch(x + 60.0, z + 8.0, 5.0), 62.0)?;
-        zeigen(&mut st, &mut f, "wald_rand_weit", hoch(x - 330.0, z, 6.0), hoch(x + 60.0, z + 8.0, 8.0), 50.0)?;
+    // (from an open field straight towards it: t_baumfilm.rs finds the same place for its film)
+    if let Some((von, hin, rand)) = [560.0, 420.0, 320.0].into_iter().find_map(|w| crate::t_baumfilm::anfang(l, w)) {
+        let ab = |d: f64, quer: f64, y: f64| hoch(rand[0] - d * hin[0] - quer * hin[1], rand[1] - d * hin[1] + quer * hin[0], y);
+        zeigen(&mut st, &mut f, "wald_rand", ab(34.0, 0.0, 1.8), ab(-10.0, 14.0, 6.5), 62.0)?;
+        zeigen(&mut st, &mut f, "wald_rand_weit", ab(150.0, 0.0, 2.2), ab(-10.0, 30.0, 8.0), 55.0)?;
+        zeigen(&mut st, &mut f, "wald_rand_fern", hoch(von[0], von[1], 4.0), ab(-10.0, 0.0, 9.0), 50.0)?;
+        zeigen(&mut st, &mut f, "wald_rand_oben", ab(120.0, -40.0, 45.0), ab(-80.0, 40.0, 5.0), 60.0)?;
     }
     if let Some(o) = l.orte.iter().filter(|o| matches!(o.einzel, Some(Einzelart::Jagdhuette | Einzelart::Forsthaus))).find(|o| (0..8).all(|i| { let (s, c) = sincos(i as f64 * 0.785); l.fluren.decke(o.x + 70.0 * c as f32, o.z + 70.0 * s as f32).wald() })) {
         zeigen(&mut st, &mut f, "wald_huette", hoch(o.x as f64 - 26.0, o.z as f64 + 20.0, 2.0), hoch(o.x as f64, o.z as f64, 3.0), 65.0)?;
@@ -132,6 +155,40 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
         zeigen(&mut st, &mut f, "feld_allee", hoch(t.a.0 as f64, t.a.1 as f64, 1.9), hoch(t.a.0 as f64 + 40.0 * d[0] / n, t.a.1 as f64 + 40.0 * d[1] / n, 3.0), 60.0)?;
         zeigen(&mut st, &mut f, "feld_allee_luft", hoch(t.a.0 as f64 - 120.0, t.a.1 as f64 + 160.0, 70.0), hoch(t.a.0 as f64, t.a.1 as f64, 0.0), 60.0)?;
     }
+    // ---- against the light: a wood's edge, the same from the other side, woods from the air
+    let sonne = crate::luft::licht(crate::luft::Ort::Land, crate::luft::Tageszeit::Morgen, crate::luft::Wetter::Klar).sonne;
+    let n = sqrt(sonne[0] * sonne[0] + sonne[2] * sonne[2]).max(1e-6);
+    let (sx, sz) = (sonne[0] / n, sonne[2] / n);
+    for (name, v) in [("gegen", 1.0f64), ("mit", -1.0)] {
+        let an = |x: f32, z: f32, d: f64, q: f64| l.fluren.decke((x as f64 + v * (d * sx - q * sz)) as f32, (z as f64 + v * (d * sz + q * sx)) as f32);
+        let Some((x, z)) = finden(&|x, z| (0..9).all(|i| !an(x, z, 7.0 * i as f64 - 6.0, 0.0).wald()) && [(70.0, 0.0), (80.0, 25.0), (80.0, -25.0), (120.0, 0.0), (150.0, 40.0)].iter().all(|q| an(x, z, q.0, q.1).wald()) && l.netz.nah(x, z, 0.0) > 12.0 && l.fluren.decke(x, z) != Decke::Ort && l.fluren.feld(x, z).is_none_or(|f| !matches!(f.frucht, Frucht::Mais | Frucht::Sonnenblumen | Frucht::Hopfen | Frucht::Roggen | Frucht::Wein)) && {
+            let (p, q) = ((x as f64 + v * 80.0 * sx) as f32, (z as f64 + v * 80.0 * sz) as f32);
+            bestand(l, p, q, l.fluren.decke(p, q)).hoch > 16.0
+        }) else { continue };
+        zeigen(&mut st, &mut f, &format!("wald_{name}"), hoch(x, z, 1.9), hoch(x + v * 70.0 * sx, z + v * 70.0 * sz, 8.0), 62.0)?;
+        zeigen(&mut st, &mut f, &format!("luft_{name}"), hoch(x - v * 300.0 * sx, z - v * 300.0 * sz, 160.0), hoch(x + v * 300.0 * sx, z + v * 300.0 * sz, 0.0), 60.0)?;
+        zeigen(&mut st, &mut f, &format!("luft_{name}_weit"), hoch(x - v * 2500.0 * sx, z - v * 2500.0 * sz, 700.0), hoch(x + v * 2500.0 * sx, z + v * 2500.0 * sz, 0.0), 60.0)?;
+    }
+    // ---- a parish with hedges; places with their gardens, streets, parks
+    if let Some((x, z)) = finden(&|x, z| (0..9).all(|i| { let p = (x + ((i % 3) - 1) as f32 * 260.0, z + ((i / 3) - 1) as f32 * 260.0); matches!(l.fluren.decke(p.0, p.1), Decke::Feld | Decke::Wiese) && l.fluren.gemarkung(p.0, p.1).is_some_and(|g| g.hecken > 0.5) })) {
+        zeigen(&mut st, &mut f, "feld_hecken", hoch(x - 60.0, z + 330.0, 55.0), hoch(x, z, 0.0), 60.0)?;
+    }
+    for (name, art) in [("ort_dorf", OrtArt::Dorf), ("ort_stadt", OrtArt::Stadt)] {
+        let Some(o) = l.orte.iter().filter(|o| o.art == art && o.einzel.is_none()).max_by_key(|o| (o.bestand.baeume.len().min(4000), o.bestand.haeuser.len())) else { continue };
+        let (x, z) = (o.x as f64, o.z as f64);
+        let r = (o.radius as f64).max(120.0);
+        zeigen(&mut st, &mut f, &format!("{name}_luft"), hoch(x - 0.7 * r, z + 0.9 * r, 0.42 * r + 20.0), hoch(x, z, 0.0), 60.0)?;
+        zeigen(&mut st, &mut f, &format!("{name}_oben"), hoch(x - 200.0, z + 1.6 * r, 1.3 * r + 200.0), hoch(x, z, 0.0), 60.0)?;
+        // (its largest park, its graveyard)
+        for (was, grund) in [("park", Grund::Park), ("friedhof", Grund::Friedhof)] {
+            let fl = |p: &[landstrich::typen::P]| landstrich::geo::flaeche(p).abs();
+            let Some(p) = o.bestand.flaechen.iter().filter(|g| g.art == grund).max_by(|a, b| fl(&a.ecken).total_cmp(&fl(&b.ecken))) else { continue };
+            let n = p.ecken.len() as f32;
+            let m = p.ecken.iter().fold((0.0, 0.0), |s, q| (s.0 + q.0 / n, s.1 + q.1 / n));
+            let (x, z) = ((o.x + m.0) as f64, (o.z + m.1) as f64);
+            zeigen(&mut st, &mut f, &format!("{name}_{was}"), hoch(x - 45.0, z + 60.0, 26.0), hoch(x, z, 2.0), 60.0)?;
+        }
+    }
     // ---- from the air: where wood and field meet
     if let Some((x, z)) = finden(&|x, z| {
         let mut n = [0; 2];
@@ -142,7 +199,7 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
         }
         n[0] > 24 && n[1] > 14
     }) {
-        for h in [60.0, 200.0, 800.0, 3000.0] {
+        for h in [30.0, 60.0, 150.0, 200.0, 800.0, 3000.0] {
             zeigen(&mut st, &mut f, &format!("luft_{h:04.0}"), hoch(x, z + 300.0 + 0.8 * h, h), hoch(x, z - 300.0 - 0.8 * h, 0.0), 60.0)?;
         }
     }
@@ -170,6 +227,54 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
     let (t, n, p) = st.sz.gpu_speicher();
     out(&format!("  auf der Karte: Texturen {:.0} MB, Netze {:.0} MB in Becken von {:.0} MB\n", t as f64 / 1e6, n as f64 / 1e6, p as f64 / 1e6));
     Ok(f.fehler)
+}
+
+/// `--farben`
+fn farben(st: &mut Studio, g: &game2_core::munster::Gelaende, l: &'static landstrich::Landstrich, dir: &str, (w, h): (u32, u32)) -> Result<u32, String> {
+    use crate::bild_land::baeume::horste::KRONEN;
+    use crate::bild_land::wald::{dach, waldung::OHNE};
+    use core::sync::atomic::Ordering::Relaxed;
+    let lin = |v: f64| if v <= 0.04045 { v / 12.92 } else { landstrich::math::powf(((v + 0.055) / 1.055) as f32, 2.4) as f64 };
+    st.bild(zeit());
+    st.sz.bild.im_panzer = false;
+    st.sz.bild.fov = 60.0f64.to_radians();
+    let mut fehler = 0;
+    // (so far off that the ground is as high as the crowns, ../bild_land/mod.rs, and the pieces are all there)
+    for (wie, hoch, weit) in [("hoch_s", 1700.0, 2100.0), ("hoch_n", 1700.0, -2100.0), ("flach_s", 650.0, 2600.0), ("flach_n", 650.0, -2600.0)] {
+        for k in KRONEN {
+            let gut = |x: f32, z: f32| { let d = l.fluren.decke(x, z); d.wald() && dach::art(&bestand(l, x, z, d)).0 == k };
+            let Some((x, z)) = (0..400_000i64).map(|n| (-4000.0 + 96_000.0 * game2_core::munster::wurf(n, 40, 77), -28_000.0 + 56_000.0 * game2_core::munster::wurf(n, 41, 77))).find(|p| (p.0 - game2_core::flugplatz::platz(p.0)).abs() > 5000.0 && (0..25).all(|i| gut(p.0 as f32 + ((i % 5) - 2) as f32 * 32.0, p.1 as f32 + ((i / 5) - 2) as f32 * 32.0))) else {
+                out(&format!("  {k:?}: nirgends\n"));
+                continue;
+            };
+            let ziel = Vec3::new(x, g.hoehe(x, z) + 15.0, z);
+            let auge = ziel + Vec3::new(0.12 * weit, hoch, weit);
+            let mut werte = Vec::new();
+            for ohne in [false, true] {
+                OHNE.store(ohne, Relaxed);
+                st.sz.bild.ansicht = ansicht(auge, ziel);
+                let img = st.bild_lesen(30)?;
+                // (some 100 m about the place)
+                let r = (60.0 / sqrt(hoch * hoch + weit * weit) * 0.866 * h as f64) as usize;
+                let (mut s, mut n) = ([0.0f64; 3], 0.0);
+                for y in h as usize / 2 - r..h as usize / 2 + r {
+                    for x in w as usize / 2 - r..w as usize / 2 + r {
+                        let o = (y * w as usize + x) * 4;
+                        for q in 0..3 {
+                            s[q] += lin(img[o + 2 - q] as f64 / 255.0);
+                        }
+                        n += 1.0;
+                    }
+                }
+                werte.push(s.map(|v| v / n));
+                fehler += u32::from(!speichern(dir, &format!("farbe_{k:?}_{wie}_{}", if ohne { "karte" } else { "baeume" }), &img, w, h));
+            }
+            let v: [f64; 3] = core::array::from_fn(|q| werte[0][q] / werte[1][q].max(1e-6));
+            out(&format!("  {k:?} {wie}: Bäume {:.4} {:.4} {:.4}, Karte {:.4} {:.4} {:.4}: {:.2} {:.2} {:.2}-mal\n", werte[0][0], werte[0][1], werte[0][2], werte[1][0], werte[1][1], werte[1][2], v[0], v[1], v[2]));
+        }
+    }
+    OHNE.store(false, Relaxed);
+    Ok(fehler)
 }
 
 fn zeigen(st: &mut Studio, f: &mut Foto, name: &str, auge: Vec3, ziel: Vec3, fov: f64) -> Result<(), String> {

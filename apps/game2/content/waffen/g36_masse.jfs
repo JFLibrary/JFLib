@@ -3,7 +3,7 @@
 let NAME = "G36"
 let ART = "Sturmgewehr"
 let KALIBER = "5,56 × 45 mm"
-let LAENGE = 0.94                 // m, der Schaft ausgeklappt
+let LAENGE = 1.004                 // m, der Schaft ausgeklappt
 let MASSE = 3.8                   // kg, mit leerem Magazin
 let MAGAZIN = 30
 let FEUER = ["sicher", "einzel", "dauer"]
@@ -17,23 +17,27 @@ let STREUUNG = 0.45               // mrad: so weit streut die Waffe selbst, eing
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 18
-let HAND_L = [0.0, 0.022, 0.255]
-let SCHULTER = [0.0, 0.015, -0.298]
-let MUENDUNG = [0.0, 0.050, 0.640]
-let AUSWURF = [-0.0235, 0.050, 0.070]
+let HAND_L = [0.0, 0.0387, 0.255]
+let SCHULTER = [0.0, 0.0101, -0.3133]
+let MUENDUNG = [0.0, 0.048, 0.691]
+let AUSWURF = [-0.0235, 0.048, 0.07]
 let AUSWURF_RICHTUNG = [-0.80, 0.40, -0.25]
 // das Zielfernrohr im Tragegriff (dreifach), darüber das Rotpunktvisier
-let VISIERE = [{name: "Zielfernrohr", auge: [0.0, 0.110, -0.135], ziel: [0.0, 0.110, 0.181], vergroesserung: 3.0},
-  {name: "Rotpunkt", auge: [0.0, 0.1415, -0.130], ziel: [0.0, 0.1415, 0.004], vergroesserung: 1.0}]
+let VISIERE = [{name: "Zielfernrohr", auge: [0.0, 0.1485, -0.09], ziel: [0.0, 0.1485, 0.122], vergroesserung: 3.0},
+  {name: "Rotpunkt", auge: [0.0, 0.1845, -0.09], ziel: [0.0, 0.1845, 0.067], vergroesserung: 1.0}]
 let HALTEN = [-0.105, -0.165, 0.290]
+
+let VORLAGE = {datei: "g36", summe: "049f09c6d5ed881f", ort: [0.0, 0.048, 0.034], gedreht: [{teil: "korn", um: [0.0, 0.1105, 0.294], achse: [1, 0, 0], grad: -90}],
+  // (der Schaft liegt angeklappt am Hebel der Sicherung an)
+  erlaubt: [["sicherung *", "schaft *", 0.005]]}
 
 // ---- was sich bewegt (WAFFE.md)
 let GELENKE = [
-  {name: "verschluss", an: "waffe", ort: [0.0, 0.050, 0.110], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.080, tempo: 0.6, tief: 0.10},
-  {name: "ladehebel", an: "waffe", ort: [0.0, 0.0760, 0.105], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.080, tempo: 0.6, tief: 0.012},
-  {name: "fang", an: "waffe", ort: [0.0235, 0.012, 0.062], achse: [1, 0, 0], art: "dreh", von: 0, bis: 10, tempo: 120, tief: 0.026},
-  {name: "abzug", an: "waffe", ort: [0.0, 0.008, 0.034], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
-  {name: "sicherung", an: "waffe", ort: [0.0, 0.004, -0.024], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, tempo: 600, tief: 0.025},
-  {name: "magazin", an: "waffe", ort: [0.0, -0.037, 0.117], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.07},
-  {name: "schaft", an: "waffe", ort: [-0.0230, 0.040, -0.075], achse: [0, 1, 0], art: "dreh", von: 0, bis: 178, tempo: 240},
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.048, 0.088], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.080, tempo: 0.6, tief: 0.12},
+  {name: "ladehebel", an: "waffe", ort: [0.0, 0.081, 0.197], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.080, tempo: 0.6, tief: 0.12},
+  {name: "fang", an: "waffe", ort: [0.0, 0.006, 0.068], achse: [1, 0, 0], art: "dreh", von: 0, bis: 10, tempo: 120, tief: 0.03, teile: ["verschlussfang"]},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.008, 0.034], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.022},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.025, 0.0155], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, tempo: 600, tief: 0.035},
+  {name: "magazin", an: "waffe", ort: [0.0, 0.018, 0.127], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.09, teile: ["magazin", "magazin_patrone_1", "magazin_patrone_2"]},
+  {name: "schaft", an: "waffe", ort: [-0.0146, 0.048, -0.05], achse: [0, 1, 0], art: "dreh", von: 0, bis: 178, tempo: 240, tief: 0.05},
 ]

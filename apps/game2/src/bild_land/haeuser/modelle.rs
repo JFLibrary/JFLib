@@ -4,6 +4,7 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+use game2_core::autos::Wagenart;
 use landstrich::baeume::Wuchs;
 use landstrich::typen::Dingart;
 use physics::{Iso, Quat, Vec3};
@@ -13,25 +14,32 @@ use crate::fuhrpark::transform;
 use rt::sync::SpinLock;
 
 use super::{baeume, dinge};
-use crate::bild_land::baeume::{Baeume, Wahl};
+use crate::bild_land::autos;
+use crate::bild_land::baeume::{Baeume, Tafel, Wahl};
 use crate::bild_land::{netz_hin, Stoff};
 
 pub const DINGE: [Dingart; ARTEN] = {
     use Dingart::*;
     [Laterne, Bank, Brunnen, Denkmal, Schild, Ortsschild, Haltestelle, Litfasssaeule, Telefonzelle, Muelleimer, Container, Fahnenmast, Auto, Lieferwagen, Traktor, Anhaenger, Bagger, Gabelstapler, Boot, Strohballen, Holzstapel, Palettenstapel, Fass, Rohre, Kabeltrommel, Muellcontainer, Strommast, Leitungsmast, Oberleitungsmast, Signal, Prellbock,
-        Schranke, Gueterwagen, Kesselwagen, Flachwagen, Lokomotive, Marktstand, Sonnenschirm, Grabstein, Wegkreuz, Bildstock, Hochsitz, Futterkrippe, Picknicktisch, Wegweiser, Felsblock, Panzersperre, Sandsaecke, Wachhaus, Zielscheibe]
+        Schranke, Gueterwagen, Kesselwagen, Flachwagen, Lokomotive, Marktstand, Sonnenschirm, Grabstein, Wegkreuz, Bildstock, Hochsitz, Futterkrippe, Picknicktisch, Wegweiser, Felsblock, Panzersperre, Sandsaecke, Wachhaus, Zielscheibe,
+        Muelltonnen, Waescheleine, Waeschespinne, Gartenmoebel, Schaukel, Rutsche, Sandkasten, Klettergeruest, Trampolin, Tischtennis, Kompost, Gewaechshaus, Hochbeet, Teppichstange, Misthaufen, Schuettgut, Fahrraeder, Stromkasten, Briefkasten,
+        Hydrant, Poller, Kiosk, Blumenkuebel, Zapfsaeule, Einkaufswagen, Schuttmulde, Baukran, Baustoffe, Wohnwagen, Zelt, Steg]
 };
-const ARTEN: usize = 50;
+const ARTEN: usize = 81;
+/// the cars' kinds (../autos) come after the things'
+pub const AUTO: u8 = 81;
 
 /// where one stands
 #[derive(Clone, Copy, Debug)]
 pub struct Stelle {
-    /// a thing (its kind, its variant) or a tree (100 + its kind, 0)
+    /// a thing (its kind, its variant), a car (AUTO + its kind, its colour) or a tree (100 + its kind, 0)
     pub was: (u8, u8),
     /// about its square's middle
     pub ort: [f32; 3],
     /// its front
     pub hin: (f32, f32),
+    /// (a car) how it stands on its ground, instead of `hin`
+    pub dreh: Option<[f32; 4]>,
     pub gross: f32,
     /// which one it is: a tree by its place (`stelle` of zellen.rs), a thing by its place's and its own number
     pub nr: (i32, i32),
@@ -49,8 +57,18 @@ type Teile = Vec<(MeshId, Stoff)>;
 
 pub struct Modelle {
     dinge: Vec<Vec<Teile>>,
+    pub autos: autos::Netze,
+    /// (a kind of car that is not baked: the plain one of dinge.rs)
+    ersatz: Vec<Teile>,
+    /// (for the measurements) the coarser ones of dinge.rs' models
+    stufen: Vec<(MeshId, Vec<Lod>)>,
     baeume: Arc<Baeume>,
     pub dreiecke: usize,
+}
+
+/// which of the woods' models stands for a tree of a place
+pub fn baumwahl(tafel: &Tafel, art: landstrich::typen::Baumart, hoch: f32, nr: (i32, i32)) -> Wahl {
+    tafel.wahl(art, Wuchs::Frei, hoch, landstrich::noise::hash2(nr.0, nr.1, 0x6E1))
 }
 
 /// a mesh with its coarser ones
@@ -69,7 +87,10 @@ impl Modelle {
         });
         let mut ding = core::mem::take(&mut *ding.lock());
         ding.sort_unstable_by_key(|d| d.0);
-        let mut out = Modelle { dinge: Vec::new(), baeume: waldbaeume, dreiecke: 0 };
+        let ordner = crate::arg("--zivil").or_else(crate::welt::munster);
+        let autos = autos::Netze::neu(r, ordner.as_deref())?;
+        crate::out(&alloc::format!("  Autos: {}\n", autos.stand()));
+        let mut out = Modelle { dinge: Vec::new(), autos, ersatz: Vec::new(), stufen: Vec::new(), baeume: waldbaeume, dreiecke: 0 };
         for (_, varianten) in ding {
             let mut v = Vec::new();
             for m in varianten {
@@ -96,13 +117,42 @@ impl Modelle {
                         l.push((None, m.weg * k));
                     }
                     stufen(r, mesh, &l)?;
+                    out.stufen.push((mesh, l.iter().map(|&(mesh, below)| Lod { mesh, below }).collect()));
                     t.push((mesh, *s));
                 }
                 v.push(t);
             }
             out.dinge.push(v);
         }
+        for a in Wagenart::ALLE {
+            use Wagenart::*;
+            let (ding, v) = match a {
+                Kleinwagen | Kompakt | Motorrad => (Dingart::Auto, 1),
+                Limousine => (Dingart::Auto, 0),
+                Kombi | Gelaendewagen | Van | Pickup => (Dingart::Auto, 2),
+                Lieferwagen | Kastenwagen | Koffer | Pritsche | Stadtbus | Reisebus => (Dingart::Lieferwagen, 0),
+                Traktor => (Dingart::Traktor, 0),
+                Bagger => (Dingart::Bagger, 0),
+                Wohnwagen => (Dingart::Wohnwagen, 0),
+                Anhaenger => (Dingart::Anhaenger, 0),
+            };
+            let t = out.dinge[dingnummer(ding) as usize][v].clone();
+            out.ersatz.push(t);
+        }
         Ok(out)
+    }
+
+    /// (for the measurements: what the cars cost) all of them out of the picture (0), in it again (1), their coarser stages so many times earlier
+    pub fn autos_zeigen(&self, r: &mut Renderer, wie: f32) -> gpu::Result<()> {
+        let ihre = |m: &MeshId| self.ersatz.iter().flatten().any(|t| t.0 == *m);
+        for (m, l) in self.autos.stufen.iter().chain(self.stufen.iter().filter(|s| ihre(&s.0))) {
+            if wie <= 0.0 {
+                r.set_lods(*m, &[Lod { mesh: None, below: 1e6 }])?;
+            } else {
+                r.set_lods(*m, &l.iter().map(|l| Lod { mesh: l.mesh, below: if l.mesh.is_some() { l.below * wie } else { l.below } }).collect::<Vec<_>>())?;
+            }
+        }
+        Ok(())
     }
 
     fn teile(&self, st: &Stelle) -> &Teile {
@@ -113,11 +163,14 @@ impl Modelle {
     fn baum(&self, st: &Stelle) -> Option<Wahl> {
         let art = *baeume::ARTEN.get((st.was.0 as usize).checked_sub(100)?)?;
         let hoch = st.gross * baeume::gestalt(art).hoch;
-        Some(self.baeume.tafel.wahl(art, Wuchs::Frei, hoch, landstrich::noise::hash2(st.nr.0, st.nr.1, 0x6E1)))
+        Some(baumwahl(&self.baeume.tafel, art, hoch, st.nr))
     }
 
     /// how many instances one has
     pub fn zahl(&self, st: &Stelle) -> usize {
+        if let Some(a) = auto(st) {
+            return self.autos.arten[a].as_ref().map_or_else(|| self.ersatz[a].len(), |a| a.teile.len());
+        }
         self.baum(st).map_or_else(|| self.teile(st).len(), |w| self.baeume.zahl(&w))
     }
 
@@ -132,8 +185,20 @@ impl Modelle {
 
     pub fn setzen(&self, s: &mut Scene, stoffe: &[Vec<MaterialId>], um: [f64; 2], st: &Stelle, z: Zustand, ids: &mut Vec<InstanceId>) -> gpu::Result<()> {
         let transform = self.lage(um, st, z);
+        if let Some(a) = auto(st) {
+            match &self.autos.arten[a] {
+                Some(a) => for &(mesh, was) in &a.teile {
+                    let stoff = autos::stoffe::stoff(was, st.was.1, false, false);
+                    ids.push(s.add(Instance { mesh, material: stoffe[stoff.0 as usize][stoff.1 as usize], transform })?);
+                },
+                None => for &(mesh, stoff) in &self.ersatz[a] {
+                    ids.push(s.add(Instance { mesh, material: stoffe[stoff.0 as usize][stoff.1 as usize], transform })?);
+                },
+            }
+            return Ok(());
+        }
         if let Some(w) = self.baum(st) {
-            return self.baeume.nah(s, &w, &transform, ids);
+            return self.baeume.nah(s, &w, true, &transform, ids);
         }
         for &(mesh, stoff) in self.teile(st) {
             ids.push(s.add(Instance { mesh, material: stoffe[stoff.0 as usize][stoff.1 as usize], transform })?);
@@ -142,8 +207,17 @@ impl Modelle {
     }
 }
 
-fn lage(um: [f64; 2], st: &Stelle, z: Zustand) -> Transform {
+/// which kind of car one is
+fn auto(st: &Stelle) -> Option<usize> {
+    (AUTO..100).contains(&st.was.0).then(|| (st.was.0 - AUTO) as usize)
+}
+
+pub fn lage(um: [f64; 2], st: &Stelle, z: Zustand) -> Transform {
     let ort = Vec3::new(um[0] + st.ort[0] as f64, st.ort[1] as f64, um[1] + st.ort[2] as f64);
+    if let Some(q) = st.dreh {
+        // (one that was touched is no longer here: ../autos has it)
+        return if z == Zustand::Platt { autos::FORT } else { transform(&Iso::new(ort, Quat::from_f32(q)), [st.gross; 3]) };
+    }
     // (+z to its front)
     let steht = Quat::from_axis_angle(Vec3::Y, physics::math::atan2(st.hin.0 as f64, st.hin.1 as f64));
     match z {

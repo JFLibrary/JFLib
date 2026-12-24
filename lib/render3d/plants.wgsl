@@ -15,6 +15,14 @@
 // each doubling of the distance is the same.  Nothing depends on the frame before, and everything fades with the distance
 // alone: nothing appears or vanishes at once when the camera moves or turns.
 //
+// Beds ((GAME2, the region) crops): a kind with rows has no lattice of the world but one of each bed, turned the way it was sown: places `spacing` metres apart
+// along the rows, `row.x` across.  A plant stands when its foot lies within the bed's outline (a convex polygon), out of the tractor's lanes, and where the
+// ground's map has the field (what lies over it, a way, a wood, has other kinds).  Where such a kind thins out the rest grows broader, not higher:
+// its upper side stays closed.
+//
+// Tracks (terrain.wgsl tracks_at): what is rolled over falls in the way it went (`more.y`), or is pressed down where it stands; what stands beside a track
+// and reaches over it with a broad card is cut away pixel by pixel (fs_plant).
+//
 // cs_plants_end: the numbers of the lists into their draws.  vs_plant bends them in the wind (the gust at the plant's place now
 // and in the last frame comes from cs_plants; the second gives the motion the anti-aliasing over time asks for).
 
@@ -39,8 +47,13 @@ struct PlantKind {
     patches: vec4f,
     // x: how dark its foot is (0 .. 1), y: how far it reaches down when it is trodden flat (0 .. 1), zw: the ground's heights it grows between (relative to the origin)
     foot: vec4f,
-    // (GAME2, the region) x: a bit for each kind of the ground's paint it grows on
+    // (GAME2, the region) x: a bit for each kind of the ground's map it grows on, y: it stands in beds, z: it faces along its row
     on: vec4u,
+    // x: metres between two rows, yz: how far it stands off its place along and across (0 .. 1 of the spacing), w: only so near a bed's edge (m; 0: everywhere)
+    row: vec4f,
+    // x: how much of its colour the ground's map gives, y: how far it falls over when it is rolled over (0: it is pressed down where it stands), z: half its
+    // model's breadth, when it grows broader where it thins out (0: it does not)
+    more: vec4f,
 }
 
 struct PlantsU {
@@ -60,13 +73,13 @@ struct PlantsU {
     mask: vec4f,
     // the layers' mean colours
     mean: array<vec4f, 4>,
-    kinds: array<PlantKind, 8>,
+    kinds: array<PlantKind, 32>,
     // x per list: its first place in `plants`
-    lists: array<vec4u, 72>,
+    lists: array<vec4u, 288>,
     // per draw: its list's first place, material, kind, list
-    draws: array<vec4u, 144>,
+    draws: array<vec4u, 576>,
     // per draw: indices, first index, base vertex
-    meshes: array<vec4u, 144>,
+    meshes: array<vec4u, 576>,
 }
 
 // a square of 8 x 8 places
@@ -80,10 +93,11 @@ struct PlantCell {
     qx: i32,
     qz: i32,
     shadow: u32,
-    reserved: u32,
+    // its bed: 1 + where it begins in plant_beds (0: none, the lattice of the world)
+    bed: u32,
 }
 
-// a plant: 48 bytes
+// a plant: 64 bytes
 struct Plant {
     pos: vec3f,
     scale: f32,
@@ -101,6 +115,11 @@ struct Plant {
     state: u32,
     // how much of the sun the clouds let through to it (0 ..= 1)
     clear: f32,
+    // how much broader it is than its model (along its own x, z)
+    broad: u32,
+    // it lies or leans: the way (xz) times how far (1: flat on the ground)
+    lean: u32,
+    reserved: vec2u,
 }
 
 struct PlantDraw {
@@ -115,13 +134,17 @@ struct PlantDraw {
 @group(0) @binding(17) var<storage, read> plant_cells: array<PlantCell>;
 @group(0) @binding(18) var<storage, read_write> plants_out: array<Plant>;
 // per list: how many it holds
-@group(0) @binding(19) var<storage, read_write> plant_counts: array<atomic<u32>, 72>;
+@group(0) @binding(19) var<storage, read_write> plant_counts: array<atomic<u32>, 288>;
 @group(0) @binding(20) var<storage, read_write> plant_draws: array<PlantDraw>;
 @group(0) @binding(21) var plant_mask: texture_2d<f32>;
 @group(0) @binding(22) var plant_smp: sampler;
 // (cs_plants) the occlusion test's pyramid
 @group(1) @binding(0) var plant_pyramid: texture_2d<f32>;
 @group(0) @binding(23) var<storage, read> plants: array<Plant>;
+// a bed: (its first edge, how many (u32 bits), how far its plants keep off its edge (m), its number for the hash (u32 bits)); (the way its rows run (xz), metres
+// between two of the tractor's lanes (0: none), where across the rows the first one's middle lies); (half its wheels' gauge, half a wheel's breadth, 0, 0);
+// then its edges: a point (along, across) lies so far within one: dot(xy, p) + z
+@group(0) @binding(29) var<storage, read> plant_beds: array<vec4f>;
 
 // ---------------------------------------------------------------- numbers from a place
 
@@ -220,31 +243,68 @@ fn plant_ground_color(weights: vec4f) -> vec3f {
     return c / max(w.x + w.y + w.z + w.w, 1e-6);
 }
 
-// (GAME2, the region) the paint at a place (ground_paint.rs): its texel's colour (times its share, the share); what grows there, how much of it
-struct PlantPaint {
+// (GAME2, the region) the map at a place (ground_map.rs): its colour there, its share; how much of what grows on `on` there is
+struct PlantMap {
     color: vec4f,
-    kind: u32,
     grow: f32,
 }
 
-fn plant_paint(p: vec2f) -> PlantPaint {
-    var out: PlantPaint;
+// (always from the same level as long as it is there: what grows at a place must not change with the distance.  Between the four kinds' texels about it: a
+// field's edge is as straight as it was painted, not a stair of texels)
+fn plant_map(p: vec2f, on: u32) -> PlantMap {
+    var out: PlantMap;
     out.color = vec4f(0.0);
-    out.kind = 0u;
-    out.grow = 1.0;
-    let mask = i32(terrain.paint_more.x) - 1;
-    for (var k = 0u; k < 2u; k++) {
-        let g = ground_at(k, p);
-        if g.z > 0.0 {
-            let t = vec2i(floor(g.xy + 0.5)) & vec2i(mask);
-            out.color = textureLoad(ground_color, t, i32(k), 0);
-            let w = textureLoad(ground_what, t, i32(k), 0);
-            out.kind = u32(w.x * 255.0 + 0.5);
-            out.grow = w.y;
+    out.grow = f32(on & 1u);
+    let kinds = u32(terrain.ground_n.z);
+    for (var k = min(1u, max(kinds, 1u) - 1u); k < kinds; k++) {
+        let a = terrain.ground_at[k];
+        let u = (p - a.xy) * a.z;
+        let tile = vec2i(floor(u * (1.0 / GROUND_TILE)));
+        if ground_tile(k, tile) > 0.0 {
+            let size = i32(terrain.ground_s.w);
+            let ring = bitcast<vec2i>(terrain.ground_ring[k].zw) * 128;
+            out.color = textureLoad(ground_color, (vec2i(floor(u)) + ring) & vec2i(size - 1), i32(k), 0);
+            let v = u * 0.5 - 0.5;
+            let i = vec2i(floor(v));
+            let e = v - floor(v);
+            var sum = 0.0;
+            var all = 0.0;
+            for (var c = 0; c < 4; c++) {
+                let o = vec2i(c & 1, c >> 1u);
+                let q = i + o;
+                // (one of the next tile, which may not be there yet)
+                let t = q >> vec2u(6u);
+                let other = abs(t.x - tile.x) + abs(t.y - tile.y);
+                if other != 0 {
+                    if ground_tile(k, t) <= 0.0 {
+                        continue;
+                    }
+                }
+                let s = select(1.0 - e.x, e.x, o.x == 1) * select(1.0 - e.y, e.y, o.y == 1);
+                let w = ground_kind(k, q);
+                all += s;
+                if ((on >> min((w >> 8u) & 255u, 31u)) & 1u) != 0u {
+                    sum += s * f32((w >> 16u) & 255u) * (1.0 / 255.0);
+                }
+            }
+            out.grow = sum / max(all, 1e-4);
             break;
         }
     }
     return out;
+}
+
+// the map's colour about a place, over some two metres, without the crowns over it (w: the map's share; 0: there is none)
+fn plant_tone(p: vec2f) -> vec4f {
+    let levels = u32(max(terrain.ground_n.x, 0));
+    for (var k = 3u; k < levels; k++) {
+        let a = terrain.ground_at[k];
+        let u = (p - a.xy) * a.z;
+        if ground_tile(k, vec2i(floor(u * (1.0 / GROUND_TILE)))) > 0.0 {
+            return textureSampleLevel(ground_color, track_smp, u * terrain.ground_f.y + terrain.ground_ring[k].xy, k, 2.0);
+        }
+    }
+    return vec4f(0.0);
 }
 
 // ---------------------------------------------------------------- the wind
@@ -264,6 +324,10 @@ fn plant_wind(p: vec2f, gusts: vec2f, wind: vec2f, far: f32) -> vec2f {
     let along = far * pull / (0.6 + 0.4 * pull);
     let d = wind / speed;
     return d * (along * (0.7 + 0.6 * s)) + vec2f(-d.y, d.x) * (along * 0.7 * (s - 0.5));
+}
+
+fn step_from(edge: f32, x: f32) -> f32 {
+    return select(0.0, 1.0, x >= edge);
 }
 
 // ---------------------------------------------------------------- what is there
@@ -360,19 +424,70 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     let h1 = plant_hash(at, seed + 2u);
     let h2 = plant_hash(at, seed + 3u);
     let own = plant_low(h0);
-    var gone = kind.place.y * exp2(f32(rank) + own);
+    // (what thins out by growing broader does so sooner where it only casts a shadow: plants.rs SHADOW_FULL)
+    var full = kind.place.y;
+    if cell.shadow != 0u {
+        full *= select(1.0, 0.5, kind.more.z > 0.0);
+    }
+    var gone = full * exp2(f32(rank) + own);
     gone = min(gone, kind.place.z * (0.75 + 0.25 * own));
-    let xz = vec2f(cell.x, cell.z) + (vec2f(at - corner * i32(1u << cell.level)) + vec2f(plant_low(h1), plant_high(h1))) * spacing;
+    // (where in its square: in a bed near its row)
+    var within = vec2f(plant_low(h1), plant_high(h1));
+    var pace = vec2f(spacing, spacing);
+    var along = vec2f(1.0, 0.0);
+    if cell.bed != 0u {
+        within = vec2f(0.5, 0.5) + (within - 0.5) * kind.row.yz;
+        pace.y = kind.row.x;
+        along = plant_beds[cell.bed].xy;
+    }
+    let off = (vec2f(at - corner * i32(1u << cell.level)) + within) * pace;
+    let xz = vec2f(cell.x, cell.z) + along * off.x + vec2f(-along.y, along.x) * off.y;
     let eye = view.lod.xyz;
     if distance(xz, eye.xz) >= gone {
         return;
     }
-    // whether it grows: the paint, the mask, its patches, the ground's layers and slope
-    let paint = plant_paint(xz);
-    if ((kind.on.x >> min(paint.kind, 31u)) & 1u) == 0u {
+    // ---- a bed: within its outline, not where the tractor drives.  room: how far it is to where nothing may stand; out_of: the way out there
+    var room = 1e6;
+    var out_of = vec2f(0.0);
+    if cell.bed != 0u {
+        let head = plant_beds[cell.bed - 1u];
+        let p = (vec2f(at) + within) * pace;
+        let first = bitcast<u32>(head.x);
+        for (var k = 0u; k < bitcast<u32>(head.y); k++) {
+            let e = plant_beds[first + k];
+            let d = dot(e.xy, p) + e.z - head.z;
+            if d < room {
+                room = d;
+                out_of = -(along * e.x + vec2f(-along.y, along.x) * e.y);
+            }
+        }
+        if room <= 0.0 {
+            return;
+        }
+        if kind.row.w > 0.0 && room > kind.row.w {
+            return;
+        }
+        let lanes = plant_beds[cell.bed];
+        if lanes.z > 0.0 {
+            let wheels = plant_beds[cell.bed + 1u];
+            let v = (p.y - lanes.w) / lanes.z;
+            let d = abs(abs(v - round(v)) * lanes.z - wheels.x) - wheels.y;
+            if d <= 0.0 {
+                return;
+            }
+            room = min(room, d);
+        }
+    }
+    // whether it grows: the map, the mask, its patches, the ground's layers and slope
+    let map = plant_map(xz, kind.on.x);
+    var grows = kind.place.w * map.grow;
+    if cell.bed != 0u {
+        // (all of them up to the line)
+        grows = kind.place.w * step_from(0.5, map.grow);
+    }
+    if grows <= 0.0 {
         return;
     }
-    var grows = kind.place.w * paint.grow;
     var trodden = 0.0;
     if pf.mask.z > 0.0 {
         let uv = (xz - pf.mask.xy) * pf.mask.zw;
@@ -382,6 +497,12 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
             trodden = m.y;
         }
     }
+    // (what was rolled over: worn down to the soil nothing is left)
+    let way = tracks_at(xz, 0.1);
+    let press = smoothstep(0.10, 0.42, way.z);
+    let falls = kind.more.y;
+    grows *= 1.0 - smoothstep(0.70, 0.96, way.z);
+    trodden = max(trodden, press * (1.0 - falls));
     let luck = plant_high(h0);
     if kind.patches.x > 0.0 {
         let n = plant_noise(vec2f(at) * (spacing * kind.patches.x), seed + 9u);
@@ -404,6 +525,13 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     }
     let pos = vec3f(xz.x, ground.h, xz.y);
     let d = distance(pos, eye);
+    var reach = kind.place.z;
+    if kind.more.z > 0.0 {
+        // (from high above one sees how the last ones lie on the ground like lids: there they end sooner, the map goes on)
+        let above = (eye.y - ground.h) / max(d, 1.0);
+        reach = max(reach * mix(1.0, 0.30, smoothstep(0.10, 0.62, above)), 1.5 * full);
+        gone = min(gone, reach * (0.75 + 0.25 * own));
+    }
     if d >= gone {
         return;
     }
@@ -414,7 +542,12 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
         return;
     }
     // (a track goes through a cushion: near by each corner of it asks the mask for itself, if there is anything to find)
-    var about = trodden;
+    var about = max(trodden, press);
+    if terrain.track_n.x > 0 {
+        let wide = 0.7 * (kind.patches.z * kind.size.y + kind.more.z * max(d / full - 1.0, 0.0));
+        let far = tracks_at(xz, max(1.4 * wide, 0.3));
+        about = max(about, min(8.0 * max(far.z, 0.5 * far.w), 1.0));
+    }
     if pf.mask.z > 0.0 && d < 90.0 {
         let r = 0.7 * kind.patches.z * kind.size.y;
         for (var k = 0u; k < 4u; k++) {
@@ -423,12 +556,36 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
         }
     }
     let seen = clamp((gone - d) / (0.25 * gone), 0.0, 1.0);
-    let out_there = clamp((d - kind.place.y) / max(kind.place.z - kind.place.y, 1e-3), 0.0, 1.0);
+    let out_there = clamp((d - full) / max(reach - full, 1e-3), 0.0, 1.0);
     // (at the edge of what it likes it stays smaller, down to nothing: the land under it moves a little as the camera comes near)
-    let likes = clamp((grows - luck) / max(kind.place.w * paint.grow, 1e-3), 0.0, 1.0);
+    let likes = clamp((grows - luck) / max(kind.place.w * map.grow, 1e-3), 0.0, 1.0);
     let scale = mix(kind.size.x, kind.size.y, plant_low(h2)) * mix(1.0, kind.size.z, out_there) * min(0.55 + 0.9 * likes, 1.0) * min(16.0 * likes, 1.0)
         * seen * seen * (3.0 - 2.0 * seen) * select(1.0, clear, near > 0.0);
-    let radius = kind.patches.z * scale + 0.5 * kind.tint0.w;
+    // (it thins out but its upper side stays closed: broader, not higher; beside an edge no farther than to it)
+    var broad = vec2f(1.0, 1.0);
+    let half = kind.more.z;
+    if half > 0.0 {
+        let b = clamp(1.22 * d / full, 1.0, 9.0);
+        let most = min(b, max((room + 0.04) / (half * scale), 0.30));
+        broad = vec2f(most, most);
+        if cell.bed != 0u && most > 1.8 {
+            // (nor over a road, a railway, a pond: what the map has there)
+            let r = 0.8 * half * scale * most;
+            var open = 1.0;
+            for (var k = 0u; k < 4u; k++) {
+                let o = select(vec2f(r, 0.0), vec2f(0.0, r), k > 1u) * select(1.0, -1.0, (k & 1u) == 1u);
+                open = min(open, plant_map(xz + o, kind.on.x).grow);
+            }
+            if open < 0.5 {
+                broad = vec2f(1.8, 1.8);
+            }
+        }
+        if room < 1.0 && kind.on.z == 0u {
+            // (it stands along the edge)
+            broad.x = b;
+        }
+    }
+    let radius = kind.patches.z * scale + half * scale * (max(broad.x, broad.y) - 1.0) + 0.5 * kind.tint0.w;
     if !plant_in_view(pos, radius) {
         return;
     }
@@ -442,7 +599,35 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     out.pos = pos;
     out.scale = scale;
     let turn = plant_high(h2) * 6.2831853;
-    out.turn = pack2x16snorm(vec2f(cos(turn), sin(turn)));
+    var ahead = vec2f(cos(turn), sin(turn));
+    if cell.bed != 0u {
+        if kind.on.z != 0u {
+            // (along its row, this way or that)
+            ahead = along * select(-1.0, 1.0, turn > 3.1415927);
+        } else if half > 0.0 && room < 1.0 {
+            // (beside an edge: along it)
+            ahead = vec2f(-out_of.y, out_of.x) * select(-1.0, 1.0, turn > 3.1415927);
+        }
+    }
+    out.turn = pack2x16snorm(ahead);
+    out.broad = pack2x16float(broad);
+    // ---- it lies in the way of what rolled over it; where a hull went over it, it is bent down as far as that; at a bed's edge some lean out
+    var lean = vec2f(0.0);
+    if falls > 0.0 {
+        let high = kind.size.w * scale;
+        let brushed = smoothstep(0.12, 0.55, way.w) * acos(clamp(0.42 / max(high, 0.42), 0.0, 1.0)) * (2.0 / 3.1415927);
+        let lies = min(max(press * (0.90 + 0.08 * own), 0.92 * brushed), 1.0) * falls;
+        if lies > 0.02 {
+            let r = (plant_low(plant_hash(at, seed + 5u)) - 0.5) * 0.9;
+            var to = way.xy + ahead * 0.02;
+            to = to / max(length(to), 1e-4);
+            lean = vec2f(to.x - r * to.y, to.y + r * to.x) * (lies / sqrt(1.0 + r * r));
+        } else if room < 0.45 {
+            lean = out_of * ((1.0 - room / 0.45) * 0.34 * plant_high(plant_hash(at, seed + 5u)));
+        }
+    }
+    out.lean = pack2x16snorm(lean);
+    out.reserved = vec2u(0u);
     let up = normalize(mix(normalize(vec3f(-ground.slope.x, 1.0, -ground.slope.y)), vec3f(0.0, 1.0, 0.0), kind.grows.w));
     out.up = pack2x16snorm(up.xz);
     let far = kind.tint0.w * scale * (1.0 - trodden);
@@ -451,14 +636,14 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     // (the colour's own number, and a slow drift over the land)
     let drift = plant_noise(vec2f(at) * (spacing * (1.0 / 11.0)), seed + 10u);
     let h3 = plant_hash(at, seed + 4u);
-    let tint = mix(kind.tint0.xyz, kind.tint1.xyz, clamp(0.5 * plant_low(h3) + drift - 0.25, 0.0, 1.0));
+    var tint = mix(kind.tint0.xyz, kind.tint1.xyz, clamp(0.5 * plant_low(h3) + drift - 0.25, 0.0, 1.0));
     var soil = plant_ground_color(ground.weights);
-    if paint.color.w > 0.004 {
-        let root = paint.color.xyz / paint.color.w;
-        let weights = ground.weights / max(dot(ground.weights, vec4f(1.0)), 1e-3);
-        let mean = terrain.mean[0].xyz * weights.x + terrain.mean[1].xyz * weights.y + terrain.mean[2].xyz * weights.z + terrain.mean[3].xyz * weights.w;
-        soil = mix(soil, soil * min(root * root / max(mean, vec3f(0.004)), vec3f(12.0)), paint.color.w);
+    if kind.more.x > 0.0 {
+        let tone = plant_tone(xz);
+        tint *= mix(vec3f(1.0), mix(soil, tone.xyz, tone.w), kind.more.x);
     }
+    // (the map's colour is the ground's)
+    soil = mix(soil, map.color.xyz, map.color.w);
     // (colours above 1 fit too: an eighth of them, their roots in 8 bits)
     out.ground = pack4x8unorm(vec4f(sqrt(clamp(soil, vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.0, 0.55, out_there)));
     // ((far_shadow.rs) how much of the sun the hills and woods beyond the cascades leave it, once for all of it)
@@ -501,7 +686,7 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
 @compute @workgroup_size(64)
 fn cs_plants_end(@builtin(global_invocation_id) gid: vec3u) {
     let i = pc.first + gid.x;
-    if i >= arrayLength(&plant_draws) || i >= 144u {
+    if i >= arrayLength(&plant_draws) || i >= 576u {
         return;
     }
     let m = pf.meshes[i];
@@ -523,8 +708,8 @@ struct PlantOut {
     @location(5) before: vec4f,
     // the material, the kind, the cross-fade's byte
     @location(6) @interpolate(flat) ids: vec3u,
-    // how far the wind moved it on the screen since the last frame (pixels), how flat it is trodden
-    @location(7) own: vec2f,
+    // how far the wind moved it on the screen since the last frame (pixels), how flat it is trodden, how high over its foot (m), whether a track goes by (1)
+    @location(7) own: vec4f,
 }
 
 struct PlantPoint {
@@ -542,16 +727,36 @@ fn plant_point(i: Plant, kind: PlantKind, v: Vertex) -> PlantPoint {
     let high = clamp(v.position_u.y / top, 0.0, 1.2);
     let r = unpack2x16snorm(i.turn);
     var flat = 0.0;
-    if (i.state & 0xffffu) != 0u {
+    let falls = kind.more.y;
+    if (i.state & 0xffffu) != 0u && falls < 1.0 {
         let at = i.pos.xz + vec2f(v.position_u.x * r.x - v.position_u.z * r.y, v.position_u.x * r.y + v.position_u.z * r.x) * i.scale;
-        flat = textureSampleLevel(plant_mask, plant_smp, (at - pf.mask.xy) * pf.mask.zw, 0.0).y;
+        if pf.mask.z > 0.0 {
+            flat = textureSampleLevel(plant_mask, plant_smp, (at - pf.mask.xy) * pf.mask.zw, 0.0).y;
+        }
+        let way = tracks_at(at, 0.1);
+        flat = max(flat, smoothstep(0.10, 0.42, way.z)) * (1.0 - falls);
     }
     let down = 1.0 - kind.foot.y * flat;
-    let wide = 1.0 + 0.15 * flat * high;
-    let l = vec3f(v.position_u.x * wide, v.position_u.y * down, v.position_u.z * wide) * i.scale;
-    let p = vec3f(l.x * r.x - l.z * r.y, l.y, l.x * r.y + l.z * r.x);
+    let wide = unpack2x16float(i.broad) * (1.0 + 0.15 * flat * high);
+    let l = vec3f(v.position_u.x * wide.x, v.position_u.y * down, v.position_u.z * wide.y) * i.scale;
+    var p = vec3f(l.x * r.x - l.z * r.y, l.y, l.x * r.y + l.z * r.x);
     let n0 = vec3f(v.normal_v.x, v.normal_v.y / down, v.normal_v.z);
-    let n = vec3f(n0.x * r.x - n0.z * r.y, n0.y, n0.x * r.y + n0.z * r.x);
+    var n = vec3f(n0.x * r.x - n0.z * r.y, n0.y, n0.x * r.y + n0.z * r.x);
+    // it lies or leans: turned about its foot, what would go into the ground stays a little over it
+    let lean = unpack2x16snorm(i.lean);
+    let lies = length(lean);
+    if lies > 0.004 {
+        let to = lean / lies;
+        let w = min(lies, 1.0) * 1.5707963;
+        let c = cos(w);
+        let s = sin(w);
+        let a = dot(p.xz, to);
+        let b = p.xz - to * a;
+        let over = b + to * (a * c + p.y * s);
+        // (a bed of stalks as thick as a hand: the ones that came first lie deepest)
+        p = vec3f(over.x, p.y * c + s * (0.02 + 0.07 * fract(i.scale * 97.0)) + 0.12 * s * abs(a), over.y);
+        n = normalize(mix(n, vec3f(0.0, 1.0, 0.0), 0.8 * s) + vec3f(0.0, 1e-3, 0.0));
+    }
     // upright on the slope
     let uz = unpack2x16snorm(i.up);
     let up = vec3f(uz.x, sqrt(max(1.0 - dot(uz, uz), 0.0)), uz.y);
@@ -561,7 +766,7 @@ fn plant_point(i: Plant, kind: PlantKind, v: Vertex) -> PlantPoint {
     // the wind, and a small flutter of each part of it
     let b0 = unpack2x16float(i.bend);
     let b1 = unpack2x16float(i.bend_before);
-    let hh = high * high * (1.0 - flat);
+    let hh = high * high * (1.0 - flat) * max(1.0 - 1.2 * lies, 0.0);
     let phase = dot(i.pos.xz + p.xz, vec2f(2.3, 1.7)) + 5.0 * v.position_u.w;
     let f0 = b0 * (hh * (1.0 + 0.22 * sin(pf.time.x + phase)));
     let f1 = b1 * (hh * (1.0 + 0.22 * sin(pf.time.y + phase)));
@@ -570,8 +775,8 @@ fn plant_point(i: Plant, kind: PlantKind, v: Vertex) -> PlantPoint {
     out.world = i.pos + foot + vec3f(f0.x, -0.5 * dot(f0, f0) / len, f0.y);
     out.before = i.pos + foot + vec3f(f1.x, -0.5 * dot(f1, f1) / len, f1.y);
     out.normal = tx * n.x + up * n.y + tz * n.z;
-    out.high = clamp(high * (1.0 - 0.6 * flat), 0.0, 1.0);
-    out.trodden = flat;
+    out.high = clamp(mix(high * (1.0 - 0.6 * flat), 0.75, min(lies, 1.0)), 0.0, 1.0);
+    out.trodden = max(flat, smoothstep(0.35, 0.80, lies));
     return out;
 }
 
@@ -604,7 +809,7 @@ fn vs_plant(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) ->
     out.position = view.view_proj * vec4f(p.world, 1.0);
     out.before = pf.before * vec4f(p.before, 1.0);
     let here = pf.before * vec4f(p.world, 1.0);
-    out.own = vec2f(length(out.before.xy / max(out.before.w, 1e-3) - here.xy / max(here.w, 1e-3)) * 0.5 * pf.size.y, p.trodden);
+    out.own = vec4f(length(out.before.xy / max(out.before.w, 1e-3) - here.xy / max(here.w, 1e-3)) * 0.5 * pf.size.y, p.trodden, p.world.y - i.pos.y, select(0.0, 1.0, (i.state & 0xffffu) != 0u));
     out.normal = p.normal;
     out.world = p.world;
     out.uv = vec4f(v.position_u.w, v.normal_v.w, p.high, plant_sun(p.world, s.y) * i.clear);
@@ -625,20 +830,37 @@ fn plant_light(f: PlantOut, front: bool) -> LookLight {
         if c0.w < m.alpha_cutoff || look_faded(f.ids.z, f.position.xy) {
             discard;
         }
+        // (a broad card that reaches over a track: nothing stands there)
+        if f.own.w > 0.0 && f.own.z > 0.24 {
+            let way = tracks_at(f.world.xz, 0.1);
+            if way.z > 0.26 {
+                discard;
+            }
+        }
     }
     let share = f.ground.w;
     var n = normalize(f.normal);
-    n = select(-n, n, front);
+    if kind.more.z > 0.0 {
+        // (what stands close as a crop does is lit nearly from above whichever side one sees)
+        n = vec3f(select(-n.xz, n.xz, front), n.y).xzy;
+    } else {
+        n = select(-n, n, front);
+    }
     // (the normals of a meadow: between its leaves' and the ground's)
     n = normalize(mix(n, vec3f(0.0, 1.0, 0.0), max(kind.patches.w, share)) + vec3f(0.0, 1e-3, 0.0));
     let foot = mix(1.0 - kind.foot.x, 1.0, f.uv.z);
-    // (crushed: its stalks and the earth between them)
-    let crushed = mix(vec3f(1.0), vec3f(0.58, 0.55, 0.46), f.own.y);
+    // (crushed: its stalks and the earth between them; what fell over lies in the light)
+    let crushed = mix(vec3f(1.0), mix(vec3f(0.58, 0.55, 0.46), vec3f(0.86, 0.80, 0.70), kind.more.y), f.own.y);
     let c = mix(c0.xyz * f.tint.xyz * crushed, f.ground.xyz, share);
     let shade = mix(foot, 1.0, share);
     let nl = dot(n, lights.sun_dir.xyz);
     let through = kind.tint1.w * (1.0 - share);
-    let lit = max(nl, 0.0) * (1.0 - 0.3 * through) + through * max(0.25 - nl, 0.0) * 0.6;
+    var lit = max(nl, 0.0) * (1.0 - 0.3 * through) + through * max(0.25 - nl, 0.0) * 0.6;
+    if kind.more.z > 0.0 {
+        // (against the sun its ears and flowers glow)
+        let to = max(dot(normalize(f.world - view.eye.xyz), lights.sun_dir.xyz), 0.0);
+        lit += through * to * to * f.uv.z * 0.9;
+    }
     var ambient = lights.ambient.xyz;
     if look.sky.w != 0.0 {
         ambient = sky_irradiance(n);

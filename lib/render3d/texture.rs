@@ -753,7 +753,7 @@ impl Textures {
 
     /// (GAME2 L2) every array that has more room than what it holds and an eighth more (4 layers at least) made that small:
     /// a new array, the layers in use copied across (Renderer::trim) -> bytes freed
-    pub fn trim(&mut self, dev: &Device) -> Result<u64> {
+    pub(crate) fn trim(&mut self, dev: &Device, patience: crate::Patience) -> Result<u64> {
         let before = self.bytes();
         // ((the region) the small ones first, each old array gone before the next is made: the largest needs the most room beside itself)
         let mut list: Vec<(u64, usize, usize, u32)> = Vec::new();
@@ -769,23 +769,23 @@ impl Textures {
         list.sort_unstable();
         for (_, s, c, keep) in list {
             self.remake(dev, s, c, CLASS_MIN << c, c as u32 + 8, keep)?;
-            Textures::settle(dev)?;
+            patience.settle(dev)?;
         }
         Ok(before.saturating_sub(self.bytes()))
-    }
-
-    /// what was let go of is freed now: the GPU has finished with it (the browser frees on its own and cannot wait)
-    pub(crate) fn settle(dev: &Device) -> Result<()> {
-        match dev.wait_idle() {
-            Err(GpuError::Unsupported(_)) => Ok(()),
-            r => r,
-        }
     }
 
     /// (GAME2 wave 4b) grow: twice the layers or `want`, whichever is more
     fn grow_to(&mut self, dev: &Device, s: usize, c: usize, size: u32, mips: u32, want: u32) -> Result<()> {
         let old_cap = self.arrays[s][c].cap;
-        let cap = if old_cap == 0 { 4 } else { old_cap.saturating_mul(2) }.max(want).min(self.max_layers);
+        let mut cap = if old_cap == 0 { 4 } else { old_cap.saturating_mul(2) }.max(want).min(self.max_layers);
+        // (the old one is still there beside the new one: where twice the layers are refused, a few more than there are may do)
+        let need = old_cap.saturating_add(1).max(want).min(self.max_layers);
+        for less in [need.saturating_add(need / 8).min(self.max_layers), need] {
+            match self.remake(dev, s, c, size, mips, cap) {
+                Err(GpuError::OutOfMemory) if less < cap => cap = less,
+                r => return r,
+            }
+        }
         self.remake(dev, s, c, size, mips, cap)
     }
 

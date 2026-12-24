@@ -8,6 +8,8 @@
 //                                     coverage of 2 x 2 samples per texel), normals in the parts' frame (0 ..= 1; alpha the
 //                                     depth), MASK parts with their holes; empty texels take the colour of the nearest covered
 //                                     ones (bilinear filtering at an edge fetches no black)
+//   bake_fine(&parts, frames, size, samples)   (the region's trees) the same with finer samples and depths everywhere, for
+//                                     Renderer::add_impostor_deep
 //   Renderer::add_impostor(&bake)     both atlases as textures, a quad of four vertices carrying the impostor (lib.rs): a mesh
 //                                     like any other for instances and detail levels (the last level of a tree), its lists
 //                                     drawn by the impostor pipelines
@@ -252,6 +254,219 @@ pub fn bake(parts: &[ImpostorPart], frames: u32, size: u32) -> Option<ImpostorBa
     }
     dilate(&mut albedo, &mut normal, n, size);
     Some(ImpostorBake { frames, size, albedo, normal, center: [c[0] as f32, c[1] as f32, c[2] as f32], radius: radius as f32 })
+}
+
+/// (GAME2, the region's trees) `bake` for a deep impostor (Renderer::add_impostor_deep): `samples` x `samples` (1 ..= 4) a texel; parts with holes keep their
+/// normals as they are given (a crown's outside, whichever face of a leaf one sees), the others turn theirs to the eye; where a picture shows nothing its
+/// colour, normal and depth go over smoothly from what it shows round about (a depth's error there would move a crown's edge)
+pub fn bake_fine(parts: &[ImpostorPart], frames: u32, size: u32, samples: u32) -> Option<ImpostorBake> {
+    if !(2..=32).contains(&frames) || size < 8 || frames * size > IMPOSTOR_ATLAS_MAX || !(1..=4).contains(&samples) {
+        return None;
+    }
+    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+    let mut any = false;
+    for p in parts {
+        for &i in p.indices {
+            let v = p.positions.get(i as usize)?;
+            any = true;
+            for k in 0..3 {
+                lo[k] = lo[k].min(v[k]);
+                hi[k] = hi[k].max(v[k]);
+            }
+        }
+    }
+    if !any {
+        return None;
+    }
+    let c: [f32; 3] = core::array::from_fn(|k| 0.5 * (lo[k] + hi[k]));
+    let mut r2 = 0.0f64;
+    for p in parts {
+        for &i in p.indices {
+            let v = p.positions[i as usize];
+            let d = [(v[0] - c[0]) as f64, (v[1] - c[1]) as f64, (v[2] - c[2]) as f64];
+            r2 = r2.max(math::dot(d, d));
+        }
+    }
+    let radius = math::sqrt(r2) * 1.02 + 1e-9;
+    let srgb = Srgb::new();
+    let n = frames * size;
+    let mut albedo = vec![0u8; (n * n * 4) as usize];
+    let mut normal = vec![0u8; (n * n * 4) as usize];
+    let ss = (size * samples) as usize;
+    // per sample: depth, the part and its corner's place in `col`
+    let mut depth = vec![f32::NEG_INFINITY; ss * ss];
+    let mut col = vec![[0.0f32; 3]; ss * ss];
+    let mut nrm = vec![[0.0f32; 3]; ss * ss];
+    // (each part's points on the sample grid: one after the other)
+    let mut at: Vec<[f32; 3]> = Vec::new();
+    for fj in 0..frames {
+        for fi in 0..frames {
+            let d = frame_dir(fi, fj, frames);
+            let (right, up) = frame_axes(d);
+            let f = |v: V3| [v[0] as f32, v[1] as f32, v[2] as f32];
+            let (d, right, up, one) = (f(d), f(right), f(up), (1.0 / radius) as f32);
+            depth.iter_mut().for_each(|x| *x = f32::NEG_INFINITY);
+            let dot = |a: [f32; 3], b: [f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+            for p in parts {
+                at.clear();
+                at.extend(p.positions.iter().map(|v| {
+                    let q = [(v[0] - c[0]) * one, (v[1] - c[1]) * one, (v[2] - c[2]) * one];
+                    [(dot(q, right) * 0.5 + 0.5) * ss as f32, (-dot(q, up) * 0.5 + 0.5) * ss as f32, dot(q, d)]
+                }));
+                let tex = p.texture.as_ref().filter(|t| t.width > 0 && t.height > 0 && t.rgba.len() >= (t.width * t.height * 4) as usize);
+                for t in p.indices.chunks_exact(3) {
+                    let (a, b, e) = (t[0] as usize, t[1] as usize, t[2] as usize);
+                    let (pa, pb, pc) = (at[a], at[b], at[e]);
+                    let area = (pb[0] - pa[0]) * (pc[1] - pa[1]) - (pb[1] - pa[1]) * (pc[0] - pa[0]);
+                    if area.abs() < 1e-9 {
+                        continue;
+                    }
+                    let inv = 1.0 / area;
+                    let x0 = pa[0].min(pb[0]).min(pc[0]).max(0.0) as usize;
+                    let x1 = (pa[0].max(pb[0]).max(pc[0]).max(0.0) as usize).min(ss - 1);
+                    let y0 = pa[1].min(pb[1]).min(pc[1]).max(0.0) as usize;
+                    let y1 = (pa[1].max(pb[1]).max(pc[1]).max(0.0) as usize).min(ss - 1);
+                    // (the weights go up by the same from sample to sample)
+                    let (gx0, gx1) = ((pb[1] - pc[1]) * inv, (pc[1] - pa[1]) * inv);
+                    let (gy0, gy1) = ((pc[0] - pb[0]) * inv, (pa[0] - pc[0]) * inv);
+                    let (sx, sy) = (x0 as f32 + 0.5, y0 as f32 + 0.5);
+                    let mut r0 = ((pb[0] - sx) * (pc[1] - sy) - (pb[1] - sy) * (pc[0] - sx)) * inv;
+                    let mut r1 = ((pc[0] - sx) * (pa[1] - sy) - (pc[1] - sy) * (pa[0] - sx)) * inv;
+                    for y in y0..=y1 {
+                        let (mut w0, mut w1) = (r0, r1);
+                        for x in x0..=x1 {
+                            let w2 = 1.0 - w0 - w1;
+                            if w0 >= 0.0 && w1 >= 0.0 && w2 >= 0.0 {
+                                let z = w0 * pa[2] + w1 * pb[2] + w2 * pc[2];
+                                let k = y * ss + x;
+                                if z > depth[k] {
+                                    let mut s = p.base_color;
+                                    if let Some(t) = tex {
+                                        let m = |q: usize| w0 * p.uvs[a][q] + w1 * p.uvs[b][q] + w2 * p.uvs[e][q];
+                                        let wrap = |u: f32, n: u32| { let f = u - (u as i32) as f32; (((if f < 0.0 { f + 1.0 } else { f }) * n as f32) as usize).min(n as usize - 1) };
+                                        let o = (wrap(m(1), t.height) * t.width as usize + wrap(m(0), t.width)) * 4;
+                                        let px = &t.rgba[o..o + 4];
+                                        let lin = |b: u8| if t.srgb { srgb.decode[b as usize] } else { b as f32 / 255.0 };
+                                        s = [s[0] * lin(px[0]), s[1] * lin(px[1]), s[2] * lin(px[2]), s[3] * px[3] as f32 / 255.0];
+                                    }
+                                    if p.alpha_cutoff.is_none_or(|cut| s[3] >= cut) {
+                                        let q = |i: usize| w0 * p.normals[a][i] + w1 * p.normals[b][i] + w2 * p.normals[e][i];
+                                        let mut nn = [q(0), q(1), q(2)];
+                                        if p.alpha_cutoff.is_none() && dot(nn, d) < 0.0 {
+                                            nn = nn.map(|v| -v);
+                                        }
+                                        depth[k] = z;
+                                        col[k] = [s[0], s[1], s[2]];
+                                        nrm[k] = nn;
+                                    }
+                                }
+                            }
+                            w0 += gx0;
+                            w1 += gx1;
+                        }
+                        r0 += gy0;
+                        r1 += gy1;
+                    }
+                }
+            }
+            resolve_fine(&depth, &col, &nrm, size as usize, samples as usize, &srgb, &mut |x, y, a, b| {
+                let o = (((fj as usize * size as usize + y) * n as usize) + fi as usize * size as usize + x) * 4;
+                albedo[o..o + 4].copy_from_slice(&a);
+                normal[o..o + 4].copy_from_slice(&b);
+            });
+        }
+    }
+    Some(ImpostorBake { frames, size, albedo, normal, center: c, radius: radius as f32 })
+}
+
+/// a frame's samples to its texels: each the mean of what covers it; empty ones from the finest of the coarser means round them that has something
+fn resolve_fine(depth: &[f32], col: &[[f32; 3]], nrm: &[[f32; 3]], size: usize, s: usize, srgb: &Srgb, put: &mut dyn FnMut(usize, usize, [u8; 4], [u8; 4])) {
+    // (colour, normal, depth, how much of it is there), level by level
+    let mut levels: Vec<(usize, Vec<[f32; 8]>)> = Vec::new();
+    let mut first = vec![[0.0f32; 8]; size * size];
+    for y in 0..size {
+        for x in 0..size {
+            let q = &mut first[y * size + x];
+            for j in 0..s {
+                for i in 0..s {
+                    let k = (y * s + j) * size * s + x * s + i;
+                    if depth[k] > f32::NEG_INFINITY {
+                        let (c, n) = (col[k], nrm[k]);
+                        for (a, b) in q.iter_mut().zip([c[0], c[1], c[2], n[0], n[1], n[2], depth[k], 1.0]) {
+                            *a += b;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    levels.push((size, first));
+    while let Some((m, l)) = levels.last() && *m > 1 {
+        let h = m.div_ceil(2);
+        let mut v = vec![[0.0f32; 8]; h * h];
+        for y in 0..*m {
+            for x in 0..*m {
+                let q = &l[y * m + x];
+                if q[7] > 0.0 {
+                    let o = &mut v[y / 2 * h + x / 2];
+                    for k in 0..8 {
+                        o[k] += q[k] / q[7];
+                    }
+                }
+            }
+        }
+        // (a mean of means: each square that has something counts once)
+        levels.push((h, v));
+    }
+    let byte = |v: f32| ((v * 0.5 + 0.5) * 255.0 + 0.5).clamp(0.0, 255.0) as u8;
+    // (as many texels over the half as the parts cover: thin boughs that fill none of them would be gone)
+    let mut hist = [0u32; 256];
+    let mut all = 0.0f64;
+    let share = |q: &[f32; 8]| q[7] / (s * s) as f32;
+    for q in &levels[0].1 {
+        hist[(share(q) * 255.0 + 0.5) as usize & 255] += 1;
+        all += share(q) as f64;
+    }
+    let mut over = 0u32;
+    let mut cut = 255usize;
+    while cut > 40 && (over + hist[cut]) as f64 <= all {
+        over += hist[cut];
+        cut -= 1;
+    }
+    let gain = (127.5 / (cut as f32 + 0.5)).max(1.0);
+    for y in 0..size {
+        for x in 0..size {
+            let here = levels[0].1[y * size + x];
+            let mut q = here;
+            if q[7] <= 0.0 {
+                // (between the four of a coarser level about it, as far as they have something)
+                for (l, (m, v)) in levels.iter().enumerate().skip(1) {
+                    let je = (1usize << l) as f32;
+                    let (fx, fy) = ((x as f32 + 0.5) / je - 0.5, (y as f32 + 0.5) / je - 0.5);
+                    let (ix, iy) = (if fx < 0.0 { -1 } else { fx as i32 }, if fy < 0.0 { -1 } else { fy as i32 });
+                    let (tx, ty) = (fx - ix as f32, fy - iy as f32);
+                    for (dx, dy, w) in [(0, 0, (1.0 - tx) * (1.0 - ty)), (1, 0, tx * (1.0 - ty)), (0, 1, (1.0 - tx) * ty), (1, 1, tx * ty)] {
+                        let (a, b) = (ix + dx, iy + dy);
+                        if a >= 0 && b >= 0 && (a as usize) < *m && (b as usize) < *m {
+                            let o = v[b as usize * m + a as usize];
+                            if o[7] > 0.0 {
+                                for k in 0..8 {
+                                    q[k] += w.max(1e-4) * o[k] / o[7];
+                                }
+                            }
+                        }
+                    }
+                    if q[7] > 0.0 {
+                        break;
+                    }
+                }
+            }
+            let g = 1.0 / q[7].max(1e-9);
+            let l = math::sqrt((q[3] * q[3] + q[4] * q[4] + q[5] * q[5]) as f64).max(1e-9) as f32;
+            let a = (share(&here) * gain * 255.0 + 0.5).min(255.0) as u8;
+            put(x, y, [srgb.encode(q[0] * g), srgb.encode(q[1] * g), srgb.encode(q[2] * g), a], [byte(q[3] / l), byte(q[4] / l), byte(q[5] / l), byte(if q[7] > 0.0 { q[6] * g } else { 0.0 })]);
+        }
+    }
 }
 
 /// empty texels take the colour and normal of a covered neighbour (four passes, inside each frame), alpha stays 0

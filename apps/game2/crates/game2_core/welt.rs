@@ -45,6 +45,30 @@ pub(crate) const EBENE_SPERRE_6: u32 = 32768;
 pub const EBENE_LADUNG: u32 = 1024;
 /// a low-loader's neck, its ramps while they stand up (tieflader.rs): in everybody's way but the tractor's, no wheel rolls there
 pub const EBENE_HALS: u32 = 1 << 16;
+/// (besides EBENE_WELT) the parapets of the region's bridges: solid like any wall, but nothing whose hull they stop rolls up on them (unter_dem_rad)
+pub const EBENE_BRUEST: u32 = 1 << 17;
+
+/// what a wheel or a track's roller stands on: the first thing a ray down from it meets, no parapet (`bruest`: that too, for a hull so high that it would go over one)
+pub(crate) fn unter_dem_rad(w: &physics::World, von: Vec3, hin: Vec3, weit: f64, filter: &physics::Filter, bruest: bool) -> Option<(BodyId, physics::query::RayHit)> {
+    let mut f = *filter;
+    for _ in 0..3 {
+        let (id, h) = w.ray_cast(von, hin, weit, &f)?;
+        if bruest || w.body(id).is_none_or(|b| b.layers & EBENE_BRUEST == 0) {
+            return Some((id, h));
+        }
+        f = f.excluding(id);
+    }
+    None
+}
+
+/// the same among the bodies `nahe` has looked up round the vehicle (fahrwerk.rs, spueren): only a wheel over a parapet asks the whole world again
+pub(crate) fn nah_unter_dem_rad(nahe: &physics::Nearby, w: &physics::World, von: Vec3, hin: Vec3, weit: f64, filter: &physics::Filter, bruest: bool) -> Option<(BodyId, physics::query::RayHit)> {
+    let (id, h) = nahe.ray_cast(w, von, hin, weit)?;
+    if bruest || w.body(id).is_none_or(|b| b.layers & EBENE_BRUEST == 0) {
+        return Some((id, h));
+    }
+    unter_dem_rad(w, von, hin, weit, filter, bruest)
+}
 
 /// does a box [min, max] of the town touch the box around one of the exception boxes
 fn beruehrt(lo: Vec3, hi: Vec3, ohne: &[Kasten]) -> bool {

@@ -8,7 +8,7 @@ expect "Landstrich" exists
 expect "Startwert: 1912" exists
 click "Landstrich"
 wait 100
-expect text:"Das Land entsteht beim Start: etwa eine halbe Minute." exists
+expect text:"Das Land entsteht beim Start: etwa eine Minute." exists
 size 1600 900
 wait 100
 shot build/landstrich_wahl.png

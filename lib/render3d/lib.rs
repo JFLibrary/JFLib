@@ -74,6 +74,7 @@ use core::cell::Cell;
 use gpu::*;
 
 mod air;
+mod air_body;
 mod compact;
 /// (engine performance research L1) a frame's passes in finer parts (Scene::set_pass_detail)
 mod detail;
@@ -82,7 +83,7 @@ mod dfg;
 pub mod effects;
 mod env;
 pub mod gltf;
-mod ground_paint;
+mod ground_map;
 mod hdr;
 mod hiz;
 /// (GAME2 wave 4b) impostors: a mesh's pictures from a hemisphere of directions, baked on the CPU, drawn as one quad
@@ -91,6 +92,7 @@ pub mod impostor;
 pub mod ktx2;
 mod look;
 pub mod math;
+mod patience;
 pub mod particles;
 mod plants;
 mod far_shadow;
@@ -105,28 +107,32 @@ mod store;
 mod temporal;
 mod terrain;
 mod texture;
+mod tracks;
 pub mod water;
 
 pub(crate) use store::{Counts, Ids, Kind, Pool, slot};
 
 pub use air::{Air, AirLight, AirModel, Clouds, Fog, FogBand};
+pub use air_body::CloudBody;
 pub use compact::{CompactGrid, CompactVertices, center_uvs};
 pub use detail::PassDetail;
 pub use dfg::{DFG, DFG_N, dfg_table};
 pub use env::{Environment, EnvironmentData, SKY_SIZE, Sky, env_dir, env_face, from_half, to_half};
 pub use shadow::{CASCADES_MAX, Cascade, Shadows};
 pub use far_shadow::{FarShadowStats, FarShadows};
-pub use plants::{PLANT_KINDS_MAX, PLANT_LEVELS_MAX, PLANT_PARTS_MAX, PlantKind, PlantLevel, PlantMask, PlantStats};
+pub use plants::{PLANT_KINDS_MAX, PLANT_LEVELS_MAX, PLANT_PARTS_MAX, PlantBed, PlantKind, PlantLanes, PlantLevel, PlantMask, PlantRows, PlantStats, PLANT_BED_CORNERS_MAX};
 pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
-pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows};
+pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows, Weather};
 pub use post::{Antialias, Outline};
+pub use patience::Patience;
 pub use quality::{GpuClass, Quality};
-pub use ground_paint::{GROUND_LEVELS, GroundPaint, GroundTexel};
+pub use ground_map::{GROUND_HIGH, GROUND_KINDS, GROUND_LEVELS_MAX, GROUND_MATERIALS, GROUND_TILE, GROUND_TILES_A_FRAME, GROUND_TILES_MAX, GroundCrowns, GroundMap, GroundMaterial, GroundTexels, GroundTile, ground_blocks};
 pub use smoke::{Emission, Gusts, Puff, SmokeDetail, Stir};
 pub use smoke_sheet::Sheet;
 pub use temporal::{Temporal, TemporalStats};
-pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_LEVELS_MAX, TerrainCut, TerrainDesc, TerrainHole, TerrainInfo, TerrainLayer, TerrainSource, TerrainUpdate};
-pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, PassTimes, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
+pub use tracks::{GroundTracks, TRACK_LEVELS_MAX, TRACK_SIZE, TRACK_TILES};
+pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_HOLES_MAX, TERRAIN_LAYERS, TERRAIN_LEVELS_MAX, TerrainDesc, TerrainHole, TerrainInfo, TerrainLayer, TerrainSource, TerrainUpdate};
+pub use scene::{Camera, FrameStats, Hands, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, PassTimes, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
 pub use scene::skin::{SKIN_JOINTS_MAX, SkinData, SkinInfo, SkinStats};
 pub use texture::{CLASSES, CLASS_MAX, CLASS_MIN, Mip, Sampling, TextureData, TextureId, TextureInfo, TextureRef, Wrap, class_of, mip_chain};
 pub use water::{DryBox, Ripple, Water, WaterCell, WaterDetail, WaterKind, WaterLook, WaterSheet, WATER_KINDS, WATER_SHEETS};
@@ -222,6 +228,9 @@ pub const TERRAIN_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!
 pub const LOOK_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.wgsl"), include_str!("look.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"));
 pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"),
                                             include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"));
+/// (GAME2, the region) a terrain with a map on it (ground_map.rs) or holes in it: the terrain's look with look_ground.wgsl
+pub const GROUND_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"), include_str!("look_ground.wgsl"),
+                                      include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"));
 pub const HDR_WGSL: &str = include_str!("hdr.wgsl");
 /// (GAME2 engine wave 1) the maps of the sun's shadows beyond the cascades
 pub const FAR_SHADOW_WGSL: &str = include_str!("far_shadow.wgsl");
@@ -231,7 +240,8 @@ pub const PLANTS_WGSL: &str = concat!(include_str!("vertex.wgsl"), include_str!(
                                      include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"), include_str!("plants.wgsl"));
 /// (engine wave 1) the air: the sky's table, the pass over the scene's image, the last pass with a pattern against bands (air.rs); the
 /// particles seen through it
-pub const AIR_WGSL: &str = concat!(include_str!("hdr.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"), include_str!("air.wgsl"));
+pub const AIR_WGSL: &str = concat!(include_str!("hdr.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"), include_str!("air.wgsl"),
+                                   include_str!("air_body.wgsl"), include_str!("air_trace.wgsl"));
 pub const PARTICLES_AIR_WGSL: &str = concat!(include_str!("particles.wgsl"), include_str!("air_over.wgsl"), include_str!("particles_air.wgsl"));
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_SKY_SPV: &[u32] = spv::FS_SKY;
@@ -241,6 +251,13 @@ pub const FS_AIR_SPV: &[u32] = spv::FS_AIR;
 pub const FS_COMPOSE_AIR_SPV: &[u32] = spv::FS_COMPOSE_AIR;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_FINAL_AIR_SPV: &[u32] = spv::FS_FINAL_AIR;
+/// (GAME2, the region) the clouds' image (air_body.rs)
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_BODY_TRACE_SPV: &[u32] = spv::FS_BODY_TRACE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_BODY_RESOLVE_SPV: &[u32] = spv::FS_BODY_RESOLVE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_BODY_MOVED_SPV: &[u32] = spv::FS_BODY_MOVED;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_PARTICLE_AIR_SPV: &[u32] = spv::FS_PARTICLE_AIR;
 #[cfg(not(target_arch = "wasm32"))]
@@ -317,9 +334,9 @@ pub const FS_TERRAIN_LOOK_SPV: &[u32] = spv::FS_TERRAIN_LOOK;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_TERRAIN_LOOK_SPLIT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_SPLIT;
 #[cfg(not(target_arch = "wasm32"))]
-pub const FS_TERRAIN_LOOK_CUT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_CUT;
+pub const FS_TERRAIN_GROUND_SPV: &[u32] = spv::FS_TERRAIN_GROUND;
 #[cfg(not(target_arch = "wasm32"))]
-pub const FS_TERRAIN_LOOK_SPLIT_CUT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_SPLIT_CUT;
+pub const FS_TERRAIN_GROUND_SPLIT_SPV: &[u32] = spv::FS_TERRAIN_GROUND_SPLIT;
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_HDR_SPV: &[u32] = spv::VS_HDR;
 #[cfg(not(target_arch = "wasm32"))]
@@ -350,7 +367,8 @@ pub const VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH;
 pub const SMOKE_WGSL: &str = concat!(include_str!("smoke.wgsl"), include_str!("air_over.wgsl"));
 pub const SMOKE_SHEET_WGSL: &str = include_str!("smoke_sheet.wgsl");
 /// (GAME2, the river) water (water.rs): it lies in the same air
-pub const WATER_WGSL: &str = concat!(include_str!("hdr.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"), include_str!("air.wgsl"), include_str!("water.wgsl"));
+pub const WATER_WGSL: &str = concat!(include_str!("hdr.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"), include_str!("air.wgsl"),
+                                     include_str!("air_body.wgsl"), include_str!("water.wgsl"));
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_WATER_SPV: &[u32] = spv::VS_WATER;
 #[cfg(not(target_arch = "wasm32"))]
@@ -600,6 +618,10 @@ const FLAG_DOUBLE: u32 = 2;
 const FLAG_TOON: u32 = 4;
 /// (GAME2, the region's woods) MaterialDesc::leaves (look.wgsl LEAVES), its values' word
 const FLAG_LEAVES: u32 = 16;
+/// (GAME2, the region's houses) MaterialDesc::rooms (look.wgsl ROOMS); the first row of a family (Renderer::add_material_family, look.wgsl FAMILY)
+const FLAG_ROOMS: u32 = 32;
+const FLAG_FAMILY: u32 = 64;
+const FLAG_STOREYS: u32 = 128;
 const LEAVES_WORD: usize = 19;
 const TOON_WORD: usize = 18;
 
@@ -643,7 +665,14 @@ impl Toon {
 /// material): both sides of a face are lit with the normal the mesh gives (a crown's outside, not the card's), the sun behind it shines through,
 /// nothing shines.  Whole numbers in u darken: a card whose u runs from k to k + 1 (the texture repeats) has k steps less light, deep in a crown.
 /// An impostor drawn with such a material takes its base colour as a tint (tints_impostor; others: none).  Made with `new`, changed field by field (it may
-/// grow); the values go to the GPU in steps of 1/255
+/// grow); the values go to the GPU in steps of 1/255.
+///
+/// `cards`: the mesh is made of cards that thin out with the distance (draw.wgsl leaf_card).  Each card has four vertices of its own, one after the
+/// other round it, corner 0 to 3; its u is depth (0 ..= 7, whole) + 8 * corner + the texture's u (0 .. 1, never 0 itself), its v turn (0 ..= 63, whole: which
+/// goes when, the highest first) + the texture's v.  As long as a card's diagonal is larger than 1 / CARD_FULL of half the view's height all are there;
+/// farther away the share of them falls with that size down to CARD_LEAST, each growing and shrinking about its own middle, and those that are left grow by
+/// share ^ -CARD_GROW.  A level with fewer indices (Renderer::add_mesh_level) may leave out the turns above `card_share` of its threshold: nothing is seen of
+/// the change
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct Leaves {
@@ -653,11 +682,33 @@ pub struct Leaves {
     pub step: f32,
     /// an impostor its instance has become takes the base colour as a tint (false: its picture has that colour already)
     pub tints_impostor: bool,
+    /// the mesh's cards thin out with the distance (above)
+    pub cards: bool,
 }
 
 impl Leaves {
+    /// (as draw.wgsl has them)
+    pub const CARD_FULL: f32 = 16.0;
+    pub const CARD_LEAST: f32 = 0.45;
+    pub const CARD_GROW: f32 = 0.50;
+
     pub const fn new(through: f32, step: f32) -> Leaves {
-        Leaves { through, step, tints_impostor: true }
+        Leaves { through, step, tints_impostor: true, cards: false }
+    }
+
+    /// the share of a mesh's cards that are there where a card's diagonal is `size` of half the view's height
+    pub fn card_share(size: f32) -> f32 {
+        (size * Leaves::CARD_FULL).clamp(Leaves::CARD_LEAST, 1.0)
+    }
+
+    /// how large a card of this turn (0 ..= 63) is against itself where this share of them is there (0: gone)
+    pub fn card_size(turn: u32, share: f32) -> f32 {
+        let s = share * 1.12;
+        let there = ((s - (turn as f32 + 0.5) / 64.0) / 0.12).clamp(0.0, 1.0);
+        // (what all of them cover together, those that are just going included)
+        let new = ((s - 1.0) / 0.12).clamp(0.0, 1.0);
+        let all = s - 0.12 + 0.04 * (1.0 - new * new * new);
+        there * math::exp(-Leaves::CARD_GROW as f64 * math::ln(all.max(1e-6) as f64)) as f32
     }
 
     fn word(&self) -> Result<u32> {
@@ -666,12 +717,12 @@ impl Leaves {
             return Err(GpuError::Invalid("Leaves: through and step 0 ..= 1"));
         }
         let b = |v: f32| (v * 255.0 + 0.5) as u32;
-        Ok(b(self.through) | b(self.step) << 8 | (self.tints_impostor as u32) << 16)
+        Ok(b(self.through) | b(self.step) << 8 | (self.tints_impostor as u32) << 16 | (self.cards as u32) << 17)
     }
 
     fn of_word(w: u32) -> Leaves {
         let unit = |s: u32| (w >> s & 255) as f32 / 255.0;
-        Leaves { through: unit(0), step: unit(8), tints_impostor: w >> 16 & 1 == 1 }
+        Leaves { through: unit(0), step: unit(8), tints_impostor: w >> 16 & 1 == 1, cards: w >> 17 & 1 == 1 }
     }
 }
 
@@ -782,16 +833,64 @@ pub struct MaterialDesc {
     pub detail: Option<look::Detail>,
     /// (GAME2, the region's woods) leaves on cards (None: a surface like any other).  Not together with `toon` (Invalid)
     pub leaves: Option<Leaves>,
+    /// (GAME2, the region's houses) windows with rooms behind their panes (None: a surface like any other).  Opaque alone, not together with `toon`,
+    /// `leaves` or `detail` (Invalid)
+    pub rooms: Option<Rooms>,
+}
+
+/// (GAME2, the region's houses) windows on upright faces, and the rooms one sees through them without a triangle of theirs (docs/RENDER3D.md "Fenster mit
+/// Räumen"; look.wgsl `room_seen`, drawn by scenes with a sky light).  The material's base texture is a sheet of `cells` windows, each a cell: the frame
+/// with its bars, premultiplied by its alpha, which says how solid it is (0: a pane); its normal map gives the frame its edges.  `inside` is a sheet of
+/// 8 x 8 tiles, premultiplied: what hangs behind a pane (row 0), walls of dwellings (1) and of other rooms (2), what stands in dwellings (3) and in others
+/// (6), walls of shops (4) and their windows' goods (5).
+///
+/// What a window is, its corners say: the whole parts of their uv plus 1 its breadth and height in sixteenths of a metre, the length of their normals less 1
+/// its number (`Rooms::code`).  The emission is what a lamp in a room gives
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rooms {
+    pub inside: TextureRef,
+    /// 1 ..= 64 cells across and down
+    pub cells: [u32; 2],
+    /// no single windows but a picture of whole storeys for the distance: opaque, its panes (alpha 0) dark and with the sky in them, no rooms; its normals
+    /// and uv say nothing.  Else the material is of the MASK class (nothing of it is dropped: its lists are apart from the walls', whose shader stays small)
+    pub storeys: bool,
+    /// what the years leave on the walls of a storey's picture (as Detail::weather)
+    pub weather: Option<Weather>,
+}
+
+impl Rooms {
+    /// the length of the normals of a window: its seed (what hangs and stands there, how large the room is), the kind of room (0 a dwelling; 1 ..= 5 others,
+    /// their tiles are column `kind` of rows 2 and 6: a kitchen, stairs, an office, a classroom, 5 a large hall; 6 ..= 11 shops, columns 0 ..= 5 of rows 4 and
+    /// 5; 14 a church, 15 an empty room: columns 6 and 7 of rows 2 and 6), whether a lamp is on, which tile of row 0 hangs behind the pane
+    pub fn code(seed: u8, kind: u8, lamp: bool, cloth: Option<u8>) -> f32 {
+        (seed as u32 | (kind as u32 & 15) << 8 | (lamp as u32) << 12 | 1 << 13 | cloth.map_or(1 << 17, |c| (c as u32 & 7) << 14)) as f32 + 1.0
+    }
+
+    /// the whole part of uv for a length in metres (up to 4)
+    pub fn metres(m: f32) -> f32 {
+        ((m * 16.0 + 0.5) as i32 - 1).clamp(0, 63) as f32
+    }
+}
+
+/// (GAME2, the region's houses) how long the normals of a mesh are for the k-th material of a family (Renderer::add_material_family; k up to 30)
+pub fn family_normal(k: u32) -> f32 {
+    f32::from_bits((127 + 2 * k.min(30)) << 23)
 }
 
 impl MaterialDesc {
     pub const fn new(material: Material) -> MaterialDesc {
-        MaterialDesc { material, blend: false, double_sided: false, toon: None, detail: None, leaves: None }
+        MaterialDesc { material, blend: false, double_sided: false, toon: None, detail: None, leaves: None, rooms: None }
     }
 
     /// the lists and pipelines its instances take: Blend when blended, else the Material's
     pub const fn alpha_class(&self) -> AlphaClass {
-        if self.blend { AlphaClass::Blend } else { self.material.alpha_class() }
+        if self.blend {
+            AlphaClass::Blend
+        } else if matches!(self.rooms, Some(Rooms { storeys: false, .. })) {
+            AlphaClass::Mask
+        } else {
+            self.material.alpha_class()
+        }
     }
 
     /// the 80 bytes of draw.wgsl's Material
@@ -803,6 +902,7 @@ impl MaterialDesc {
             Some(_) if self.blend => return Err(GpuError::Invalid("MaterialDesc: a blended material has no alpha_cutoff (glTF: alphaCutoff is MASK's)")),
             Some(v) if v.is_finite() && v >= 0.0 => v,
             Some(_) => return Err(GpuError::Invalid("Material: alpha_cutoff must be finite and not negative")),
+            None if matches!(self.rooms, Some(Rooms { storeys: false, .. })) => 0.0,
             None => -1.0,
         };
         let toon = match &self.toon {
@@ -814,8 +914,16 @@ impl MaterialDesc {
             Some(l) => l.word()?,
             None => 0,
         };
+        if let Some(k) = &self.rooms {
+            if self.toon.is_some() || self.leaves.is_some() || self.detail.is_some() || self.blend || m.alpha_cutoff.is_some() || self.double_sided {
+                return Err(GpuError::Invalid("MaterialDesc: rooms are opaque, single-sided and without another look or detail textures"));
+            }
+            if k.cells.iter().any(|c| !(1..=64).contains(c)) {
+                return Err(GpuError::Invalid("Rooms: 1 ..= 64 cells across and down"));
+            }
+        }
         let flags = if self.blend { FLAG_BLEND } else { 0 } | if self.double_sided { FLAG_DOUBLE } else { 0 } | if self.toon.is_some() { FLAG_TOON } else { 0 }
-            | if self.detail.is_some() { look::FLAG_DETAIL } else { 0 } | if self.leaves.is_some() { FLAG_LEAVES } else { 0 };
+            | if self.detail.is_some() { look::FLAG_DETAIL } else { 0 } | if self.leaves.is_some() { FLAG_LEAVES } else { 0 } | match &self.rooms { Some(k) => if k.storeys { FLAG_STOREYS } else { FLAG_ROOMS }, None => 0 };
         // (GAME2 wave 2b) the detail's values and textures (look.rs keeps its row)
         if let Some(d) = &self.detail {
             d.words(t)?;
@@ -823,6 +931,11 @@ impl MaterialDesc {
         Ok([b(c[0]), b(c[1]), b(c[2]), b(c[3]), b(e[0]), b(e[1]), b(e[2]), b(m.metallic), b(m.roughness), b(m.normal_scale),
             b(m.occlusion_strength), b(cutoff), t.word(&m.base_color_texture)?, t.word(&m.metallic_roughness_texture)?,
             t.word(&m.normal_texture)?, t.word(&m.occlusion_texture)?, t.word(&m.emissive_texture)?, flags, toon, leaves])
+    }
+
+    /// its row in the detail table (look.rs): of a material with rooms their sheet and its cells
+    fn second_row(&self) -> Option<look::Detail> {
+        self.rooms.map(|k| look::Detail { albedo: Some(k.inside), strength: k.cells[1] as f32 / 64.0, fade: [0.0, 0.001], weather: k.weather, ..look::Detail::new(k.cells[0] as f32) }).or(self.detail)
     }
 
     /// the textures it names (u32::MAX: none), for their counts of users
@@ -863,6 +976,8 @@ enum PoolOf {
 /// the pipelines of one colour format, the mesh pools and the material table of one device
 pub struct Renderer {
     pub(crate) dev: Device,
+    /// how long it waits for the GPU where it has to
+    pub(crate) patience: Patience,
     pub(crate) desc: RendererDesc,
     /// level Voll: one multi-draw for all lists; else one indirect draw per list
     pub(crate) multi: bool,
@@ -968,6 +1083,9 @@ pub struct Renderer {
     /// (GAME2 foundation round, S35) per slot of a mesh the views it is left out of (bits 0 to 3 the cascades, 4 the camera:
     /// set_mesh_views); counts the changes
     pub(crate) views: Vec<u8>,
+    /// (GAME2, the region's trees) per slot the mesh's own band of the cross-fade in sixteenths (set_lod_band); whether any ever had one
+    pub(crate) lod_bands: Vec<u8>,
+    pub(crate) banded: bool,
     pub(crate) views_gen: u64,
     /// (GAME2 engine wave 1) counts the changes of VIEWS_FAR alone; the numbers given to scenes with far shadows
     pub(crate) far_gen: u64,
@@ -1072,7 +1190,8 @@ fn main_pipeline(dev: &Device, md: &Modules, layout: &PipelineLayout, color: For
     };
     dev.create_render_pipeline(&RenderPipelineDesc {
         layout,
-        vertex: ShaderStage::new(&md.vs, "vs"),
+        // (cards of leaves that thin out, Leaves::cards: draw.wgsl's override 9)
+        vertex: ShaderStage { module: &md.vs, entry: "vs", constants: if double && class == AlphaClass::Mask { &[Constant { id: 9, value: 1.0 }] } else { &[] } },
         fragment: Some(fragment),
         buffers: &[],
         topology: Topology::Triangles,
@@ -1114,7 +1233,8 @@ impl Renderer {
             b(0, BindingKind::UniformBuffer, vf | Stages::FRAGMENT),
             b(1, BindingKind::StorageBufferRead, vf),
             b(2, BindingKind::UniformBuffer, Stages::FRAGMENT),
-            b(3, BindingKind::StorageBufferRead, Stages::FRAGMENT),
+            // ((GAME2, the region's trees) the vertex stage looks whether it draws cards of leaves)
+            b(3, BindingKind::StorageBufferRead, vf | Stages::FRAGMENT),
             b(4, BindingKind::StorageBufferRead, vf),
             b(5, BindingKind::StorageBufferRead, vf),
             // (G5c) the point and spot lights
@@ -1225,6 +1345,7 @@ impl Renderer {
             plants: None,
             fenced: Vec::new(),
             stamp: None,
+            patience: Patience::default(),
             records: Cell::new(0),
             uploads: 0,
             removals: 0,
@@ -1233,6 +1354,8 @@ impl Renderer {
             mesh_log: Vec::new(),
             mesh_log_at: 0,
             views: Vec::new(),
+            lod_bands: Vec::new(),
+            banded: false,
             views_gen: 0,
             far_gen: 0,
             far_log: Vec::new(),
@@ -1563,7 +1686,7 @@ impl Renderer {
                 return Err(e);
             }
         };
-        self.impostor_of(b, ta, tn, broad)
+        self.impostor_of(b, ta, tn, broad, false)
     }
 
     /// (GAME2, the region's woods) add_impostor with the levels of both atlases given (b's own texels are not looked at): made elsewhere, with as
@@ -1583,7 +1706,27 @@ impl Renderer {
                 return Err(e);
             }
         };
-        self.impostor_of(b, ta, tn, broad)
+        self.impostor_of(b, ta, tn, broad, false)
+    }
+
+    /// (GAME2, the region's trees) add_impostor_levels for a deep impostor: its pictures' depths (the normals' alpha; impostor::bake_fine fills them in
+    /// where nothing is shown) are looked at as well, so that the four pictures round a view meet in the same place, seen as from the eye's distance, and
+    /// what is lit is where the crown's surface is.  An instance's material of leaves (Leaves) lets the sun through what is green in the picture alone
+    pub fn add_impostor_deep(&mut self, b: &impostor::ImpostorBake, broad: f32, albedo: &TextureLevels, normal: &TextureLevels) -> Result<MeshId> {
+        let n = b.atlas();
+        if !(2..=32).contains(&b.frames) || b.size < 8 || albedo.size != n || normal.size != n || !albedo.srgb || normal.srgb {
+            return Err(GpuError::Invalid("add_impostor_deep: frames 2 ..= 32, size >= 8, levels of frames * size texels, the albedo sRGB, the normals linear"));
+        }
+        self.check_impostor(b)?;
+        let ta = self.add_texture_levels(albedo)?;
+        let tn = match self.add_texture_levels(normal) {
+            Ok(t) => t,
+            Err(e) => {
+                let _ = self.remove_texture(ta);
+                return Err(e);
+            }
+        };
+        self.impostor_of(b, ta, tn, broad, true)
     }
 
     fn check_impostor(&self, b: &impostor::ImpostorBake) -> Result<()> {
@@ -1594,11 +1737,11 @@ impl Renderer {
     }
 
     /// the quad over two atlases that are there
-    fn impostor_of(&mut self, b: &impostor::ImpostorBake, ta: TextureId, tn: TextureId, broad: f32) -> Result<MeshId> {
+    fn impostor_of(&mut self, b: &impostor::ImpostorBake, ta: TextureId, tn: TextureId, broad: f32, deep: bool) -> Result<MeshId> {
         let wa = self.textures.word(&Some(TextureRef { texture: ta, sampling: Sampling::LINEAR }))?;
         let wn = self.textures.word(&Some(TextureRef { texture: tn, sampling: Sampling::LINEAR }))?;
         let positions = [b.center; 4];
-        let normals: [[f32; 3]; 4] = core::array::from_fn(|k| [k as f32, b.frames as f32 + if broad < 0.98 { 0.5 * broad.max(0.02) } else { 0.0 }, f32::from_bits(wa)]);
+        let normals: [[f32; 3]; 4] = core::array::from_fn(|k| [k as f32, b.frames as f32 + if deep { 64.0 } else { 0.0 } + if broad < 0.98 { 0.5 * broad.max(0.02) } else { 0.0 }, f32::from_bits(wa)]);
         let uvs = [[b.radius, f32::from_bits(wn)]; 4];
         let mesh = match self.add_mesh(&MeshData { positions: &positions, normals: &normals, uvs: &uvs, indices: &[0, 1, 3, 0, 3, 2] }) {
             Ok(m) => m,
@@ -1689,7 +1832,7 @@ impl Renderer {
     fn reclaim(&mut self, wait: bool) -> Result<()> {
         if wait {
             if let Some(&(id, _)) = self.fenced.last() {
-                if !self.dev.wait(id, 10_000_000_000)? {
+                if !self.patience.wait(&self.dev, id)? {
                     return Err(GpuError::Timeout);
                 }
             }
@@ -1828,18 +1971,31 @@ impl Renderer {
     pub fn trim_to(&mut self, vertices: u32, indices16: u32, indices32: u32) -> Result<u64> {
         let dev = self.dev.clone();
         // (what loading left behind first)
-        let _ = dev.wait_idle();
-        let mut freed = self.textures.trim(&dev)?;
+        self.patience.settle(&dev)?;
+        let mut freed = self.textures.trim(&dev, self.patience)?;
         for (p, least) in [(&mut self.vertices, vertices), (&mut self.indices16, indices16), (&mut self.indices32, indices32)] {
             let b = p.trim(&dev, least)?;
             if b > 0 {
                 freed += b;
                 // (the pools are bound: scenes make their groups again)
                 self.bindings_gen += 1;
-                texture::Textures::settle(&dev)?;
+                self.patience.settle(&dev)?;
             }
         }
         Ok(freed)
+    }
+
+    /// (GAME2, the region) how long it waits for the GPU when it has to: before it hands out again what the GPU may still read (add_mesh, add_mesh_level), while
+    /// it trims.  A scene waits for its frames' slots as its renderer did when the scene was made
+    pub fn set_patience(&mut self, p: Patience) {
+        self.patience = p;
+    }
+
+    /// a mesh of so many vertices and 16-bit or 32-bit indices finds room as the pools are now: add_mesh grows none of them (a pool
+    /// that grows needs its new self beside the old one, more than a full card may have: a streamed world asks first and waits).  `vertices`:
+    /// of 32 bytes; two of a compact mesh (add_compact_mesh) count as one
+    pub fn meshes_fit(&self, vertices: u32, indices16: u32, indices32: u32) -> bool {
+        self.vertices.fits(vertices) && self.indices16.fits(indices16) && self.indices32.fits(indices32)
     }
 
     /// (G7f; tests, tools) per pool (vertices of 32 bytes ((GAME2 L3) two compact ones), 16-bit, 32-bit indices): elements up to its end, its room, and the free
@@ -1894,6 +2050,32 @@ impl Renderer {
         self.set_lod_users(m, true);
         self.log_mesh(m);
         Ok(())
+    }
+
+    /// (GAME2, the region's trees) a mesh's own band of the detail levels' cross-fade (Scene::set_lod_fade says what one is): its instances fade over the
+    /// share `band` (0 to 1.9, in sixteenths) above each threshold in every scene, whether it has one or not; the wider of the two holds.  0: the scene's
+    /// alone.  Invalid for a mesh the renderer does not have, another band
+    pub fn set_lod_band(&mut self, mesh: MeshId, band: f32) -> Result<()> {
+        let Some(m) = self.mesh_ids.get(mesh.0) else { return Err(GpuError::Invalid("set_lod_band: a mesh the renderer does not have")) };
+        if !(0.0..=1.9375).contains(&band) {
+            return Err(GpuError::Invalid("set_lod_band: a band of 0 ..= 1.9"));
+        }
+        if self.lod_bands.len() <= m {
+            self.lod_bands.resize(m + 1, 0);
+        }
+        let b = (band * 16.0 + 0.5) as u8;
+        if self.lod_bands[m] != b {
+            self.lod_bands[m] = b;
+            self.banded |= b > 0;
+            self.views_gen += 1;
+            self.log_mesh(m);
+        }
+        Ok(())
+    }
+
+    /// a mesh's own band (set_lod_band)
+    pub fn lod_band(&self, mesh: MeshId) -> f32 {
+        self.mesh_ids.get(mesh.0).and_then(|m| self.lod_bands.get(m)).map_or(0.0, |b| *b as f32 / 16.0)
     }
 
     /// (GAME2 foundation round, S35) in which views of its scenes a mesh's instances are drawn (MeshViews::ALL unless set; a new mesh
@@ -2055,9 +2237,39 @@ impl Renderer {
             self.material_tex[i] = tex;
         }
         self.mark_material(i as u32);
-        look::set_detail(self, i, d.detail.as_ref())?;
+        look::set_detail(self, i, d.second_row().as_ref())?;
         self.counts.reg.lock().set(Kind::Material, i, id);
         Ok(MaterialId(id))
+    }
+
+    /// (GAME2, the region's houses) materials that one mesh may mix, so that a whole block of a town is one draw instead of one for plaster, one for bricks,
+    /// one for tiles: rows of the table one after the other, their ids.  An instance takes the first; which of them a triangle is of, the length of
+    /// its corners' normals says (`family_normal(k)` for the k-th; a smooth surface's may shorten between its corners to a third).  2 ..= 31 opaque,
+    /// single-sided materials without the cartoon look (Invalid otherwise); only scenes with look.wgsl's pipelines tell them apart
+    pub fn add_material_family(&mut self, all: &[MaterialDesc]) -> Result<Vec<MaterialId>> {
+        if !(2..=31).contains(&all.len()) || all.iter().any(|d| d.alpha_class() != AlphaClass::Opaque || d.double_sided || d.toon.is_some()) {
+            return Err(GpuError::Invalid("add_material_family: 2 ..= 31 opaque, single-sided materials without the cartoon look"));
+        }
+        // (places in a row: those that removed materials left between others are given back)
+        let mut ids: Vec<MaterialId> = Vec::new();
+        let mut spare = Vec::new();
+        while ids.len() < all.len() {
+            let id = self.add_material_desc(&all[ids.len()])?;
+            if let (Some(l), Some(i)) = (ids.last().and_then(|l| self.material_ids.get(l.0)), self.material_ids.get(id.0)) && i != l + 1 {
+                spare.append(&mut ids);
+                spare.push(id);
+                continue;
+            }
+            ids.push(id);
+        }
+        for id in spare {
+            self.remove_material(id)?;
+        }
+        if let Some(i) = self.material_ids.get(ids[0].0) {
+            self.materials[i][FLAGS_WORD] |= FLAG_FAMILY;
+            self.mark_material(i as u32);
+        }
+        Ok(ids)
     }
 
     /// a row of the table; the next frame shows it.  A new alpha class moves the material's instances to the lists of
@@ -2070,16 +2282,21 @@ impl Renderer {
         let unit = |k: u32| ((w >> k) & 255) as f32 / 255.0;
         let toon = (flags & FLAG_TOON != 0).then(|| Toon { bands: w & 255, softness: unit(8), rim: unit(16), rim_width: unit(24) });
         let detail = look::detail_of(self, i);
-        self.set_material_desc(id, &MaterialDesc { material: *m, blend: flags & FLAG_BLEND != 0, double_sided: flags & FLAG_DOUBLE != 0, toon, detail, leaves: (flags & FLAG_LEAVES != 0).then(|| Leaves::of_word(self.materials[i][LEAVES_WORD])) })
+        // (rooms keep theirs in the same place)
+        let rooms = detail.filter(|_| flags & (FLAG_ROOMS | FLAG_STOREYS) != 0).and_then(|d| Some(Rooms { inside: d.albedo?, cells: [d.scale as u32, (d.strength * 64.0) as u32], storeys: flags & FLAG_STOREYS != 0, weather: d.weather }));
+        let detail = detail.filter(|_| rooms.is_none());
+        self.set_material_desc(id, &MaterialDesc { material: *m, blend: flags & FLAG_BLEND != 0, double_sided: flags & FLAG_DOUBLE != 0, toon, detail, leaves: (flags & FLAG_LEAVES != 0).then(|| Leaves::of_word(self.materials[i][LEAVES_WORD])), rooms })
     }
 
     /// (G7f) a row of the table with glTF's BLEND and doubleSided; the next frame shows it.  A new alpha class or side
     /// moves the material's instances to their new lists with their scenes' next prepare
     pub fn set_material_desc(&mut self, id: MaterialId, d: &MaterialDesc) -> Result<()> {
         let Some(i) = self.material_ids.get(id.0) else { return Err(GpuError::Invalid("set_material: no such material")) };
-        let words = d.words(&self.textures)?;
+        let mut words = d.words(&self.textures)?;
         self.pipelines_for(d)?;
         let row = &mut self.materials[i];
+        // (the first of a family stays that)
+        words[FLAGS_WORD] |= row[FLAGS_WORD] & FLAG_FAMILY;
         if Kindof::of_words(row) != Kindof::of_words(&words) {
             self.class_gen = self.class_gen.wrapping_add(1);
         }
@@ -2089,7 +2306,7 @@ impl Renderer {
         self.textures.use_all(&tex, true);
         self.material_tex[i] = tex;
         self.mark_material(i as u32);
-        look::set_detail(self, i, d.detail.as_ref())
+        look::set_detail(self, i, d.second_row().as_ref())
     }
 
     /// (G7f) a material goes: its id is invalid from now on, its textures lose a user, its place gets the next material

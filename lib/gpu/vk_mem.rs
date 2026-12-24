@@ -21,6 +21,10 @@
 // free); Upload = HOST_VISIBLE | HOST_COHERENT, preferably not device-local and uncached
 // (write-combined system memory for staging); Readback = HOST_VISIBLE, preferably
 // HOST_CACHED and coherent (non-coherent ranges are invalidated before reads, vk_res.rs).
+//
+// A request the driver refuses is made again on Windows for up to a second (raw_alloc): device memory
+// counts against what the system may give out altogether, and while Windows grows its page file every
+// request fails, however empty the graphics card is.
 
 use alloc::vec::Vec;
 
@@ -63,6 +67,10 @@ pub(crate) struct Allocator {
     props: vk::PhysicalDeviceMemoryProperties,
     /// bytes of device memory allocated from the driver (all blocks)
     pub reserved: u64,
+    /// (the tests) so many of the next requests to the driver count as refused
+    pub refuse: u32,
+    /// when waiting for memory was last in vain (plat::time_us; 0: never)
+    in_vain: u64,
 }
 
 const MIB: u64 = 1 << 20;
@@ -75,7 +83,7 @@ fn align_up(v: u64, a: u64) -> u64 {
 
 impl Allocator {
     pub fn new(props: vk::PhysicalDeviceMemoryProperties) -> Allocator {
-        Allocator { pools: Vec::new(), props, reserved: 0 }
+        Allocator { pools: Vec::new(), props, reserved: 0, refuse: 0, in_vain: 0 }
     }
 
     /// the memory type for kind among the allowed bits (None: no fitting type)
@@ -217,11 +225,31 @@ impl Allocator {
             memory_type_index: ti,
             ..vk::Zero::zero()
         };
+        // (one refused request loses a view its device and everything on it: a moment's patience costs less)
+        const TRIES: u32 = 20;
+        const PAUSE_MS: u32 = 50;
+        let patient = cfg!(windows) && (self.in_vain == 0 || plat::time_us() > self.in_vain + 5_000_000);
         let mut mem = 0;
-        // SAFETY: plain allocation call with a valid info structure.
-        let r = unsafe { (f.allocate_memory)(dev, &info, core::ptr::null(), &mut mem) };
-        if r != vk::SUCCESS {
-            return Err(crate::vk_inst::err(r));
+        for k in 0.. {
+            let r = if self.refuse > 0 {
+                self.refuse -= 1;
+                vk::ERROR_OUT_OF_DEVICE_MEMORY
+            } else {
+                // SAFETY: plain allocation call with a valid info structure.
+                unsafe { (f.allocate_memory)(dev, &info, core::ptr::null(), &mut mem) }
+            };
+            if r == vk::SUCCESS {
+                break;
+            }
+            let e = crate::vk_inst::err(r);
+            if !patient || !matches!(e, GpuError::OutOfMemory) {
+                return Err(e);
+            }
+            if k == TRIES {
+                self.in_vain = plat::time_us();
+                return Err(e);
+            }
+            plat::sleep_ms(PAUSE_MS);
         }
         self.reserved += size;
         Ok(mem)

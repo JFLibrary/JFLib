@@ -101,6 +101,10 @@
 //        impostor    (GAME2 wave 4b) impostors against the object drawn as meshes: along frames (coverage, colour), between them
 //                    (coverage, light), turned and scaled, the sun's shadow, the cross-fade into the impostor, the look path,
 //                    the bake's bytes and conventions, refusals (imptest.rs)
+//        leaves      (GAME2, the region's trees) cards of leaves that thin out with the distance against cards made as large, a deep
+//                    impostor against its object from near by, a mesh's own band of the cross-fade (leaftest.rs)
+//        rooms       (GAME2, the region's houses) a family of materials in one mesh against meshes of their own, a window's frame and the
+//                    room behind its pane with and without a lamp, the years on a wall, refusals (roomtest.rs)
 //        celllods    (GAME2 wave 4b) a streamed world's levels of detail (CellLods, CellScene::set_lods) against set_lods
 //                    directly, their file's refusals; texture uploads by a byte budget, the arrays' room made first
 //                    (celllodtest.rs)
@@ -204,6 +208,9 @@ mod fadetest;
 mod horizontest;
 #[cfg(not(target_arch = "wasm32"))]
 mod imptest;
+#[cfg(not(target_arch = "wasm32"))]
+mod leaftest;
+mod roomtest;
 // (GAME2 wave 4b) a streamed world's levels of detail and texture uploads
 #[cfg(not(target_arch = "wasm32"))]
 mod celllodtest;

@@ -2,6 +2,7 @@
 
 use super::boden::Boden;
 use super::geo::*;
+use super::gesicht::{self, Gesicht, Toene, Wand};
 use super::Auftrag;
 use crate::noise::hash2;
 use crate::orte::OrtArt;
@@ -71,6 +72,13 @@ pub struct Charakter {
     /// where the works' smoke goes: works lie on that side, villas on the other
     pub wind: P,
     pub salz: u32,
+    /// (a town) what its kind makes of it; the tones of its own roofs
+    pub g: Option<Gesicht>,
+    pub dach: Toene,
+    /// one storey's height and one slope for all its closed blocks (Gesicht::gleich)
+    pub mass: (f32, f32),
+    /// the way its bars and grid run (Plan::anlage)
+    pub achse: P,
 }
 
 /// one of several by their weights
@@ -167,47 +175,82 @@ impl Charakter {
             (Bischofsstadt, 0.9),
             (Festungsstadt, 0.6),
             (Doerferstadt, if gross { 0.7 } else { 0.3 }),
+            (Metropole, ja(gross, 1.5)),
+            (Blockstadt, ja(gross, 1.2)),
+            (Gartenstadt, ja(!gross, 0.6)),
         ]));
         let z = |rng: &mut Rng, a: f32, b: f32| rng.range_f32(a, b);
-        let kern = if gross { z(rng, 250.0, 430.0) } else { (z(rng, 0.21, 0.36) * a.radius).clamp(110.0, 260.0) };
+        let stadt = matches!(a.art, OrtArt::Grossstadt | OrtArt::Stadt);
+        let g = stadt.then(|| gesicht::gesicht(typ, gross, a.nte, (a.seed >> 23) as u8, rng));
+        let kern = if gross { (z(rng, 0.155, 0.18) * a.radius * g.map_or(1.0, |g| g.kern)).clamp(150.0, 640.0) } else { (z(rng, 0.25, 0.32) * a.radius * g.map_or(1.0, |g| g.kern)).clamp(95.0, 400.0) };
+        let quote = |v: super::viertel::Viertel| g.map_or(0.0, |g| g.quoten.iter().filter(|q| q.0 == v).map(|q| q.1).sum::<f32>());
+        let werke = quote(super::viertel::Viertel::Industrie);
         let mut c = Charakter {
             typ,
             gross,
             weise: bauweise(a.gegend),
-            gruender: if gross { z(rng, 0.30, 0.52) } else { z(rng, 0.30, 0.50) },
+            gruender: if gross { z(rng, 0.34, 0.46) } else { z(rng, 0.34, 0.46) },
             zwischen: 0.0,
-            werke: z(rng, 0.1, 0.7),
+            werke: if werke > 0.09 { 1.0 } else { z(rng, 0.1, 0.4) },
             handel: z(rng, 0.1, 0.7),
             kur: 0.0,
             lehre: if gross { z(rng, 0.2, 0.6) } else { z(rng, 0.0, 0.3) },
             hafen: 0.0,
             heer: z(rng, 0.0, 0.3),
-            platte: if gross { z(rng, 0.15, 0.9) } else { z(rng, 0.0, 0.5) },
-            plan: z(rng, 0.0, 0.6),
-            gruen: z(rng, 0.2, 0.9),
+            platte: 0.0,
+            plan: g.map_or(0.3, |g| g.plan),
+            gruen: g.map_or(0.5, |g| g.gruen),
             schaden: if rng.chance(0.4) { z(rng, 0.004, 0.05) } else { 0.0 },
             kern,
             wind: richtung(z(rng, -0.9, 0.9)),
             salz: rng.next_u64() as u32,
+            g,
+            dach: 0,
+            mass: (z(rng, 3.3, 3.7), z(rng, 0.62, 0.8)),
+            achse: (1.0, 0.0),
         };
         c.zwischen = c.gruender + z(rng, 0.10, 0.26);
+        // (one or two of its world's first tones are its own; a village: three of the reds)
+        let alle = g.map_or(0xFF, |g| g.farben.dach[0].0);
+        while c.dach.count_ones() < if stadt { 2 } else { 3 }.min(alle.count_ones()) {
+            c.dach |= 1 << gesicht::einer(alle, rng);
+        }
         match typ {
-            Residenz => { c.plan = 0.9; c.gruen = 0.95; c.kern *= 0.9; }
-            Planstadt => { c.plan = 1.0; c.kern *= 1.05; }
-            Festungsstadt => c.plan = 0.85,
             Hafenstadt => { c.hafen = 1.0; c.handel = 0.9; }
-            Zechenstadt => { c.werke = 1.0; c.kern *= 0.62; c.gruender *= 0.7; c.zwischen = 0.75; }
-            Werkstadt => { c.werke = 1.0; c.kern *= 0.6; c.plan = 0.8; c.gruender *= 0.5; c.platte = 0.8; }
-            Eisenbahnstadt => { c.werke = 0.85; c.kern *= 0.75; }
-            Kurort => { c.kur = 1.0; c.werke = 0.05; c.gruen = 1.0; c.platte = 0.05; c.kern *= 0.7; }
-            Universitaetsstadt => { c.lehre = 1.0; c.werke *= 0.4; }
-            Wiederaufbau => { c.platte = 1.0; c.gruender *= 0.65; c.plan = 0.75; }
+            Universitaetsstadt => c.lehre = 1.0,
+            Kurort => c.kur = 1.0,
             Garnisonsstadt => c.heer = 1.0,
-            Doerferstadt => { c.kern *= 0.5; c.gruender *= 0.45; c.plan = 0.1; }
-            Bergstadt | Burgstadt => c.plan *= 0.4,
+            Wiederaufbau => c.platte = 1.0,
             _ => {}
         }
         c
+    }
+
+    fn aus(v: &[Wand], rng: &mut Rng) -> (Fassade, u8) {
+        let mut r = rng.next_f32() * v.iter().map(|w| w.2).sum::<f32>();
+        let mut best = v[0];
+        for w in v {
+            best = *w;
+            r -= w.2;
+            if r <= 0.0 {
+                break;
+            }
+        }
+        (best.0, gesicht::einer(best.1, rng))
+    }
+
+    /// a wall as this town has them and its colour: 0 old houses, 1 closed blocks, 2 estates (None: a village, the houses' own way)
+    pub fn wand(&self, was: u8, rng: &mut Rng) -> Option<(Fassade, u8)> {
+        self.g.map(|g| Self::aus(match was { 0 => g.farben.alt, 1 => g.farben.block, _ => g.farben.neu }, rng))
+    }
+
+    /// brick is what one builds of here; most walls are plastered
+    pub fn nord(&self) -> bool {
+        self.g.map_or(self.weise.alt[2] > 0.3, |g| matches!(g.farben.alt[0].0, Fassade::Backstein | Fassade::Klinker))
+    }
+
+    pub fn gleich(&self) -> bool {
+        self.g.is_some_and(|g| g.gleich)
     }
 
     pub fn alte_wand(&self, rng: &mut Rng) -> Fassade {
@@ -225,7 +268,17 @@ impl Charakter {
 
     /// a roof's colour: 0 .. 7 red to brown, 8 .. 15 grey to black (as the pictures read it: the lower three bits 0 is dark)
     pub fn dachfarbe(&self, rng: &mut Rng) -> u8 {
+        if let Some(g) = &self.g {
+            let mut r = rng.next_f32() * g.farben.dach.iter().map(|d| d.1).sum::<f32>();
+            for (i, d) in g.farben.dach.iter().enumerate() {
+                r -= d.1;
+                if r <= 0.0 {
+                    return gesicht::einer(if i == 0 { self.dach } else { d.0 }, rng);
+                }
+            }
+            return gesicht::einer(self.dach, rng);
+        }
         let v = (rng.next_u64() & 7) as u8;
-        if rng.chance(self.weise.rot) { v.max(1) } else { 8 + v }
+        if rng.chance(self.weise.rot) { gesicht::einer(self.dach, rng) } else { 8 + v }
     }
 }

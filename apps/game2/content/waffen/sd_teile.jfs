@@ -1,45 +1,18 @@
-// (Munster) Was die Waffen mit Schalldämpfer teilen (G95SD, MP7SD): der Schalldämpfer von außen, und das Zusammensetzen aus dem Skript der Waffe
-// ohne ihn.  So geht es:
+// (Munster) Das Zusammensetzen einer Waffe, die auf dem Skript einer anderen steht (GP-25 und GP-34 unter ihrem Gewehr, gp_teile.jfs):
 //
 //   let sd = import("sd_teile.jfs")      // zuerst: danach setzt das Skript der anderen Waffe nichts mehr selbst ins Modell
-//   let A = import("g95.jfs")            // ihre Funktionen waffe() und gelenk(name), ihre Maße A.M
-//   let M = import("g95sd_masse.jfs")
-//   fn waffe() { return sd.ohne(A.waffe(), "waffe feuerdaempfer") + sd.daempfer(...) }
-//   sd.bauen(M, {waffe: waffe, gelenk: A.gelenk}, A.M)
+//   let A = import("ak_74m.jfs")         // ihre Funktionen waffe() und gelenk(name), ihre Maße A.M
+//   sd.bauen(M, {waffe: waffe, gelenk: gelenk}, A.M)
 //   sd.kameras(M)
 //   sd.budget(12000)
 //
 // waffe_bau.jfs kennt in_die_hand(), aber keinen Weg zurück; darum stehen bauen, kameras und budget hier noch einmal, mit denselben Parametern
 // (teile, gelenk_NAME, auf, halb).  In der Hand des Soldaten (../militaer/soldat.jfs ruft mit waffe=NAME oder pose=waffe_NAME_...) tun sie nichts.
 let bau = import("waffe_bau.jfs")
-let ww = import("waffe_werkzeug.jfs")
 bau.in_die_hand()
-
-let teil = ww.teil
-let kiste = ww.kiste
 let IN_HAND = "${params.get("waffe", "")}" != "" || "${params.get("pose", "")}".starts_with("waffe_")
 
-/// die Teile ohne die, deren Name mit anfang beginnt (die Mündung, die im Schalldämpfer verschwindet)
-fn ohne(teile, anfang) { return [t for t in teile if !t.name.starts_with(anfang)] }
-
-/// der Schalldämpfer von z0 bis z1 mit dem Halbmesser r auf der Seelenachse y: hinten der gerändelte Ring, mit dem er sitzt, der glatte Mantel mit
-/// zwei Rillen, vorn die Kappe mit ihren Kerben und dem dunklen Loch
-fn daempfer(z0, z1, r, y, mat) {
-  let a = z0 + 0.0260
-  let b = z1 - 0.0160
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe daempfer ${name}")) }
-  let rand = [kiste(-0.0010, r * 0.90 - 0.0006, z0 + 0.0050, 0.0010, r * 0.90 + 0.0007, z0 + 0.0200).rotate_z(360.0 / 16 * i).move(0, y, 0) for i in 0..16]
-  add(geom.merge([ww.dreh([[0, z0], [r * 0.72, z0], [r * 0.90, z0 + 0.0035], [r * 0.90, z0 + 0.0215], [r * 0.80, z0 + 0.0230], [r * 0.80, a + 0.0010], [0, a + 0.0010]], y, 24)] + rand), "waffe_schwarz", "ring")
-  let rille = fn(z) { return [[r, z - 0.0016], [r - 0.0009, z - 0.0008], [r - 0.0009, z + 0.0008], [r, z + 0.0016]] }
-  add(ww.dreh([[0, a], [r - 0.0014, a], [r, a + 0.0014]] + rille(a + 0.0140) + rille(b - 0.0120) + [[r, b - 0.0012], [r - 0.0012, b], [0, b]], y, 28), mat, "mantel")
-  add(ww.dreh([[0, b - 0.0010], [r - 0.0022, b - 0.0010], [r - 0.0022, b + 0.0016], [r - 0.0006, b + 0.0022], [r - 0.0006, z1 - 0.0030], [r - 0.0036, z1], [0, z1]], y, 28), "waffe_schwarz", "kappe")
-  add(geom.merge([kiste(-0.0022, r - 0.0016, b + 0.0050, 0.0022, r - 0.0002, z1 - 0.0045).rotate_z(60.0 * i).move(0, y, 0) for i in 0..6]), "panzer_dunkel", "kerben")
-  add(ww.dreh([[0, z1 - 0.0004], [0.0046, z1 - 0.0004], [0.0046, z1 + 0.0004], [0, z1 + 0.0004]], y, 14), "panzer_dunkel", "loch")
-  return t
-}
-
-/// wie waffe_bau.bauen; alt sind die Maße der Waffe ohne Schalldämpfer: ihre Gelenke müssen dieselben sein, die Teile kommen ja von ihr
+/// wie waffe_bau.bauen; alt sind die Maße der Waffe, von der die Teile kommen: ihre Gelenke müssen dieselben sein
 fn bauen(M, T, alt) {
   assert("${M.GELENKE}" == "${alt.GELENKE}", "${M.NAME}: die GELENKE weichen von denen der ${alt.NAME} ab")
   if IN_HAND { return nil }

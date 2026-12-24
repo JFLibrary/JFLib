@@ -1,10 +1,10 @@
-// bild_land/wege/zeichen -- signs and boards beside the ways, without words and names: their picture (all of them on one), and how one is put up
+// bild_land/wege/zeichen -- signs beside the ways: their picture (all of them on one), and how one is put up (boards with names: tafeln.rs)
 
 
 use physics::math::{clamp, sqrt};
 use physics::Vec3;
 
-use super::bau::{saeule, stab};
+use super::bau::saeule;
 use super::stoffe as st;
 use crate::bild_land::{Bau, Stoffbild, Wann};
 
@@ -154,30 +154,4 @@ pub fn tafel(b: &mut Bau, m: Vec3, nach: Vec3, halb: [f64; 2], nr: usize) {
     let t = [[u, v + k], [u + k, v + k], [u + k, v], [u, v]];
     b.viereck(st::SCHILDER, Wann::Immer, e, nach, t);
     b.viereck(st::SCHILDER_HINTEN, Wann::Immer, e.map(|q| q - nach * 0.02), nach * -1.0, t);
-}
-
-/// a large board on two posts beside the way
-pub fn grosse_tafel(b: &mut Bau, ort: Vec3, nach: Vec3, hoch: f64, halb: [f64; 2], nr: usize) {
-    let r = Vec3::new(nach.z, 0.0, -nach.x);
-    for z in [-0.62, 0.62] {
-        let o = ort + r * (z * halb[0]);
-        stab(b, st::STAHL_GRAU, Wann::Immer, o - Vec3::new(0.0, 0.4, 0.0), o + Vec3::new(0.0, hoch + halb[1], 0.0), 0.075);
-    }
-    tafel(b, ort + nach * 0.11 + Vec3::new(0.0, hoch, 0.0), nach, halb, nr);
-}
-
-/// a post by itself
-pub fn pfosten(b: &mut Bau, ort: Vec3, hoch: f64) {
-    saeule(b, st::STAHL_GRAU, Wann::Immer, ort - Vec3::new(0.0, 0.3, 0.0), ort.y + hoch, [0.04, 0.04], 5, 1.0);
-}
-
-/// a board with a point at one end: it looks along `nach`, its point lies towards `zu`
-pub fn pfeiltafel(b: &mut Bau, m: Vec3, nach: Vec3, zu: Vec3, halb: [f64; 2]) {
-    let p = |x: f64, y: f64| m + zu * (x * halb[0]) + Vec3::new(0.0, y * halb[1], 0.0);
-    let (u, v) = ((RICHTUNG % N) as f64 / N as f64, (RICHTUNG / N) as f64 / N as f64);
-    let k = 1.0 / N as f64;
-    let e = [p(-1.0, -0.5), p(1.0, -0.5), p(1.0, 0.5), p(-1.0, 0.5)];
-    let t = [[u, v + 0.75 * k], [u + k, v + 0.75 * k], [u + k, v + 0.25 * k], [u, v + 0.25 * k]];
-    b.viereck(st::SCHILDER, Wann::Immer, e.map(|q| q + nach * 0.05), nach, t);
-    b.viereck(st::SCHILDER_HINTEN, Wann::Immer, e.map(|q| q + nach * 0.03), nach * -1.0, t);
 }

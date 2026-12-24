@@ -1,12 +1,22 @@
-// (Munster) Das G95SD als Modell: das G95 (g95.jfs) mit einem Schalldämpfer auf dem Lauf, an der Stelle des Feuerdämpfers.  sd_teile.jfs setzt es
-// zusammen und sagt, wie; die Parameter sind die jeder Waffe (teile, gelenk_NAME, auf, halb).
-let sd = import("sd_teile.jfs")
-let A = import("g95.jfs")
+// (Munster) Das G95SD nach J4FFs Modell (vorlage.jfs, WAFFE.md): das G95 mit Schalldämpfer, die Klappvisiere umgelegt, auf der Schiene unser Rotpunktvisier.
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let vl = import("vorlage.jfs")
+let vf = import("visier_fein.jfs")
+let wf = import("waffe_fein.jfs")
 let M = import("g95sd_masse.jfs")
 
-fn waffe() { return sd.ohne(A.waffe(), "waffe feuerdaempfer") + sd.daempfer(0.5150, M.MUENDUNG[2], 0.0190, M.MUENDUNG[1], "waffe_sand") }
-let gelenk = A.gelenk
+pm.all()
+wm.all()
+wf.materialien()
 
-sd.bauen(M, {waffe: waffe, gelenk: gelenk}, A.M)
-sd.kameras(M)
-sd.budget(12000)
+let SCHIENE = 0.0915   // ihre Oberkante
+let punkt = vf.rotpunkt_kasten(0.030, SCHIENE, 0.035, "waffe_schwarz", "waffe_scheibe", "waffe_blank")
+let T = vl.lade(M, punkt)
+let waffe = T.waffe
+let gelenk = T.gelenk
+
+bau.bauen(M, T)
+bau.kameras(M)
+bau.budget(60000)

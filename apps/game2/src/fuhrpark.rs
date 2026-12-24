@@ -59,6 +59,19 @@ fn pflanze(name: &str) -> bool {
 }
 const TEXEL_PFLANZE: u32 = 2048;
 
+/// (Munster) a material of a model made elsewhere (content/waffen/vorlage.jfs), by its name: one picture over all of a weapon that is seen from
+/// a hand's breadth (tools/teilen.py: VORLAGE, keep in step)
+fn vorlage(name: &str) -> bool {
+    name.starts_with("vorlage_")
+}
+const TEXEL_VORLAGE: u32 = 1024;
+/// the levels of detail of a weapon with it, 50,000 triangles: how far the surface may be off (m).  Each is shown where that is less than UNSICHTBAR lines of a
+/// view of 1080
+const STUFEN_VORLAGE: [f64; 5] = [0.0003, 0.0008, 0.0022, 0.006, 0.016];
+const UNSICHTBAR: f64 = 0.7;
+/// two places of its picture look alike whose colours differ by at most this (0 .. 255): no level keeps the seam between them
+const GLEICH: f64 = 32.0;
+
 /// a material by its name and its tint
 struct Stoff {
     name: String,
@@ -227,6 +240,20 @@ fn kleiner(img: &gltf::Image, n: u32) -> (u32, u32, Vec<u8>) {
     (w, h, p)
 }
 
+/// a material's base colour picture at 512 texels a side or less, as RGBA8 (from the model's folder of pictures, else from its file)
+fn farbe_klein(doc: &gltf::Document, ordner: &str, stoff: usize) -> Option<(usize, Vec<u8>)> {
+    let nr = doc.textures.get(doc.materials.get(stoff)?.base_color_texture?.texture)?.image?;
+    if let Some(b) = crate::welt::bild_in(ordner, nr, true) {
+        let k = (0..b.levels.len()).find(|k| b.size >> k <= 512)?;
+        let n = (b.size >> k).max(1);
+        let p = if b.format == render3d::TexelFormat::Bc7 { render3d::bc7_to_rgba(&b.levels[k], n)? } else { b.levels[k].clone() };
+        return Some((n as usize, p));
+    }
+    let img = doc.images.get(nr).filter(|i| i.width > 0 && i.width == i.height && !i.rgba.is_empty())?;
+    let (w, _, p) = kleiner(img, 512);
+    Some((w as usize, p))
+}
+
 /// the coarser levels of a texture drawn towards its mean colour, the smallest almost all the way
 fn verblassen(b: &mut render3d::ktx2::Ktx2) {
     if b.format != render3d::TexelFormat::Bc7 {
@@ -353,7 +380,7 @@ impl Vorrat {
             } else {
                 n
             };
-            let n = if pflanze(&m.name) { TEXEL_PFLANZE } else { n.max(self.mindestens) };
+            let n = if pflanze(&m.name) { TEXEL_PFLANZE } else if vorlage(&m.name) { TEXEL_VORLAGE } else { n.max(self.mindestens) };
             let mut nr = [None; 4];
             let mut eine = |v: &mut Vorrat, t: &Option<gltf::TextureRef>, n: u32, srgb: bool, k: usize| {
                 v.strom_neu = None;
@@ -842,19 +869,26 @@ pub fn fertig_schreiben(ordner: &str, gruppe: &Gruppierung) -> Result<usize, Str
     let gruppen = if doc.meshes.is_empty() {
         fertig_bin_lesen(ordner).ok_or_else(|| format!("{ordner}: weder Netze noch {FERTIG}"))?
     } else {
-        Modell::rechnen(&doc, gruppe)
+        Modell::rechnen(&doc, gruppe, ordner)
     };
     let (b, fremd) = fertig3_bytes(&gruppen)?;
     if fremd > 0 {
         crate::out(&format!("{ordner}: {fremd} Ecken der Stufen nicht in der vollen Stufe (angehängt)\n"));
     }
+    // (what is drawn of it at rest from so far away: each part's level by its own share of the view's height, at the eye's 55 degrees)
+    let gross = |t: &FertigTeil| t.voll.p.iter().fold(None, |k: Option<([f32; 3], [f32; 3])>, p| Some(k.map_or((*p, *p), |(a, b)| ([0, 1, 2].map(|i| a[i].min(p[i])), [0, 1, 2].map(|i| b[i].max(p[i]))))))
+        .map_or(0.0, |(a, b)| Vec3::new((b[0] - a[0]) as f64, (b[1] - a[1]) as f64, (b[2] - a[2]) as f64).length() as f32);
+    let teile: Vec<(f32, &FertigTeil)> = gruppen.iter().flat_map(|(_, t)| t).map(|t| (gross(t), t)).collect();
+    let aus = |weit: f32| teile.iter().map(|(b, t)| t.stufen.iter().rev().find(|(_, unter)| *unter > b / (1.041 * weit)).map_or(t.voll.ix.len(), |(ix, _)| ix.len()) / 3).sum::<usize>();
+    let z: Vec<String> = [0.3, 1.0, 3.0, 10.0, 30.0, 100.0].iter().map(|m| format!("{} aus {m} m", aus(*m))).collect();
+    crate::out(&format!("{ordner}: Dreiecke {}\n", z.join(", ")));
     if plat::write_file(&format!("{ordner}/{FERTIG3}"), &b) { Ok(b.len()) } else { Err(format!("{ordner}: lässt sich nicht schreiben")) }
 }
 
 /// (before L2) the groups as fertig.bin (game2 --modell-fertig --fertig-bin: what bakes before L2 have) -> bytes
 pub fn fertig_bin_schreiben(ordner: &str, gruppe: &Gruppierung) -> Result<usize, String> {
     let doc = crate::welt::glb_wenn_da(ordner)?.ok_or_else(|| format!("{ordner}: kein Modell"))?;
-    let gruppen = Modell::rechnen(&doc, gruppe);
+    let gruppen = Modell::rechnen(&doc, gruppe, ordner);
     let mut o: Vec<u8> = KOPF.to_vec();
     o.extend((gruppen.len() as u32).to_le_bytes());
     for (name, teile) in &gruppen {
@@ -935,7 +969,7 @@ impl Lader {
                         }
                         let gelesen = crate::welt::bilder_in(&pfad, &welche);
                         let bilder = SpinLock::new(welche.into_iter().zip(gelesen).collect());
-                        let mut gruppen = gruppe.as_ref().map_or(Vec::new(), |g| fertig_lesen(&pfad).unwrap_or_else(|| Modell::rechnen(&doc, g)));
+                        let mut gruppen = gruppe.as_ref().map_or(Vec::new(), |g| fertig_lesen(&pfad).unwrap_or_else(|| Modell::rechnen(&doc, g, &pfad)));
                         gruppen.iter_mut().flat_map(|g| &mut g.1).for_each(FertigTeil::ordnen);
                         if !crate::flag("--ecken32") {
                             verkleinern(&mut gruppen, &doc);
@@ -995,7 +1029,9 @@ pub fn platz(r: &mut Renderer, da: usize, von: usize) -> gpu::Result<()> {
 
 impl Modell {
     /// a document's parts grouped by `gruppe`, with their levels of detail
-    fn rechnen(doc: &gltf::Document, gruppe: &Gruppierung) -> Vec<(String, Vec<FertigTeil>)> {
+    fn rechnen(doc: &gltf::Document, gruppe: &Gruppierung, ordner: &str) -> Vec<(String, Vec<FertigTeil>)> {
+        // (the colours of the materials whose levels ask for them: a side's texels and the picture)
+        let mut farben: Vec<Option<Option<(usize, Vec<u8>)>>> = vec![None; doc.materials.len()];
         let mut roh: Vec<(String, Vec<Roh>)> = Vec::new();
         for i in doc.instances(None) {
             let Some(g) = gruppe(&doc.nodes[i.node].name) else { continue };
@@ -1062,8 +1098,37 @@ impl Modell {
                 let mut vor = dreiecke;
                 // (Munster: cards of leaves are not joined into fewer: their far picture comes early)
                 let karten = doc.materials.get(z.stoff).is_some_and(|m| pflanze(&m.name));
+                // (and our own sight on such a weapon by the same measure: a mesh of its own, small as it is)
+                let fein = doc.materials.iter().any(|m| vorlage(&m.name));
+                if fein {
+                    let b = g.bounds().map_or(0.0, |b| (b.max - b.min).length());
+                    let farbe = farben[z.stoff].get_or_insert_with(|| farbe_klein(doc, ordner, z.stoff));
+                    let bild = farbe.as_ref().map(|(n, rgba)| geom::simplify::Picture { n: *n, rgba, alike: GLEICH });
+                    for ab in STUFEN_VORLAGE {
+                        let mut o = geom::simplify::Options::new(4);
+                        o.max_distance = ab;
+                        // (and nothing across the slots of a handguard)
+                        o.two_sided = true;
+                        // (a piece that is gone is off by half of itself)
+                        o.drop_below = 2.0 * ab;
+                        let Ok(s) = geom::simplify::simplify_across_seams(&g, &o, 2.0 * ab, bild.as_ref()) else { break };
+                        let n = s.mesh.indices.len() / 3;
+                        if n == 0 {
+                            break;
+                        }
+                        if n * 5 > vor * 4 {
+                            continue;
+                        }
+                        let unter = (UNSICHTBAR * b / (1080.0 * ab)).min(4.0) as f32;
+                        if unter <= 0.1 * WEG {
+                            break;
+                        }
+                        stufen.push((Roh { stoff: z.stoff, p: s.mesh.positions_f32(), n: s.mesh.normals_f32(), uv: s.mesh.uvs_f32(), ix: s.mesh.indices.clone() }, unter));
+                        vor = n;
+                    }
+                }
                 for (anteil, fehler, unter) in STUFEN {
-                    if dreiecke < 150 || karten {
+                    if dreiecke < 150 || karten || fein {
                         break;
                     }
                     let mut o = geom::simplify::Options::new((dreiecke as f64 * anteil) as usize);
@@ -1092,6 +1157,13 @@ impl Modell {
         let mut gruppen = Vec::new();
         // (Munster: a tank's groups are from a link of 73 cm to a hull of 7 m; the shares of STUFEN and WEG are those of a car of 4 m)
         let klein = f.ordner.rsplit('/').next().is_some_and(ist_panzer);
+        // (Munster: a weapon after J4FF's model goes as a whole, its sight not before its barrel)
+        let laenge = |teile: &mut dyn Iterator<Item = &FertigTeil>| {
+            let mut k = [(f32::MAX, f32::MIN); 3];
+            teile.flat_map(|t| &t.voll.p).for_each(|p| (0..3).for_each(|i| k[i] = (k[i].0.min(p[i]), k[i].1.max(p[i]))));
+            k.iter().map(|(a, b)| b - a).fold(0.0, f32::max)
+        };
+        let ganz = f.doc.materials.iter().any(|m| vorlage(&m.name)).then(|| laenge(&mut f.gruppen.iter().flat_map(|g| &g.1)));
         for (name, liste) in &f.gruppen {
             let mut teile = Vec::new();
             let ecken = || liste.iter().flat_map(|t| t.voll.p.iter());
@@ -1116,10 +1188,11 @@ impl Modell {
                 v.ecken[usize::from(t.klein.is_none())] += z.p.len() as u64;
                 v.ecken[2] += u64::from(t.klein.is_none());
                 let mut lods: Vec<Lod> = Vec::new();
-                for (ix, unter) in &t.stufen {
+                for (ix, unter) in t.stufen.iter().filter(|_| !(ganz.is_some() && crate::flag("--waffen-voll"))) {
                     lods.push(Lod { mesh: Some(r.add_mesh_level(voll, &netz(ix)).map_err(e)?), below: *unter * massstab });
                 }
-                lods.push(Lod { mesh: None, below: WEG * massstab });
+                let weg = ganz.map_or(massstab, |g| laenge(&mut core::iter::once(t)) / g.max(1e-3));
+                lods.push(Lod { mesh: None, below: WEG * weg });
                 r.set_lods(voll, &lods).map_err(e)?;
                 teile.push((voll, t.voll.stoff));
             }

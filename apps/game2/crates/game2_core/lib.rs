@@ -25,6 +25,7 @@
 //   schloss    (wave 5 part 2) castle Hohenkalm: its places, what the story's flags open there, its tower clock
 //   container  (Munster) containers and flat racks; hakenlader the lorry that takes them up; aufsatz_speicher both in a save
 //   speicher   a saved game as bytes (lib/game's save)
+//   spectator  the pause menu's free camera: its flight, what is solid to it, the player set down where it is
 //   ablauf     a scripted play (steps -> each tick's input), the checksum
 #![no_std]
 #![forbid(unsafe_code)]
@@ -95,7 +96,10 @@ pub mod jet;
 pub mod faltbruecke;
 /// (the region) solid ground between its two airfields: tiles round whatever moves
 pub mod land_boden;
+/// (the region) the cars that were left behind: pushed, driven over
+pub mod autos;
 pub mod land_spiel;
+pub mod lichtung;
 pub mod land_kaserne;
 pub mod land_bahn;
 pub mod fracht;
@@ -140,6 +144,8 @@ pub mod panzer_ki;
 pub mod schleudersitz;
 pub mod sicht;
 pub mod soldat;
+/// the free camera of the pause menu, the player fetched to where it is
+pub mod spectator;
 pub mod waffen;
 /// (Munster, the model list) the shelter where the hand weapons and the gear lie
 pub mod waffenausgabe;

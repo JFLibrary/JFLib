@@ -53,12 +53,6 @@ pub fn wand_fern(f: Fassade, farbe: u8, fenster: bool) -> Fach {
     Fach(if fenster { 4 } else { 5 }, nr(f) * 16 + (farbe & 15))
 }
 
-/// a tree from afar, a little lighter or darker than its neighbour
-pub fn baum(a: landstrich::typen::Baumart, n: u32) -> Fach {
-    let k = super::baeume::nr(a) * 2 + (n & 1) as usize;
-    Fach((k % 8) as u8, BAUM + (k / 8) as u8)
-}
-
 const DACH: u8 = 192;
 /// (5 rows)
 const BAUM: u8 = 248;
@@ -109,7 +103,6 @@ extra! {
     SOLAR = 31, [0.09, 0.12, 0.20];
     KAMIN = 32, [0.47, 0.29, 0.23];
     ZINK = 33, [0.58, 0.61, 0.63];
-    LINIE = 34, [0.86, 0.86, 0.84];
     STROH = 36, [0.76, 0.66, 0.40];
     REIFEN = 37, [0.12, 0.12, 0.12];
     MARKISE = 39, [0.64, 0.28, 0.23];
@@ -128,6 +121,10 @@ extra! {
     HECKE = 56, [0.25, 0.34, 0.16];
     TARN = 57, [0.33, 0.36, 0.26];
 }
+
+/// (the map from above) a flat roof's gravel, its bitumen
+pub const DACH_KIES: [f64; 3] = [0.52, 0.51, 0.49];
+pub const DACH_BITUMEN: [f64; 3] = [0.27, 0.27, 0.28];
 
 /// how a wall looks: sRGB
 pub fn wandfarbe(f: Fassade, farbe: u8) -> [f64; 3] {

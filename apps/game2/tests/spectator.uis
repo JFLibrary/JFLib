@@ -1,0 +1,98 @@
+#!timeout 600
+# game2's window headless, the replica of the market: the pause menu's Spectator Cam (src/spectator.rs, game2_core spectator.rs).  A script's run tells where the
+# player is ("Spieler: x y z, ..."; orte.jfs: he starts at -254 / -20) and the camera's step of speed ("Kamera: ..., Stufe N").  It begins from the pause, the display
+# of the game is gone, its own there; the wheel makes it faster and slower and nothing else; W and Space fly; Esc ends it and he stands where he stood; from there
+# again, T fetches him; the same with a pad.
+click "Neues Spiel"
+wait 6000
+expect text:"12,00 M" exists
+expect text:"Spieler: -254.0 -0.1 -20.0, ZuFuss" exists
+key esc
+expect "Weiterspielen" exists
+shot build/game2_spectator_pause.png
+click "Spectator Cam"
+wait 200
+expect "Weiterspielen" missing
+expect text:"12,00 M" missing
+expect text:"Spectator Cam" exists
+expect text:"41 km/h" exists
+expect text:"W A S D: fliegen" exists
+expect text:"T: hierher teleportieren" exists
+expect text:"Esc: zurück zum Startpunkt" exists
+wheel 640,360 120
+wait 50
+expect text:"58 km/h" exists
+wheel 640,360 -360
+wait 50
+expect text:"20 km/h" exists
+wheel 640,360 240
+wait 50
+expect text:"41 km/h" exists
+# up and forward, the mouse looks around; the figure stays
+keydown space
+wait 900
+keyup space
+keydown w
+wait 700
+keyup w
+motion 400 200
+wait 500
+expect text:"Spieler: -254.0 -0.1 -20.0, ZuFuss" exists
+shot build/game2_spectator.png
+# Ctrl+Q ends nothing, M and E do nothing of the game's
+key m
+key e
+wait 100
+expect text:"Spectator Cam" exists
+# back: at the start, the game goes on
+key esc
+wait 300
+expect text:"Spectator Cam" missing
+expect "Weiterspielen" missing
+expect text:"12,00 M" exists
+expect text:"Spieler: -254.0 -0.1 -20.0, ZuFuss" exists
+shot build/game2_spectator_zurueck.png
+# away again, and he comes along
+key esc
+click "Spectator Cam"
+wait 100
+keydown space
+wait 600
+keyup space
+keydown a
+wait 900
+keyup a
+wait 600
+key t
+wait 500
+expect text:"Spectator Cam" missing
+expect text:"12,00 M" exists
+expect text:"Spieler: -254.0 -0.1 -20.0, ZuFuss" missing
+shot build/game2_spectator_teleport.png
+# a pad: Start, the button, the shoulders, the sticks, B back
+pad connect 0 xbox
+key esc
+click "Spectator Cam"
+wait 100
+pad press 0 rb
+wait 50
+pad release 0 rb
+wait 50
+expect text:"58 km/h" exists
+expect text:"Y: hierher teleportieren" exists
+pad press 0 lb
+wait 50
+pad release 0 lb
+wait 50
+expect text:"41 km/h" exists
+pad axis 0 ly -1
+wait 400
+pad axis 0 ly 0
+wait 300
+pad press 0 b
+wait 50
+pad release 0 b
+wait 100
+expect text:"Spectator Cam" missing
+expect text:"12,00 M" exists
+expect_nowarn

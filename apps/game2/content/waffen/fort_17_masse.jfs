@@ -3,7 +3,7 @@
 let NAME = "Fort-17"
 let ART = "Pistole"
 let KALIBER = "9 × 19 mm"
-let LAENGE = 0.180                // m
+let LAENGE = 0.185                // m
 let MASSE = 0.68                  // kg, mit leerem Magazin
 let MAGAZIN = 13
 let FEUER = ["sicher", "einzel"]
@@ -18,20 +18,24 @@ let OHNE_SCHAFT = true            // sie liegt nicht an der Schulter: beide Hän
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 15
-let HAND_L = [0.026, -0.042, 0.050]  // die linke Hand liegt links vorn um die Finger der rechten, unter dem Abzugsbügel
-let SCHULTER = [0.0, 0.025, -0.0400]  // (keine Schulterstütze: die Rückseite des Schlittens)
-let MUENDUNG = [0.0, 0.025, 0.125]
-let AUSWURF = [-0.0105, 0.0350, 0.043]
+let HAND_L = [0.026, -0.042, 0.05]  // die linke Hand liegt links vorn um die Finger der rechten, unter dem Abzugsbügel
+let SCHULTER = [0.0, 0.024, -0.0254]  // (keine Schulterstütze: die Rückseite des Schlittens)
+let MUENDUNG = [0.0, 0.024, 0.1351]
+let AUSWURF = [-0.0105, 0.034, 0.043]
 let AUSWURF_RICHTUNG = [-0.70, 0.70, -0.15]
-let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.0445, -0.450], ziel: [0.0, 0.0445, 0.112], vergroesserung: 1.0}]
+let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.0393, -0.450], ziel: [0.0, 0.0393, 0.127], vergroesserung: 1.0}]
 let HALTEN = [-0.095, -0.133, 0.400]
+
+let VORLAGE = {datei: "fort_17", summe: "81e84fd09dab265b", ort: [0.0, 0.024, 0.042], gedreht: [{teil: "hahn", um: [0.0, 0.0066, -0.028], achse: [1, 0, 0], grad: 45}],
+  // (sein Hahn steht gespannt, auf 0 ist er entspannt; der Schlitten läuft über den Hahn hinweg)
+  erlaubt: [["schlagstueck *", "sicherung *", 0.008], ["schlagstueck *", "verschluss *", 0.008]]}
 
 // ---- was sich bewegt (WAFFE.md): verschluss ist der Schlitten (mit den Visieren), fang der Schlittenfang links
 let GELENKE = [
-  {name: "verschluss", an: "waffe", ort: [0.0, 0.025, 0.0], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.030, tempo: 0.6, tief: 0.20},
-  {name: "fang", an: "waffe", ort: [0.0138, 0.0062, 0.041], achse: [1, 0, 0], art: "dreh", von: 0, bis: 8, tempo: 120, tief: 0.012},
-  {name: "abzug", an: "waffe", ort: [0.0, 0.0030, 0.042], achse: [1, 0, 0], art: "dreh", von: 0, bis: 16, tempo: 200, tief: 0.012},
-  {name: "schlagstueck", an: "waffe", ort: [0.0, 0.0105, -0.033], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 45, tempo: 600, tief: 0.012},
-  {name: "sicherung", an: "waffe", ort: [0.0138, 0.0056, -0.024], achse: [1, 0, 0], art: "dreh", von: 0, bis: 30, tempo: 400, tief: 0.012},
-  {name: "magazin", an: "waffe", ort: [0.0, -0.0800, -0.0290], achse: [0, -0.96593, -0.25882], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.09},
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.024, -0.008], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.030, tempo: 0.6, tief: 0.12, teile: ["schlitten", "kimme", "korn"]},
+  {name: "fang", an: "waffe", ort: [0.013, 0.0116, 0.0478], achse: [1, 0, 0], art: "dreh", von: 0, bis: 8, tempo: 120, tief: 0.03, teile: ["schlittenfang"]},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.003, 0.042], achse: [1, 0, 0], art: "dreh", von: 0, bis: 16, tempo: 200, tief: 0.022},
+  {name: "schlagstueck", an: "waffe", ort: [0.0, 0.0066, -0.028], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 45, tempo: 600, tief: 0.03, teile: ["hahn"]},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.0234, -0.016], achse: [1, 0, 0], art: "dreh", von: 0, bis: 30, tempo: 400, tief: 0.035},
+  {name: "magazin", an: "waffe", ort: [0.0, -0.006, 0.012], achse: [0, -0.96593, -0.25882], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.09, teile: ["magazin", "magazin_patrone_1", "magazin_patrone_2"]},
 ]

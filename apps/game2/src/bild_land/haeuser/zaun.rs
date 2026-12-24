@@ -14,7 +14,8 @@ use crate::bild_land::Stoff;
 pub fn da(a: Zaunart, stufe: Stufe) -> bool {
     match stufe {
         Stufe::Nah => true,
-        Stufe::Mittel => matches!(a, Zaunart::Stadtmauer | Zaunart::Kaimauer | Zaunart::Mauer | Zaunart::Bruchsteinmauer | Zaunart::Hecke),
+        Stufe::Weit => matches!(a, Zaunart::Stadtmauer | Zaunart::Kaimauer | Zaunart::Hecke),
+        Stufe::Mittel => matches!(a, Zaunart::Freileitung | Zaunart::Stadtmauer | Zaunart::Kaimauer | Zaunart::Mauer | Zaunart::Bruchsteinmauer | Zaunart::Hecke),
         Stufe::Fern => matches!(a, Zaunart::Stadtmauer),
     }
 }
@@ -60,7 +61,7 @@ fn quer(p: &[V]) -> Vec<P> {
 }
 
 /// a sheet with holes along the line: a row of the picture (0 .. 3), `je` m a repeat, from `unten` to `oben` over the ground
-fn blatt(bp: &mut Bauplatz, p: &[V], reihe: usize, je: f32, unten: f32, oben: f32) {
+pub(super) fn blatt(bp: &mut Bauplatz, p: &[V], reihe: usize, je: f32, unten: f32, oben: f32) {
     let mut weg = 0.0f32;
     for w in p.windows(2) {
         let (a, b) = (w[0], w[1]);
@@ -69,6 +70,52 @@ fn blatt(bp: &mut Bauplatz, p: &[V], reihe: usize, je: f32, unten: f32, oben: f3
         let v = |h: f32| (reihe as f32 + 0.985 - 0.97 * h) / 4.0;
         bp.flaeche(ZAUNBILD, &[[a[0], a[1] + unten, a[2]], [b[0], b[1] + unten, b[2]], [b[0], b[1] + oben, b[2]], [a[0], a[1] + oben, a[2]]], n, &[[weg / je, v(0.0)], [(weg + l) / je, v(0.0)], [(weg + l) / je, v(1.0)], [weg / je, v(1.0)]]);
         weg += l;
+    }
+}
+
+/// poles every 34 m or so, two arms with their insulators, the wires hanging between them (near by; farther out only the poles)
+fn freileitung(bp: &mut Bauplatz, p: &[V], h: f32, nah: bool) {
+    let weg = |a: V, b: V| wurzel((b[0] - a[0]) * (b[0] - a[0]) + (b[2] - a[2]) * (b[2] - a[2]));
+    let ganz: f32 = p.windows(2).map(|w| weg(w[0], w[1])).sum();
+    if ganz < 12.0 {
+        return;
+    }
+    let zahl = ((ganz / 34.0 + 0.5) as usize).max(1);
+    let an = |s: f32| -> (V, P) {
+        let mut s = s;
+        for w in p.windows(2) {
+            let l = weg(w[0], w[1]);
+            if s <= l || w[1] == p[p.len() - 1] {
+                let t = (s / l.max(1e-3)).min(1.0);
+                return (super::form::mitte(w[0], w[1], t), ((w[1][0] - w[0][0]) / l.max(1e-3), (w[1][2] - w[0][2]) / l.max(1e-3)));
+            }
+            s -= l;
+        }
+        (p[0], (1.0, 0.0))
+    };
+    let mast: Vec<(V, P)> = (0..=zahl).map(|i| an(ganz * i as f32 / zahl as f32)).collect();
+    for (o, r) in &mast {
+        bp.rohr(GLATT, farben::HOLZ_DUNKEL, [o[0], o[1] - 0.3, o[2]], [o[0], o[1] + h, o[2]], [0.13, 0.09], if nah { 7 } else { 3 });
+        if nah {
+            let q = |x: f32, y: f32| [o[0] - r.1 * x, o[1] + y, o[2] + r.0 * x];
+            bp.stab(GLATT, farben::HOLZ_DUNKEL, q(-0.75, h - 0.35), q(0.75, h - 0.35), 0.09);
+            for x in [-0.65f32, 0.0, 0.65] {
+                bp.rohr(GLATT, farben::WEISS, q(x, h - 0.32 + if x == 0.0 { 0.3 } else { 0.0 }), q(x, h - 0.16 + if x == 0.0 { 0.3 } else { 0.0 }), [0.045, 0.03], 5);
+            }
+        }
+    }
+    if !nah {
+        return;
+    }
+    for w in mast.windows(2) {
+        for x in [-0.65f32, 0.0, 0.65] {
+            let e = |m: &(V, P)| [m.0[0] - m.1.1 * x, m.0[1] + h - if x == 0.0 { -0.14 } else { 0.16 }, m.0[2] + m.1.0 * x];
+            let (a, b) = (e(&w[0]), e(&w[1]));
+            let q = |t: f32| { let m = super::form::mitte(a, b, t); [m[0], m[1] - 2.6 * t * (1.0 - t), m[2]] };
+            for i in 0..6 {
+                bp.stab(GLATT, farben::SCHWARZ, q(i as f32 / 6.0), q((i + 1) as f32 / 6.0), 0.022);
+            }
+        }
     }
 }
 
@@ -100,8 +147,54 @@ fn pfosten(bp: &mut Bauplatz, p: &[V], f: Fach, je: f32, dick: f32, hoch: f32) {
     }
 }
 
+/// what is left of a fence or a hedge that was run over: its boards and posts lie about, its wire on the ground, the hedge is a low heap
+fn liegt(bp: &mut Bauplatz, z: &Zaun, p: &[V], stufe: Stufe, wurf: u32) {
+    if z.art == Zaunart::Hecke {
+        for w in p.windows(2) {
+            let l = wurzel((w[1][0] - w[0][0]) * (w[1][0] - w[0][0]) + (w[1][2] - w[0][2]) * (w[1][2] - w[0][2])).max(1e-4);
+            let (u, q) = (((w[1][0] - w[0][0]) / l, (w[1][2] - w[0][2]) / l), ((w[1][2] - w[0][2]) / l, -(w[1][0] - w[0][0]) / l));
+            bp.kasten(GLATT, Muster::Farbe(farben::HECKE), super::form::mitte(w[0], w[1], 0.5), u, q, [0.5 * l, 0.42], [-0.2, 0.16], false);
+        }
+    }
+    if stufe != Stufe::Nah {
+        return;
+    }
+    let (f, dick, je) = match z.art {
+        Zaunart::Latten => (if wurf & 1 == 0 { farben::HOLZ_GRAU } else { farben::HOLZ }, 0.05, 5.0f32),
+        Zaunart::Stacheldraht | Zaunart::Weidezaun => (farben::HOLZ_GRAU, 0.08, 0.7),
+        Zaunart::Hecke => (farben::HOLZ_DUNKEL, 0.035, 3.0),
+        Zaunart::Gelaender => (farben::STAHL_DUNKEL, 0.045, 2.2),
+        _ => (farben::STAHL, 0.045, 1.0),
+    };
+    let mut n = wurf;
+    for w in p.windows(2) {
+        let l = wurzel((w[1][0] - w[0][0]) * (w[1][0] - w[0][0]) + (w[1][2] - w[0][2]) * (w[1][2] - w[0][2])).max(1e-4);
+        let r = ((w[1][0] - w[0][0]) / l, (w[1][2] - w[0][2]) / l);
+        for _ in 0..(l * je) as usize + 1 {
+            n = n.wrapping_add(1);
+            let g = |k: u32| super::form::wuerfel(n, k);
+            let m = super::form::mitte(w[0], w[1], g(1));
+            let d = g(2) * core::f32::consts::TAU;
+            let (c, i) = (0.5 * z.hoch.min(1.8) * landstrich::math::cos(d), 0.5 * z.hoch.min(1.8) * landstrich::math::sin(d));
+            let q = 1.3 * (g(3) + g(4) - 1.0);
+            let (x, y) = (m[0] - r.1 * q, m[2] + r.0 * q);
+            bp.stab(GLATT, f, [x - c, m[1] + 0.03 + 0.10 * g(5), y - i], [x + c, m[1] + 0.03 + 0.10 * g(6), y + i], dick);
+        }
+        // (its wire, trodden down)
+        if matches!(z.art, Zaunart::Maschen | Zaunart::Stacheldraht) {
+            for k in 0..3 {
+                let q = 0.35 * k as f32 - 0.3;
+                bp.stab(GLATT, farben::STAHL, [w[0][0] - r.1 * q, w[0][1] + 0.05, w[0][2] + r.0 * q], [w[1][0] - r.1 * q, w[1][1] + 0.05, w[1][2] + r.0 * q], 0.018);
+            }
+        }
+    }
+}
+
 /// what is left of a wall a tank went through: its stones in a low heap along the line
 pub fn truemmer(bp: &mut Bauplatz, z: &Zaun, p: &[V], stufe: Stufe, wurf: u32) {
+    if !matches!(z.art, Zaunart::Mauer | Zaunart::Bruchsteinmauer) {
+        return liegt(bp, z, p, stufe, wurf);
+    }
     let (s, f) = match z.art {
         Zaunart::Mauer if wurf & 3 == 0 => (ZIEGEL, farben::wand(landstrich::typen::Fassade::Backstein, (wurf >> 2) as u8, 0)),
         Zaunart::Mauer => (GLATT, farben::STEIN),
@@ -175,10 +268,15 @@ pub fn zaun(bp: &mut Bauplatz, z: &Zaun, p: &[V], stufe: Stufe, wurf: u32) {
         }
         Zaunart::Bruchsteinmauer => mauer(bp, p, st(BRUCH), mu(farben::wand(landstrich::typen::Fassade::Bruchstein, 4, wurf)), (0.12 + 0.12 * h).min(0.55), 0.6, h, None),
         Zaunart::Hecke => hecke(bp, p, h, nah),
+        Zaunart::Freileitung => freileitung(bp, p, h, nah),
         Zaunart::Kaimauer => {
-            mauer(bp, p, st(BRUCH), mu(farben::STEIN), 0.45, 4.5, 0.22, Some((farben::STEIN_HELL, 0.08)));
-            if nah {
-                let q: Vec<V> = p.iter().map(|v| [v[0], v[1] + 0.3, v[2]]).collect();
+            // (a broad block, most of it out over the water: landstrich::kai)
+            let [land, see] = landstrich::kai::BLOCK;
+            let w = quer(p);
+            let hinaus = |m: f32, y: f32| -> Vec<V> { p.iter().zip(&w).map(|(v, q)| [v[0] + q.0 * m, v[1] + y, v[2] + q.1 * m]).collect() };
+            mauer(bp, &hinaus(0.5 * (see - land), 0.0), st(BRUCH), mu(farben::STEIN), 0.5 * (land + see), 4.5, 0.10, Some((farben::STEIN, 0.08)));
+            if nah && h > 1.0 {
+                let q = hinaus(see - 0.25, 0.18);
                 blatt(bp, &q, 3, 1.6, 0.0, 1.0);
                 pfosten(bp, &q, farben::STAHL_DUNKEL, 3.2, 0.06, 1.02);
             }
@@ -213,26 +311,40 @@ fn hecke(bp: &mut Bauplatz, p: &[V], h: f32, nah: bool) {
     let q = quer(p);
     let mut weg = 0.0f32;
     let b = (0.22 + 0.14 * h).min(0.6);
+    // (one skin: at each place five points across, from the ground over the top to the ground; its light goes round it)
+    const RAND: [(f32, f32, f32); 5] = [(1.0, 0.0, 0.30), (0.8, 1.0, 0.75), (0.0, 1.0, 1.0), (-0.8, 1.0, 0.75), (-1.0, 0.0, 0.30)];
+    let m = bp.netz(LAUBWERK);
+    let ab = m.0.len() as u32;
+    let mut ringe = 0u32;
     for i in 1..p.len() {
         let (a, e) = (p[i - 1], p[i]);
         let l = wurzel((e[0] - a[0]) * (e[0] - a[0]) + (e[2] - a[2]) * (e[2] - a[2]));
         let n = if nah { ((l / 1.4) as usize).max(1) } else { 1 };
-        for k in 0..n {
-            let (s, t) = (k as f32 / n as f32, (k + 1) as f32 / n as f32);
-            let punkt = |t: f32, quer: f32, y: f32| {
-                let m = super::form::mitte(a, e, t);
-                let v = (q[i - 1].0 + (q[i].0 - q[i - 1].0) * t, q[i - 1].1 + (q[i].1 - q[i - 1].1) * t);
-                let w = 0.05 * (super::form::wuerfel(((weg + t * l) * 3.0) as u32, 8) - 0.5);
-                [m[0] + v.0 * (quer + w), m[1] + y + w, m[2] + v.1 * (quer + w)]
-            };
-            let (u0, u1) = ((weg + s * l) / 2.0, (weg + t * l) / 2.0);
-            for z in [1.0f32, -1.0] {
-                let nn = super::form::einheit([q[i].0 * z, 0.35, q[i].1 * z]);
-                bp.flaeche(LAUBWERK, &[punkt(s, b * z, -0.1), punkt(t, b * z, -0.1), punkt(t, 0.8 * b * z, h - 0.12), punkt(s, 0.8 * b * z, h - 0.12)], nn, &[[u0, 0.0], [u1, 0.0], [u1, h / 2.0], [u0, h / 2.0]]);
-                bp.flaeche(LAUBWERK, &[punkt(s, 0.8 * b * z, h - 0.12), punkt(t, 0.8 * b * z, h - 0.12), punkt(t, 0.0, h), punkt(s, 0.0, h)], super::form::einheit([q[i].0 * 0.3 * z, 1.0, q[i].1 * 0.3 * z]), &[[u0, h / 2.0], [u1, h / 2.0], [u1, h / 2.0 + 0.2], [u0, h / 2.0 + 0.2]]);
+        for k in usize::from(i > 1)..=n {
+            let t = k as f32 / n as f32;
+            let o = super::form::mitte(a, e, t);
+            let v = (q[i - 1].0 + (q[i].0 - q[i - 1].0) * t, q[i - 1].1 + (q[i].1 - q[i - 1].1) * t);
+            let u = weg + t * l;
+            for (r, (x, y, auf)) in RAND.into_iter().enumerate() {
+                let w = 0.06 * (super::form::wuerfel((u * 3.0) as u32, 8 + r as u32) - 0.5);
+                let hoch = if r == 2 { h } else if y > 0.5 { h - 0.12 } else { -0.1 };
+                m.0.push([o[0] + v.0 * (x * b + w), o[1] + hoch + w, o[2] + v.1 * (x * b + w)]);
+                m.1.push(super::form::einheit([v.0 * x, auf, v.1 * x]));
+                m.2.push([u / 2.0, [0.0, 0.5 * h, 0.5 * h + 0.5 * b, 0.5 * h + b, h + b][r]]);
             }
+            ringe += 1;
         }
         weg += l;
+    }
+    for r in 1..ringe {
+        for k in 0..4 {
+            let (a, c) = (ab + 5 * (r - 1) + k, ab + 5 * r + k);
+            // (seen from outside, whichever way the line runs)
+            let (x, y, z) = (m.0[a as usize], m.0[c as usize], m.0[a as usize + 1]);
+            let n = super::form::kreuz(super::form::minus(y, x), super::form::minus(z, x));
+            let um = super::form::punkt(n, m.1[a as usize]) + super::form::punkt(n, m.1[a as usize + 1]) < 0.0;
+            m.3.extend(if um { [a, a + 1, c, c, a + 1, c + 1] } else { [a, c, a + 1, a + 1, c, c + 1] });
+        }
     }
     for (v, w, q) in [(p[0], p[1], q[0]), (p[p.len() - 1], p[p.len() - 2], q[p.len() - 1])] {
         let d = super::form::einheit([v[0] - w[0], 0.0, v[2] - w[2]]);
