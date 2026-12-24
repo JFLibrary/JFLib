@@ -575,6 +575,7 @@ impl Teile {
         let weite = if g.land.is_none() { Some(crate::bild_weite::neu(h.r, s, g).map_err(fehler)?) } else { None };
         let flugplatz = crate::bild_flugplatz::neu(h.r, s, stoffe[4]).map_err(fehler)?;
         zeit("weites Land");
+        crate::ledger::art(h.r, "Boden, Flugplatz, weites Land");
         // ---- the trees
         let mut kinder = Vec::new();
         for (name, _, _) in PFLANZEN {
@@ -594,6 +595,7 @@ impl Teile {
             }
         }
         zeit("Bäume");
+        crate::ledger::art(h.r, "Pflanzen");
         // ---- what men built (each kind once; the boards of the lanes with their numbers)
         let mut haeuser: Vec<(String, Netz)> = Vec::new();
         let mut bahn = 0;
@@ -666,6 +668,7 @@ impl Teile {
         let gleis = h.gruppen("schiessschiene", &[])?.map(|mut g| g.remove(0));
         let schiessbahn = crate::bild_schiessbahn::Teile::neu(h.r, s, g, modelle, gleis).map_err(fehler)?;
         zeit("Bauten");
+        crate::ledger::art(h.r, "Bauten und Dinge");
         // ---- (the region) all of it once more for the airfield in the east, then the land between them
         let mut land = match g.land {
             Some(l) => {
@@ -688,6 +691,7 @@ impl Teile {
             None => None,
         };
         zeit("Landstrich");
+        crate::ledger::art(h.r, "Landstrich");
         // ---- heather, grass and flowers as fields, as dense as the GPU can
         let maske = Maske::neu(g);
         let krater = crate::bild_krater::Krater::neu(h.r).map_err(fehler)?;
@@ -744,6 +748,7 @@ impl Teile {
         let raeumen = crate::bild_raeumen::Teile::neu(h.r, mine).map_err(fehler)?;
         let fahnen = if g.land.is_some() { Some(crate::bild_fahnen::Teile::neu(h.r).map_err(fehler)?) } else { None };
         let spur = game2_core::bauart::Bauart::alle()?.iter().map(|b| [b.spur, 0.5 * b.breite]).collect();
+        crate::ledger::art(h.r, "Bauten und Dinge");
         // (`--pflanzen aus`: none, for comparisons)
         if q.plants > 0.0 && crate::arg("--pflanzen").as_deref() != Some("aus") {
             let arten = kraut_arten(&mut h)?;
@@ -755,6 +760,7 @@ impl Teile {
             maske.anfangs(s).map_err(fehler)?;
         }
         zeit("Kraut");
+        crate::ledger::art(h.r, "Pflanzen");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
         Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, land, ost: false, sofort: false, maske, spur, gewesen: Vec::new(), ponton: crate::ponton_spuren::Spuren::neu()?, krater, ladung, container, wuerfe, drohnen, schiessbahn, raeumen, fahnen, wasser: Default::default(), takt: 0 })
     }

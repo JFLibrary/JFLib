@@ -589,6 +589,7 @@ impl Teile {
             f.spiegeln("schwinge", "schwinge vor");
             let vorher = (v.texel, crate::ledger::netze(r));
             let m = Modell::neu(r, &mut v, &f)?;
+            crate::ledger::art(r, if *k > 0 { "Wracks" } else { "Fahrzeuge" });
             if *k > 0 {
                 wracks.0 += v.texel - vorher.0;
                 wracks.1 += crate::ledger::netze(r) - vorher.1;

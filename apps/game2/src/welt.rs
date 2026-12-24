@@ -136,6 +136,13 @@ pub fn bild_datei(ordner: &str, k: usize, farbe: bool) -> String {
     datei_nach_liste(ordner, &String::from_utf8_lossy(&liste), &bild_name(k, farbe))
 }
 
+/// (L3, B1) the files of several pictures of a model, its list read once
+pub fn bild_dateien(ordner: &str, welche: &[(usize, bool)]) -> Vec<String> {
+    let liste = plat::read_file(&format!("{ordner}/bilder/liste.txt")).unwrap_or_default();
+    let liste = String::from_utf8_lossy(&liste);
+    welche.iter().map(|&(k, farbe)| datei_nach_liste(ordner, &liste, &bild_name(k, farbe))).collect()
+}
+
 /// the file of the entry `name` of a model's list of pictures (bild_datei)
 fn datei_nach_liste(ordner: &str, liste: &str, name: &str) -> String {
     for l in liste.lines() {

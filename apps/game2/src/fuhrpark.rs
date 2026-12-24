@@ -83,8 +83,8 @@ pub struct Vorrat {
     /// (L2) the pictures a document's new materials take, read and unpacked beside each other before they go up (texturen)
     vorab: Vec<((usize, bool), Option<render3d::ktx2::Ktx2>)>,
     /// (L2, R1) the textures up by their file, as large as they went up: a picture two materials of other names take (a wreck's
-    /// and its vehicle's, since part 1 one file in the world's `texturen`) goes up once
-    dateien: Vec<(String, u32, bool, TextureRef)>,
+    /// and its vehicle's, since part 1 one file in the world's `texturen`) goes up once; its bytes
+    dateien: Vec<(String, u32, bool, TextureRef, u64)>,
     /// (the measurement) pictures that found their texture up already, their bytes
     pub geteilt: (u32, u64),
 }
@@ -252,21 +252,22 @@ fn verblassen(b: &mut render3d::ktx2::Ktx2) {
 impl Vorrat {
     fn textur(&mut self, r: &mut Renderer, doc: &gltf::Document, ordner: &str, t: &Option<gltf::TextureRef>, n: u32, srgb: bool) -> gpu::Result<Option<TextureRef>> {
         let Some((nr, img)) = t.and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i).map(|b| (i, b))) else { return Ok(None) };
+        // ((L2, R1) the same file at the same size up already: that texture.  Not where its levels change after the upload: the
+        // streamed ones (MipStrom) and the faded ones are each a texture of their own.  (L3, B1) asked before the file is read: of a
+        // bake whose vehicles share their relief most of the pictures are up already)
+        let datei = (self.strom.is_none() && !self.verblassen).then(|| crate::welt::bild_datei(ordner, nr, srgb));
+        if let Some(d) = &datei {
+            if let Some(x) = self.dateien.iter().find(|x| &x.0 == d && x.1 == n && x.2 == srgb) {
+                self.geteilt.0 += 1;
+                self.geteilt.1 += x.4;
+                return Ok(Some(x.3));
+            }
+        }
         // ((L2) read already beside the others, texturen; a second material with the same picture reads it again)
         let b = match self.vorab.iter().position(|x| x.0 == (nr, srgb)) {
             Some(k) => self.vorab.swap_remove(k).1,
             None => crate::welt::bild_in(ordner, nr, srgb),
         };
-        // ((L2, R1) the same file at the same size up already: that texture.  Not where its levels change after the upload: the
-        // streamed ones (MipStrom) and the faded ones are each a texture of their own)
-        let datei = (self.strom.is_none() && !self.verblassen && b.is_some()).then(|| crate::welt::bild_datei(ordner, nr, srgb));
-        if let Some(d) = &datei {
-            if let Some(x) = self.dateien.iter().find(|x| &x.0 == d && x.1 == n && x.2 == srgb) {
-                self.geteilt.0 += 1;
-                self.geteilt.1 += b.as_ref().map_or(0, |b| ab(b.clone(), n).levels.iter().map(|l| l.len() as u64).sum());
-                return Ok(Some(x.3));
-            }
-        }
         if let Some(b) = b {
             let voll = b.size.min(n.next_power_of_two());
             // ((L1) streamed: at BASIS first, the entry says where it comes from; a texture of BASIS or less as it is)
@@ -275,7 +276,8 @@ impl Vorrat {
             if self.verblassen {
                 verblassen(&mut b);
             }
-            self.texel += b.levels.iter().map(|l| l.len() as u64).sum::<u64>();
+            let bytes = b.levels.iter().map(|l| l.len() as u64).sum::<u64>();
+            self.texel += bytes;
             let id = b.with_levels(|l| r.add_texture_levels(l))?;
             if let (true, Some(st)) = (strom, self.strom.as_mut()) {
                 st.eintraege.push(MipEintrag { ordner: String::from(ordner), nr, srgb, verblassen: self.verblassen, voll, jetzt: b.size, id, dichte: 0.0, gewollt: 0, klein: 0, unterwegs: None });
@@ -283,7 +285,7 @@ impl Vorrat {
             }
             let t = TextureRef { texture: id, sampling: render3d::Sampling::LINEAR };
             if let Some(d) = datei {
-                self.dateien.push((d, n, srgb, t));
+                self.dateien.push((d, n, srgb, t, bytes));
             }
             return Ok(Some(t));
         }
@@ -314,7 +316,12 @@ impl Vorrat {
                 }
             }
         }
-        let fehlt: Vec<(usize, bool)> = welche.into_iter().filter(|w| !schon.iter().any(|x| x.0 == *w)).collect();
+        let mut fehlt: Vec<(usize, bool)> = welche.into_iter().filter(|w| !schon.iter().any(|x| x.0 == *w)).collect();
+        // ((L3, B1) nor those another model brought up)
+        if !fehlt.is_empty() && !self.dateien.is_empty() && self.strom.is_none() && !self.verblassen {
+            let mut namen = crate::welt::bild_dateien(ordner, &fehlt).into_iter();
+            fehlt.retain(|w| namen.next().is_none_or(|d| !self.dateien.iter().any(|x| x.0 == d && x.2 == w.1)));
+        }
         let gelesen = crate::welt::bilder_in(ordner, &fehlt);
         self.vorab = schon;
         self.vorab.extend(fehlt.into_iter().zip(gelesen));
@@ -848,14 +855,14 @@ pub struct Lader {
     laufend: Vec<Fach>,
     weiter: usize,
     /// (L2) the names of the materials whose pictures a thread reads already (a Lader of one model reads none: its Vorrat knows
-    /// which it has)
-    namen: Arc<SpinLock<Vec<String>>>,
+    /// which it has); (L3, B1) the files a thread reads already: a picture many models share is read once
+    namen: Arc<SpinLock<(Vec<String>, Vec<String>)>>,
 }
 
 impl Lader {
     /// the models' folders and how their parts are grouped (None: the document alone)
     pub fn neu(auftraege: Vec<(String, Option<Gruppierung>)>) -> Lader {
-        let mut l = Lader { auftraege, laufend: Vec::new(), weiter: 0, namen: Arc::new(SpinLock::new(Vec::new())) };
+        let mut l = Lader { auftraege, laufend: Vec::new(), weiter: 0, namen: Arc::new(SpinLock::new((Vec::new(), Vec::new()))) };
         l.anstossen();
         l
     }
@@ -875,16 +882,20 @@ impl Lader {
                         if let Some(namen) = &namen {
                             let mut n = namen.lock();
                             for m in &doc.materials {
-                                if n.contains(&m.name) {
+                                if n.0.contains(&m.name) {
                                     continue;
                                 }
-                                n.push(m.name.clone());
+                                n.0.push(m.name.clone());
                                 for (t, srgb) in [(&m.base_color_texture, true), (&m.normal_texture, false), (&m.metallic_roughness_texture, false)] {
                                     if let Some(i) = t.and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).filter(|i| !welche.contains(&(*i, srgb))) {
                                         welche.push((i, srgb));
                                     }
                                 }
                             }
+                            drop(n);
+                            let mut dateien = crate::welt::bild_dateien(&pfad, &welche).into_iter();
+                            let mut n = namen.lock();
+                            welche.retain(|_| dateien.next().is_none_or(|d| !n.1.contains(&d) && { n.1.push(d); true }));
                         }
                         let gelesen = crate::welt::bilder_in(&pfad, &welche);
                         let bilder = SpinLock::new(welche.into_iter().zip(gelesen).collect());

@@ -217,6 +217,8 @@ mod t_militaer;
 mod t_flug;
 mod t_jet;
 mod t_jet_bilder;
+/// (L3, B1) a vehicle's surfaces, to compare two bakes
+mod t_muster_bilder;
 /// (Munster) the reconnaissance plane: its flight, its cabin, its desks
 mod t_aufklaerung;
 mod t_awacs;
@@ -372,7 +374,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
         let mut c = Ctx::new(group, quick);
         let t0 = plat::time_us();
         match group {
-            "daten" => t_daten::run(&mut c),
+            "daten" => {
+                t_daten::run(&mut c);
+                ledger::pruefen(&mut c);
+            }
             "gang" => t_daten::gang(&mut c),
             "spiel" => t_spiel::spiel(&mut c),
             "kamera" => t_kamera::run(&mut c),
