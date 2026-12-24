@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 
 use crate::gemeinsam::{REGELN, teilen};
 use crate::selftest::Ctx;
-use crate::texgen::{TexMaps, TexSpec, generate};
+use crate::texgen::{TexCache, TexMaps, TexSpec, generate, maps, vorab};
 
 const N: usize = 128;
 
@@ -36,7 +36,20 @@ fn anteil(it: impl Iterator<Item = f64>) -> (f64, f64) {
     (s / n, g)
 }
 
+/// (L3, B14) textures made beside each other are those made one after the other, under the same keys; what is there already stays
+fn nebeneinander(c: &mut Ctx) {
+    let alle: Vec<TexSpec> = ["paint", "burnt", "rubber"].iter().flat_map(|k| demands(k)).collect();
+    let (mut a, mut b) = (TexCache::new(), TexCache::new());
+    for t in &alle {
+        maps(&mut a, t, N);
+    }
+    maps(&mut b, &alle[5], N);
+    vorab(&mut b, alle.iter().chain(&alle[..3]).cloned().collect(), N);
+    c.check(a.len() == alle.len() && a == b, || format!("vorab: {} statt {} Texturen, oder andere", b.len(), a.len()));
+}
+
 pub fn gemeinsam(c: &mut Ctx) {
+    nebeneinander(c);
     for r in REGELN {
         let kind = r.kind;
         // ---- one seed for all of it, said twice: the same bytes as never said

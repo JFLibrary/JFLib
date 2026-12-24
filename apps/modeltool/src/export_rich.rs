@@ -136,6 +136,11 @@ pub fn glb_mit(model: &Model, cache: &mut TexCache, tex: usize, gemeinsam: bool)
     let mut bin = Bin { data: Vec::new(), views: Vec::new(), accessors: Vec::new() };
     let (mut images, mut textures, mut materials) = (Vec::new(), Vec::new(), Vec::new());
     let mut schon: BTreeMap<(String, usize), i64> = BTreeMap::new();
+    let gebraucht = model.materials.iter().filter_map(|m| m.texture.as_ref()).flat_map(|t| match crate::gemeinsam::teilen(t).filter(|_| gemeinsam) {
+        Some(g) => vec![g.farbe, g.relief, g.rau],
+        None => vec![t.clone()],
+    });
+    texgen::vorab(cache, gebraucht.collect(), tex);
     for m in &model.materials {
         let c = m.color.map(crate::export::srgb_to_linear);
         let mut pbr = vec![("baseColorFactor", J::nums(&[c[0], c[1], c[2], m.alpha])), ("metallicFactor", J::Num(m.metallic)), ("roughnessFactor", J::Num(m.roughness))];
