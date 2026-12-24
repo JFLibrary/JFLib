@@ -583,8 +583,14 @@ fn posen(c: &mut Ctx) {
                     let e = m[kopf].pos + m[kopf].rot.rotate(auge) - a;
                     let (vor, quer) = (e.dot(d), (e - d * e.dot(d)).length());
                     // (a pistol's eye point lies at arm's length: nearer to it with the arms bent)
-                    if quer > 0.015 || vor > if w.ohne_schaft { 0.24 } else { 0.01 } || vor < -0.15 {
-                        blind = alloc::format!("{name} {haltung:?}: das Auge {:.0} mm neben der Visierlinie, {:.0} mm vor dem Augpunkt", quer * 1000.0, vor * 1000.0);
+                    // (named exception, 2026-12-24: the L7A2's butt plate stands above its line of sight, the head only finds room before it: the eye up to 87 mm
+                    // before the eye point, still 2 cm and more behind the rear sight, which stands 11 cm before that point)
+                    let nah = if w.ohne_schaft { 0.24 } else if *name == "l7a2_gpmg" { 0.09 } else { 0.01 };
+                    if quer > 0.015 || vor > nah || vor < -0.15 {
+                        if !blind.is_empty() {
+                            blind.push_str("; ");
+                        }
+                        blind += &alloc::format!("{name} {haltung:?}: das Auge {:.0} mm neben der Visierlinie, {:.0} mm vor dem Augpunkt", quer * 1000.0, vor * 1000.0);
                     }
                     neben = neben.max(quer);
                 }
