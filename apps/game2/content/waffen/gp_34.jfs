@@ -1,51 +1,15 @@
-// (Munster) Der Granatwerfer GP-34 als Modell, unter dem Lauf des AK-12 (ak_12.jfs, hier ein festes Teil): glatter und kantiger als sein Vorgänger GP-25,
-// das Gehäuse in einer Linie mit dem Rohr, der volle Griff mit Rillen schräg nach vorn, das Rohr mit zwei Ringen, das Visier auf seinem Arm.
-// gp_teile.jfs setzt es zusammen; die Parameter sind die jeder Waffe (teile, gelenk_NAME, auf, halb), dazu nur=1: der Werfer allein.
+// (Munster) Der Granatwerfer GP-34 nach J4FFs Modell unter dem Lauf des AK-12 (ak_12.jfs, hier ein festes Teil; vorlage.jfs, WAFFE.md).
 let sd = import("sd_teile.jfs")
 let A = import("ak_12.jfs")
-let ww = import("waffe_werkzeug.jfs")
-let ar = import("ar_teile.jfs")
-let rt = import("../fahrzeuge/rohr_teile.jfs")
+let vl = import("vorlage.jfs")
 let gp = import("gp_teile.jfs")
 let M = import("gp_34_masse.jfs")
 
-rt.material()
+let T = vl.lade(M)
+let gelenk = T.gelenk
 
-let teil = ww.teil
-let kiste = ww.kiste
-let SCHWARZ = "waffe_schwarz"
-let STAHL = "waffe_stahl"
-let KUNST = "waffe_kunststoff"
-let o = {achse: M.MUENDUNG[1], z0: 0.2500, z1: M.MUENDUNG[2], halter: 0.4600, lauf: 0.032, seite: 1}
-let G0 = {}
-for g in M.GELENKE { G0[g.name] = g.ort }
-
-/// das kantige Gehäuse: im Querschnitt achteckig, hinten abgeschrägt, mit Rippen; unten der Kasten des Abzugs mit dem vollen Griff
-fn gehaeuse() {
-  let a = o.achse
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe werfer ${name}")) }
-  add(ww.laengs([[p[0], p[1] + a] for p in rt.achteck(0.0245, 0.0150)], 0.1780, 0.2560, 0.0034), SCHWARZ, "gehaeuse")
-  add(ww.laengs([[p[0], p[1] + a] for p in rt.achteck(0.0185, 0.0110)], 0.1695, 0.1800, 0.0030), SCHWARZ, "gehaeuse ende")
-  add(geom.merge(rt.rippen(0.0245, 1.0, a - 0.0080, a + 0.0085, 0.1850, 0.2150, 4), rt.rippen(-0.0245, -1.0, a - 0.0080, a + 0.0085, 0.1850, 0.2150, 4)), SCHWARZ, "rippen")
-  add(ww.profil([[0.1740, -0.0420], [0.1740, -0.0600], [0.1800, -0.0650], [0.2640, -0.0650], [0.2740, -0.0540], [0.2740, -0.0440], [0.2560, -0.0400]], 0.0290, 0.0034), SCHWARZ, "abzugskasten")
-  add(geom.merge([rt.band(gp.R, z, z + 0.0070, 0.0022, 20) for z in [0.3300, 0.3520]]).move(0, a, 0), SCHWARZ, "ringe")
-  add(geom.merge([ww.bolzen(0.0028, 0.0290, p[1], p[0], 0.0012) for p in [[0.1820, -0.0560], [0.2640, -0.0530]]] + [ww.bolzen(0.0024, 0.0490, a - 0.0120, z, 0.0010) for z in [0.1880, 0.2460]]), STAHL, "bolzen")
-  add(ww.griff([[0.1770, -0.0620], [0.1720, -0.0860], [0.1715, -0.1130], [0.1770, -0.1200], [0.1980, -0.1200], [0.2040, -0.1140], [0.2060, -0.0960], [0.2040, -0.0860], [0.2110, -0.0740], [0.2110, -0.0620]], 0.0270, 0.0055), "waffe_griff", "griff")
-  add(ww.seiten(geom.merge([ww.flanke([[[0.1765, -0.0760 - 0.0070 * i], [0.2000, -0.0760 - 0.0070 * i], [0.2000, -0.0730 - 0.0070 * i], [0.1765, -0.0730 - 0.0070 * i]]], 0.0128, 0.0016, 0.0005) for i in 0..6])), KUNST, "griff rillen")
-  add(ww.buegel([[0.2040, -0.0940], [0.2160, -0.0960], [0.2520, -0.0960], [0.2650, -0.0840], [0.2670, -0.0620]], 0.0120, 0.0042), SCHWARZ, "buegel")
-  // der Hebel, der die Granate wieder auswirft, rechts
-  add(geom.merge(ww.walze_x(0.0062, -0.0290, -0.0230, a - 0.0120, 0.2300, 14), ww.flanke([[[0.2260, a - 0.0155], [0.2260, a - 0.0085], [0.2000, a - 0.0070], [0.1960, a - 0.0110], [0.2000, a - 0.0150]]], -0.0292, 0.0030, 0.0008)), STAHL, "hebel")
-  return t
-}
-
-fn waffe() { return gp.gewehr(A, ["magazin patrone", "magazin geschoss", "waffe warze und ring"]) + gp.rohr(o) + gp.halterung(o, 0.0106) + gehaeuse() + gp.lager(o, G0.visier) }
-
-fn gelenk(n) {
-  let v = G0.visier
-  return n == "geschoss" ? gp.geschoss() : n == "visier" ? gp.visier(o, 0.0991 - v[1], 0.2560 - v[2], 0.0961 - v[1], 0.3220 - v[2]) : n == "abzug" ? ar.abzug({k: 0.88}) : ar.sicherung({k: 0.95, breite: 0.0290})
-}
+fn waffe() { return gp.gewehr(A) + T.waffe() }
 
 gp.bauen(M, {waffe: waffe, gelenk: gelenk})
 sd.kameras(M)
-sd.budget(14000)
+sd.budget(110000)

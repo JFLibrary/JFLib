@@ -468,10 +468,11 @@ const GESTALTEN: [&str; 58] = [
     include_str!("../content/waffen/starstreak_hvm.jfs"),
 ];
 
-/// a weapon's script as a number: FNV-1a of its lines without comments (tools/soldat_posen.py: gestalt)
-fn gestalt(text: &str) -> String {
+/// a weapon's script as a number: FNV-1a of its lines without comments; of a weapon after a model made elsewhere the line of its points that
+/// names it and its checksum too (tools/soldat_posen.py: gestalt)
+fn gestalt(text: &str, masse: &str) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for z in text.lines() {
+    for z in text.lines().chain(masse.lines().filter(|z| z.starts_with("let VORLAGE"))) {
         let z = z.split("//").next().unwrap_or("").trim_end();
         if !z.is_empty() {
             for b in z.bytes().chain(core::iter::once(b'\n')) {
@@ -501,7 +502,8 @@ fn fuer_diese_waffen(c: &mut Ctx, d: &game2_core::soldat::SoldatDaten, waffen: &
         if (f.neigung - w.griff_neigung).abs() > 1e-6 {
             alt.push("GRIFF_NEIGUNG");
         }
-        if f.gestalt != gestalt(text) {
+        let masse = game2_core::handwaffen::DATEIEN.iter().find(|d| d.0 == *name).map_or("", |d| d.1);
+        if f.gestalt != gestalt(text, masse) {
             alt.push("Gestalt");
         }
         c.check(alt.is_empty(), || format!("{name}: waffenhaltung.jfs ist für eine andere Waffe geschrieben ({}): tools/soldat_posen.py --nur {name}", alt.join(", ")));

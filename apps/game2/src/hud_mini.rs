@@ -144,7 +144,7 @@ fn grundton(stoff: &str) -> f64 {
         0.22
     } else if hat(&["gummi", "kette", "dunkel", "russ", "schwarz", "scheibe", "reifen"]) {
         0.42
-    } else if hat(&["stahl", "blank"]) {
+    } else if hat(&["stahl", "blank"]) || stoff.starts_with("vorlage_") && stoff.ends_with("_b") {
         0.60
     } else {
         0.78

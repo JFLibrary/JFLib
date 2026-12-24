@@ -1,0 +1,204 @@
+// (Munster, Waffenprobe) Feines Werkzeug für Waffen mit rund 20000 Dreiecken: Umrisse mit runden Ecken, Körper mit weicher Fase aus einem Stück,
+// Griffe aus Ringen, Rippen auf ihnen, Schrauben mit Vertiefung, eine Schiene mit ihrem richtigen Querschnitt, echte Langlöcher, Abrieb an den
+// Kanten.  Es steht neben waffe_werkzeug.jfs (das alle anderen Waffen nehmen) und ändert dort nichts.  Der Bezug wie in WAFFE.md: Meter, y nach
+// oben, vorn (zur Mündung) +z, +x links.
+
+let ww = import("waffe_werkzeug.jfs")
+let wz = import("../fahrzeuge/panzer_werkzeug.jfs")
+
+let teil = ww.teil
+let kiste = ww.kiste
+let seiten = ww.seiten
+
+/// ein Quader zwischen zwei Ecken, alle Kanten f breit gefast (bei dünnen so breit, wie es geht)
+fn block(x0, y0, z0, x1, y1, z1, f) { return kiste(x0, y0, z0, x1, y1, z1).bevel(math.min(f, 0.42 * math.min(math.min(math.abs(x1 - x0), math.abs(y1 - y0)), math.abs(z1 - z0))), 1) }
+
+/// eine Leiste zwischen zwei Ecken, nur die Kanten entlang der Achse gefast ("x", "y", "z"): halb so viele Dreiecke wie block
+fn leiste(x0, y0, z0, x1, y1, z1, f, achse) { return kiste(x0, y0, z0, x1, y1, z1).bevel(math.min(f, 0.42 * math.min(math.min(math.abs(x1 - x0), math.abs(y1 - y0)), math.abs(z1 - z0))), 1, achse) }
+
+/// blankes Metall an den Kanten, ohne Bilder: Schwarz und Stahl, der Sandton der G95
+let BLANK = "waffe_blank"
+let BLANK_SAND = "waffe_blank_sand"
+fn materialien() {
+  model.material(BLANK, {color: "#54564f", roughness: 0.42, metallic: 0.25})
+  model.material(BLANK_SAND, {color: "#ac9566", roughness: 0.55})
+}
+
+// ---- Umrisse [[a, b], ...]
+
+/// ein Umriss, dessen Ecken gerundet sind: [a, b] mit r, [a, b, r] mit eigenem Halbmesser (0: scharf), n Stücke je Bogen; offen: ein Weg
+fn rund(u, r = 0.0, n = 3, offen = false) {
+  let out = []
+  let l = len(u)
+  for i in 0..l {
+    let p = u[i]
+    let h = len(p) > 2 ? p[2] : r
+    if h <= 0.0 || offen && (i == 0 || i == l - 1) { out.push([p[0], p[1]]); continue }
+    let a = u[(i + l - 1) % l]
+    let b = u[(i + 1) % l]
+    let la = math.hypot(a[0] - p[0], a[1] - p[1])
+    let lb = math.hypot(b[0] - p[0], b[1] - p[1])
+    let da = [(a[0] - p[0]) / la, (a[1] - p[1]) / la]
+    let db = [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb]
+    let c = da[0] * db[0] + da[1] * db[1]
+    if c < -0.990 { out.push([p[0], p[1]]); continue }
+    let t = math.min(h * math.sqrt((1.0 + c) / (1.0 - c)), math.min(la, lb) * 0.48)
+    let w = math.sqrt((1.0 - c) / 2)
+    for k in 0..n + 1 {
+      let s = float(k) / n
+      let g0 = (1 - s) * (1 - s)
+      let g1 = 2 * s * (1 - s) * w
+      let g2 = s * s
+      let f = g0 + g1 + g2
+      out.push([(g0 * (p[0] + da[0] * t) + g1 * p[0] + g2 * (p[0] + db[0] * t)) / f, (g0 * (p[1] + da[1] * t) + g1 * p[1] + g2 * (p[1] + db[1] * t)) / f])
+    }
+  }
+  return out
+}
+
+fn _links(u) { return profile.area([[p[0], p[1]] for p in u]) > 0 ? 1.0 : -1.0 }
+
+/// die Richtung nach innen an jeder Ecke (auf Gehrung: so lang, dass beide Kanten um 1 rücken)
+fn _gehrung(u) {
+  let s = _links(u)
+  let l = len(u)
+  let n = []
+  for i in 0..l {
+    let a = u[i]
+    let b = u[(i + 1) % l]
+    let h = math.hypot(b[0] - a[0], b[1] - a[1])
+    n.push([-(b[1] - a[1]) / h * s, (b[0] - a[0]) / h * s])
+  }
+  let out = []
+  for i in 0..l {
+    let p = n[(i + l - 1) % l]
+    let q = n[i]
+    let d = math.max(1.0 + p[0] * q[0] + p[1] * q[1], 0.35)
+    out.push([(p[0] + q[0]) / d, (p[1] + q[1]) / d])
+  }
+  return out
+}
+
+/// der Umriss um d nach innen gerückt (d < 0: nach außen)
+fn innen(u, d) {
+  let g = _gehrung(u)
+  return [[u[i][0] + g[i][0] * d, u[i][1] + g[i][1] * d] for i in 0..len(u)]
+}
+
+// ---- Körper aus einem Umriss
+
+/// ein Umriss [[a, b], ...] von t0 bis t1, an den Enden f0 und f1 breit gefast (0: scharf), stufen 1: eine klare Fase, 2: eine weiche aus zwei
+/// Flächen; ort(a, b, t) sagt, wohin ein Punkt gehört.  Ein Stück ohne Naht in der Mitte
+fn koerper(u, t0, t1, f0, f1, stufen, ort) {
+  let g = _gehrung(u)
+  let ringe = []
+  let ring = fn(d, t) { ringe.push([ort(u[i][0] + g[i][0] * d, u[i][1] + g[i][1] * d, t) for i in 0..len(u)]) }
+  let q = 0.394
+  if f0 > 0 {
+    ring(f0, t0)
+    if stufen > 1 { ring(f0 * q, t0 + f0 * q) }
+    ring(0.0, t0 + f0)
+  } else { ring(0.0, t0) }
+  if f1 > 0 {
+    ring(0.0, t1 - f1)
+    if stufen > 1 { ring(f1 * q, t1 - f1 * q) }
+    ring(f1, t1)
+  } else { ring(0.0, t1) }
+  let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0).smooth(28)
+  return m.volume() < 0 ? m.flip().smooth(28) : m
+}
+
+/// eine Seitenansicht [[z, y], ...] von x0 bis x1, gefast an beiden Seiten (f0 bei x0, f1 bei x1)
+fn quer(u, x0, x1, f0, f1, stufen = 1) { return koerper(u, x0, x1, f0, f1, stufen, fn(a, b, t) { return [t, b, a] }) }
+/// eine Seitenansicht b breit um x = 0, beide Seiten gefast
+fn leib(u, b, f, stufen = 1) { return quer(u, -b / 2, b / 2, f, f, stufen) }
+/// ein Querschnitt [[x, y], ...] von z0 bis z1
+fn stab(u, z0, z1, f0, f1, stufen = 1) { return koerper(u, z0, z1, f0, f1, stufen, fn(a, b, t) { return [a, b, t] }) }
+
+/// eine Haut auf einer Seite von x bis x + d, mit Vertiefungen (weitere Umrisse), alle Kanten außen gefast
+fn haut(umrisse, x, d, f = 0.0006) { return ww.flanke(umrisse, x, d, f) }
+
+/// ein Rechteck mit runden Ecken, ein Kreis, als Umriss
+fn feld(a0, b0, a1, b1, r, n = 3) { return wz.runde(a0, b0, a1, b1, r, n) }
+
+// ---- Körper aus Ringen (Griffe): ein Ring ist {v: [z, y] vorn, h: [z, y] hinten, w: halbe Breite}, e macht ihn eckiger (1: Ellipse)
+
+// ---- Kleinteile
+
+/// ein Kopf entlang +x (sein Fuß bei x = 0), h hoch, mit einer Vertiefung (tief) in der Mitte; n Ecken
+fn kopf(r, h, tief = 0.0, n = 12, innen_r = 0.55) {
+  let c = math.min(r * 0.22, h * 0.6)
+  let p = [[0, 0], [r, 0], [r, h - c], [r - c, h]]
+  p += tief > 0 ? [[r * innen_r, h], [r * innen_r * 0.86, h - tief], [0, h - tief]] : [[0, h]]
+  return wz.um_x(p, n)
+}
+
+/// Köpfe auf beiden Seiten der Breite b bei (y, z): links, wo der Schütze hinsieht, mit der Vertiefung, rechts glatt
+fn koepfe(r, b, y, z, h = 0.0010, tief = 0.0008, n = 10) { return geom.merge(kopf(r, h + 0.0010, tief, n).move(b / 2 - 0.0010, y, z), kopf(r, h + 0.0010, 0.0, n).mirror("x").move(0.0010 - b / 2, y, z)) }
+
+/// Riefen: n flache Leisten entlang z0..z1 auf einer Fläche bei x (nach +x), y0 bis y1 hoch, jede b breit und h hoch, gefast; neigung in Grad
+fn riefen(x, y0, y1, z0, z1, n, b, h, neigung = 0.0) {
+  let l = []
+  for i in 0..n {
+    let z = n == 1 ? z0 : z0 + (z1 - z0) * i / (n - 1.0)
+    let hoch = y1 - y0
+    l.push(geom.extrude([[-0.0004, -b / 2], [h * 0.35, -b / 2], [h, -b * 0.18], [h, b * 0.18], [h * 0.35, b / 2], [-0.0004, b / 2]], hoch).rotate_x(-90).rotate_x(neigung).move(x, (y0 + y1) / 2, z))
+  }
+  return geom.merge(l)
+}
+
+// ---- Abrieb
+
+/// blanke Stellen auf der Fase eines Körpers aus quer/leib/haut (stufen 1): entlang des Umrisses u, dessen Außenseite bei x liegt (s = 1 nach +x,
+/// -1 nach -x) und f breit gefast ist, vom Punkt nächst p bis zu dem nächst q (in der Richtung des Umrisses); zu den Enden läuft er aus
+fn abrieb(u, x, f, p, q, s = 1, breit = 0.72) {
+  let l = len(u)
+  let g = _gehrung(u)
+  let naechst = fn(o) {
+    let best = [1.0e9, 0, 0.0]
+    for i in 0..l {
+      let a = u[i]
+      let b = u[(i + 1) % l]
+      let d = [b[0] - a[0], b[1] - a[1]]
+      let t = math.max(0.0, math.min(1.0, ((o[0] - a[0]) * d[0] + (o[1] - a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1])))
+      let e = math.hypot(a[0] + d[0] * t - o[0], a[1] + d[1] * t - o[1])
+      if e < best[0] { best = [e, i, t] }
+    }
+    return best
+  }
+  let a = naechst(p)
+  let b = naechst(q)
+  let punkt = fn(i, t) {
+    let j = (i + 1) % l
+    return [u[i][0] + (u[j][0] - u[i][0]) * t, u[i][1] + (u[j][1] - u[i][1]) * t, g[i][0] + (g[j][0] - g[i][0]) * t, g[i][1] + (g[j][1] - g[i][1]) * t]
+  }
+  let weg = [punkt(a[1], a[2])]
+  let i = a[1]
+  let zahl = 0
+  while i != b[1] || zahl == 0 && b[2] < a[2] {
+    i = (i + 1) % l
+    zahl += 1
+    assert(zahl <= l, "abrieb: der Weg läuft im Kreis")
+    if i == b[1] && b[2] < 0.02 { break }
+    weg.push(punkt(i, 0.0))
+  }
+  weg.push(punkt(b[1], b[2]))
+  // (die Enden laufen spitz aus: ein Stück vor dem Ende noch voll breit)
+  let v = [weg[0]]
+  let m = fn(c, d, t) { return [c[k] + (d[k] - c[k]) * t for k in 0..4] }
+  let n = len(weg)
+  v.push(m(weg[0], weg[1], n == 2 ? 0.15 : 0.35))
+  for k in 1..n - 1 { v.push(weg[k]) }
+  v.push(m(weg[n - 1], weg[n - 2], n == 2 ? 0.15 : 0.35))
+  v.push(weg[n - 1])
+  let o = 0.00007
+  let ringe = []
+  for k in 0..len(v) {
+    let h = (k == 0 || k == len(v) - 1 ? 0.12 : breit) / 2
+    let c = v[k]
+    let pt = fn(d, t) { return [x + s * t, c[1] + c[3] * d, c[0] + c[2] * d] }
+    ringe.push([pt(f * (0.5 - h) - o, -f * (0.5 + h) + o), pt(f * (0.5 + h) - o, -f * (0.5 - h) + o), pt(f * 0.62, -f * 0.62)])
+  }
+  let r = cage.loft(ringe, true, "ngon", "ngon").mesh(0).smooth(40)
+  return r.volume() < 0 ? r.flip().smooth(40) : r
+}

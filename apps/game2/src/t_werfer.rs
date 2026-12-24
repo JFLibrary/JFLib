@@ -257,7 +257,10 @@ fn rueckstrahl(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     s.tick(&Eingabe { mg: true, feuer: true, halten: true, ducken: true, ..Eingabe::default() });
     let r = sch(&s).rueckstrahl;
     let hinten = r.map_or(0.0, |r| (r.1 - auge).dot(vorn));
-    c.check(sch(&s).schuesse == 1 && r.is_some_and(|r| r.0 == 1 && r.2.dot(vorn) < -0.99) && hinten < -0.4 && hinten > -1.0, || format!("kniend: {} Schuss, der Rückstrahl {r:?} ({hinten:.2} m hinter dem Auge)", sch(&s).schuesse));
+    // (the tube's end behind the eye at its sight, by the weapon's own points)
+    let w = waffe(&s)?;
+    let soll = w.rueckstrahl.map_or(0.0, |r| r.z) - w.visiere.first().map_or(0.0, |v| v.auge.z);
+    c.check(sch(&s).schuesse == 1 && r.is_some_and(|r| r.0 == 1 && r.2.dot(vorn) < -0.99) && soll < -0.2 && (hinten - soll).abs() < 0.1, || format!("kniend: {} Schuss, der Rückstrahl {r:?} ({hinten:.2} m hinter dem Auge)", sch(&s).schuesse));
     c.check(s.haltung.haltung == game2_core::haltung::Haltung::Hocken, || String::from("nicht gekniet"));
     Ok(())
 }

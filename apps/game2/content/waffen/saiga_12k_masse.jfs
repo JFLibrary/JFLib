@@ -3,7 +3,7 @@
 let NAME = "Saiga-12K"
 let ART = "Flinte"
 let KALIBER = "12/70"
-let LAENGE = 0.91                 // m, der Schaft ausgeklappt
+let LAENGE = 0.971                 // m, der Schaft ausgeklappt
 let MASSE = 3.6                   // kg, mit leerem Magazin
 let MAGAZIN = 8                   // Patronen im Kastenmagazin
 let FEUER = ["sicher", "einzel"]
@@ -19,20 +19,26 @@ let SCHROT_STREUUNG = 14          // mrad: so weit gehen sie um die Mitte der Ga
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 20
-let HAND_L = [0.0, 0.003, 0.268]  // unten am Handschutz, vor dem Magazin
-let SCHULTER = [0.0, -0.030, -0.300]
-let MUENDUNG = [0.0, 0.0365, 0.610]
-let AUSWURF = [-0.0190, 0.0590, 0.110]
+let HAND_L = [0.0, 0.0289, 0.268]  // unten am Handschutz, vor dem Magazin
+let SCHULTER = [0.0, 0.0153, -0.3058]
+let MUENDUNG = [0.0, 0.0548, 0.6657]
+let AUSWURF = [-0.019, 0.0773, 0.11]
 let AUSWURF_RICHTUNG = [-0.85, 0.45, 0.10]
-let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.1030, -0.120], ziel: [0.0, 0.1030, 0.400], vergroesserung: 1.0}]
+let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.1056, -0.120], ziel: [0.0, 0.1056, 0.44], vergroesserung: 1.0}]
 let HALTEN = [-0.105, -0.155, 0.290]
+
+let VORLAGE = {datei: "saiga_12k", summe: "2a25fb928e785b7f", ort: [0.0, 0.0548, 0.0386],
+  // (der Hebel gleitet im Schlitz des Deckels, die oberste Patrone liegt vor dem Verschluss)
+  erlaubt: [["ladehebel *", "waffe *", 0.007], ["magazin *", "verschluss *", 0.006]],
+  // (der Halter liegt an dem Magazin an, das man herausnimmt)
+  schwebt: ["waffe magazinhalter *"]}
 
 // ---- was sich bewegt (WAFFE.md): der Ladehebel sitzt fest am Verschlussträger und geht mit ihm; der Schaft klappt nach links an das Gehäuse
 let GELENKE = [
-  {name: "verschluss", an: "waffe", ort: [0.0, 0.0593, 0.1550], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.090, tempo: 0.6, tief: 0.12},
-  {name: "ladehebel", an: "verschluss", ort: [-0.0162, -0.0048, -0.0627], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.002, tempo: 0.6, tief: 0.012},
-  {name: "abzug", an: "waffe", ort: [0.0, 0.0188, 0.0376], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.026},
-  {name: "sicherung", an: "waffe", ort: [0.0, 0.0319, -0.0137], achse: [1, 0, 0], art: "dreh", von: 0, bis: 26, tempo: 300, tief: 0.040},
-  {name: "magazin", an: "waffe", ort: [0.0, -0.0011, 0.1322], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.05},
-  {name: "schaft", an: "waffe", ort: [0.0260, 0.0230, -0.0945], achse: [0, -1, 0], art: "dreh", von: 0, bis: 180, tempo: 240, tief: 0.01},
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.0668, 0.0986], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.090, tempo: 0.6, tief: 0.12},
+  {name: "ladehebel", an: "verschluss", ort: [-0.02, -0.002, 0.092], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.002, tempo: 0.6, tief: 0.12},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.0188, 0.0376], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.022},
+  {name: "sicherung", an: "waffe", ort: [-0.017, 0.0408, 0.0129], achse: [1, 0, 0], art: "dreh", von: 0, bis: 26, tempo: 300, tief: 0.035},
+  {name: "magazin", an: "waffe", ort: [0.0, 0.0188, 0.1566], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.09, teile: ["magazin", "magazin_patrone_1", "magazin_patrone_2"]},
+  {name: "schaft", an: "waffe", ort: [0.0182, 0.0328, -0.0429], achse: [0, -1, 0], art: "dreh", von: 0, bis: 180, tempo: 240, tief: 0.05},
 ]

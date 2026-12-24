@@ -1864,11 +1864,14 @@ impl Szene {
         if let Some(f) = g.fahrten.as_mut() {
             f.setzen(&mut g.s, &leben.fahrten, &self.orte)?;
         }
-        if let Some(h) = g.handwaffen.as_mut() {
+        if let Some(hw) = g.handwaffen.as_mut() {
             let fx = g.panzer.as_mut().map(|p| &mut p.rauch().fx);
             let gel = self.gelaende.clone();
             if let Some(gel) = gel {
-                h.setzen(&mut g.s, fx, &gel, &leben.waffe, &self.bild.ansicht, hand)?;
+                hw.setzen(&mut g.s, fx, &gel, &leben.waffe, &self.bild.ansicht, hand)?;
+                let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
+                let sofort = !matches!(self.laden, Loading::Background) && !self.geduldig;
+                hw.strom(&mut g.r, &leben.waffe, self.bild.ansicht.eye, 0.5 * h as f64 * cs / sn.max(1e-6), sofort)?;
             }
         }
         if let Some(p) = g.panzer.as_mut() {
@@ -2054,6 +2057,11 @@ impl Szene {
     /// (L1) the vehicles' streamed textures (bild_panzer::Teile::mip_stand); None without --mip-strom
     pub fn mip_stand(&self) -> Option<[u64; 8]> {
         self.gpu.as_ref().and_then(|g| g.panzer.as_ref()).and_then(|p| p.mip_stand())
+    }
+
+    /// the hand weapons' streamed textures: bytes now, bytes whole (bild_handwaffe::Teile::strom)
+    pub fn waffen_strom(&self) -> Option<(u64, u64)> {
+        self.gpu.as_ref().and_then(|g| g.handwaffen.as_ref()).map(|h| h.strom_stand())
     }
 
     /// (S35) the texture arrays: texels a side, sRGB, in use, layers, bytes

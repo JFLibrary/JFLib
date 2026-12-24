@@ -112,6 +112,35 @@ impl Bvh {
     /// the closest point of the surface to `p`: (triangle, barycentric weights of its corners, squared distance);
     /// None without triangles.  Ties go to the lower triangle.
     pub fn closest(&self, p: Vec3) -> Option<(u32, [f64; 3], f64)> {
+        self.closest_of(p, f64::INFINITY, |_| true)
+    }
+
+    /// (Munster) whether some triangle is no farther from `p` than the root of `within`: done at the first one found
+    pub fn any_near(&self, p: Vec3, within: f64) -> bool {
+        if self.nodes.is_empty() {
+            return false;
+        }
+        let mut stack: Vec<u32> = Vec::with_capacity(64);
+        stack.push(0);
+        while let Some(i) = stack.pop() {
+            let n = self.nodes[i as usize];
+            if box_dist2(p, n.lo, n.hi) > within {
+                continue;
+            }
+            if n.count > 0 {
+                if self.order[n.first as usize..(n.first + n.count) as usize].iter().any(|&t| closest_on_triangle(p, &self.tris[t as usize]).1 <= within) {
+                    return true;
+                }
+            } else {
+                stack.push(n.right);
+                stack.push(n.first);
+            }
+        }
+        false
+    }
+
+    /// (Munster) the same among the triangles `keep` says yes to, no farther than the root of `within`
+    pub fn closest_of(&self, p: Vec3, within: f64, keep: impl Fn(u32) -> bool) -> Option<(u32, [f64; 3], f64)> {
         if self.nodes.is_empty() {
             return None;
         }
@@ -121,16 +150,17 @@ impl Bvh {
         while let Some(i) = stack.pop() {
             let n = self.nodes[i as usize];
             let dbox = box_dist2(p, n.lo, n.hi);
-            if let Some(b) = best {
-                if dbox > b.2 {
-                    continue;
-                }
+            if dbox > best.map_or(within, |b| b.2) {
+                continue;
             }
             if n.count > 0 {
                 for &t in &self.order[n.first as usize..(n.first + n.count) as usize] {
+                    if !keep(t) {
+                        continue;
+                    }
                     let (bary, d2) = closest_on_triangle(p, &self.tris[t as usize]);
                     let better = match best {
-                        None => true,
+                        None => d2 <= within,
                         Some(b) => d2 < b.2 || (d2 == b.2 && t < b.0),
                     };
                     if better {

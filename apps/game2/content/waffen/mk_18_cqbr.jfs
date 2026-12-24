@@ -1,46 +1,22 @@
-// (Munster) Der Mk 18 CQBR als Modell, die kurze Schwester des M4A1: das schwarze Gehäuse nach dem Muster des AR-15 (ar_teile.jfs), der kurze Lauf, der
-// fast ganz im sandfarbenen Handschutz mit vier Schienen steckt (ar_kurz_teile.jfs), das holografische Visier, umgelegte Klappvisiere, der
-// Schaft mit den runden Fächern vom HK416 F, eingeschoben.  WAFFE.md und waffe_bau.jfs sagen, welche Parameter es gibt.
-let sd = import("sd_teile.jfs")   // (zuerst: danach setzt das Skript der Schwester nichts selbst ins Modell)
+// (Munster) Der kurze Karabiner MK 18 nach J4FFs Modell (vorlage.jfs, WAFFE.md): die Klappvisiere umgelegt, auf der Schiene unser Rotpunktvisier.
 let pm = import("../fahrzeuge/panzer_material.jfs")
 let wm = import("waffe_material.jfs")
-let ww = import("waffe_werkzeug.jfs")
-let ar = import("ar_teile.jfs")
-let kt = import("ar_kurz_teile.jfs")
-let A = import("hk416_f.jfs")
+let bau = import("waffe_bau.jfs")
+let vl = import("vorlage.jfs")
+let vf = import("visier_fein.jfs")
+let wf = import("waffe_fein.jfs")
 let M = import("mk_18_cqbr_masse.jfs")
 
 pm.all()
 wm.all()
 
-let teil = ww.teil
-let kiste = ww.kiste
-let SCHWARZ = "waffe_schwarz"
-let STAHL = "waffe_stahl"
-let SAND = "waffe_sand"
-let o = {k: 1.0, mat: SCHWARZ, kunst: "waffe_griff", ambi: false, helfer: true, zahl: 30}
-let S = ar.SEELE
-let SCHIENE = ar.OBEN + 0.0095    // die Oberkante der Schiene
-let HG = 0.362                    // das Ende des Handschutzes
+wf.materialien()
+let SCHIENE = 0.0822   // ihre Oberkante
+let punkt = vf.rotpunkt_kasten(0.03, SCHIENE, 0.035, "waffe_schwarz", "waffe_scheibe", "waffe_blank")
+let T = vl.lade(M, punkt)
+let waffe = T.waffe
+let gelenk = T.gelenk
 
-fn waffe() {
-  let t = ar.gehaeuse(o) + ar.puffer(o, -0.228) + ar.pistolengriff(o, "a2")
-  t += kt.handschutz({hg: HG, mat: SAND, seite: [0.170, 0.290], unten: [0.182, 0.302], loch: 0.022, takt: 0.0330}) + kt.lauf(HG, 0.401, M.MUENDUNG[2], 5)
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
-  // die Schiene: auf dem Gehäuse schwarz, auf dem Handschutz sandfarben
-  add(ww.schiene(-0.054, 0.1155, ar.OBEN), SCHWARZ, "schiene")
-  add(ww.schiene(0.1165, HG, ar.OBEN), SAND, "handschutz schiene oben")
-  add(geom.merge(ww.klappvisier(-0.052, 0.026, SCHIENE), ww.klappvisier(0.326, 0.028, SCHIENE)), SCHWARZ, "klappvisiere")
-  // die Schrauben, die den Handschutz hinten halten, die Ösen für den Riemen vorn links und hinten an der Platte
-  add(ww.seiten(geom.merge([ww.walze_x(0.0027, 0.0200, 0.0222, y, 0.1215, 8) for y in [0.0480, 0.0640]])), STAHL, "handschutz schrauben")
-  add(geom.merge(geom.sweep(profile.circle(0.0016, 6), [[0.0270, 0.0500, 0.3180], [0.0370, 0.0500, 0.3180], [0.0370, 0.0640, 0.3180], [0.0270, 0.0640, 0.3180]], false, 40), kiste(0.0240, 0.0470, 0.3120, 0.0300, 0.0670, 0.3240).bevel(0.0012, 1),
-    geom.sweep(profile.circle(0.0016, 6), [[0.0130, 0.0300, -0.0690], [0.0230, 0.0300, -0.0690], [0.0230, 0.0440, -0.0690], [0.0130, 0.0440, -0.0690]], false, 40)), STAHL, "oesen")
-  return t + ww.rotpunkt_kasten(0.008, SCHIENE, M.VISIERE[0].auge[1] - SCHIENE, SCHWARZ, "waffe_scheibe")
-}
-
-let G = {verschluss: ar.verschluss, ladehebel: ar.ladehebel, fang: ar.fang, abzug: ar.abzug, sicherung: ar.sicherung, magazin: ar.magazin}
-fn gelenk(n) { return n == "schaft" ? A.schaft() : G[n](o) }
-
-sd.bauen(M, {waffe: waffe, gelenk: gelenk}, M)
-sd.kameras(M)
-sd.budget(14000)
+bau.bauen(M, T)
+bau.kameras(M)
+bau.budget(60000)

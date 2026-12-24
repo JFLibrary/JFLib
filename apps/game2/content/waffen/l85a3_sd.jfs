@@ -1,12 +1,22 @@
-// (Munster) Das L85A3 mit Schalldämpfer als Modell: das L85A3 (l85a3.jfs) mit einem Schalldämpfer auf dem Lauf, an der Stelle des
-// Feuerdämpfers.  sd_teile.jfs setzt es zusammen und sagt, wie; die Parameter sind die jeder Waffe (teile, gelenk_NAME, auf, halb).
-let sd = import("sd_teile.jfs")
-let A = import("l85a3.jfs")
+// (Munster) Das L85A3 mit Schalldämpfer nach J4FFs Modell (vorlage.jfs, WAFFE.md): die Klappvisiere umgelegt, auf der Schiene unser kurzes Zielfernrohr mit dem Rotpunkt obenauf.
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let vl = import("vorlage.jfs")
+let of = import("optik_fein.jfs")
+let wf = import("waffe_fein.jfs")
 let M = import("l85a3_sd_masse.jfs")
 
-fn waffe() { return sd.ohne(A.waffe(), "waffe feuerdaempfer") + sd.daempfer(0.3540, M.MUENDUNG[2], 0.0190, M.MUENDUNG[1], "waffe_schwarz") }
-let gelenk = A.gelenk
+pm.all()
+wm.all()
 
-sd.bauen(M, {waffe: waffe, gelenk: gelenk}, A.M)
-sd.kameras(M)
-sd.budget(14000)
+wf.materialien()
+let SCHIENE = 0.0832   // ihre Oberkante
+let optik = of.zielfernrohr(-0.12, SCHIENE, 0.0425, 0.036, "waffe_schwarz", "waffe_scheibe", "waffe_blank")
+let T = vl.lade(M, optik)
+let waffe = T.waffe
+let gelenk = T.gelenk
+
+bau.bauen(M, T)
+bau.kameras(M)
+bau.budget(60000)

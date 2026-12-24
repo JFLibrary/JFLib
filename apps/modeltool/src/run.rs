@@ -359,6 +359,8 @@ pub fn file_loader(dir: &str, path: &str) -> Result<String, String> {
     #[cfg(target_arch = "wasm32")]
     let _ = dir;
     match plat::read_file(path) {
+        // (Munster) a file of parts or a picture of a model made elsewhere: its bytes as characters (vorlage.rs)
+        Some(b) if path.ends_with(crate::vorlage::ENDUNG) || path.ends_with(crate::vorlage::BILD) => Ok(crate::vorlage::latin(&b)),
         Some(b) => String::from_utf8(b).map_err(|_| String::from("die Datei ist kein UTF-8")),
         None => Err(String::from("die Datei gibt es nicht")),
     }
@@ -629,10 +631,11 @@ impl Analysis {
 pub fn analyse(model: &Model) -> Analysis {
     let t0 = plat::time_us();
     let mut parts: Vec<Report> = model.parts.iter().map(|p| p.mesh.check()).collect();
-    // (GAME2 wave 5) the sheets (model.sheet): open by intention, everything else holds for them too
+    // (GAME2 wave 5) the sheets (model.sheet): open by intention, everything else holds for them too ((Munster) and more than two of
+    // their triangles may meet at an edge: a model made elsewhere whose bodies touch)
     let sheet: Vec<bool> = model.parts.iter().map(|p| model.sheets.iter().any(|s| crate::fit::matches(s, &p.name, ""))).collect();
     for (r, _) in parts.iter_mut().zip(&sheet).filter(|(_, s)| **s) {
-        (r.open_edges, r.nonmanifold_points, r.inverted_components) = (0, 0, 0);
+        (r.open_edges, r.nonmanifold_edges, r.nonmanifold_points, r.inverted_components) = (0, 0, 0, 0);
         if r.ok() {
             r.problem_at = None;
         }

@@ -6448,7 +6448,72 @@ Bilder: `--munster-bilder DIR --nur pflanze` (`t_pflanzen_bilder.rs`: jede Bauma
 **Geprüft.** `modeltool --pruefen` 0 Befunde an den sieben Bäumen und an 13 Soldaten (jede Nation als Schütze und als Jetpilot, dazu der ohne Nation, mit Bewegung).
 `modeltool --test kachel` 125 Prüfungen. `game2 --test` waffen, handwaffen, werfer, soldat, militaer, munster ohne Fehler unter Windows und Linux. Die Summen der Stadt sind unverändert.
 
-**Offen.** Waffen sind in J4FFs Ordner keine; unsere bleiben, bis welche kommen. Dann gehören sie in dieselbe Liste, dazu Griffe, Visierlinie, Mündung und bewegliche Teile.
+## Munster: Waffen von J4FF (Stand 24.12.2026)
+
+J4FFs Waffen aus DAY ZERO kamen einen Tag nach den Pflanzen. Seit dem 24.12. haben alle 58 Waffen der Hand (`munster_waffe_*`) J4FFs Gestalt, mit allen rund 50 000 Dreiecken: in der Hand, am
+Boden, an der Waffenausgabe und bei allen Soldaten. Sie sind zehnmal so fein wie unsere, und ihre Teile (Verschluss, Ladehebel, Magazin, Gurt, Abzug, Sicherung, Klappen) sind eigene Knoten auf
+ihrem Drehpunkt. Deshalb bewegt sich alles weiter, was sich bei uns bewegt hat. Wie eine Waffe hereinkommt, steht in `content/waffen/WAFFE.md` („Nach J4FFs Modellen“), was in den Dateien liegt, in
+`content/vorlagen/README.md`. Handgranaten, Mörser, Panzerabwehr auf Dreibein und alle Fahrzeuge bleiben unsere eigenen.
+
+| Schritt | Wo |
+|---|---|
+| J4FFs GLB packen: Teile nach ihren Namen, Bilder auf 1024 Texel, Aufschriften weg | `content/vorlagen_waffen.txt`, `tools/waffen_vorlagen.py`, `modeltool --vorlage` |
+| Teile lesen, auf unseren Ursprung im Griff setzen, unsere Rotpunkte und Zielfernrohre auf J4FFs Schiene | `content/waffen/vorlage.jfs`, `visier_fein.jfs`, `optik_fein.jfs`, `VORLAGE` in `NAME_masse.jfs` |
+| Griffe, Schulter, Mündung, Auswurf, Visier neu gemessen, Haltungen neu gesucht | `NAME_masse.jfs`, `tools/soldat_posen.py`, `content/militaer/waffenhaltung.jfs` |
+
+**Detailstufen.** J4FFs Bilder bestehen aus Hunderten kleiner Felder, an jeder harten Kante stößt eines ans andere. An solchen Nähten darf der Vereinfacher keinen Punkt bewegen, und die
+fernen Stufen hatten so viele Dreiecke wie die nahe. `geom::simplify::simplify_across_seams` vereinfacht deshalb zuerst die Form allein und gibt danach jedem Dreieck das Feld zurück, auf
+dem es liegt. Liegt es über mehreren, lief ein Streifen des falschen Felds darüber (schwarz quer über das sandfarbene Gehäuse des MG5). Darum bleiben Nähte stehen, an denen links und
+rechts verschiedene Farben liegen, und was dann noch nicht passt, bekommt eine einzige, passende Farbe. Körper, die sich an einer Kante berühren (die Glieder des Gurts), werden vorher
+getrennt. Eine Stufe erscheint erst, wo ihre Abweichung unter 0,7 Bildpunkten liegt.
+
+Zweimal hielt das zuerst nicht, was es verspricht, und erst der Vergleich aus 2,4 m zeigte es (`--munster-bilder ORDNER --nur soldat_g95`, dasselbe mit `--waffen-voll` ohne Stufen): Der Abstand
+galt nur für das, was verloren geht, und Dreiecke legten sich quer über die Schlitze des Handschutzes; `two_sided` misst jetzt auch die neuen Dreiecke. Und Ecken auf einer schmalen Kante, die in der
+Stufe fehlt, gaben dem ganzen Dreieck deren Licht. So sind es nun:
+
+| Dreiecke aus | 0,3 m | 1 m | 3 m | 10 m | 30 m | unser altes Modell, überall |
+|---|---|---|---|---|---|---|
+| G95 | 49 557 | 23 923 | 11 763 | 2 337 | 2 151 | 5 374 |
+| MG5 (mit Gurt) | 53 847 | 25 454 | 21 733 | 12 451 | 11 865 | 5 776 |
+| P8 | 51 816 | 5 834 | 2 228 | 460 | 328 | 4 250 |
+| Panzerfaust 3 | 53 542 | 27 614 | 11 300 | 2 170 | 1 678 | 3 008 |
+| M240B (mit Gurt) | 55 058 | 35 782 | 16 047 | 2 675 | 1 951 | |
+| GP-34 am AK-12 | 94 122 | 28 062 | 12 448 | 2 562 | 2 172 | |
+| Javelin | 53 490 | 36 400 | 18 584 | 5 012 | 4 166 | |
+| M17 | 45 510 | 5 878 | 2 540 | 734 | 670 | |
+
+Beim MG5 bleibt der Gurt fein: J4FFs Glieder haben viele kleine Durchbrüche, und Löcher schließt der Vereinfacher nicht. `modeltool --vorlage … --dreiecke N` (`dreiecke=N` in der Liste)
+macht dasselbe schon beim Packen.
+
+**Texturen.** Von einer Waffe liegen 128 Texel im Speicher, die vollen Bilder nur für die in der Hand (`szene.rs`, `waffen_strom`; `--speicher` nennt beide Zahlen).
+
+**Kosten.** RTX 2070 Super, `--speicher` auf der Heide, alle 58 Waffen gegen unsere alten:
+
+| | unsere alten | J4FF |
+|---|---|---|
+| Grafikspeicher in Blöcken | 5 311 MB | 5 420 MB |
+| davon Netze | 2 051 MB | 2 245 MB |
+| davon Texturen | 2 385 MB | 2 392 MB |
+| J4FFs Dateien im Repo | – | 74 MB |
+| gebacken in der Welt | – | 0,4 GB, rund zwei Stunden Rechenzeit |
+
+Gepackt sind J4FFs Bilder mit Güte 65 (Farbe) und 50 (Normalen, Rauheit) statt 80 und 70: 74 MB statt 92, neben den größeren Dateien auch dreifach vergrößert und eine Handbreit vor dem Auge ohne
+sichtbaren Unterschied. Die Netze (38 MB) sind schon dicht gepackt.
+
+Die Ansichten von `--nur zeichnen` zeigen keine dieser Waffen und sagen deshalb nichts über sie. Gemessen ist neben einem Soldaten und an seinem Auge (`--munster-bilder ORDNER --nur
+soldat_g95,soldat_mg5 --bench-detail`): Das Bild hat 1 bis 3 % mehr Dreiecke als mit den alten Waffen, die Waffe in der Hand kostet beim G95 0,13 bis 0,15 ms statt 0,16 ms, beim MG5 0,20 ms statt
+0,15 ms. Auf der Karte liefen dabei andere Programme mit, kleine Unterschiede der ganzen Bildzeit (5 bis 7 ms) sind so nicht zu sehen.
+
+**Mit weniger Dreiecken** schon beim Packen: Das G95 verliert mit 20 000 fast nichts und ist mit 10 000 noch brauchbar. Die P8 bekommt am Schlitten Schlieren, wo ein Dreieck über mehreren Feldern
+der Bilder liegt. Das MG5 trägt 20 000 mit kleinen Fehlern an Deckel und Griff, mit 10 000 zerfällt es.
+
+**Visiere.** Wo unsere Waffe ein Rotpunktvisier oder ein Zielfernrohr hat, sitzt es auf J4FFs Schiene; die Rohre haben J4FFs Optik. Die Leitern der Granatwerfer (HK69A1, M320, HK269) sind J4FFs,
+aber ohne ihre Zahlen (`putzen` in `content/vorlagen_waffen.txt`): Man schaut im Spiel für eine Entfernung durch eine andere Kerbe, als dort stand; es gilt, was die Anzeige sagt.
+
+**Haltungen.** Alle 58 × 6 Haltungen der Soldaten sind neu gesucht (`tools/soldat_posen.py`). Zwei Dinge machten Mühe: J4FFs Gurtkästen sind groß, und der linke Unterarm kam ihnen in den Weg; die Hand
+liegt nun beim M240B, L7A2 und MAG 58 unter dem Kasten wie beim MG5, bei PKM und PKP 6 cm vor ihm. Und die Rohre haben ihr Visier dicht über oder neben dem Rohr.
+
+**Waffenausgabe.** Jedes Rohr liegt auf seinen zwei Wandhaltern mit seiner eigenen Unterseite auf (`waffenausgabe.rs`, `ROHRE`): J4FFs Rohre haben Griffstücke, Kappen und Riemen, die sonst darin steckten.
 
 ## Spectator Cam (Stand 23.12.2026)
 

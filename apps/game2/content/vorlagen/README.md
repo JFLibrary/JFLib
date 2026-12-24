@@ -6,10 +6,14 @@ repository's owner passed on on 2026-12-23:
 - `pflanzen/`: fern and herbs of the wood, the files as they are
 - `kacheln/`: made of J4FF's pictures by `tools/vorlagen.py --sammeln`: seamless tiles of the uniforms' cloth, twigs, and the quarter of a
   sheet of plants that a model uses
+- `waffen/`: made of J4FF's weapons by `tools/waffen_vorlagen.py`: the meshes with their moving parts, packed (`.cell`), and their pictures at
+  half the size, as JPEG XL (74 MB for all 58)
 
 These files are J4FF's. The licences of this repository (MIT, Apache-2.0) do not cover them.
 
 Only what the game uses is here. The files name no other author (looked through on 2026-12-23: the models' metadata, the pictures' text
-blocks, the pictures themselves for logos and lettering).
+blocks, the pictures themselves for logos and lettering). From the weapons' pictures makers' names, logos and army marks are painted over
+(`putzen` in `../vorlagen_waffen.txt`).
 
-Which model takes what: `../vorlagen_munster.txt`, `../vorlagen_stoffe.txt`. Without this folder the training area bakes from its own scripts.
+Which model takes what: `../vorlagen_munster.txt`, `../vorlagen_stoffe.txt`, `../vorlagen_waffen.txt`. Without this folder the training area bakes from its own
+scripts, but for the 58 hand-held weapons: they need it.

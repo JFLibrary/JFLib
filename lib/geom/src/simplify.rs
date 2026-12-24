@@ -24,17 +24,27 @@
 //                    too).  With max_distance every point a collapse took is kept on the triangle nearest to
 //                    it and followed through every later collapse: one that would leave a point farther than that from the
 //                    triangles that take its place is not made, the next best neighbour is tried instead.
+//                    (Munster) That is one way only: a triangle drawn across a slot loses no point of the surface and still
+//                    covers what was open.  With two_sided the triangles a collapse moves are looked at too: places all
+//                    over them, no farther than max_distance from the original's surface.
+//
+//   Across seams     (Munster) simplify_across_seams: a model painted on an atlas of hundreds of small charts has a seam at every
+//                    hard edge and a corner of seams at every corner: nothing of it may move.  There the shape alone is
+//                    simplified, and every triangle that stays takes the chart it lies on, each corner the UV and the normal
+//                    of that chart's nearest place: the picture stays where it was to about the distance the surface moved.
+//                    Bodies that touch along an edge (four triangles there) are cut apart first: each keeps its own surface.
 //
 // Deterministic: + - * / and the correctly rounded square root in f64, every sort with a unique key, no hashing; the
 // same mesh and options give the same bits on every target.  deviation() measures what a simplification changed
 // (the largest distance of samples of one surface from the other, through bvh.rs), for tests and for choosing the
 // distance at which a level may show.
 
+use alloc::collections::BTreeMap;
 use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::bvh::{Bvh, closest_on_triangle};
-use crate::math::{Vec3, sqrt};
+use crate::math::{Aabb, Vec3, atan2, floor, sqrt};
 use crate::mesh::{Groups, dedupe};
 use crate::{Error, Mesh};
 
@@ -57,12 +67,16 @@ pub struct Options {
     /// `f64::INFINITY` (the default): not looked at, the same bits as before.  (Pieces dropped whole are not counted: pieces()
     /// tells them)
     pub max_distance: f64,
+    /// (Munster) with `max_distance`: no triangle that a collapse moves ends up farther than that from the original's surface
+    /// either (seen at places all over it, at most 12 steps along its longest side), so slots and holes stay open; false (the
+    /// default): only what is lost counts, the same bits as before
+    pub two_sided: bool,
 }
 
 impl Options {
     /// down to `target` triangles, any error, every piece kept, borders and seams sliding along themselves
     pub const fn new(target: usize) -> Options {
-        Options { target, max_error: f64::INFINITY, drop_below: 0.0, lock_border: false, lock_seams: false, max_distance: f64::INFINITY }
+        Options { target, max_error: f64::INFINITY, drop_below: 0.0, lock_border: false, lock_seams: false, max_distance: f64::INFINITY, two_sided: false }
     }
 }
 
@@ -266,7 +280,13 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
     let far = o.max_distance * o.max_distance;
     let mut carried: Vec<Vec<u32>> = if keep_near { vec![Vec::new(); nt] } else { Vec::new() };
     let mut homes: Vec<(u32, u32)> = Vec::new();
+    // (two_sided: the original's surface, dropped pieces too: where they were the level may lie)
+    let original = (keep_near && o.two_sided).then(|| Bvh::new((0..nt).map(|t| [0, 1, 2].map(|k| corner(&tri, t, k))).collect()));
     let mut removed = vec![false; np];
+    // (a collapse refused once is refused again until something changes at one of its two points: the pass of the refusal, the pass of a point's
+    // last change.  Points carried onto a triangle next to them only make it harder)
+    let mut refused: BTreeMap<(u32, u32), usize> = BTreeMap::new();
+    let mut changed = vec![0usize; np];
     let (mut error, mut collapses, mut passes) = (0.0f64, 0usize, 0usize);
     while count > o.target {
         passes += 1;
@@ -377,6 +397,13 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
             }
             if touched[u as usize] || touched[v as usize] {
                 continue;
+            }
+            if keep_near {
+                if refused.get(&(u, v)).is_some_and(|&k| changed[u as usize] < k && changed[v as usize] < k) {
+                    continue;
+                }
+                // (one that is made changes its points: this says nothing then)
+                refused.insert((u, v), passes);
             }
             // the link condition: the points next to both are those across the edge's triangles
             let mut nu: Vec<u32> = Vec::new();
@@ -494,6 +521,9 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
                     }
                     homes.push((x, best.1));
                 }
+                if let Some(tree) = original.as_ref().filter(|_| valid) {
+                    valid = tris_at(u).iter().filter(|t| !shared.contains(t)).all(|&t| lies_on(tree, &moved(t), o.max_distance));
+                }
                 if !valid {
                     continue;
                 }
@@ -528,7 +558,10 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
             touched[v as usize] = true;
             for &x in &nu {
                 touched[x as usize] = true;
+                changed[x as usize] = passes;
             }
+            changed[u as usize] = passes;
+            changed[v as usize] = passes;
             if e > error {
                 error = e;
             }
@@ -564,6 +597,423 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
         indices,
     };
     Ok(Simplified { mesh, error, dropped, dropped_triangles, collapses, passes })
+}
+
+/// (Munster) whether a triangle lies within `within` of the surface in `tree`: its places on a grid, about four times `within` apart, 2 to 12
+/// steps along its longest side, the middles first (what spans a hole shows there soonest)
+fn lies_on(tree: &Bvh, c: &[Vec3; 3], within: f64) -> bool {
+    let far = within * within;
+    let near = |p: Vec3| tree.any_near(p, far);
+    if ![(c[0] + c[1] + c[2]) / 3.0, (c[0] + c[1]) * 0.5, (c[1] + c[2]) * 0.5, (c[2] + c[0]) * 0.5].into_iter().all(near) {
+        return false;
+    }
+    let long = (c[1] - c[0]).length().max((c[2] - c[1]).length()).max((c[0] - c[2]).length());
+    let steps = if within > 0.0 { (long / (4.0 * within)).clamp(2.0, 12.0) as usize } else { 12 };
+    let f = 1.0 / steps as f64;
+    (0..=steps).all(|i| (0..=steps - i).all(|k| near(c[0] + (c[1] - c[0]) * (i as f64 * f) + (c[2] - c[0]) * (k as f64 * f))))
+}
+
+/// (Munster) the points of a mesh with bodies that touch cut apart: for every corner (three a triangle) its point there, and for each such point
+/// the mesh's own.  Triangles on the two sides of an edge belong together; of more than two at one edge those do that have a body between
+/// them (outwards is where they face), found by going round the edge.
+fn cut_apart(m: &Mesh) -> (Vec<u32>, Vec<u32>) {
+    let nt = m.triangle_count();
+    let mut uses: Vec<Use> = Vec::with_capacity(3 * nt);
+    let point = |c: usize| m.points[m.indices[c] as usize];
+    for t in 0..nt {
+        for k in 0..3 {
+            let (a, b) = (point(3 * t + k), point(3 * t + (k + 1) % 3));
+            if a != b {
+                uses.push(Use { lo: a.min(b), hi: a.max(b), tri: t as u32, corner: k as u8 });
+            }
+        }
+    }
+    uses.sort_unstable();
+    let mut g = Groups::new(3 * nt);
+    // the edge's corners in a triangle: at its low point and at its high one; whether the triangle runs from the low to the high
+    let ends = |u: &Use| {
+        let (a, b) = (3 * u.tri + u.corner as u32, 3 * u.tri + (u.corner as u32 + 1) % 3);
+        if point(a as usize) == u.lo { (a, b, true) } else { (b, a, false) }
+    };
+    let mut join = |x: &Use, y: &Use| {
+        let (x, y) = (ends(x), ends(y));
+        g.unite(x.0, y.0);
+        g.unite(x.1, y.1);
+    };
+    let mut i = 0;
+    while i < uses.len() {
+        let mut j = i;
+        while j < uses.len() && uses[j].lo == uses[i].lo && uses[j].hi == uses[i].hi {
+            j += 1;
+        }
+        let here = &uses[i..j];
+        i = j;
+        if here.len() == 2 {
+            if ends(&here[0]).2 != ends(&here[1]).2 {
+                join(&here[0], &here[1]);
+            }
+            continue;
+        }
+        if here.len() < 2 {
+            continue;
+        }
+        // round the edge by angle: a body begins at a triangle that runs down the edge and ends at the next that runs up it (at the same angle, two
+        // bodies face to face, the one ends before the other begins)
+        let (lo, hi, _) = ends(&here[0]);
+        let at = |c: u32| m.positions[m.indices[c as usize] as usize];
+        let u = (at(hi) - at(lo)).normalize_or_zero();
+        let across = |x: &Use| {
+            let d = at(3 * x.tri + (x.corner as u32 + 2) % 3) - at(lo);
+            d - u * u.dot(d)
+        };
+        // (angles from the first triangle on, in millionths of a turn: what lies on each other is at one angle)
+        let e1 = across(&here[0]);
+        let e2 = u.cross(e1);
+        const TURN: i64 = 1_000_000;
+        let mut round: Vec<(i64, bool, usize)> = here
+            .iter()
+            .enumerate()
+            .map(|(k, x)| {
+                let d = across(x);
+                (floor(atan2(d.dot(e2), d.dot(e1)) / core::f64::consts::TAU * TURN as f64 + 0.5) as i64, !ends(x).2, k)
+            })
+            .map(|(w, down, k)| (w.rem_euclid(TURN), down, k))
+            .collect();
+        round.sort_unstable();
+        for k in 0..round.len() {
+            let (a, b) = (round[k], round[(k + 1) % round.len()]);
+            if a.1 && !b.1 {
+                join(&here[a.2], &here[b.2]);
+            }
+        }
+    }
+    let mut of = vec![0u32; 3 * nt];
+    let mut number = vec![u32::MAX; 3 * nt];
+    let mut own = Vec::new();
+    for c in 0..3 * nt {
+        let r = g.find(c as u32) as usize;
+        if number[r] == u32::MAX {
+            number[r] = own.len() as u32;
+            own.push(point(c));
+        }
+        of[c] = number[r];
+    }
+    (of, own)
+}
+
+/// (Munster) the picture on a mesh, for [`simplify_across_seams`]: which places of it look alike
+pub struct Picture<'a> {
+    /// texels a side
+    pub n: usize,
+    /// 4 bytes a texel, the first three its colour, rows from v = 0
+    pub rgba: &'a [u8],
+    /// two places look alike whose mean colours (3 x 3 texels) differ by at most this in every channel (0 ..= 255)
+    pub alike: f64,
+}
+
+impl Picture<'_> {
+    fn mean(&self, uv: [f64; 2]) -> [f64; 3] {
+        let at = |x: f64| (floor(x * self.n as f64).max(0.0) as usize).min(self.n.saturating_sub(1));
+        let (x, y) = (at(uv[0]), at(uv[1]));
+        let (mut sum, mut k) = ([0.0; 3], 0.0);
+        for j in y.saturating_sub(1)..(y + 2).min(self.n) {
+            for i in x.saturating_sub(1)..(x + 2).min(self.n) {
+                if let Some(p) = self.rgba.get(4 * (j * self.n + i)..4 * (j * self.n + i) + 3) {
+                    for c in 0..3 {
+                        sum[c] += p[c] as f64;
+                    }
+                    k += 1.0;
+                }
+            }
+        }
+        sum.map(|s| s / f64::max(k, 1.0))
+    }
+
+    fn unlike(&self, a: [f64; 2], b: [f64; 2]) -> bool {
+        let (p, q) = (self.mean(a), self.mean(b));
+        (0..3).any(|c| crate::math::abs(p[c] - q[c]) > self.alike)
+    }
+}
+
+/// (Munster) [`simplify`] for a mesh whose UV falls into many small charts (a baked atlas: vertices joined by triangles are one chart).  Seams and
+/// hard edges hold nothing at first, the shape alone decides which points go; then every triangle takes the chart of the original's surface it lies
+/// on, and its corners that chart's UV and normal nearest to them.  Where that would put a chart's edge more than `shift` from its place (a triangle
+/// over several charts shows one of them, drawn out), the seams under it are kept and slide along themselves, and the shape is simplified again.
+/// So neither the surface nor the picture on it moves farther than asked ([`Options::max_distance`], `shift`): for levels seen from where that is
+/// less than a pixel.  A chart smaller than twice `shift` may go.  With the `picture` only seams between places that do not look alike count: two
+/// charts of the same black metal are one, and a triangle that would still show something else than what lies under it shows one place of the
+/// right colour instead (its three corners at the same UV).  The light too: where a corner's normal belongs to a bevel or a groove that is gone,
+/// the triangle takes the normals of what is left of the original under it.  A corner on a vertex of its chart is that vertex, with the original's position,
+/// normal and UV; others are new.
+pub fn simplify_across_seams(m: &Mesh, o: &Options, shift: f64, picture: Option<&Picture>) -> Result<Simplified, Error> {
+    m.validate()?;
+    let nt = m.triangle_count();
+    let (of, own) = cut_apart(m);
+    let mut pos = vec![Vec3::ZERO; m.point_count()];
+    for (v, &p) in m.points.iter().enumerate().rev() {
+        pos[p as usize] = m.positions[v];
+    }
+    // ---- the original's charts, their edges, and a search tree over its triangles
+    let mut g = Groups::new(m.vertex_count());
+    for t in 0..nt {
+        let [a, b, c] = m.triangle(t);
+        g.unite(a, b);
+        g.unite(a, c);
+    }
+    let chart: Vec<u32> = (0..nt).map(|t| g.find(m.triangle(t)[0])).collect();
+    let flat = |c: &[Vec3; 3]| (c[1] - c[0]).cross(c[2] - c[0]).normalize_or_zero();
+    let facing: Vec<Vec3> = (0..nt).map(|t| flat(&m.corners(t))).collect();
+    let tree = Bvh::new((0..nt).map(|t| m.corners(t)).collect());
+    let mut span: BTreeMap<u32, Aabb> = BTreeMap::new();
+    for t in 0..nt {
+        for p in m.corners(t) {
+            span.entry(chart[t]).or_insert(Aabb::point(p)).grow(p);
+        }
+    }
+    // (every edge with a triangle on either side: the corners there, and whether two charts meet)
+    struct Joint {
+        a: [u32; 2],
+        b: [u32; 2],
+        kept: bool,
+    }
+    let mut joints: Vec<Joint> = Vec::new();
+    let mut seams: Vec<usize> = Vec::new();
+    {
+        let mut uses: Vec<Use> = Vec::with_capacity(3 * nt);
+        for t in 0..nt {
+            for k in 0..3 {
+                let (a, b) = (of[3 * t + k], of[3 * t + (k + 1) % 3]);
+                if a != b {
+                    uses.push(Use { lo: a.min(b), hi: a.max(b), tri: t as u32, corner: k as u8 });
+                }
+            }
+        }
+        uses.sort_unstable();
+        let ends = |u: &Use| {
+            let (a, b) = (3 * u.tri + u.corner as u32, 3 * u.tri + (u.corner as u32 + 1) % 3);
+            if of[a as usize] == u.lo { [a, b] } else { [b, a] }
+        };
+        for w in uses.windows(2) {
+            if w[0].lo == w[1].lo && w[0].hi == w[1].hi {
+                if chart[w[0].tri as usize] != chart[w[1].tri as usize] {
+                    seams.push(joints.len());
+                }
+                joints.push(Joint { a: ends(&w[0]), b: ends(&w[1]), kept: false });
+            }
+        }
+    }
+    let mut seamed = vec![false; own.len()];
+    let uv_at = |(k, w, _): (u32, [f64; 3], f64)| {
+        let v = m.triangle(k as usize).map(|v| m.uvs[v as usize]);
+        [0, 1].map(|c| w[0] * v[0][c] + w[1] * v[1][c] + w[2] * v[2][c])
+    };
+    let normal_at = |(k, w, _): (u32, [f64; 3], f64)| {
+        let v = m.triangle(k as usize).map(|v| m.normals[v as usize]);
+        (v[0] * w[0] + v[1] * w[1] + v[2] * w[2]).normalize_or_zero()
+    };
+    if let Some(p) = picture {
+        // (a little inside the two triangles: the picture's texels at a chart's edge are half the next one's)
+        let side = |c: [u32; 2]| {
+            let t = c[0] / 3;
+            uv_at((t, [0, 1, 2].map(|k| if c.contains(&(3 * t + k)) { 0.4 } else { 0.2 }), 0.0))
+        };
+        seams.retain(|&j| p.unlike(side(joints[j].a), side(joints[j].b)));
+    }
+    // what a triangle with these corners on the original shows wrong, of seven places in it; and what is really there
+    const PLACES: [[f64; 3]; 7] = [[1.0 / 3.0; 3], [0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 0.1, 0.8], [0.45, 0.45, 0.1], [0.45, 0.1, 0.45], [0.1, 0.45, 0.45]];
+    let there = |c: &[Vec3; 3], n: Vec3| {
+        PLACES.map(|w| {
+            let q = c[0] * w[0] + c[1] * w[1] + c[2] * w[2];
+            tree.closest_of(q, f64::INFINITY, |k| facing[k as usize].dot(n) > 0.5).or_else(|| tree.closest(q)).map(uv_at)
+        })
+    };
+    let mixed = |u: &[[f64; 2]; 3], w: [f64; 3]| [0, 1].map(|c| w[0] * u[0][c] + w[1] * u[1][c] + w[2] * u[2][c]);
+    let wrong = |p: &Picture, u: &[[f64; 2]; 3], real: &[Option<[f64; 2]>; 7]| PLACES.iter().zip(real).filter(|(w, r)| r.is_some_and(|r| p.unlike(mixed(u, **w), r))).count();
+    const ROUNDS: usize = 12;
+    let mut round = 0;
+    let (s, on) = loop {
+        round += 1;
+        // ---- the shape with the seams kept so far: one vertex a point, one more for each side of a seam; its UV carries the point's number
+        let mut g = Groups::new(3 * nt);
+        let mut one = vec![u32::MAX; own.len()];
+        for c in 0..3 * nt as u32 {
+            let p = of[c as usize] as usize;
+            if !seamed[p] {
+                if one[p] == u32::MAX {
+                    one[p] = c;
+                }
+                g.unite(one[p], c);
+            }
+        }
+        for j in joints.iter().filter(|j| !j.kept) {
+            g.unite(j.a[0], j.b[0]);
+            g.unite(j.a[1], j.b[1]);
+        }
+        let mut number = vec![u32::MAX; 3 * nt];
+        let mut bare = Mesh { positions: Vec::new(), normals: Vec::new(), uvs: Vec::new(), points: Vec::new(), indices: Vec::with_capacity(3 * nt) };
+        for c in 0..3 * nt {
+            let r = g.find(c as u32) as usize;
+            if number[r] == u32::MAX {
+                number[r] = bare.points.len() as u32;
+                let p = own[of[c] as usize];
+                bare.positions.push(pos[p as usize]);
+                bare.normals.push(Vec3::ZERO);
+                bare.uvs.push([p as f64, 0.0]);
+                bare.points.push(of[c]);
+            }
+            bare.indices.push(number[r]);
+        }
+        let s = simplify(&bare, o)?;
+        let ns = s.mesh.triangle_count();
+        if ns == 0 {
+            return Ok(s);
+        }
+        // ---- every triangle onto the chart that lies best under it: the nearest triangle there of each corner
+        type On = Option<(u32, [(u32, [f64; 3], f64); 3], bool)>;
+        let mut on: Vec<On> = Vec::with_capacity(ns);
+        let turned: Vec<Vec3> = (0..ns).map(|t| flat(&s.mesh.corners(t))).collect();
+        for t in 0..ns {
+            let c = s.mesh.corners(t);
+            let n = turned[t];
+            let mid = (c[0] + c[1] + c[2]) / 3.0;
+            let mut best: Option<(usize, f64, u32, [(u32, [f64; 3], f64); 3])> = None;
+            let real = picture.map(|p| (p, there(&c, n)));
+            let mut asked: Vec<u32> = Vec::new();
+            for p in [mid, mid + (c[0] - mid) * 0.6, mid + (c[1] - mid) * 0.6, mid + (c[2] - mid) * 0.6] {
+                // (the side that faces the same way: a thin sheet has another chart close behind)
+                let Some((under, _, _)) = tree.closest_of(p, f64::INFINITY, |k| facing[k as usize].dot(n) > 0.5).or_else(|| tree.closest(p)) else { continue };
+                let ch = chart[under as usize];
+                if asked.contains(&ch) {
+                    continue;
+                }
+                asked.push(ch);
+                let at = |q: Vec3| {
+                    tree.closest_of(q, f64::INFINITY, |k| chart[k as usize] == ch && facing[k as usize].dot(n) > 0.0).or_else(|| tree.closest_of(q, f64::INFINITY, |k| chart[k as usize] == ch))
+                };
+                let (Some(a), Some(b), Some(d)) = (at(c[0]), at(c[1]), at(c[2])) else { continue };
+                let off = a.2 + b.2 + d.2;
+                let not = real.as_ref().map_or(0, |(p, r)| wrong(p, &[a, b, d].map(uv_at), r));
+                if best.as_ref().is_none_or(|x| (not, off) < (x.0, x.1)) {
+                    best = Some((not, off, ch, [a, b, d]));
+                }
+            }
+            on.push(best.map(|(not, _, ch, at)| (ch, at, not > 1)));
+        }
+        if round == ROUNDS || seams.iter().all(|&j| joints[j].kept) {
+            break (s, on);
+        }
+        // ---- the triangles that show a chart where it is not: a corner off it, or a place whose own chart is not close by
+        let far = shift * shift;
+        // (what a triangle of the shape shows at a place in it)
+        let shown = |k: usize, w: [f64; 3]| on[k].as_ref().map(|x| mixed(&x.1.map(uv_at), w));
+        let mut bad: Vec<bool> = on.iter().map(|x| x.as_ref().is_none_or(|x| if picture.is_some() { x.2 } else { x.1.iter().any(|c| c.2 > far) })).collect();
+        let shape = Bvh::new((0..ns).map(|t| s.mesh.corners(t)).collect());
+        let near = |p: Vec3, n: Vec3| shape.closest_of(p, f64::INFINITY, |k| turned[k as usize].dot(n) > 0.5).or_else(|| shape.closest(p));
+        // (what was dropped whole, or lies deeper than the shape may move, is not under it)
+        let gone = if o.max_distance < f64::INFINITY { 4.0 * o.max_distance * o.max_distance } else { f64::INFINITY };
+        for t in 0..nt {
+            let (ch, n) = (chart[t], facing[t]);
+            if span.get(&ch).is_none_or(|b| (b.max - b.min).length() < 2.0 * shift) {
+                continue;
+            }
+            let c = m.corners(t);
+            let mid = (c[0] + c[1] + c[2]) / 3.0;
+            let Some((over, w, d2)) = near(mid, n) else { continue };
+            let shows = |k: u32| on[k as usize].as_ref().is_some_and(|x| x.0 == ch);
+            if d2 > gone || shows(over) {
+                continue;
+            }
+            if let (Some(p), Some(u)) = (picture, shown(over as usize, w)) {
+                if !p.unlike(u, uv_at((t as u32, [1.0 / 3.0; 3], 0.0))) {
+                    continue;
+                }
+            }
+            if shape.closest_of(mid, d2.max(far), shows).is_none() {
+                bad[over as usize] = true;
+            }
+        }
+        // ---- the seams under them are kept
+        let below = if picture.is_some() { far.min(o.max_distance * o.max_distance) } else { far };
+        let mut more = false;
+        for &j in &seams {
+            if joints[j].kept {
+                continue;
+            }
+            let (a, b) = (joints[j].a, joints[j].b);
+            let (p, q) = (pos[own[of[a[0] as usize] as usize] as usize], pos[own[of[a[1] as usize] as usize] as usize]);
+            let n = [facing[a[0] as usize / 3], facing[b[0] as usize / 3]];
+            let under = |k: u32| bad[k as usize] && n.iter().any(|n| turned[k as usize].dot(*n) > 0.0);
+            if [(p + q) * 0.5, p, q].iter().any(|&x| shape.closest_of(x, below, under).is_some()) {
+                joints[j].kept = true;
+                for c in a {
+                    seamed[of[c as usize] as usize] = true;
+                }
+                more = true;
+            }
+        }
+        if !more {
+            break (s, on);
+        }
+    };
+    let mut out = Mesh { positions: Vec::new(), normals: Vec::new(), uvs: Vec::new(), points: Vec::new(), indices: Vec::with_capacity(s.mesh.indices.len()) };
+    let mut have: BTreeMap<(u32, [u64; 5]), u32> = BTreeMap::new();
+    let mut old_points: Vec<u32> = Vec::new();
+    for (t, x) in on.into_iter().enumerate() {
+        let Some((_, at, not)) = x else { continue };
+        let n = flat(&s.mesh.corners(t));
+        // (still a picture that does not belong there: one place of the right colour for the whole triangle)
+        let one = picture.filter(|_| not).and_then(|p| {
+            let real = there(&s.mesh.corners(t), n);
+            let c = real.map(|u| u.map(|u| p.mean(u)));
+            let k = c.iter().flatten().count().max(1) as f64;
+            let mean = [0, 1, 2].map(|i| c.iter().flatten().map(|c| c[i]).sum::<f64>() / k);
+            let off = |c: &[f64; 3]| (0..3).map(|i| (c[i] - mean[i]) * (c[i] - mean[i])).sum::<f64>();
+            real.iter().zip(&c).filter_map(|(u, c)| Some((off(c.as_ref()?), (*u)?))).min_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.1)
+        });
+        // (light: a corner on a narrow bevel or in a groove that is gone here has a normal that would shade the whole triangle; then the original's
+        // normals a little inside it, or their mean, whichever comes closest to what the original shows all over the triangle)
+        let light = {
+            let c = s.mesh.corners(t);
+            let own = at.map(|x| normal_at(x)).map(|x| if x.dot(n) > 0.0 { x } else { n });
+            let real = PLACES.map(|w| {
+                let q = c[0] * w[0] + c[1] * w[1] + c[2] * w[2];
+                tree.closest_of(q, f64::INFINITY, |k| facing[k as usize].dot(n) > 0.5).map(normal_at).filter(|x| x.dot(n) > 0.0).unwrap_or(n)
+            });
+            let off = |v: &[Vec3; 3]| PLACES.iter().zip(&real).map(|(w, r)| 1.0 - (v[0] * w[0] + v[1] * w[1] + v[2] * w[2]).normalize_or_zero().dot(*r)).sum::<f64>();
+            let mean = real.iter().fold(Vec3::ZERO, |a, x| a + *x).normalize_or_zero();
+            let (inside, whole) = ([real[1], real[2], real[3]], [mean; 3]);
+            let (a, b, d) = (off(&own), off(&inside), off(&whole));
+            // (up to about 10 degrees off on the mean its own normals stay: a round surface keeps its smooth light)
+            if a <= 0.015 * PLACES.len() as f64 || (a <= b && a <= d) { None } else if b <= d { Some(inside) } else { Some(whole) }
+        };
+        for (k, (tri, w, _)) in at.into_iter().enumerate() {
+            let sv = s.mesh.triangle(t)[k] as usize;
+            let point = s.mesh.uvs[sv][0] as u32;
+            let vs = m.triangle(tri as usize);
+            let on = (0..3).find(|&i| w[i] >= 1.0 - 1e-9 && m.points[vs[i] as usize] == point);
+            let (p, nn, uv) = match on {
+                Some(i) => (m.positions[vs[i] as usize], m.normals[vs[i] as usize], m.uvs[vs[i] as usize]),
+                None => {
+                    let mix = |f: &dyn Fn(usize) -> f64| w[0] * f(vs[0] as usize) + w[1] * f(vs[1] as usize) + w[2] * f(vs[2] as usize);
+                    let nn = (m.normals[vs[0] as usize] * w[0] + m.normals[vs[1] as usize] * w[1] + m.normals[vs[2] as usize] * w[2]).normalize_or_zero();
+                    (s.mesh.positions[sv], if nn.dot(n) > 0.0 { nn } else { n }, [mix(&|v| m.uvs[v][0]), mix(&|v| m.uvs[v][1])])
+                }
+            };
+            let uv = one.unwrap_or(uv);
+            let nn = light.map_or(nn, |l| l[k]);
+            let key = (point, [nn.x.to_bits(), nn.y.to_bits(), nn.z.to_bits(), uv[0].to_bits(), uv[1].to_bits()]);
+            let v = *have.entry(key).or_insert_with(|| {
+                out.positions.push(p);
+                out.normals.push(nn);
+                out.uvs.push(uv);
+                old_points.push(point);
+                old_points.len() as u32 - 1
+            });
+            out.indices.push(v);
+        }
+    }
+    out.points = dedupe(&old_points).0;
+    Ok(Simplified { mesh: out, ..s })
 }
 
 fn ppos_index(point_of: &[u32], v: u32) -> usize {

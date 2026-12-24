@@ -224,6 +224,9 @@ pub fn stand(was: &str, sz: &Szene, dev: &gpu::Device) {
             out(&format!("    {z}\n"));
         }
     }
+    if let Some((jetzt, voll)) = sz.waffen_strom() {
+        out(&format!("    Texturen der Handwaffen: {:.1} MB statt {:.0} MB\n", mb(jetzt), mb(voll)));
+    }
     if let Some(m) = sz.mip_stand() {
         out(&format!("    Mip-Strom: {} Texturen der Fahrzeuge, {} kleiner als voll, {:.0} MB statt {:.0} MB; {} größer, {} kleiner gemacht, {:.0} MB hochgeladen, {} Bilder vertagt\n", m[2], m[3], mb(m[0]), mb(m[1]), m[4], m[5], mb(m[6]), m[7]));
     }

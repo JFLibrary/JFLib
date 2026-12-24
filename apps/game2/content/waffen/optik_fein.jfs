@@ -1,0 +1,97 @@
+// (Munster) Das kurze Zielfernrohr mit einem kleinen Rotpunktvisier obenauf (G36, L22A2, L85A3, M240B) in der Güte von visier_fein.jfs: Umriss, Lage und
+// Achsen wie zielfernrohr in l85_teile.jfs.  Zielfernrohre in Ringen baut praezision_teile.jfs.
+let ww = import("waffe_werkzeug.jfs")
+let wf = import("waffe_fein.jfs")
+let vf = import("visier_fein.jfs")
+
+let teil = ww.teil
+let kiste = ww.kiste
+
+/// auf der Schiene (y ihre Oberkante): das Okular bei z0, die Achse auf y + a, das kleine Rotpunktvisier mit der Achse um b über ihr
+fn zielfernrohr(z0, y, a, b, gehaeuse, mat_fenster, blank, gruppe = "waffe") {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "${gruppe} zielfernrohr ${name}")) }
+  let c = y + a
+  let d = c + b
+  let s = fn(u, h) { return [[p[0], p[1] + h] + (len(p) > 2 ? [p[2]] : []) for p in u] }
+  // ---- der Fuß greift um die Schiene, der Hals trägt das Gehäuse; rechts zwei Klemmhebel, links ihre Köpfe
+  let fuss = wf.rund(s([[-0.0118, -0.0045], [-0.0150, -0.0012], [-0.0150, 0.0060], [-0.0128, 0.0082], [0.0128, 0.0082], [0.0150, 0.0060], [0.0150, -0.0012], [0.0118, -0.0045]], y), 0.0)
+  add(wf.stab(fuss, z0 + 0.032, z0 + 0.126, 0.0018, 0.0018, 2), gehaeuse, "fuss")
+  let hals = wf.rund([[z0 + 0.040, y + 0.0070], [z0 + 0.118, y + 0.0070], [z0 + 0.112, c - 0.0100, 0.004], [z0 + 0.046, c - 0.0100, 0.004]], 0.0, 3)
+  add(wf.leib(hals, 0.0220, 0.0024, 2), gehaeuse, "hals")
+  add(ww.seiten(wf.haut([wf.rund([[z0 + 0.054, y + 0.0100], [z0 + 0.104, y + 0.0100], [z0 + 0.101, c - 0.0195], [z0 + 0.057, c - 0.0195]], 0.0020, 2)], 0.0106, 0.0010, 0.0006)), gehaeuse, "hals feld")
+  let hebel = []
+  for z in [z0 + 0.060, z0 + 0.112] {
+    hebel.push(wf.haut([wf.rund([[z - 0.0230, y - 0.0030], [z + 0.0030, y - 0.0040], [z + 0.0050, y + 0.0010], [z + 0.0030, y + 0.0056], [z - 0.0230, y + 0.0036]], 0.0018, 2)], 0.0146, 0.0030, 0.0009))
+    hebel.push(wf.kopf(0.0040, 0.0042, 0.0, 14).move(0.0146, y + 0.0010, z))
+    hebel.push(wf.riefen(0.0174, y - 0.0018, y + 0.0024, z - 0.0215, z - 0.0145, 4, 0.0010, 0.0005))
+  }
+  add(geom.merge(hebel).mirror("x"), "waffe_stahl", "hebel")
+  add(geom.merge([wf.kopf(0.0042, 0.0026, 0.0012, 12).move(0.0146, y + 0.0022, z) for z in [z0 + 0.060, z0 + 0.112]]), "waffe_stahl", "klemmen")
+  // ---- hinten die Muschel aus Gummi mit ihren Rillen, davor der Stellring der Dioptrien, gerändelt
+  add(ww.dreh([[0.0128, z0 + 0.0030], [0.0140, z0], [0.0160, z0 - 0.0004], [0.0182, z0 + 0.0016], [0.0190, z0 + 0.0050], [0.0184, z0 + 0.0064], [0.0190, z0 + 0.0078], [0.0184, z0 + 0.0092], [0.0190, z0 + 0.0106], [0.0184, z0 + 0.0120], [0.0190, z0 + 0.0138],
+    [0.0188, z0 + 0.0166], [0.0168, z0 + 0.0206], [0.0128, z0 + 0.0206], [0.0128, z0 + 0.0030]], c, 32), "panzer_gummi", "muschel")
+  add(ww.dreh([[0, z0 + 0.0180], [0.0160, z0 + 0.0180], [0.0172, z0 + 0.0215], [0.0172, z0 + 0.0400], [0.0160, z0 + 0.0425], [0.0150, z0 + 0.0500], [0, z0 + 0.0500]], c, 32), gehaeuse, "okular")
+  let zahn = kiste(-0.0010, 0.0168, z0 + 0.0235, 0.0010, 0.0177, z0 + 0.0385)
+  add(geom.merge([zahn.rotate_z(15.0 * i).move(0, c, 0) for i in 0..24]), gehaeuse, "okular raendel")
+  // ---- der kantige Kasten: weich gefast, auf jeder Seite ein Feld, seine Schrauben; vorn die Glocke mit dem Ring
+  let k = [[-0.0170, -0.0110], [-0.0110, -0.0170], [0.0110, -0.0170], [0.0170, -0.0110], [0.0170, 0.0110], [0.0110, 0.0170], [-0.0110, 0.0170], [-0.0170, 0.0110]]
+  add(wf.stab(wf.rund(s(k, c), 0.0022, 3), z0 + 0.0460, z0 + 0.1080, 0.0022, 0.0030, 2), gehaeuse, "kasten")
+  add(ww.seiten(wf.haut([wf.rund([[z0 + 0.0500, c - 0.0092], [z0 + 0.1030, c - 0.0092], [z0 + 0.1030, c + 0.0092], [z0 + 0.0500, c + 0.0092]], 0.0024, 3)], 0.0166, 0.0010, 0.0006)), gehaeuse, "kasten feld")
+  add(geom.merge([wf.koepfe(0.0017, 0.0352, c + h, z0 + z, 0.0004, 0.0006, 8) for h in [-0.0068, 0.0068] for z in [0.0530, 0.1000]]), "waffe_stahl", "kasten schrauben")
+  add(ww.dreh([[0, z0 + 0.1000], [0.0160, z0 + 0.1000], [0.0176, z0 + 0.1060], [0.0196, z0 + 0.1110], [0.0203, z0 + 0.1160], [0.0205, z0 + 0.1390], [0.0212, z0 + 0.1405], [0.0217, z0 + 0.1430], [0.0217, z0 + 0.1505], [0.0208, z0 + 0.1530], [0.0184, z0 + 0.1530], [0.0184, z0 + 0.1500], [0, z0 + 0.1500]], c, 36), gehaeuse, "glocke")
+  add(ww.dreh([[0.0204, z0 + 0.1200], [0.0212, z0 + 0.1208], [0.0212, z0 + 0.1222], [0.0204, z0 + 0.1230]], c, 36), gehaeuse, "glocke ring")
+  // ---- die Verstellung: links die Helligkeit mit geriffelter Kappe, rechts die Seite, unten die Höhe
+  let knopf = fn(r, h) { return geom.merge([wf.kopf(r, h, 0.0012, 20, 0.5)] + [kiste(h * 0.30, r - 0.0004, -0.0006, h * 0.86, r + 0.0005, 0.0006).rotate_x(22.5 * i) for i in 0..16]) }
+  add(geom.merge(knopf(0.0070, 0.0064).move(0.0168, c, z0 + 0.0740), knopf(0.0058, 0.0050).mirror("x").move(-0.0168, c + 0.0010, z0 + 0.0880), knopf(0.0062, 0.0040).rotate_z(-90).move(0, c - 0.0168, z0 + 0.0740)), "waffe_stahl", "verstellung")
+  add(geom.merge(ww.dreh([[0, z0 + 0.0040], [0.0130, z0 + 0.0040], [0.0130, z0 + 0.0052], [0, z0 + 0.0052]], c, 24), ww.dreh([[0, z0 + 0.1502], [0.0184, z0 + 0.1502], [0.0184, z0 + 0.1512], [0, z0 + 0.1512]], c, 28)), "panzer_optik", "linsen")
+  // ---- obenauf das kleine Rotpunktvisier: der Sockel, die Haube mit gefastem Fenster, eine Taste
+  add(wf.stab(wf.rund([[-0.0105, c + 0.0150], [0.0105, c + 0.0150], [0.0118, d - 0.0150], [0.0118, d - 0.0095], [-0.0118, d - 0.0095], [-0.0118, d - 0.0150]], 0.0014, 2), z0 + 0.0610, z0 + 0.1030, 0.0016, 0.0016, 2), gehaeuse, "rotpunkt sockel")
+  let aussen = wf.rund([[-0.0140, d - 0.0105, 0.0016], [0.0140, d - 0.0105, 0.0016], [0.0140, d + 0.0115, 0.0044], [-0.0140, d + 0.0115, 0.0044]], 0.0, 4)
+  let drin = wf.rund([[-0.0112, d - 0.0084, 0.0012], [0.0112, d - 0.0084, 0.0012], [0.0112, d + 0.0088, 0.0030], [-0.0112, d + 0.0088, 0.0030]], 0.0, 4)
+  add(vf.rahmen(aussen, drin, z0 + 0.0800, z0 + 0.1030, 0.0011, 0.0006), gehaeuse, "rotpunkt haube")
+  add(wf.koepfe(0.0016, 0.0286, d - 0.0060, z0 + 0.0920, 0.0004, 0.0, 8), "waffe_stahl", "rotpunkt schrauben")
+  add(kiste(-0.0114, d - 0.0086, z0 + 0.0965, 0.0114, d + 0.0090, z0 + 0.0977), mat_fenster, "rotpunkt fenster")
+  add(vf.abrieb_ring(aussen, z0 + 0.0800, 0.0011, [0.0140, d + 0.0040], [0.0020, d + 0.0115], -1), blank, "rotpunkt abrieb")
+  return t
+}
+
+/// das kurze, kantige Zielfernrohr mit weiter Glocke (L129A1), der Ursprung auf der Schiene unter seiner Mitte, die Achse auf c; obenauf das kleine
+/// Rotpunktvisier in seinem Rahmen, die Achse auf d
+fn kantig(c, d, gehaeuse, mat_fenster, blank, gruppe = "zielfernrohr") {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "${gruppe} ${name}")) }
+  let s = fn(u, h) { return [[p[0], p[1] + h] + (len(p) > 2 ? [p[2]] : []) for p in u] }
+  // ---- der Fuß greift um die Schiene, der Hals; rechts zwei Klemmhebel
+  add(wf.stab([[-0.0112, -0.0045], [-0.0138, -0.0012], [-0.0138, 0.0060], [-0.0118, 0.0082], [0.0118, 0.0082], [0.0138, 0.0060], [0.0138, -0.0012], [0.0112, -0.0045]], -0.0620, 0.0340, 0.0018, 0.0018, 2), gehaeuse, "fuss")
+  add(wf.leib(wf.rund([[-0.0560, 0.0070], [0.0280, 0.0070], [0.0200, c - 0.0130, 0.005], [-0.0480, c - 0.0130, 0.005]], 0.0, 3), 0.0180, 0.0024, 2), gehaeuse, "hals")
+  let hebel = []
+  for z in [-0.0300, 0.0220] {
+    hebel.push(wf.haut([wf.rund([[z - 0.0220, -0.0024], [z + 0.0030, -0.0036], [z + 0.0050, 0.0012], [z + 0.0030, 0.0056], [z - 0.0220, 0.0042]], 0.0018, 2)], 0.0134, 0.0030, 0.0009))
+    hebel.push(wf.kopf(0.0042, 0.0044, 0.0, 14).move(0.0134, 0.0012, z))
+    hebel.push(wf.riefen(0.0162, -0.0012, 0.0030, z - 0.0205, z - 0.0135, 4, 0.0010, 0.0005))
+  }
+  add(geom.merge(hebel).mirror("x"), "waffe_stahl", "hebel")
+  // ---- die Muschel, der Stellring, der kantige Kasten mit einem Feld auf jeder Seite, die Glocke
+  add(ww.dreh([[0.0136, -0.0950], [0.0148, -0.0980], [0.0168, -0.0984], [0.0192, -0.0964], [0.0200, -0.0930], [0.0194, -0.0914], [0.0200, -0.0898], [0.0194, -0.0882], [0.0200, -0.0866], [0.0198, -0.0810], [0.0178, -0.0770], [0.0136, -0.0770], [0.0136, -0.0950]], c, 32), "panzer_gummi", "muschel")
+  add(ww.dreh([[0, -0.0790], [0.0166, -0.0790], [0.0178, -0.0755], [0.0178, -0.0600], [0.0166, -0.0570], [0, -0.0570]], c, 32), gehaeuse, "okular")
+  let zahn = kiste(-0.0010, 0.0174, -0.0740, 0.0010, 0.0183, -0.0615)
+  add(geom.merge([zahn.rotate_z(15.0 * i).move(0, c, 0) for i in 0..24]), gehaeuse, "okular raendel")
+  let k = [[-0.0190, -0.0130], [-0.0130, -0.0190], [0.0130, -0.0190], [0.0190, -0.0130], [0.0190, 0.0130], [0.0130, 0.0190], [-0.0130, 0.0190], [-0.0190, 0.0130]]
+  add(wf.stab(wf.rund(s(k, c), 0.0024, 3), -0.0600, 0.0240, 0.0024, 0.0034, 2), gehaeuse, "kasten")
+  add(ww.seiten(wf.haut([wf.rund([[-0.0560, c - 0.0106], [0.0190, c - 0.0106], [0.0190, c + 0.0106], [-0.0560, c + 0.0106]], 0.0026, 3)], 0.0186, 0.0010, 0.0006)), gehaeuse, "kasten feld")
+  add(geom.merge([wf.koepfe(0.0018, 0.0392, c + h, z, 0.0004, 0.0006, 8) for h in [-0.0080, 0.0080] for z in [-0.0530, 0.0160]]), "waffe_stahl", "kasten schrauben")
+  add(ww.dreh([[0, 0.0100], [0.0170, 0.0100], [0.0186, 0.0190], [0.0214, 0.0300], [0.0262, 0.0540], [0.0282, 0.0620], [0.0290, 0.0690], [0.0290, 0.1120], [0.0300, 0.1134], [0.0300, 0.1200], [0.0288, 0.1214], [0.0258, 0.1214], [0.0258, 0.1180], [0, 0.1180]], c, 40), gehaeuse, "glocke")
+  add(geom.merge(wf.block(-0.0035, c + 0.0170, 0.0260, 0.0035, c + 0.0230, 0.0300, 0.0008), ww.profil([[0.0220, c + 0.0170], [0.0200, c + 0.0205], [0.0640, c + 0.0305], [0.0640, c + 0.0260]], 0.0070, 0.0008)), "panzer_rot", "leuchtstreifen")
+  let knopf = fn(r, h) { return geom.merge([wf.kopf(r, h, 0.0012, 20, 0.5)] + [kiste(h * 0.30, r - 0.0004, -0.0006, h * 0.86, r + 0.0005, 0.0006).rotate_x(22.5 * i) for i in 0..16]) }
+  add(geom.merge(knopf(0.0076, 0.0064).move(0.0188, c, -0.0200), knopf(0.0076, 0.0064).mirror("x").move(-0.0188, c, -0.0200)), "waffe_stahl", "verstellung")
+  add(geom.merge(ww.dreh([[0, -0.0940], [0.0138, -0.0940], [0.0138, -0.0928], [0, -0.0928]], c, 24), ww.dreh([[0, 0.1182], [0.0258, 0.1182], [0.0258, 0.1194], [0, 0.1194]], c, 32)), "panzer_optik", "linsen")
+  // ---- der Rotpunkt: der Fuß auf dem Kasten, vorn der offene Rahmen mit der Scheibe
+  add(wf.stab(wf.rund([[-0.0115, c + 0.0170], [0.0115, c + 0.0170], [0.0130, d - 0.0165], [0.0130, d - 0.0105], [-0.0130, d - 0.0105], [-0.0130, d - 0.0165]], 0.0014, 2), -0.0460, 0.0190, 0.0016, 0.0016, 2), gehaeuse, "rotpunkt sockel")
+  let aussen = wf.rund([[-0.0155, d - 0.0120, 0.0016], [0.0155, d - 0.0120, 0.0016], [0.0155, d + 0.0125, 0.0048], [-0.0155, d + 0.0125, 0.0048]], 0.0, 4)
+  let drin = wf.rund([[-0.0124, d - 0.0094, 0.0012], [0.0124, d - 0.0094, 0.0012], [0.0124, d + 0.0096, 0.0032], [-0.0124, d + 0.0096, 0.0032]], 0.0, 4)
+  add(vf.rahmen(aussen, drin, -0.0040, 0.0190, 0.0011, 0.0006), gehaeuse, "rotpunkt haube")
+  add(kiste(-0.0126, d - 0.0096, 0.0128, 0.0126, d + 0.0098, 0.0140), mat_fenster, "rotpunkt fenster")
+  add(vf.abrieb_ring(aussen, -0.0040, 0.0011, [0.0155, d + 0.0045], [0.0025, d + 0.0125], -1), blank, "rotpunkt abrieb")
+  return t
+}

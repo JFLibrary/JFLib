@@ -1,30 +1,17 @@
-// (Munster) Was die beiden 40-mm-Werfer unter dem Lauf einer Kalaschnikow teilen (GP-25 am AK-74M, GP-34 am AK-12): das Gewehr als feste Teile, das
-// kurze Rohr mit seiner Halterung am Lauf des Gewehrs, die Granate in der Mündung (man lädt von vorn), das Visier an der Seite auf seinem Arm.  Nur
-// das Äußere, wie überall hier.  Der Bezug ist der des Gewehrs (WAFFE.md): der Ursprung an seinem Griff.
+// (Munster) Was die beiden 40-mm-Werfer unter dem Lauf einer Kalaschnikow teilen (GP-25 am AK-74M, GP-34 am AK-12): das Gewehr als feste Teile
+// und das Zusammensetzen.  Der Werfer selbst ist J4FFs Modell (vorlage.jfs).  Der Bezug ist der des Gewehrs (WAFFE.md): der Ursprung an seinem Griff.
 //
 //   let sd = import("sd_teile.jfs")      // zuerst: danach setzt das Skript des Gewehrs nichts mehr selbst ins Modell
 //   let A = import("ak_74m.jfs")         // das Gewehr
 //   let gp = import("gp_teile.jfs")
-//   fn waffe() { return gp.gewehr(A) + gp.rohr(o) + ... }   // mit nur=1 ist gewehr(A) leer: der Werfer allein
+//   fn waffe() { return gp.gewehr(A) + T.waffe() }   // mit nur=1 ist gewehr(A) leer: der Werfer allein
 //   gp.bauen(M, {waffe: waffe, gelenk: gelenk})
-//
-//   o  {achse (y der Rohrachse), z0, z1 (das Rohr hinten und vorn), halter (z der Halterung), lauf (y des Laufs des Gewehrs), seite (das Visier:
-//      1 links, -1 rechts)}
 let sd = import("sd_teile.jfs")
 let bau = import("waffe_bau.jfs")
 let ww = import("waffe_werkzeug.jfs")
-let ar = import("ar_teile.jfs")
-let rt = import("../fahrzeuge/rohr_teile.jfs")
 
 let teil = ww.teil
-let kiste = ww.kiste
-let SCHWARZ = "waffe_schwarz"
-let STAHL = "waffe_stahl"
-let DUNKEL = "panzer_dunkel"
 let NUR = int(params.get("nur", 0)) == 1
-/// der Halbmesser des Rohrs außen, der Seele (40 mm)
-let R = 0.0228
-let SEELE = 0.0203
 
 /// das ganze Gewehr als feste Teile "waffe gewehr ...", jedes seiner Gelenke in Ruhe; ohne: Anfänge der Namen, die unter dem Werfer wegfallen
 fn gewehr(A, ohne = []) {
@@ -42,59 +29,6 @@ fn gewehr(A, ohne = []) {
     for t in A.gelenk(g.name) { if !weg(t.name) { out.push(teil(t.m.move(m[0], m[1], m[2]), t.mat, "waffe gewehr ${t.name}")) } }
   }
   return out
-}
-
-/// das Rohr von z0 bis z1, vorn der Kranz mit Kerben, hinten die dickere Kammer
-fn rohr(o) {
-  let a = o.achse
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe rohr ${name}")) }
-  add(rt.mantel(R, SEELE, o.z0 + 0.0080, o.z1, 24).move(0, a, 0), SCHWARZ, "mantel")
-  add(ww.dreh([[R - 0.0010, o.z0], [R + 0.0036, o.z0], [R + 0.0048, o.z0 + 0.0014], [R + 0.0048, o.z0 + 0.0440], [R + 0.0010, o.z0 + 0.0560], [R - 0.0010, o.z0 + 0.0560], [R - 0.0010, o.z0]], a, 24), SCHWARZ, "kammer")
-  add(rt.band(R, o.z1 - 0.0160, o.z1 - 0.0010, 0.0022, 24).move(0, a, 0), SCHWARZ, "kranz")
-  add(geom.merge([kiste(-0.0014, R + 0.0012, o.z1 - 0.0135, 0.0014, R + 0.0032, o.z1 - 0.0035).bevel(0.0005, 1).rotate_z(45.0 * i).move(0, a, 0) for i in 0..8]), STAHL, "kranz kerben")
-  add(ww.dreh([[0, o.z0 + 0.0080], [SEELE + 0.0008, o.z0 + 0.0080], [SEELE + 0.0008, o.z0 + 0.0100], [0, o.z0 + 0.0100]], a, 20), DUNKEL, "boden")
-  return t
-}
-
-/// die Halterung: der Bock auf dem Rohr, oben die Schelle um den Lauf des Gewehrs mit ihrem Hebel; hinten der flache Sattel unter dem Handschutz
-/// (seine Oberkante auf sattel)
-fn halterung(o, sattel) {
-  let z = o.halter
-  let oben = o.achse + R - 0.0030
-  let t = [teil(geom.merge(ww.profil([[z - 0.0220, oben], [z + 0.0260, oben], [z + 0.0170, o.lauf - 0.0100], [z + 0.0170, o.lauf + 0.0040], [z - 0.0170, o.lauf + 0.0040], [z - 0.0170, o.lauf - 0.0100]], 0.0190, 0.0022), ww.dreh([[0.0074, z - 0.0150], [0.0132, z - 0.0150], [0.0142, z - 0.0140], [0.0142, z + 0.0140], [0.0132, z + 0.0150], [0.0074, z + 0.0150], [0.0074, z - 0.0150]], o.lauf, 18), rt.band(R, z - 0.0200, z + 0.0220, 0.0026, 24).move(0, o.achse, 0)), SCHWARZ, "waffe halterung")]
-  t.push(teil(geom.merge(ww.bolzen(0.0034, 0.0190, o.lauf - 0.0160, z + 0.0060, 0.0016), ww.bolzen(0.0026, 0.0190, o.lauf - 0.0160, z - 0.0090, 0.0012), ww.flanke([[[z - 0.0050, o.lauf - 0.0200], [z + 0.0110, o.lauf - 0.0200], [z + 0.0110, o.lauf - 0.0120], [z - 0.0020, o.lauf - 0.0130], [z - 0.0240, o.lauf - 0.0290], [z - 0.0210, o.lauf - 0.0330]]], 0.0098, 0.0032, 0.0010)), STAHL, "waffe halterung hebel"))
-  t.push(teil(geom.merge(kiste(-0.0110, o.achse + R - 0.0020, o.z0 + 0.0040, 0.0110, sattel, o.z0 + 0.0700).bevel(0.0022, 1), kiste(-0.0080, o.achse + R - 0.0020, o.z0 + 0.0660, 0.0080, sattel - 0.0030, o.halter - 0.0180).bevel(0.0014, 1)), SCHWARZ, "waffe sattel"))
-  return t
-}
-
-/// die Granate im Rohr: der Ursprung an ihrem Boden; der Körper mit Führungsleisten, vorn die runde Haube, die ein Stück aus der Mündung schaut
-fn geschoss() {
-  return [teil(geom.merge(ww.dreh([[0, 0.0004], [0.0170, 0.0004], [0.0192, 0.0030], [0.0192, 0.0660], [0.0180, 0.0700], [0, 0.0700]], 0.0, 20), geom.merge([kiste(-0.0020, 0.0188, 0.0400, 0.0020, 0.0199, 0.0560).rotate_z(45.0 * i) for i in 0..8])), "waffe_gruen", "geschoss koerper"),
-    teil(ww.dreh([[0, 0.0690], [0.0176, 0.0690], [0.0172, 0.0760], [0.0150, 0.0850], [0.0100, 0.0920], [0.0060, 0.0940], [0.0060, 0.0975], [0, 0.0980]], 0.0, 20), "waffe_messing", "geschoss haube")]
-}
-
-/// das Visier an der Seite: der Ursprung in seiner Achse quer, der Arm steht senkrecht neben dem Gewehr; oben der Balken nach vorn mit Kimme (bei zk) und
-/// Korn (bei zv, beide im Bezug des Gelenks), ihre Höhen yk und yv; unten die Scheibe mit den Strichen
-fn visier(o, yk, zk, yv, zv) {
-  let s = o.seite
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "visier ${name}")) }
-  let seite = fn(m) { return s > 0 ? m : m.mirror("x") }
-  let b = yv - 0.0140               // die Oberkante des Balkens
-  add(seite(geom.merge(ww.flanke([[[-0.0065, 0.0], [0.0065, 0.0], [0.0050, b - 0.0120], [0.0200, b - 0.0070], [zv + 0.0050, b - 0.0070], [zv + 0.0050, b], [zk - 0.0040, b], [zk - 0.0040, b - 0.0080], [-0.0060, b - 0.0140]]], -0.0016, 0.0032, 0.0008), ww.walze_x(0.0170, -0.0026, 0.0014, 0.0, 0.0, 28))), SCHWARZ, "arm")
-  add(seite(geom.merge(ww.walze_x(0.0075, -0.0080, 0.0048, 0.0, 0.0, 16), geom.merge([kiste(0.0010, 0.0066, -0.0010, 0.0046, 0.0084, 0.0010).rotate_x(45.0 * i) for i in 0..8]))), STAHL, "knopf")
-  add(seite(geom.merge([kiste(0.0012, 0.0115, -0.0005, 0.0019, 0.0155, 0.0005).rotate_x(-60.0 + 20.0 * i) for i in 0..9])), "waffe_weiss", "striche")
-  // Kimme und Korn sitzen auf dem Balken, um die Visierlinie bei x = 0 des Gelenks
-  add(geom.merge(geom.region([[[-0.0085, b - 0.0020], [0.0085, b - 0.0020], [0.0085, yk], [0.0026, yk], [0.0015, yk - 0.0045], [-0.0015, yk - 0.0045], [-0.0026, yk], [-0.0085, yk]]], 0.0030, {bevel: 0.0005}).move(0, 0, zk - 0.0015), kiste(-0.0050, b - 0.0030, zk - 0.0040, 0.0050, b + 0.0030, zk + 0.0060).bevel(0.0010, 1)), STAHL, "kimme")
-  add(geom.merge(ww.walze(0.0013, 0.0, yv - b + 0.0010, 0, 8).rotate_x(-90).move(0, b - 0.0010, zv), ww.seiten(ww.flanke([[[zv - 0.0045, b - 0.0040], [zv + 0.0045, b - 0.0040], [zv + 0.0035, yv + 0.0030], [zv - 0.0035, yv + 0.0030]]], 0.0048, 0.0020, 0.0006)), kiste(-0.0060, b - 0.0050, zv - 0.0045, 0.0060, b + 0.0010, zv + 0.0045).bevel(0.0008, 1)), STAHL, "korn")
-  return t
-}
-
-/// das Lager des Visiers am Rohr: der Arm von der Kammer nach außen bis zur Scheibe (ort: das Gelenk visier)
-fn lager(o, ort) {
-  let m = geom.merge(kiste(0.0100, ort[1] - 0.0080, ort[2] - 0.0090, math.abs(ort[0]) - 0.0030, ort[1] + 0.0050, ort[2] + 0.0090).bevel(0.0018, 1), ww.walze_x(0.0100, math.abs(ort[0]) - 0.0070, math.abs(ort[0]) - 0.0030, ort[1], ort[2], 18))
-  return [teil(o.seite > 0 ? m : m.mirror("x"), SCHWARZ, "waffe visierlager")]
 }
 
 fn bauen(M, T) {
