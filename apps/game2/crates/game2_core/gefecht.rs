@@ -563,6 +563,7 @@ impl Gefecht {
         let mut ins_wasser: Vec<Vec3> = Vec::new();
         for i in 0..self.panzer.len() {
             let ich = spieler.filter(|_| i == self.mein);
+            self.panzer[i].besetzt = ich.is_some();
             // (tied down on a low-loader: whoever sits in it stays there, a fire burns on)
             if self.panzer[i].fracht.is_some_and(|f| self.panzer[f.0].tief.is_some()) {
                 self.panzer[i].mitfahren(ich);
@@ -662,6 +663,7 @@ impl Gefecht {
                 self.ansage = self.panzer[i].sagt.take();
             }
             let bemannt = ich.is_some() || auftrag.is_some() || self.panzer[i].kreist();
+            self.panzer[i].besetzt = bemannt;
             self.zustand(sim, i, bemannt, laute);
         }
         let zeit = messe(Uhr::Geraete);
@@ -1515,7 +1517,8 @@ impl Gefecht {
         self.kraene_folgen(sim);
         for (i, p) in self.panzer.iter_mut().enumerate() {
             let ich = drin && i == self.mein;
-            p.nach_schritt(sim, dinge, ich, ich || self.an);
+            // (in a battle too whatever has nobody in it comes to rest: a wreck, what waits on the park)
+            p.nach_schritt(sim, dinge, ich, ich || self.an && p.besetzt);
         }
         self.glied_zeigt_laster(dinge);
         self.mannschaften(sim);

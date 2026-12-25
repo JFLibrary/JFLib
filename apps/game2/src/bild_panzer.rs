@@ -274,6 +274,9 @@ struct Eins {
     /// what of it is under the ground now: the whole tank, its wrecks
     fort: bool,
     wrack_fort: [bool; 2],
+    /// (LEISTUNG_PLAN D1) how it stood when its pieces were last placed, whether through its sight: as long as it stands so they stay where they
+    /// are.  None: something else has moved one of them
+    gesetzt: Option<(Stand, bool)>,
     /// the shot it last saw, the last bullet
     schuss: u32,
     kugel: u32,
@@ -382,6 +385,8 @@ pub struct Teile {
     geschirr: crate::bild_tieflader::Geschirr,
     /// the ambulances' blue lights
     blau: crate::bild_sanitaet::Blaulichter,
+    /// (--immer-setzen) every vehicle is placed anew in every picture, though it stands: the pictures must be the same
+    immer: bool,
     /// (L1; L2 R2, --mip-strom) the textures they share, streamed by their size; per kind the streamed entries of the vehicle and its two
     /// wrecks
     vorrat: Vorrat,
@@ -665,6 +670,7 @@ impl Teile {
             seile: Vec::new(),
             geschirr: crate::bild_tieflader::Geschirr::neu(r).map_err(e)?,
             blau: crate::bild_sanitaet::Blaulichter::neu(r).map_err(e)?,
+            immer: crate::flag("--immer-setzen"),
             marken: Vec::new(),
             naechste: 0,
             vorrat: v,
@@ -777,6 +783,7 @@ impl Teile {
             wrack,
             fort: true,
             wrack_fort: [true; 2],
+            gesetzt: None,
             schuss: 0,
             kugel: 0,
             quellen: Quellen::NEU,
@@ -881,8 +888,12 @@ impl Teile {
             // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there; over iron sights it
             // carries the front one)
             let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme && b.kran.is_none();
+            if self.immer {
+                self.eins[i].gesetzt = None;
+            }
             self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt, &self.gelaende)?;
         }
+        crate::stoppuhr::runde("f.setzen");
         // (schwimmen.rs) no water in the cabin one sees into: one's own, else the nearest one's
         if s.has_water() {
             let weit = |i: usize| if innen && g.mein == Some(i) { -1.0 } else { (g.panzer[i].lage.pos - auge).length() };
@@ -892,15 +903,21 @@ impl Teile {
         }
         // (a clearing line's rocket in the air: its joint's model, there)
         for r in &g.raketen {
-            if let Some(t) = self.eins.get(r.von).filter(|e| !e.fort).and_then(|e| e.gelenke.get(r.gelenk)) {
-                leg(s, t, &r.lage)?;
+            if let Some(e) = self.eins.get_mut(r.von).filter(|e| !e.fort) {
+                e.gesetzt = None;
+                if let Some(t) = e.gelenke.get(r.gelenk) {
+                    leg(s, t, &r.lage)?;
+                }
             }
         }
         // (a crane's block where it swings)
         for k in &g.kraene {
             let n = g.panzer.get(k.wer).and_then(|st| self.bau[st.art].kran.as_ref()).map(|b| b.haken);
-            if let Some(t) = self.eins.get(k.wer).filter(|e| !e.fort).zip(n).and_then(|(e, n)| e.gelenke.get(n)) {
-                leg(s, t, &k.haken)?;
+            if let Some((e, n)) = self.eins.get_mut(k.wer).filter(|e| !e.fort).zip(n) {
+                e.gesetzt = None;
+                if let Some(t) = e.gelenke.get(n) {
+                    leg(s, t, &k.haken)?;
+                }
             }
         }
         // ---- the bridges that lie
@@ -949,13 +966,17 @@ impl Teile {
                 s.set_transform(id, &t)?;
             }
         }
+        crate::stoppuhr::runde("f.seile");
         self.geschirr.setzen(s, g, &self.bau, auge)?;
+        crate::stoppuhr::runde("f.geschirr");
         self.blau.setzen(s, g, &self.bau, takt, auge)?;
         for st in g.panzer.iter().filter(|st| st.leuchtet) {
             self.rauch.eigene.extend(crate::bild_tieflader::lichter(&self.bau[st.art], st, auge));
             self.rauch.eigene.extend(crate::bild_sanitaet::lichter(&self.bau[st.art], st, takt, auge));
         }
+        crate::stoppuhr::runde("f.blau");
         self.marken_setzen(s, g)?;
+        crate::stoppuhr::runde("f.marken");
         self.wolken_setzen(s, g, takt, innen, auge)
     }
 
@@ -1311,6 +1332,7 @@ impl Eins {
     }
 
     fn verstecken(&mut self, s: &mut Scene) -> gpu::Result<()> {
+        self.gesetzt = None;
         if !self.fort {
             self.fort = true;
             for id in self.ganze() {
@@ -1335,6 +1357,19 @@ impl Eins {
 
     /// every instance where the Stand says
     fn setzen(&mut self, s: &mut Scene, b: &Bauart, st: &Stand, optik: bool, plaetze: &mut Vec<[f64; 3]>, takt: f64, gel: &Gelaende) -> gpu::Result<()> {
+        // (a jet's flames flicker, its parachute sways)
+        let regt_sich = st.jet.is_some_and(|j| j.nb != [0.0; 2] || j.schirm > 0.0);
+        if !regt_sich && self.gesetzt.as_ref().is_some_and(|(x, o)| *o == optik && x.steht_wie(st)) {
+            return Ok(());
+        }
+        self.gesetzt = None;
+        self.platzieren(s, b, st, optik, plaetze, takt, gel)?;
+        self.gesetzt = Some((*st, optik));
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn platzieren(&mut self, s: &mut Scene, b: &Bauart, st: &Stand, optik: bool, plaetze: &mut Vec<[f64; 3]>, takt: f64, gel: &Gelaende) -> gpu::Result<()> {
         let l = st.lage;
         // ---- its wreck, where the kind has one (a tank baked without stays as it is)
         if let Some(e) = st.ende.filter(|e| e.wrack) {
@@ -1650,9 +1685,10 @@ impl Eins {
         let Some(f) = &b.luft else { return Ok(()) };
         let (l, q, uhr) = (st.lage, &mut self.quellen, rauch.uhr);
         let k = clamp(1.0 - st.ueber / 20.0, 0.0, 1.0) * clamp((st.rotor[1] - 0.55) / 0.4, 0.0, 1.0) * if st.luft { 1.0 } else { 0.35 };
-        let (ton, viel) = boden_staub(gel, l.pos.x, l.pos.z);
+        // (a rotor that stands stirs nothing: the ground round it need not be asked)
+        let (ton, viel) = if k > 0.0 { boden_staub(gel, l.pos.x, l.pos.z) } else { ([1.0; 3], 0.0) };
         let n = q.wirbel.len();
-        for (i, quelle) in q.wirbel.iter_mut().enumerate() {
+        for (i, quelle) in q.wirbel.iter_mut().enumerate().filter(|_| k > 0.0) {
             // (six places round it that wander, each blows outwards)
             let (si, co) = physics::math::sincos(i as f64 / n as f64 * core::f64::consts::TAU + 0.7 * uhr + 0.9 * sin(uhr * 1.3 + 2.0 * i as f64));
             let r = (0.72 + 0.16 * sin(uhr * 2.1 + 1.7 * i as f64)) * f.rotor_r;

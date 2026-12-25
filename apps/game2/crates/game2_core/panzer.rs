@@ -524,6 +524,8 @@ pub struct Panzer {
     /// ticks it has stood still without a driver (it is held where it stands then), where it was a tick ago
     pub(crate) ruhig: u32,
     ort: Vec3,
+    /// somebody had his hands on it in this tick, the player or a crew
+    pub(crate) besetzt: bool,
     /// (waten.rs) how it stands in the water, how far it is flooded
     pub wasser: crate::waten::ImWasser,
     /// (schwimmbruecke.rs) a link of a floating bridge; what its wheels or tracks push in this tick on a plate of one (N s, where), how fast that
@@ -554,6 +556,12 @@ pub(crate) fn traegheit(b: &Bauart, m: f64, l: f64) -> Mat3 {
 fn quader(b: &Bauart, h: f64, m: f64, l: f64) -> Mat3 {
     let k = b.w.masse / 12.0;
     Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))
+}
+
+/// how much of its weight a body sets against a push at `p` along `d` (1: all of it, as through its middle): away from the middle it turns out of the way
+pub(crate) fn wiegt(m: &MassProps, l: &Iso, p: Vec3, d: Vec3) -> f64 {
+    let a = l.rot.inverse_rotate((p - l.transform_point(m.center)).cross(d));
+    m.inertia.inverse().map_or(1.0, |i| 1.0 / (1.0 + m.mass * a.dot(i.mul_vec(a))))
 }
 
 /// its hull alone (nothing folded out)
@@ -723,6 +731,7 @@ impl Panzer {
             drehzahl: 0.0,
             gas: 0.0,
             ruhig: 0,
+            besetzt: false,
             ort,
             wasser: crate::waten::ImWasser::neu(bau),
             ponton: bau.ponton.as_ref().map(|_| alloc::boxed::Box::new(crate::schwimmbruecke::Ponton::neu())),
@@ -1229,12 +1238,17 @@ impl Panzer {
         }
         let _zeit = messe(Uhr::Ketten);
         let rad = bau.antrieb == Antrieb::Luft;
+        // (its tyres lie far under its weight: what stops their slide must not throw it to the other side, or it never comes to rest)
+        let gewicht = sim.mass(self.koerper).filter(|_| rad);
+        let gewicht = |p: Vec3, d: Vec3| gewicht.as_ref().map_or(1.0, |m| wiegt(m, &iso, p, d));
         // (the six places under a wheel: along its rim, on two lines across the track)
         let (dz, dx) = (0.675 * rr, 0.234 * bau.breite);
         let stellen = [(0.0, dx), (0.0, -dx), (-dz, dx), (dz, dx), (-dz, -dx), (dz, -dx)];
         let stellen = &stellen[..if fein { 6 } else { 2 }];
         zaehle(Uhr::StrahlFeder, 2 * n * stellen.len());
-        let lang = 0.45 + bau.rolle_y + bau.aus + 0.02;
+        // (an aircraft's wheel feels as far down as its spring pushes: one that carries little, a helicopter's tail wheel, would lose the ground while
+        // it still pushes, and hop for ever)
+        let lang = 0.45 + bau.rolle_y + if rad { bau.aus.max(bau.ruhe) } else { bau.aus } + 0.02;
         crate::fahrwerk::spueren(&mut self.nahe, sim, &l, &bau, [ry + 0.45 - lang, ry + 0.45], [dx, dz], &filter);
         for (s, kette) in self.ketten.iter_mut().enumerate() {
             for (i, r) in kette.rollen.iter_mut().enumerate().take(n) {
@@ -1307,8 +1321,8 @@ impl Panzer {
                 // the lower side)
                 let faellt = if platte.is_some() { Vec3::Y * grenze } else { Vec3::ZERO };
                 let packt = 0.8 * platte.map_or(1.0, |(_, m)| crate::schwimmbruecke::weich(m, bau.w.masse));
-                let jl = clamp((tempo - vp.dot(f)) * teil * packt + faellt.dot(f), -griff * grenze, griff * grenze);
-                let jq = clamp(-vp.dot(q) * teil * packt + faellt.dot(q), -quer * grenze, quer * grenze);
+                let jl = clamp((tempo - vp.dot(f)) * teil * packt * gewicht(p, f) + faellt.dot(f), -griff * grenze, griff * grenze);
+                let jq = clamp(-vp.dot(q) * teil * packt * gewicht(p, q) + faellt.dot(q), -quer * grenze, quer * grenze);
                 kraefte.push((up * grenze + f * jl + q * jq, p, unter.map(|u| u.traeger)));
                 if let Some((id, _)) = platte {
                     drueckt.push((id, up * grenze + f * jl + q * jq, p));
@@ -1945,6 +1959,10 @@ impl Panzer {
             self.antenne_tempo[k] += (soll - om * om * self.antenne[k] - 2.0 * d * om * self.antenne_tempo[k]) * DT;
             self.antenne[k] = clamp(self.antenne[k] + self.antenne_tempo[k] * DT, -0.45, 0.45);
         }
+        // (a fifth of a millimetre at its tip: it stands, or it would swing on for ever)
+        if self.antenne.iter().all(|x| x.abs() < 1e-4) && self.antenne_tempo.iter().all(|x| x.abs() < 1e-3) {
+            (self.antenne, self.antenne_tempo) = ([0.0; 2], [0.0; 2]);
+        }
         // the joints go to where they are wanted
         let (motor, offen) = (self.drehzahl > 100.0, self.offen);
         let lenkt = self.waffe().flug == Flugart::Lenk && bemannt;
@@ -2331,6 +2349,27 @@ pub const KNIEN: f64 = 0.1;
 pub const GELENKE: usize = 64;
 
 impl Stand {
+    /// every part of it is where it is in `b`, to a nanometre (a body that is held still rounds its place anew in every tick): only what no part's
+    /// place depends on may differ (its clocks, its motor, its crew, its lights)
+    pub fn steht_wie(&self, b: &Stand) -> bool {
+        let a = self;
+        let jet = match (a.jet, b.jet) {
+            (Some(x), Some(y)) => Some(Jetstand { tempo: x.tempo, last: x.last, alpha: x.alpha, boden: x.boden, ..y }),
+            (_, y) => y,
+        };
+        let ende = match (a.ende, b.ende) {
+            (Some(x), Some(y)) if (x.ende, x.wrack) == (y.ende, y.wrack) => a.ende,
+            (_, y) => y,
+        };
+        let nah = |x: f64, y: f64| (x - y).abs() < 1e-9;
+        let (p, q) = (a.lage.rot, b.lage.rot);
+        nah(a.lage.pos.x, b.lage.pos.x) && nah(a.lage.pos.y, b.lage.pos.y) && nah(a.lage.pos.z, b.lage.pos.z) && nah(p.x, q.x) && nah(p.y, q.y) && nah(p.z, q.z) && nah(p.w, q.w)
+            && a.hub.iter().flatten().zip(b.hub.iter().flatten()).all(|(x, y)| nah(*x, *y))
+            && a.gelenke == b.gelenke
+            && *a == Stand { lage: a.lage, hub: a.hub, seite: a.seite, tempo: a.tempo, gas: a.gas, laeuft: a.laeuft, seit: a.seit, schuss: a.schuss, platz: a.platz, kzf: a.kzf, zoom: a.zoom, kugeln: a.kugeln, motor: a.motor,
+                             brennt: a.brennt, luft: a.luft, ueber: a.ueber, reifen: a.reifen, leuchtet: a.leuchtet, wasserschub: a.wasserschub, pumpt: a.pumpt, ende, jet, ..*b }
+    }
+
     /// between two ticks (k: 0 the first, 1 the second)
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
         // (a jet makes ten metres in a tick)

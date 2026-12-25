@@ -65,6 +65,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - The clouds have no noise of each pixel's own any more: while the view turned, their edges fell into a pattern of dots
 - The meshes' pools and the texture arrays grow by less where the device refuses twice the room: the new one lies beside the old one while it grows, and on a nearly full card the doubling failed the picture although a little more would have done
 - (GAME2, the terrain wave) `Renderer::reserve_textures` makes exactly the room asked for (an array of 330 layers asked for 360 had 660)
+- plants: a kind that keeps to a band of heights (PlantKind::heights, reeds at a river) is looked for only where the land comes to it, and squares beside the view are left out before their heights are looked up: the same plants, less of the CPU's time and of the plants' buffer
 
 ### Fixed
 

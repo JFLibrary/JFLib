@@ -303,6 +303,8 @@ pub(crate) struct Terrain {
     pub look: Option<crate::look::Variant>,
     /// (GAME2, the region) where it is not drawn
     pub holes: Vec<TerrainHole>,
+    /// the least and the greatest height its windows ever held (the first above the second: none yet)
+    pub held: (f32, f32),
     /// (GAME2, the region) the map that lies on it (one of nothing: none)
     pub map: crate::ground_map::Boxed,
     /// (GAME2, the region) what was pressed into it
@@ -481,6 +483,7 @@ impl Terrain {
             triangles: [0; VIEWS],
             look: None,
             holes: Vec::new(),
+            held: (f32::INFINITY, f32::NEG_INFINITY),
             map: Box::new(crate::ground_map::Map::new(dev, None, false, frames)?),
             tracks: Box::new(crate::tracks::Tracks::new(dev, None, frames)?),
         })
@@ -577,7 +580,9 @@ impl Terrain {
         for j in 0..h {
             for i in 0..w {
                 let at = (((r[1] + j as i64) & mask) * t + ((r[0] + i as i64) & mask)) as usize;
-                l.heights[at] = if hs[j * w + i].is_finite() { hs[j * w + i] } else { 0.0 };
+                let y = if hs[j * w + i].is_finite() { hs[j * w + i] } else { 0.0 };
+                self.held = (self.held.0.min(y), self.held.1.max(y));
+                l.heights[at] = y;
                 l.weights[at] = ws[j * w + i];
             }
         }

@@ -490,6 +490,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (L3) vehicles, wrecks, weapons and buildings keep their vertices in 16 bytes on the graphics card (off by at most 31 micrometres; `--ecken32`: as before; `--ecken` measures every model)
 - **render3d:** The meshes' pools and the texture arrays grow by less where the device refuses twice the room: the new one lies beside the old one while it grows, and on a nearly full card the doubling failed the picture although a little more would have done
 - **render3d:** (GAME2, the terrain wave) `Renderer::reserve_textures` makes exactly the room asked for (an array of 330 layers asked for 360 had 660)
+- **game2:** in a battle too whatever vehicle has nobody in it comes to rest, and the picture places only those that moved: of 180 vehicles 4 instead of 30 are awake on foot, 50 instead of 166 in a battle
+- **render3d:** plants: a kind that keeps to a band of heights (PlantKind::heights, reeds at a river) is looked for only where the land comes to it, and squares beside the view are left out before their heights are looked up: the same plants, less of the CPU's time and of the plants' buffer
 
 ### Deprecated
 
@@ -618,6 +620,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** the heath about the training area no longer swims seen from a vehicle's camera (its cushions stand in full density up to 32 m instead of 15, their caps look the same in every level), and the lettering of 80 vehicle scripts and of the signs at the river and the clearing lane is as fine as the town's (a 300th of its height instead of up to a tenth)
 - **game2:** the crews one sees in vehicles, cockpits and beside the guns wear their side's uniform (blue the chosen nation's, red the Russian) instead of the town figure's clothes dyed olive
 - **game2:** on the training area lettering on signs, boards and boxes keeps its fine parts at a distance: a coarser level takes over only where the difference is less than a pixel (the sign ÜBUNGSMINEN had lost its dots from six metres on, small letters vanished whole further away)
+- **game2:** parked helicopters and planes stand still on the training area: 26 of them hopped by half a millimetre to nearly three on their springs for ever (a tail wheel that carries little lost the ground while its spring still pushed; the tyres' friction threw a light airframe from side to side)
+- **game2:** a wreck that rests under water no longer burns on
 
 ### Security
 

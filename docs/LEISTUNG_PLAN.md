@@ -49,13 +49,14 @@ RTX 2070 SUPER (8 GB), Ryzen 9 5900X (12 Kerne), Bildschirm mit 165 Hz. Fast all
 | Gerbersheim auf der Grafikkarte | rund 2,0 GB: 0,97 Texturen, 0,45 bis 0,57 Netze, 0,45 Ziele und Schatten |
 | Ein Spielschritt (60 je Sekunde, also höchstens 16,7 ms), Übungsplatz, 129 Fahrzeuge | in Ruhe 1,8 ms, im Leopard 2,0, **im Gefecht 15,9** (bei voller Last des Rechners 2,5 / 4,0 / 19,5) |
 | … Anteil der Fahrzeuge im Gefecht | 82 bis 83 %, nacheinander auf einem Kern |
-| Fenster, Dorf im Landstrich | 33 bis 41 Bilder/s; CPU 17 bis 22 ms je Bild (Spiel 7 bis 9, Szene 10 bis 13), Grafikkarte 8 bis 10,5 ms |
-| Fenster, Übungsplatz | 55 bis 67 Bilder/s; CPU 12 bis 13 ms (Spiel 3,5, Szene 8), Grafikkarte 5 bis 7 ms |
+| Fenster, Dorf im Landstrich, 1920 × 1080 | **77 bis 82 Bilder/s** (25.12., im Stehen 69), davor 36 bis 55; CPU 4,6 bis 7,8 ms je Bild, davor 10 bis 19; Grafikkarte 6,4 bis 8,4 ms |
+| Fenster, Übungsplatz, 1920 × 1080 | **82 Bilder/s** (25.12., im Dauerfeuer 70 bis 78), davor 55 bis 63; CPU 2,8 bis 4,2 ms, davor 8,6 bis 10,1; Grafikkarte 7,5 bis 8,9 ms |
 | Tiefflug über dem Landstrich, 230 m/s | 11,7 bis 16,4 ms im Median, 24 bis 40 ms (99 %), einzelne Bilder 57 bis 155 ms |
 | Grafikkarte voll, weil nebenher etwas anderes zeichnet | 6 bis 11 Bilder/s |
 
-**Warum es am Prozessor hängt.** Der Bildschirm zeigt gleichmäßig nur 82, 55, 41 oder 33 Bilder/s (jede 2., 3., 4., 5. Auffrischung). Für 82 darf ein Bild den
-Prozessor rund 10,7 ms kosten. Am Übungsplatz fehlen dazu rund 2 ms, im Dorf die Hälfte. Die Grafikkarte schafft beides schon.
+**Woran es jetzt hängt.** Der Bildschirm zeigt gleichmäßig nur 165, 82, 55, 41 oder 33 Bilder/s (jede, jede 2., 3., 4., 5. Auffrischung). Für 82 dürfen Prozessor und
+Grafikkarte je rund 11 ms brauchen; bis zum 25.12. lag der Prozessor darüber, jetzt liegt er an beiden Orten weit darunter. Für die nächste Stufe, 165, müssten beide unter 6 ms
+kommen: Am Übungsplatz fehlt das nur noch der Grafikkarte (8,5 ms), im Dorf beiden.
 
 **Warum die Texturen so groß sind.** Alle Flächen kommen aus 43 gerechneten Mustern (Lack, Panzerstahl, Gummi, Leinen, …). Gebacken wird aber jede Verbindung aus Muster,
 Farbe, Abnutzung und Zufallszahl als eigene Textur: allein „Lack“ in 390 Farben. 1,16 der 2,1 GB sind Relief und Rauheit, die von der Farbe gar nicht
@@ -67,8 +68,8 @@ abhängen. Die Skripte, aus denen alles entsteht, sind zusammen 18 MB.
 | --- | --- | --- |
 | Texturen der Fahrzeuge und Dinge | 1,8 bis 2,1 GB | höchstens 0,5 GB |
 | Militärspiel mit Landstrich auf der Grafikkarte | 5,4 GB, Spitze 6,1 | höchstens 3,5 GB, Spitze 4,5 |
-| ein Spielschritt im Gefecht | 15,9 ms (unter Last), seit C2 und C3 **3,5 ms**, 99 % unter 4,5 bis 28 je nach Last des Rechners | höchstens 5 ms: **erreicht**; 99 % unter 8 ms: auf ruhigem Rechner nachmessen (J5) |
-| Übungsplatz und Dorf im Fenster, 165 Hz | 55 bis 67 / 33 bis 41 | 82 Bilder/s |
+| ein Spielschritt im Gefecht | 15,9 ms (unter Last), seit C2 und C3 3,7, seit C8 und C9 **2,5 ms**, 99 % unter 6,4 | höchstens 5 ms, 99 % unter 8 ms: **erreicht** |
+| Übungsplatz und Dorf im Fenster, 165 Hz | 82 / 77 bis 82 (davor 55 bis 67 / 33 bis 41) | 82 Bilder/s: **erreicht**; noch nicht gemessen: Gefecht und schwächere Rechner |
 | Tiefflug | 99 % unter 24 bis 40 ms, Hänger bis 155 | 99 % unter 16 ms, keiner über 33 |
 | Gerbersheim mit vierfachem Detail | 2,0 GB mit einfachem; wüchsen Texturen und Netze mit, wären es über 6 GB | höchstens 4 GB, 60 Bilder/s |
 
@@ -118,15 +119,16 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 | C5 | Warum Körper wach sind, wenn alles steht: Das Halten weckte sie jeden Schritt | in C3 enthalten | **fertig** |
 | C6 | Das Denken der Besatzungen verteilen | seit C2 0,03 statt 3,9 ms, lohnt nicht mehr | erledigt |
 | C7 | Dasselbe Maß in Gerbersheim (450 Leute, 30 Fahrzeuge); im Landstrich gemessen: Gefecht 13,9 → 3,7 ms | Grundlage | offen für Gerbersheim |
-| C8 | **Leere Fahrzeuge ruhen auch im Gefecht.** Sobald gekämpft wird, gelten heute alle 127 leeren als besetzt und federn weiter. Sie stünden danach um höchstens einige Millimeter anders: neue Summen, zu sehen ist es nicht | 1 bis 1,5 ms im Gefecht | offen |
-| C9 | **26 abgestellte Luftfahrzeuge zittern** dauernd um 0,5 bis 2,7 mm auf ihren Federn und kommen nie zur Ruhe: ein Fehler, vermutlich eine zu harte oder zu wenig gedämpfte Feder. Neue Summen, zusammen mit C8 | wenig Zeit, aber ein ruhiger Platz | offen |
+| C8 | **Leere Fahrzeuge ruhen auch im Gefecht.** Sobald gekämpft wurde, galten alle 127 leeren als besetzt und federten weiter. Jetzt zählt, wer wirklich jemanden an den Hebeln hat (`Panzer::besetzt`). Neue Summen des Gefechts, zu sehen ist es nicht | im Gefecht sind 50 statt 166 von 180 Fahrzeugen wach, 47 davon mit Besatzung | **fertig** |
+| C9 | **Abgestellte Luftfahrzeuge zitterten** um 0,5 bis 2,7 mm und kamen nie zur Ruhe. Zwei Ursachen: Die Reibung der Reifen bremste, als läge das ganze Gewicht neben dem Rad, und warf die Zelle zur anderen Seite (`wiegt`); und das Spornrad eines Hubschraubers fühlte weniger weit hinunter, als seine Feder drückt, verlor den Boden und hüpfte alle drei Takte. Neue Summen, mit C8. Es bleiben eine Feldhaubitze, ein Tieflader und zwei Boote | zu Fuß sind 4 statt 30 von 180 Fahrzeugen wach | **fertig** (`--test militaer`, Teil `ruhe`) |
 | C10 | Boote am Fluss fragen das Wasser Stück für Stück ab (Boden und Wasser zusammen 0,3 ms) | 0,2 ms | offen, ohne Eile |
 
 ### D. Ein Bild vorbereiten (CPU)
 
 | | Was | Bringt (geschätzt) | Stand |
 | --- | --- | --- | --- |
-| D1 | **Messen, woraus die 8 bis 13 ms im Fenster bestehen.** Ohne Fenster sind es am Übungsplatz 2,7 ms: Was kommt im Fenster dazu (Figuren, Fahrzeuge setzen, Hochladen, Nachladen)? | Grundlage | offen |
+| D1 | **Messen, woraus die 8 bis 13 ms im Fenster bestehen** (`stoppuhr.rs`, `--mitschnitt` schreibt `teile.txt`). Es waren vor allem die Fahrzeuge: Alle 180 wurden in jedem Bild Teil für Teil neu gesetzt (4,0 bis 4,6 ms), auch wenn sie standen. Jetzt nur, was anders steht als beim letzten Mal (`Eins::setzen`, `Stand::steht_wie`); `--immer-setzen` macht es wie vorher, zum Vergleich | Fahrzeuge 4,3 → 0,2 ms, in den ersten Sekunden nach dem Start (die Antennen schwingen noch) 1,3; Bilder/s siehe oben | **fertig** |
+| D6 | **Pflanzen suchen** war danach der größte Teil von `render3d` (1,2 ms): Das Schilf wurde bis 420 m rundum gesucht, obwohl es nur an der Wasserlinie wächst. Jetzt fällt Land über und unter dem Höhenband einer Art weg, ehe es geteilt wird, und Quadrate neben dem Blick, ehe ihre Höhen nachgeschlagen werden. Dieselben Pflanzen (`render3dtest --test plants` vergleicht jede mit einer zweiten Rechnung) | Übungsplatz 0,8 → 0,5 ms; im Dorf bleiben 1,3 ms (Felder) | **fertig**, das Dorf offen |
 | D2 | Bewegte Teile sammeln und in einem Stück hochladen (im Gefecht 1,3 statt 0,4 ms) | 1 ms im Gefecht | wartet auf D1 |
 | D3 | Zeichenbefehle nur für Netze, von denen etwas zu sehen ist (heute hat jedes Netz seinen Befehl, auch ohne Instanz) | 0,5 ms der Grafikkarte überall | offen |
 | D4 | Spielschritt und Vorbereitung nebeneinander statt nacheinander: das Bild aus dem letzten fertigen Stand, der nächste Schritt läuft schon | bis zur Hälfte der CPU-Zeit je Bild; prüfen, dass die Maus nicht träger wird | wartet auf C2, D1 |
@@ -266,3 +268,8 @@ Kanten und Schattierung um einzelne Stufen anders), **B1** ja (alle Fahrzeuge mi
   (15 m) noch nicht verglichen.
 - **25.12.2026** D1 angefangen: Stoppuhr je Teil eines Bildes (`stoppuhr.rs`, `--mitschnitt` schreibt `teile.txt`). Noch nicht gemessen. Beobachtet: Ein Lauf mit Landstrich braucht rund
   11 GB von dem, was Windows insgesamt vergibt; neben Minecraft und zwei Bauläufen bleiben unter 2 GB.
+- **25.12.2026** **C8, C9, D1 und D6 fertig, das Ziel von 82 Bildern/s ist am Übungsplatz und im Dorf erreicht** (Fenster 1920 × 1080, alt und neu direkt nacheinander, Rechner fast frei). Bilder mit und ohne das
+  Auslassen stehender Fahrzeuge: 16 von 19 Byte für Byte gleich, drei mit Heide im Wind an höchstens 17 Punkten um 1 bis 2 Stufen anders, so viel wie zwei gleiche Läufe hintereinander. Dabei gefunden: Ein ruhendes
+  Wrack unter Wasser brannte weiter (behoben), Antennen schwangen im Kleinen ewig nach (behoben). Die Summen der Funde von Aufklärung und Luftlage sind neu, weil die Fahrzeuge um Bruchteile eines
+  Millimeters anders stehen. Der Spielschritt (`--schritt`, alt und neu nacheinander, fast freier Rechner): zu Fuß 1,48 → 1,03 ms, im Leopard 1,57 → 0,97, im Gefecht 3,69 → 2,54 (99 % unter 6,4). Neue Summen
+  (`--schritt --summe`, Windows): Gefecht 90 s `4f5d4d003fe1db3d`, Zuschauer 60 s `7acbb4d6a523f50b`, der ganze Platz 325 s `a253b72c90be4b90`; Linux noch nicht verglichen.

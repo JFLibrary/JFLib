@@ -416,6 +416,10 @@ struct Look<'a> {
     reach: f64,
     /// (a bed) the way of its rows, where its frame begins, its edges
     bed: Option<(&'a Bed, [f64; 2], [f64; 2])>,
+    /// (a kind that keeps to a band of heights, PlantKind::heights) the band in the world: land that lies above or below it need not be looked at
+    band: Option<[f64; 2]>,
+    /// the highest rank of a square that is handed on (what the walk begins with may be larger)
+    top: u32,
     out: Vec<Square>,
 }
 
@@ -479,6 +483,11 @@ impl Look<'_> {
             let b = [lo[0] - wide - self.origin[0], y0 - self.origin[1], lo[1] - wide - self.origin[2], hi[0] + wide - self.origin[0], y1 - self.origin[1], hi[1] + wide - self.origin[2]];
             in_view(&self.planes, &b).map(|whole| (y0, y1, whole))
         };
+        // (one of the first beside the view whatever the land's height there)
+        let held = self.terrain.held;
+        if about.is_none() && (held.0 > held.1 || seen(held).is_none()) {
+            return;
+        }
         // (most lie beside the view whatever their height; a small one takes the heights of what it is a part of: looking them up is
         // what this walk costs)
         let mut own = about.map(|a| a.0);
@@ -490,9 +499,17 @@ impl Look<'_> {
         if about.is_some() && y.is_none() {
             return;
         }
-        if about.is_none() || (side > 30.0 && !y.is_some_and(|y| y.2)) {
+        // (a kind that keeps to a band of heights: how the land lies says more than the view does.  Its shore is a small part of the land about)
+        if about.is_none() || (side > 30.0 && !y.is_some_and(|y| y.2)) || (self.band.is_some() && side > 5.0) {
             own = self.terrain.heights_over([lo[0] - o[0], lo[1] - o[2]], [hi[0] - o[0], hi[1] - o[2]]);
             y = own.and_then(&seen);
+            if let (Some([from, to]), Some((least, most))) = (self.band, own) {
+                // (a coarse sample may lie beside a ditch: the more room the larger the square)
+                let room = 0.3 + 0.1 * side;
+                if o[1] + most as f64 + room < from || o[1] + least as f64 - room > to {
+                    return;
+                }
+            }
         }
         let (Some((y0, y1, whole)), Some(own)) = (y, own) else { return };
         let gy = gap(y0, y1, self.eye[1]);
@@ -500,7 +517,7 @@ impl Look<'_> {
         if near >= self.reach {
             return;
         }
-        if rank > 0 && near < self.full * (1u64 << rank) as f64 {
+        if rank > self.top || rank > 0 && near < self.full * (1u64 << rank) as f64 {
             // its four quarters, the nearest first
             let (a, c) = ((self.flat[0] > at[0] + 0.5 * size[0]) as i64, (self.flat[1] > at[1] + 0.5 * size[1]) as i64);
             for (i, k) in [(a, c), (1 - a, c), (a, 1 - c), (1 - a, 1 - c)] {
@@ -519,7 +536,9 @@ impl Look<'_> {
     }
 
     /// every square within reach and in view, those near the eye about first
-    fn all(&mut self, highest: u32) {
+    fn all(&mut self) {
+        // (with a band of heights in larger steps: whole hills are out of it)
+        let highest = self.top + if self.band.is_some() { 2 } else { 0 };
         let size = self.spacing.map(|s| SIDE * s * (1u64 << highest) as f64);
         let cell = |k: usize, v: f64| math::floor(v / size[k]) as i64;
         let (x0, x1) = (cell(0, self.flat[0] - self.reach), cell(0, self.flat[0] + self.reach));
@@ -740,6 +759,7 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
                 reach = reach.min(1.2 * f.cascades[shadows - 1].1);
             }
             let wide = radius[k] * most + d.sway as f64;
+            let band = d.heights.iter().any(|h| h.is_finite()).then(|| d.heights.map(f64::from));
             // (each square with its bed's number)
             let mut found: Vec<(Square, u32)> = Vec::new();
             if let Some(rows) = d.rows {
@@ -753,14 +773,14 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
                         continue;
                     }
                     let mut look = Look { planes, eye: f.eye, flat, origin: f.origin, terrain: &mut *terrain, wide, high: wide, broad: (d.broad * d.size[1]) as f64, spacing: [d.spacing as f64, rows.across as f64], full, reach,
-                                          bed: Some((b, along, b.of.at)), out: Vec::new() };
-                    look.all(top);
+                                          bed: Some((b, along, b.of.at)), band, top, out: Vec::new() };
+                    look.all();
                     found.extend(look.out.into_iter().map(|s| (s, first + 1)));
                 }
             } else {
                 let mut look = Look { planes, eye: f.eye, flat: [f.eye[0], f.eye[2]], origin: f.origin, terrain: &mut *terrain, wide, high: wide, broad: (d.broad * d.size[1]) as f64, spacing: [d.spacing as f64; 2], full, reach, bed: None,
-                                      out: Vec::new() };
-                look.all(top);
+                                      band, top, out: Vec::new() };
+                look.all();
                 found.extend(look.out.into_iter().map(|s| (s, 0)));
             }
             if pass == 0 && d.broad > 0.0 {

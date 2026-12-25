@@ -106,12 +106,15 @@ pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
     } else if p.wasser.rumpf.voll <= 0.0 {
         p.wasser.abgesoffen = false;
     }
-    if p.wasser.spiegel.is_none() || p.steht_gehalten() && !p.wasser.schwimmt(bau.w.masse) {
+    if p.wasser.spiegel.is_none() {
         return;
     }
-    // ---- a fire goes out where the water comes to the hull's middle, however it lies
+    // ---- a fire goes out where the water comes to the hull's middle, however it lies (of one that rests too)
     if p.schaden.brennt > 0.0 && geloescht(w, &bau, &l) {
         p.schaden.brennt = 0.0;
+    }
+    if p.steht_gehalten() && !p.wasser.schwimmt(bau.w.masse) {
+        return;
     }
     let wellig = crate::schwimmen::wellig(p, w);
     p.wasser.nass = wirken(sim, p.koerper, -bau.mitte, &p.wasser.rumpf, &wellig, DT);

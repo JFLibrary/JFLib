@@ -1,6 +1,7 @@
 // schritt -- game2 --schritt [--nur fuss,leopard,gefecht] [--landstrich [SEED]]: what a tick of the training area costs, part by part, in about a
 // minute (docs/LEISTUNG_PLAN.md, J2); game2 --schritt --summe [--nur gefecht,zuschauer,platz] [--sekunden S]: the same fight's checksum second by
 // second, to hold one state of the program against another: as long as the lines agree, every tick made the same.
+// game2 --schritt --rast [--nur ..] [--verlauf ART]: which vehicles do not come to rest; how one of a kind moves in 48 ticks.
 //
 // The clocks are game2_core's (uhren.rs).  Half of the ticks run with them and half without: the times per tick come from those without, the parts
 // from the others.  Beside them stands how long a fixed piece of arithmetic took all the while: on a computer that has other work it takes longer, and
@@ -149,6 +150,19 @@ fn rasten(g: &Arc<Gelaende>) -> Result<(), String> {
                 }
             }
             vor = nun;
+        }
+        // (--verlauf ART: how the first of this kind moves, tick by tick: mm and mm/s, a thousandth of a radian)
+        if let Some(art) = crate::arg("--verlauf") {
+            let Some(n) = s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art.datei() == art)) else { return Err(format!("--verlauf {art}: das gibt es nicht")) };
+            let null = lagen(&s)[n].unwrap_or(physics::Iso::IDENTITY);
+            for k in 0..48 {
+                s.tick(&Eingabe::default());
+                let Some(p) = s.gefecht.as_ref().and_then(|g| g.panzer.get(n)) else { break };
+                let (l, st) = (s.sim.iso(p.koerper).unwrap_or(null), p.stand(&s.sim));
+                let (d, w, v) = ((l.pos - null.pos) * 1e3, null.rot.conjugate().mul(l.rot), s.sim.velocity(p.koerper).unwrap_or_default());
+                out(&format!("  {k:>2}  weg {:7.3} {:7.3} {:7.3}  dreh {:7.3} {:7.3} {:7.3}  v {:7.1} {:7.1} {:7.1}  hub {:.4?} {:.4?}  dreht {:.3}\n", d.x, d.y, d.z, 2e3 * w.x, 2e3 * w.y, 2e3 * w.z, 1e3 * v.0.x, 1e3 * v.0.y, 1e3 * v.0.z, &st.hub[0][..p.bau.n()], &st.hub[1][..p.bau.n()], st.rotor[1]));
+            }
+            continue;
         }
         let Some(g) = &s.gefecht else { continue };
         for (i, p) in g.panzer.iter().enumerate() {

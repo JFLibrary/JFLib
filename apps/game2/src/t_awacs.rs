@@ -494,7 +494,7 @@ fn radar(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 /// what it finds on the whole area in four minutes: the same on Windows and Linux.  (A vehicle's radio goes by its number: it changes when app.rs
 /// puts others before it)
-const SUMME: u64 = 0xB8E3_2D37_F77B_3B29;
+const SUMME: u64 = 0xC3E1_4E49_6229_56F0;
 
 fn uebung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = crate::t_munster::spiel(g)?;

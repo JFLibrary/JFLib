@@ -9,6 +9,7 @@
 //               sign
 //   malen       the map's colours where one knows what is there (concrete, water, forest, heather, a road); a square at each zoom, its cost
 //   marken      markers set, the nearest taken away, kept when the map closes, gone with a new game; the grid squares' names
+//   ruhe        what has nobody in it comes to rest, before a fight and in one, and stays where it is to the last bit
 
 use alloc::format;
 use alloc::string::String;
@@ -34,7 +35,8 @@ pub fn run(c: &mut Ctx) {
         rot(c, &g)?;
         einheiten(c, &g)?;
         malen(c, &g);
-        marken(c, &g)
+        marken(c, &g)?;
+        ruhe(c, &g)
     };
     if let Err(e) = alle() {
         c.check(false, || e);
@@ -335,6 +337,40 @@ fn marken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     for (x, z, soll) in q {
         let ist = spielerkarte::planquadrat(x, z);
         c.check(ist == soll, || format!("({x}, {z}) ist {ist}, nicht {soll}"));
+    }
+    Ok(())
+}
+
+/// (2026-12-25, LEISTUNG_PLAN C8, C9) a parked vehicle costs a tick nothing once it rests, and a picture nothing once each part of it is where it
+/// was in the last: all but the few that float or stand askew do so within seconds, aircraft on their light tail wheels too
+fn ruhe(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let mut s = crate::t_munster::spiel(g)?;
+    let stand = |s: &Spiel| s.gefecht.iter().flat_map(|f| &f.panzer).map(|p| p.stand(&s.sim)).collect::<Vec<_>>();
+    // (what of it is not where it was: the lines of the two in which they differ)
+    let was = |a: &game2_core::panzer::Stand, b: &game2_core::panzer::Stand| {
+        let (a, b) = (format!("{a:#?}"), format!("{b:#?}"));
+        a.lines().zip(b.lines()).filter(|(x, y)| x != y).map(|(x, y)| format!("{} -> {}", x.trim(), y.trim())).take(3).collect::<Vec<_>>().join(" ")
+    };
+    for (wann, sekunden) in [("zu Fuß", 16), ("im Gefecht", 12)] {
+        let kampf = wann == "im Gefecht";
+        if kampf {
+            s.benutzen("panzer:0");
+        }
+        for k in 0..60 * sekunden {
+            s.tick(&Eingabe { gefecht: kampf && k == 5, ..Eingabe::default() });
+        }
+        let vor = stand(&s);
+        s.tick(&Eingabe::default());
+        let nach = stand(&s);
+        let Some(f) = &s.gefecht else { return Err(format!("ruhe: {wann}: keine Fahrzeuge")) };
+        c.check(f.an == kampf, || format!("ruhe: {wann}: das Gefecht läuft {}", f.an));
+        // (whom a crew drives in the fight does not rest)
+        let leer = |i: usize| !f.an || f.panzer[i].bau.art.wartet();
+        let zahl = (0..f.panzer.len()).filter(|&i| leer(i)).count();
+        let wach: Vec<&str> = (0..f.panzer.len()).filter(|&i| leer(i) && f.panzer[i].rast().0 <= 60).map(|i| f.panzer[i].bau.art.datei()).collect();
+        c.check(zahl > 100 && wach.len() <= 5, || format!("ruhe: {wann}: {} von {zahl} leeren kommen nicht zur Ruhe: {wach:?}", wach.len()));
+        let regt: Vec<String> = (0..f.panzer.len()).filter(|&i| leer(i) && f.panzer[i].rast().0 > 60 && !vor[i].steht_wie(&nach[i])).map(|i| format!("{} ({})", f.panzer[i].bau.art.datei(), was(&vor[i], &nach[i]))).collect();
+        c.check(regt.len() <= 2, || format!("ruhe: {wann}: sie ruhen, und doch bewegt sich etwas an ihnen: {regt:?}"));
     }
     Ok(())
 }

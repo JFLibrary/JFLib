@@ -260,7 +260,7 @@ pub fn summe(a: &Aufklaerung) -> u64 {
 
 /// the finds of the whole area after four minutes: the same on Windows and Linux.  (A vehicle's radio goes by its number: it changes when
 /// app.rs puts others before it)
-const SUMME: u64 = 0x817E_A860_C21C_66DE;
+const SUMME: u64 = 0x6629_0EB7_6578_876B;
 
 fn platz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = crate::t_munster::spiel(g)?;
