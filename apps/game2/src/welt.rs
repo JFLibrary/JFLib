@@ -370,6 +370,12 @@ impl Welt {
         if self.ganze_stadt(o) { self.ausdehnung() } else { o.grenze }
     }
 
+    /// where the spectator's camera flies: over the whole town as far as one can go in its valley, else where one walks and drives
+    pub fn flugraum(&self, o: &Orte) -> [f64; 4] {
+        const G: f64 = game2_core::tal::GRENZE;
+        if self.ganze_stadt(o) && crate::bild_tal::das_tal().is_some() { [-G, -G, G, G] } else { self.grenze(o) }
+    }
+
     /// (the terrain wave) what the world is beyond its cells: round the whole town its valley (its ground, trees, the river's edge, and the
     /// thicket far out where one gets no farther), round the quarter's world walls at its bounds
     pub fn raender(&self, sim: &mut physics::Simulation, o: &Orte) {

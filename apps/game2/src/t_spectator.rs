@@ -255,7 +255,8 @@ fn holen(c: &mut Ctx, s: &mut Spiel, name: &str, k: &Kamera) -> Option<f64> {
     c.check(s.modus == Modus::ZuFuss && game::camera::wrap_angle(s.kamera.yaw - k.gier).abs() < 1e-9, || format!("{name}: er steht nicht mit dem Blick der Kamera da"));
     let nass = |s: &Spiel, p: Vec3| match &s.karte {
         Some(q) => !q.gelaende.unter_tage(p) && q.gelaende.spiegel(p.x, p.z).is_some_and(|w| w > p.y + 0.02),
-        None => p.y < -1.0,
+        // (under the river's surface, where the ground lies no higher than its quays' feet)
+        None => p.y < s.orte.gelaende.wasser(p.z) + 0.02 && s.orte.gelaende.hoehe(p.x, p.z) < s.orte.gelaende.wasser(p.z) + 3.0,
     };
     c.check(!nass(s, o), || format!("{name}: im Wasser ({o:?})"));
     let mut im = Vec::new();
@@ -334,13 +335,17 @@ fn stadt(c: &mut Ctx, _: &Arc<Gelaende>) -> Result<(), String> {
         c.skip("nicht die ganze Stadt (--welt build/game2-stadt)");
         return Ok(());
     }
-    let grenze = w.grenze(&s.orte);
-    let [x0, z0, x1, z1] = grenze;
+    let grenze = w.flugraum(&s.orte);
+    let gel = s.orte.gelaende.clone();
+    // (over the river's bed its surface)
+    let boden = |x: f64, z: f64| gel.hoehe(x, z).max(gel.wasser(z));
+    let [x0, z0, x1, z1] = w.grenze(&s.orte);
     let (mut weit, mut hoch): (Vec<f64>, f64) = (Vec::new(), f64::MIN);
-    // ---- somewhere over the town, at a roof's height and higher, and low between the houses
+    // ---- somewhere over the town, at a roof's height and higher, and low between the houses: so high over its hills
     for n in 0..if c.quick { 40 } else { 160 } {
         let q = |k: u64| wurf(n, 11, 700 + k);
-        let p = Vec3::new(x0 + (x1 - x0) * q(1), if n % 3 == 0 { 3.0 } else { 12.0 + 60.0 * q(3) }, z0 + (z1 - z0) * q(2));
+        let (x, z) = (x0 + (x1 - x0) * q(1), z0 + (z1 - z0) * q(2));
+        let p = Vec3::new(x, boden(x, z) + if n % 3 == 0 { 3.0 } else { 12.0 + 60.0 * q(3) }, z);
         let k = dort(&s, grenze, p);
         if let Some(d) = holen(c, &mut s, &format!("Stadt {:.0} {:.0} {:.0}", p.x, p.y, p.z), &k) {
             weit.push(d);
@@ -354,7 +359,7 @@ fn stadt(c: &mut Ctx, _: &Arc<Gelaende>) -> Result<(), String> {
     c.check(weit.get(weit.len() / 2).is_some_and(|m| *m < 6.0) && weit.last().is_some_and(|m| *m < 120.0), || format!("Stadt: er kommt zu weit neben der Kamera hin: {weit:.0?}"));
     // ---- the castle: before its gate on its hill; its yard only with the gate open
     if let Some(d) = s.schloss.as_ref().map(|x| x.daten.clone()) {
-        let ort = |n: &str| d.ort(n).map_or(Vec3::ZERO, |o| d.bezug.transform_point(o.ort));
+        let ort = |n: &str| d.ort(n).map_or(Vec3::ZERO, |o| o.ort);
         for (name, hoch) in [("schloss_tor", 9.0), ("vorhof", 30.0), ("schloss_hof", 25.0)] {
             let k = dort(&s, grenze, ort(name) + Vec3::Y * hoch);
             if let Some(d) = holen(c, &mut s, name, &k) {
@@ -363,24 +368,42 @@ fn stadt(c: &mut Ctx, _: &Arc<Gelaende>) -> Result<(), String> {
             }
         }
     }
-    // ---- low through the streets at the town's highest speed: never under the pavement, never shut in
-    let mut tief = f64::MAX;
+    // ---- in the valley round it: fields, woods, slopes, the river, up to where the world ends
+    let [a0, b0, a1, b1] = grenze;
+    let mut tal: Vec<f64> = Vec::new();
+    for n in 0..if c.quick { 20 } else { 80 } {
+        let q = |k: u64| wurf(n, 12, 710 + k);
+        let (x, z) = (a0 + (a1 - a0) * q(1), b0 + (b1 - b0) * q(2));
+        let p = Vec3::new(x, boden(x, z) + if n % 3 == 0 { 3.0 } else { 12.0 + 60.0 * q(3) }, z);
+        let k = dort(&s, grenze, p);
+        if let Some(d) = holen(c, &mut s, &format!("Tal {:.0} {:.0} {:.0}", p.x, p.y, p.z), &k) {
+            tal.push(d);
+        }
+    }
+    tal.sort_by(f64::total_cmp);
+    c.note(&format!("Tal: {} Orte, meist {:.1} m neben der Kamera, höchstens {:.0} m", tal.len(), tal.get(tal.len() / 2).copied().unwrap_or(-1.0), tal.last().copied().unwrap_or(-1.0)));
+    c.check(tal.get(tal.len() / 2).is_some_and(|m| *m < 6.0) && tal.last().is_some_and(|m| *m < 120.0), || format!("Tal: er kommt zu weit neben der Kamera hin: {tal:.0?}"));
+    // ---- low through the streets and over the hills at the town's highest speed: never under the water, never under the ground, never shut in
+    let (mut tief, mut drunter) = (f64::MAX, 0u32);
     for n in 0..if c.quick { 20 } else { 80 } {
         let q = |k: u64| wurf(n, 13, 720 + k);
-        let mut k = dort(&s, grenze, Vec3::new(x0 + (x1 - x0) * q(1), 90.0, z0 + (z1 - z0) * q(2)));
+        let (x, z) = (x0 + (x1 - x0) * q(1), z0 + (z1 - z0) * q(2));
+        let mut k = dort(&s, grenze, Vec3::new(x, boden(x, z) + 90.0, z));
         k.stufe = 6 + (10.0 * q(3)) as u8;
         for i in 0..360 {
             let r = wurf(n, i / 30, 731) - 0.5;
             k.schritt(&s, &Steuern { vor: 1.0, rechts: r, hoch: if i < 120 { -1.0 } else { -0.3 }, dreh: [0.03 * r, 0.0], rasten: 0.0 }, DT);
-            tief = tief.min(k.ort.y);
+            // (there is always ground under it, and the river's surface)
+            tief = tief.min(k.ort.y - gel.wasser(k.ort.z));
+            drunter += s.sim.world().ray_cast(k.ort, -Vec3::Y, 500.0, &Filter::mask(game2_core::welt::EBENE_WELT)).is_none() as u32;
         }
         // (up is always free)
         for _ in 0..600 {
             k.schritt(&s, &Steuern { hoch: 1.0, ..Steuern::default() }, DT);
         }
-        c.check(k.ort.y > 60.0, || format!("Stadt: sie kommt bei {:?} nicht mehr hinauf", k.ort));
+        c.check(k.ort.y - boden(k.ort.x, k.ort.z) > 60.0, || format!("Stadt: sie kommt bei {:?} nicht mehr hinauf", k.ort));
     }
-    c.check(tief > -1.9, || format!("Stadt: sie taucht bis {tief:.2} m"));
+    c.check(tief > 0.1 && drunter == 0, || format!("Stadt: sie kommt dem Fluss auf {tief:.2} m nahe, {drunter} mal ist kein Boden unter ihr"));
     Ok(())
 }
 
@@ -630,7 +653,7 @@ fn rueckweg(c: &mut Ctx, _: &Arc<Gelaende>) -> Result<(), String> {
     let welt = Arc::new(w);
     let s = crate::t_fahrten::stadt_spiel(&welt, false)?;
     let sz = Szene::mit_laden(Some(welt.clone()), s.orte.clone(), None, game::Loading::Background)?;
-    hin_und_zurueck(c, &s, sz, welt.grenze(&s.orte), 0)
+    hin_und_zurueck(c, &s, sz, welt.flugraum(&s.orte), 0)
 }
 
 /// (--teil rueckland) the same in the region
