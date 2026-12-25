@@ -198,7 +198,8 @@ impl Kamera {
         let von = Vec3::new(p.x, p.y.max(land + 0.5), p.z);
         match s.sim.world().ray_cast(von, -Vec3::Y, von.y - land + 8.0, &Filter::mask(EBENE_WELT)) {
             Some((_, h)) if h.point.y < land - 0.5 => h.point.y.max(g.wasser(p.z)),
-            _ => land + PFLASTER - NAH,
+            // (the land's height goes on over the river's bed)
+            _ => (land + PFLASTER - NAH).max(g.wasser(p.z)),
         }
     }
 
@@ -462,7 +463,7 @@ impl Spiel {
             };
             wege.punkte.extend(netz.punkte.iter().map(|p| self.orte.gelaende.welt(p.ort)));
             // (and up at the castle, before its gate: whether one gets into its yard its doors say)
-            wege.punkte.extend(self.schloss.iter().flat_map(|s| ["schloss_tor", "treppe_unten", "vorhof"].into_iter().filter_map(|n| Some(s.daten.bezug.transform_point(s.daten.ort(n)?.ort)))));
+            wege.punkte.extend(self.schloss.iter().flat_map(|s| ["schloss_tor", "treppe_unten", "vorhof"].into_iter().filter_map(|n| Some(s.daten.ort(n)?.ort))));
         }
         // ---- rings around the place under it, the nearest first
         let (mut r, mut ring) = (0.0, 0u32);

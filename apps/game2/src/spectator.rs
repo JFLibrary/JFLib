@@ -107,7 +107,7 @@ fn weit(m: f64) -> String {
 impl App2 {
     pub(super) fn zuschauen(&mut self, ui: &mut Ui) {
         let Some(s) = self.spiel.as_ref() else { return };
-        let grenze = self.welt.as_ref().map_or(self.orte.grenze, |w| w.grenze(&self.orte));
+        let grenze = self.welt.as_ref().map_or(self.orte.grenze, |w| w.flugraum(&self.orte));
         let start = self.szene.borrow().bild.ansicht;
         self.zuschauer = Some(Zuschauer { kamera: Kamera::neu(s, &start, grenze), start, voraus: 0.0, uhr: 0.0, pad: PadEingabe::default(), sagt: (String::new(), 0.0), rueck: None });
         self.zustand = Zustand::Zuschauen;
