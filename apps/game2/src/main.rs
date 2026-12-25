@@ -152,6 +152,7 @@ mod kraut;
 mod ledger;
 mod leute_bilder;
 mod luft;
+mod mannschaft;
 mod mast_hud;
 mod messung;
 mod militaer;

@@ -129,7 +129,7 @@ fn _leitwerk(add) {
   add(geom.merge(kiste(0.016, 0.030, -0.722, 0.034, 0.052, -0.694).bevel(0.002, 1), kiste(-0.034, 0.046, -0.722, -0.016, 0.068, -0.694).bevel(0.002, 1), walze(0.0045, 0.030, 0.0385, 0.046, -0.714, 8), walze(0.0045, -0.0385, -0.030, 0.062, -0.714, 8), kiste(0.036, 0.034, -0.717, 0.0385, 0.050, -0.711), kiste(-0.0385, 0.060, -0.717, -0.036, 0.078, -0.711)), DUNKEL, "leitwerk stellmotoren")
   add(geom.merge(rohr_durch(0.0011, [[0.0370, 0.0350, -0.714], [0.0370, 0.0310, HZ - 0.008]], 5), rohr_durch(0.0011, [[-0.0370, 0.0770, -0.714], [-0.0200, 0.0960, -0.784]], 5)), STAHL, "leitwerk stangen")
   add(geom.merge([geom.cylinder(0.0035, 0.0040, 6).move(x, 0.0520, -0.790) for x in [-0.030, 0.030]]), STAHL, "leitwerk schrauben")
-  let g = geom.text("17", "Inter SemiBold", 0.040, 0.0026, {tracking: 40, tolerance: 0.0010})
+  let g = geom.text("17", "Inter SemiBold", 0.040, 0.0026, {tracking: 40, tolerance: math.max(0.040 / 300, 0.0002)})
   let mi = (g.ink.x0 + g.ink.x1) / 2
   add(geom.merge(g.m.move(-mi, 0, 0).rotate_y(90).move(0.0062, 0.190, -0.772), g.m.move(-mi, 0, 0).rotate_y(-90).move(-0.0062, 0.190, -0.772)), SCHRIFT, "leitwerk nummer")
 }

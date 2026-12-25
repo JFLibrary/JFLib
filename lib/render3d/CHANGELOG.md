@@ -78,6 +78,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - A scene no longer panics in `prepare` ("range start index ... out of range") when a list that had detail levels takes instances of a mesh without levels again after the scene made its levels anew (more than 1024 of them unused): such a list kept the place of its old levels beyond the new end; a mesh slot used again by `add_mesh` after `remove_mesh` or `set_lods(mesh, &[])` led there
 - The outline of a figure that stands and only breathes no longer flickers: a thing counts as moving by itself from a quarter of a pixel a frame on; what still things uncover starts anew, told by the depths
 - Temporal antialiasing knows the motion of a viewmodel (Scene::add_viewmodel): a weapon in automatic fire is solid instead of half transparent, and it leaves no trail beside it when the view turns
+- clouds with a body no longer shine through what stands before them: the image of the clouds held their distance apart from their cover, a pixel beside a cloud took a little of its colour and none of its distance, and bright streaks lay over houses and trees along the clouds' flat undersides (a wall before single clouds is in the tests now)
+- plants with PlantKind::broad that grow by themselves are broadened by 1.6 times at most seen from above, four times along the ground (up to nine before: plates of three metres that grew and shrank with every step of the camera); what they leave open they take the ground's colour for. Beds are as before
 
 ## [0.2.2] - 2026-12-02
 

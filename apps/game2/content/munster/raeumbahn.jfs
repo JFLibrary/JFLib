@@ -14,9 +14,8 @@ let s = b.neu()
 mat.nimm(["farbe_weiss", "farbe_schwarz", "farbe_gelb", "farbe_rot", "stahl_dunkel", "stahl_weiss", "zink"])
 
 fn stab(r, x, y1, z = 0) { return geom.cylinder(r, y1 + 0.45, 10).move(x, -0.45, z) }
-/// (grob: so viele Millimeter darf eine Rundung danebenliegen, für kleine Schrift)
-fn text(t, hoch, x, y, z, grob = 0) {
-  let m = geom.text(t, "Inter SemiBold", hoch, 0.006, {tolerance: grob > 0 ? grob * hoch / 10 : hoch / 60}).m
+fn text(t, hoch, x, y, z) {
+  let m = geom.text(t, "Inter SemiBold", hoch, 0.006, {tolerance: hoch / 300}).m
   return m.move(x - m.bounds().center.x, y, z)
 }
 
@@ -102,7 +101,7 @@ fn tafel() {
   b.dazu(s, "tafel balken", "farbe_gelb", kasten(-1.28, 2.14, 0.0490, 1.28, 2.56, 0.0520))
   let worte = nummer == 1 ? ["FELD 1", "PFLUG"] : ["FELD 2", "RÄUMSCHNUR"]
   b.dazu(s, "schrift", "farbe_schwarz", geom.merge(text(worte[0], 0.23, 0, 2.235, 0.0510), text(worte[1], 0.215, 0, 1.72, 0.0485)))
-  b.dazu(s, "schrift klein", "farbe_schwarz", text(nummer == 1 ? "Schild senken, langsam durchfahren" : "Vor der weißen Linie halten", 0.085, 0, 1.40, 0.0485, 0.4))
+  b.dazu(s, "schrift klein", "farbe_schwarz", text(nummer == 1 ? "Schild senken, langsam durchfahren" : "Vor der weißen Linie halten", 0.085, 0, 1.40, 0.0485))
 }
 
 fn linie() {
@@ -120,7 +119,7 @@ model.allow("mast fuss", "mast")
 model.allow("stab ringe", "stab")
 model.allow("seile", ["mast", "tuch"])
 model.allow("schelle", "pfosten")
-model.budget(6000)
+model.budget(6300)
 model.expect_fit()
 let gross = art == "start" || art == "ziel"
 model.camera("vorn", gross ? [3.0, 1.8, 17.0] : [1.0, 1.6, 3.9], gross ? [0, 3.0, 0] : [0, 1.1, 0], gross ? 84 : 52, 1100, 900)

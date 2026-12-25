@@ -262,7 +262,7 @@ fn anbauten(wo = "alles", nummer = true) {
     // der Spanndraht der Kurzwelle zum Leitwerk
     if wo == "alles" { add(zwei(rohr_durch(0.004, [[0.418, 2.000, -3.95], [1.560, 2.090, -8.66]], 4)), STAHL, "drahtantenne") }
     add(zwei(geom.sphere(0.018, 7, 5).move(0.424, 1.984, -3.95)), "mi_24_weiss", "isolatoren")
-    if nummer { t += mi.nummer(FORM, NUMMER, -3.72, 4.75, 0.300, "mi_24_weiss") }
+    if nummer { t += mi.nummer(FORM, NUMMER, -3.70, 4.75, 0.300, "mi_24_weiss") }
   }
   if wo == "heck" { return t }
   // die Werfer für Täuschkörper hinter den Flügeln an beiden Seiten

@@ -350,7 +350,7 @@ fn kleinteile() {
   t.push(teil(zwei(geom.merge(g)), FUGE, "gitter"))
   t.push(teil(zwei(geom.merge(pf.aufsatz(R, -8.90, -9.90, 14.8, 16.2, 0.100, 0.14, 0.80, 0.5, 8, 5), pf.aufsatz(B, 7.60, 6.10, 3.4, 5.4, 0.110, 0.20, 1.20, 0.7, 8, 6))), L, "hutzen"))
   // eine neutrale Nummer am Bug, Warnrahmen um die Tür, die Trittstreifen stehen bei den Flächen
-  let nr = geom.text("90", "Inter SemiBold", 0.44, 0.004, {tolerance: 0.004})
+  let nr = geom.text("90", "Inter SemiBold", 0.44, 0.004, {tolerance: math.max(0.44 / 300, 0.0002)})
   let n = []
   for s in [1, -1] {
     let m = nr.m.move(-nr.w / 2, -0.22, 0)

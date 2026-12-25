@@ -110,7 +110,7 @@ fn koepfe(F, l, r = 0.0040) { return geom.merge([kopf(F, p[0], p[1], r) for p in
 fn schlitze(F, z, t0, t1, a, ab, schraeg = 0.008, r = 0.0024) { return geom.merge([strich(F, [z - ab * k, t0], [z - ab * k - schraeg, t1], r, 0.0, 4) for k in 0..a]) }
 /// eine Nummer auf beide Seiten der Form: ihre Mitte bei z und t
 fn nummer(F, z, t, text, hoch) {
-  let g = geom.text(text, "Inter SemiBold", hoch, 0.0040, {tracking: 40, tolerance: 0.0010})
+  let g = geom.text(text, "Inter SemiBold", hoch, 0.0040, {tracking: 40, tolerance: math.max(hoch / 300, 0.0002)})
   let m = g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -hoch / 2, 0)
   return geom.merge(lw.auflegen(F, z, t, m, -0.0028), lw.auflegen(F, z, 2.0 * _n(F) - t, m.rotate_z(180), -0.0028))
 }

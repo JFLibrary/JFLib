@@ -136,7 +136,7 @@ fn kabine(ohne = [], zahl = "34") {
   add(geom.merge(la), GRUEN, "scheinwerfer")
   add(geom.merge(lg), "panzer_glas", "scheinwerfer glas")
   // die Nummer hinten und vorn
-  let tx = geom.text(zahl, "Inter SemiBold", 0.200, 0.005, {tracking: 40, tolerance: 0.003})
+  let tx = geom.text(zahl, "Inter SemiBold", 0.200, 0.005, {tracking: 40, tolerance: math.max(0.200 / 300, 0.0002)})
   let zi = tx.m.move(-(tx.ink.x0 + tx.ink.x1) / 2, -0.100, -0.001)
   add(geom.merge(an(zi, HINTEN, 0.805, 0.50)), "panzer_weiss", "nummer")
   return t

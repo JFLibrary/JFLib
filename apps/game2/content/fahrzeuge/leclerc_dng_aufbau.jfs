@@ -240,7 +240,7 @@ fn _seilfenster(add) {
 // ---- die linke Seite, die Rückwand
 
 /// die Ziffern der Fahrzeugnummer, h hoch, um den Ursprung in der xy-Ebene
-fn _zahl(text, h) { let g = geom.text(text, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: 0.003}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.0015) }
+fn _zahl(text, h) { let g = geom.text(text, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.0015) }
 
 fn _links(add, nummer) {
   // unten zwei flache Kästen mit Klappen nach oben, darüber die Schleppstange in ihren Haltern

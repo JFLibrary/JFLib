@@ -3,7 +3,7 @@ build/game2-munster and links that beside the program (build/win/game2-munster),
 it the start menu has no training area.  The town's world (tools/welt.py) knows nothing of it.
 
     python apps/game2/tools/munster.py [NAME ..] [--aus build/game2-munster] [--tex 1024] [--modeltool build/release/win/modeltool.exe]
-    [--spiel build/release/win/game2.exe] [--vorlagen DIR] [--gemeinsam] [--jobs N] [--neu] [--nur-kleiner] [--netze] [--link]
+    [--spiel build/release/win/game2.exe] [--vorlagen DIR] [--gemeinsam] [--jobs N] [--liste FILE] [--neu] [--nur-kleiner] [--netze] [--link]
     [--skripte [NAME ..] [--welt build/game2-stadt]]
 
 Each model: its glTF (modeltool) and its pictures as textures that go onto the GPU as they are, in AUS/NAME (tex=N on a model's line: its own size).  NAME: the beginning of the
@@ -15,7 +15,8 @@ lose the sizes the game does not take (--nur-kleiner: only this, for models that
 out (fern.bin).  (L2) Last, every texture goes once by its content into AUS/texturen, cut to the size the game takes and packed with
 Zstandard, the glTF files lose the pictures they carried besides (tools/teilen.py, modeltool --bilder-teilen).  All of it takes about an
 hour; --link: only the link.  (L3, B1) --gemeinsam: the models take their normals and their roughness from a few pictures all of them share
-(modeltool --gemeinsam); a world can hold both kinds.  (L3, B14) --jobs N: so many models beside each other (1).  (L2) --netze: only the vehicles' fertig.bin of a bake from before made into fertig.cell (a minute).
+(modeltool --gemeinsam); a world can hold both kinds.  (L3, B14) --jobs N: so many models beside each other (1); --liste FILE: exactly the models
+whose names are in it.  (L2) --netze: only the vehicles' fertig.bin of a bake from before made into fertig.cell (a minute).
 
 --skripte: the window scripts of tests/munster against what is baked (they need it and a baked town or quarter, so the suite does not run them).
 """
@@ -121,7 +122,7 @@ def main():
     spiel = ROOT / arg("--spiel", "build/release/win/game2.exe")
     schalter = ("--gemeinsam", "--neu", "--nur-kleiner", "--netze", "--link", "--skripte")
     # (a switch it does not know, --help too, bakes nothing)
-    fremd = [a for a in sys.argv[1:] if a.startswith("--") and a not in (*schalter, "--aus", "--tex", "--modeltool", "--spiel", "--welt", "--vorlagen", "--jobs")]
+    fremd = [a for a in sys.argv[1:] if a.startswith("--") and a not in (*schalter, "--aus", "--tex", "--modeltool", "--spiel", "--welt", "--vorlagen", "--jobs", "--liste")]
     if fremd:
         raise SystemExit(__doc__ if fremd[0] == "--help" else f"unknown switch: {' '.join(fremd)} (--help)")
     nur = [a for k, a in enumerate(sys.argv[1:]) if not a.startswith("--") and not (sys.argv[k].startswith("--") and sys.argv[k] not in schalter)]
@@ -173,7 +174,8 @@ def main():
             shutil.rmtree(ziel / "tex")
         print(f"{name}: {sum(p.stat().st_size for p in ziel.rglob('*') if p.is_file()) / 1e6:.1f} MB", flush=True)
 
-    auftraege = [w for w in (z.split() for z in zeilen) if len(w) > 1 and not w[0].startswith("#") and (not nur or w[0].startswith(tuple(nur)))]
+    genau = set(Path(arg("--liste", "")).read_text(encoding="utf-8").split()) if "--liste" in sys.argv else None
+    auftraege = [w for w in (z.split() for z in zeilen) if len(w) > 1 and not w[0].startswith("#") and (not nur or w[0].startswith(tuple(nur))) and (genau is None or w[0] in genau)]
     # ((L3, B14) the ground alone before all others, then --jobs models beside each other: each has a folder of its own)
     n = 1 if auftraege and auftraege[0][0] == "munster_boden" else 0
     for w in auftraege[:n]:

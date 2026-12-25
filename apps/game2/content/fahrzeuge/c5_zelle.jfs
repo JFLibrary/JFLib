@@ -244,7 +244,7 @@ fn aufgesetzt(schaden) {
   let pf = geom.region([[[-0.16, -0.05], [0.04, -0.05], [0.04, -0.12], [0.20, 0.0], [0.04, 0.12], [0.04, 0.05], [-0.16, 0.05]]], 0.008, {})
   t.push(teil(geom.merge(l.auflegen(R, 16.40, 5.4, pf, 0.0), zwei(l.auflegen(R, -12.62, 5.4, pf, 0.0))), "c5_gelb", "tuerpfeile"))
   // die Nummer am Bug: neutral, kein Zeichen einer Luftwaffe
-  let nr = geom.text("0418", "Inter SemiBold", 0.55, 0.012, {tolerance: 0.03})
+  let nr = geom.text("0418", "Inter SemiBold", 0.55, 0.012, {tolerance: math.max(0.55 / 300, 0.0002)})
   let q = nr.m.move(-nr.w / 2, -0.26, 0)
   t.push(teil(geom.merge(l.auflegen(R, 14.8, 8.8, q, 0.0), l.auflegen(R, 14.8, 26 - 8.8, q.rotate_z(180), 0.0)), "c5_zeichen", "nummer"))
   return t

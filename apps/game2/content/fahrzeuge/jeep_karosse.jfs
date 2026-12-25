@@ -245,7 +245,7 @@ fn _anbauten(add) {
   // rechts der Tankstutzen, vorn links das Horn im Radlauf; die Schmutzlappen
   add(geom.merge(um_x([[0, 0.0], [0.052, 0.0], [0.052, 0.010], [0.044, 0.016], [0.040, 0.030], [0, 0.032]], 22, 30).mirror("x").move(-B, 1.000, -1.780)), SCHWARZ, "tankdeckel")
   add(seiten(geom.merge(kiste(0.602, 0.270, -1.712, 0.822, 0.610, -1.702), kiste(0.602, 0.300, 0.712, 0.822, 0.560, 0.722))), GUMMI, "schmutzlappen")
-  let z = geom.text("46", "Inter SemiBold", 0.150, 0.003, {tracking: 40, tolerance: 0.0015})
+  let z = geom.text("46", "Inter SemiBold", 0.150, 0.003, {tracking: 40, tolerance: math.max(0.150 / 300, 0.0002)})
   add(z.m.move(-z.w / 2, 0, 0).rotate_y(90).move(B + 0.0005, 0.690, -0.545), "panzer_weiss", "nummer l")
   add(z.m.move(-z.w / 2, 0, 0).rotate_y(-90).move(-B - 0.0005, 0.690, -0.545), "panzer_weiss", "nummer r")
   // das Heck: die Anhängerkupplung, zwei Stoßecken, die Steckdose; der Fuß der Antenne

@@ -197,7 +197,7 @@ fn _vorn(add) {
 }
 
 /// die Fahrzeugnummer: links am hohen Kasten, rechts an den Kästen, hinten am Aufbau
-fn _text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: 0.003}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
+fn _text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
 
 // die Kästen und Tanks: links [z hinten, z vorn, x innen, x außen, oben], ebenso rechts
 let KL = [[-0.400, 0.960, 1.110, 1.722, 1.740], [-1.420, -0.440, 1.110, 1.722, 1.520]]

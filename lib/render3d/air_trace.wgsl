@@ -28,7 +28,9 @@ fn fs_body_trace(@builtin(position) at: vec4f) -> BodyImage {
     let d = normalize(body_ray(at.xy + air.body_j.xy));
     let wide = air.fwd.w * (air.body_s.w / air.up.w);
     let o = body_trace(air.eye.xyz, d, dot(d, air.sun.xyz), wide, u32(air.body_l.y));
-    return BodyImage(o.c, vec4f(o.front * o.c.w, o.way * o.c.w, 0.0, 1.0));
+    // (half floats hold no more than 65504)
+    let far = min(vec2f(o.front, o.way), vec2f(BODY_FAR));
+    return BodyImage(o.c, vec4f(far * o.c.w, 0.0, 1.0));
 }
 
 // the last image between its pixels, read sharply (Catmull and Rom's curve, the corners left out): read evenly each frame it would grow soft
@@ -50,6 +52,9 @@ fn body_before(uv: vec2f) -> vec4f {
     return max(sum / (w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y), vec4f(0.0));
 }
 
+// where a cover that is next to nothing counts as lying (m)
+const BODY_FAR: f32 = 6.0e4;
+
 @fragment
 fn fs_body_resolve(@builtin(position) at: vec4f) -> BodyImage {
     let p = vec2i(at.xy);
@@ -64,7 +69,7 @@ fn fs_body_resolve(@builtin(position) at: vec4f) -> BodyImage {
     var m2 = vec4f(0.0);
     var lo = c;
     var hi = c;
-    var way = 0.0;
+    var ways = vec2f(0.0);
     for (var j = -1; j <= 1; j++) {
         for (var i = -1; i <= 1; i++) {
             let q = clamp(p + vec2i(i, j), vec2i(0), top);
@@ -73,17 +78,13 @@ fn fs_body_resolve(@builtin(position) at: vec4f) -> BodyImage {
             m2 += x * x;
             lo = min(lo, x);
             hi = max(hi, x);
-            way += textureLoad(body_now_w, q, 0).x;
+            ways += textureLoad(body_now_w, q, 0).xy;
         }
-    }
-    if hi.w <= 0.0 {
-        // (clear sky about it: at once)
-        way = 0.0;
     }
     let mean = m1 / 9.0;
     let dev = sqrt(max(m2 / 9.0 - mean * mean, vec4f(0.0)));
     // (their skin is what one sees move, not the mean of the light from within them: that is farther away, and the clouds would trail behind)
-    let dist = max(select(3.0e4, way / max(m1.w, 1e-5), m1.w > 1e-4), 1.0);
+    let dist = max(select(3.0e4, ways.x / max(m1.w, 1e-5), m1.w > 1e-4), 1.0);
     // ---- where that was
     let place = air.eye.xyz + normalize(body_ray(at.xy)) * dist - air.body_d.xyz;
     let was = air.body_b * vec4f(place, 1.0);
@@ -106,7 +107,12 @@ fn fs_body_resolve(@builtin(position) at: vec4f) -> BodyImage {
     let k = 1.0 / max(n, 1.0);
     // (a little of the pixels around it: the edges of a single frame are rough)
     let calm = mix(c, mean, 0.25);
-    return BodyImage(mix(clipped, calm, k), vec4f(mix(hw.xy, w.xy, k), n, 1.0));
+    // (how far away they are goes with their cover, whatever is done to that: a pixel beside a cloud that takes a little of its colour, and none of its
+    // distance, would show it before everything: bright streaks over houses and trees, along the clouds' flat undersides)
+    let held = textureSampleLevel(body_c, air_smp, uv, 0.0).w;
+    let about = select(vec2f(BODY_FAR), ways / max(m1.w, 1e-5), m1.w > 1e-4);
+    let old = select(about, hw.xy / max(held, 1e-5), held > 1e-3) * clipped.w;
+    return BodyImage(mix(clipped, calm, k), vec4f(mix(old, mix(w.xy, ways / 9.0, 0.25), k), n, 1.0));
 }
 
 // of four pixels' covers the greatest: x: 1 where it is at least `least`; pick: that pixel's share, over its cover (body_w holds distances times covers)

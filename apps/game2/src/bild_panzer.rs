@@ -34,6 +34,7 @@ use render3d::{Emitter, EmitterId, Instance, InstanceId, Material, MaterialId, M
 
 use crate::bild_rauch::{boden_staub, Rauch};
 use crate::fuhrpark::{transform, Lader, MipStrom, Modell, Vorrat};
+use crate::mannschaft::{Aufgabe, Insasse};
 use crate::welt::Welt;
 
 /// the groups by the beginning of their parts' names (the longer names first)
@@ -1760,9 +1761,9 @@ impl Teile {
         Ok(())
     }
 
-    /// where the others sit: in the vehicles near by whose motor runs, the player's own place left out
-    pub fn sitze(&self, g: &Gefechtsbild, auge: Vec3) -> Vec<Iso> {
-        let mut v: Vec<(f64, Iso)> = Vec::new();
+    /// where the others sit, and who they are: in the vehicles near by whose motor runs, the player's own place left out
+    pub fn sitze(&self, g: &Gefechtsbild, auge: Vec3) -> Vec<(Insasse, Iso)> {
+        let mut v: Vec<(f64, (Insasse, Iso))> = Vec::new();
         for (i, st) in g.panzer.iter().enumerate() {
             let weit = (st.lage.pos - auge).length();
             // (the Pegasus' crew sits at its desks also while its engines rest; only the player's own seat is his)
@@ -1777,7 +1778,14 @@ impl Teile {
                 if g.mein == Some(i) && if kabine { k == eigener } else if luft { k == 0 || st.platz != panzer::Platz::Kommandant } else { k == 0 && !matches!(st.platz, panzer::Platz::Richtschuetze | panzer::Platz::Beobachter) } {
                     continue;
                 }
-                v.push((weit, st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier)))));
+                // (the two in front fly; at the Pegasus' desks and in a tank one wears the overall, in a lorry and behind the pilots the field dress)
+                let aufgabe = match (luft, kabine, self.bau[st.art].antrieb) {
+                    (true, ..) if k < 2 => Aufgabe::Flieger,
+                    (_, true, _) => Aufgabe::Panzer,
+                    (true, ..) | (_, _, Antrieb::Rad) => Aufgabe::Schuetze,
+                    _ => Aufgabe::Panzer,
+                };
+                v.push((weit, (Insasse { panzer: i, nr: k, seite: st.seite, aufgabe }, st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier))))));
             }
         }
         v.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -1785,9 +1793,11 @@ impl Teile {
     }
 
     /// the crews beside the guns near by, the nearest first
-    pub fn mannschaft(&self, g: &Gefechtsbild, auge: Vec3) -> Vec<Mann> {
+    pub fn mannschaft(&self, g: &Gefechtsbild, auge: Vec3) -> Vec<(Insasse, Mann)> {
         let aussen = g.meiner().is_some_and(|st| st.platz == panzer::Platz::Kommandant);
-        let mut v: Vec<(f64, Mann)> = g.leute.iter().filter(|(i, n, m)| !m.fort && !(aussen && *n == 0 && g.mein == Some(*i))).map(|x| ((x.2.ort - auge).length(), x.2)).filter(|x| x.0 < 120.0).collect();
+        let wer = |i: usize, nr: usize| Insasse { panzer: i, nr, seite: g.panzer.get(i).map_or(0, |st| st.seite), aufgabe: Aufgabe::Schuetze };
+        let da = g.leute.iter().filter(|(i, n, m)| !m.fort && !(aussen && *n == 0 && g.mein == Some(*i)));
+        let mut v: Vec<(f64, (Insasse, Mann))> = da.map(|&(i, n, m)| ((m.ort - auge).length(), (wer(i, n), m))).filter(|x| x.0 < 120.0).collect();
         v.sort_by(|a, b| a.0.total_cmp(&b.0));
         v.into_iter().map(|x| x.1).collect()
     }

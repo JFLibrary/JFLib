@@ -40,7 +40,7 @@ fn farbe(mat) { return _FARBEN.get(mat, mat) }
 fn her(liste, dz = 0.0) { return [teil(p.m.move(0, 0, dz), farbe(p.mat), p.name) for p in liste] }
 fn gespiegelt(liste) { return [teil(p.m.mirror("x"), p.mat, p.name) for p in liste] }
 /// die Nummer, h hoch, um den Ursprung in der xy-Ebene, nach +z
-fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: 0.006}); return z.m.move(-z.w / 2, -h * 0.364, 0) }
+fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return z.m.move(-z.w / 2, -h * 0.364, 0) }
 
 // ---- was hier mit weniger Flächen gebaut ist als am Lkw der HX-Reihe (die Form ist dieselbe)
 

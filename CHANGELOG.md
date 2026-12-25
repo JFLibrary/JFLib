@@ -613,6 +613,11 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (training area Munster) the crews of everything on wheels stood still as long as their way began behind them: they waited to turn on the spot as a tank does; now they drive round to it (test group `mast`, `wende`)
 - **gpu:** Windows, Vulkan: a request for GPU memory the driver refuses is made again for up to a second. While Windows grows its page file every request fails, however empty the graphics card is, and one refused block cost a window's 3D view its device (the picture stopped with "out of GPU or host memory")
 - **rt:** Windows: the allocator asks for pages again for up to a second when the system is at its commit limit (ERROR_COMMITMENT_LIMIT) and grows the page file; the program ended before
+- **render3d:** clouds with a body no longer shine through what stands before them: the image of the clouds held their distance apart from their cover, a pixel beside a cloud took a little of its colour and none of its distance, and bright streaks lay over houses and trees along the clouds' flat undersides (a wall before single clouds is in the tests now)
+- **render3d:** plants with PlantKind::broad that grow by themselves are broadened by 1.6 times at most seen from above, four times along the ground (up to nine before: plates of three metres that grew and shrank with every step of the camera); what they leave open they take the ground's colour for. Beds are as before
+- **game2:** the heath about the training area no longer swims seen from a vehicle's camera (its cushions stand in full density up to 32 m instead of 15, their caps look the same in every level), and the lettering of 80 vehicle scripts and of the signs at the river and the clearing lane is as fine as the town's (a 300th of its height instead of up to a tenth)
+- **game2:** the crews one sees in vehicles, cockpits and beside the guns wear their side's uniform (blue the chosen nation's, red the Russian) instead of the town figure's clothes dyed olive
+- **game2:** on the training area lettering on signs, boards and boxes keeps its fine parts at a distance: a coarser level takes over only where the difference is less than a pixel (the sign ÜBUNGSMINEN had lost its dots from six metres on, small letters vanished whole further away)
 
 ### Security
 

@@ -145,7 +145,7 @@ fn gewicht(add) {
   let feld = geom.merge(geom.merge(st), geom.merge(st).mirror("x"))
   let wi = math.atan2(0.020, 0.780) * 180 / math.pi
   add(feld.rotate_y(180).rotate_x(-wi).move(0, 0.735, -2.8620), GELB, "warnstreifen")
-  let z = geom.text("52", "Inter SemiBold", 0.170, 0.003, {tracking: 40, tolerance: 0.002})
+  let z = geom.text("52", "Inter SemiBold", 0.170, 0.003, {tracking: 40, tolerance: math.max(0.170 / 300, 0.0002)})
   add(z.m.move(-z.w / 2, 0, 0).rotate_y(180).rotate_x(-wi).move(-0.620, 1.210, -2.8730), "panzer_weiss", "nummer")
   // die Rückleuchten in ihren Taschen, darüber Rückfahrlicht
   for s in [1, -1] {

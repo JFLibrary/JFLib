@@ -394,6 +394,10 @@ fn plant_occluded(s: vec3f, radius: f32, levels: u32) -> bool {
     return dn < far;
 }
 
+// how much broader than its model a wild plant that thins out gets at most (PlantKind::broad): along the ground, seen from above
+const BROAD_ALONG: f32 = 4.0;
+const BROAD_ABOVE: f32 = 1.6;
+
 fn plant_put(list: u32, p: Plant) {
     let n = atomicAdd(&plant_counts[list], 1u);
     plants_out[pf.lists[list].x + n] = p;
@@ -529,9 +533,10 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     let pos = vec3f(xz.x, ground.h, xz.y);
     let d = distance(pos, eye);
     var reach = kind.place.z;
+    // (how steeply one looks down on it: 0 along the ground, 1 from right above)
+    let above = (eye.y - ground.h) / max(d, 1.0);
     if kind.more.z > 0.0 {
         // (from high above one sees how the last ones lie on the ground like lids: there they end sooner, the map goes on)
-        let above = (eye.y - ground.h) / max(d, 1.0);
         reach = max(reach * mix(1.0, 0.30, smoothstep(0.10, 0.62, above)), 1.5 * full);
         gone = min(gone, reach * (0.75 + 0.25 * own));
     }
@@ -566,9 +571,18 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
         * seen * seen * (3.0 - 2.0 * seen) * select(1.0, clear, near > 0.0);
     // (it thins out but its upper side stays closed: broader, not higher; beside an edge no farther than to it)
     var broad = vec2f(1.0, 1.0);
+    var bare = 0.0;
     let half = kind.more.z;
     if half > 0.0 {
-        let b = clamp(1.22 * d / full, 1.0, 9.0);
+        var b = clamp(1.22 * d / full, 1.0, 9.0);
+        if cell.bed == 0u {
+            // (2026-12-25, the user: the heath swims and changes its size every few metres, plates about the vehicles) what grows wild gets no lid of
+            // three metres that grows and shrinks with every step of the camera, from above least of all.  What it leaves open is the ground's, which has
+            // its colour: the more of that there is the more it takes on the colour itself, or it stands there as a dark dot
+            let most = min(b, mix(BROAD_ALONG, BROAD_ABOVE, smoothstep(0.03, 0.25, above)));
+            bare = 1.0 - most * most / (b * b);
+            b = most;
+        }
         let most = min(b, max((room + 0.04) / (half * scale), 0.30));
         broad = vec2f(most, most);
         if cell.bed != 0u && most > 1.8 {
@@ -653,7 +667,7 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     // (the map's colour is the ground's)
     soil = mix(soil, map.color.xyz, map.color.w);
     // (colours above 1 fit too: an eighth of them, their roots in 8 bits)
-    out.ground = pack4x8unorm(vec4f(sqrt(clamp(soil, vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.0, 0.55, out_there)));
+    out.ground = pack4x8unorm(vec4f(sqrt(clamp(soil, vec3f(0.0), vec3f(1.0))), max(kind.ends.w * smoothstep(0.0, 0.55, out_there), 0.95 * bare)));
     // ((far_shadow.rs) how much of the sun the hills and woods beyond the cascades leave it, once for all of it)
     out.state = pack2x16unorm(vec2f(about, 1.0 - clamp(far_dark(pos, normalize(vec3f(-ground.slope.x, 1.0, -ground.slope.y))), 0.0, 1.0)));
     out.clear = cloud_shadow(pos);

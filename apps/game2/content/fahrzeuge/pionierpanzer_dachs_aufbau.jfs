@@ -162,7 +162,7 @@ fn _waende(add, nummer) {
   add(b[2], TARN, "nebelhalter")
   add(geom.merge([um_x([[0, 0], [0.020, 0], [0.020, 0.006], [0.012, 0.008], [0.012, 0.015], [0, 0.016]], 10, 30).move(XL - 0.001, p[1], p[0]) for p in [[-0.780, 1.860], [-0.780, 2.160], [0.320, 1.780], [0.320, 2.160], [1.100, 1.780], [1.860, 1.780], [1.860, 2.160]]]), TARN, "bolzen l")
   if nummer != "" {
-    let q = geom.text(nummer, "Inter SemiBold", 0.200, 0.004, {tracking: 40, tolerance: 0.002})
+    let q = geom.text(nummer, "Inter SemiBold", 0.200, 0.004, {tracking: 40, tolerance: math.max(0.200 / 300, 0.0002)})
     add(q.m.move(-q.w / 2, -0.100, 0).rotate_y(90).move(XL - 0.001, 1.960, 0.700), f.WEISS, "nummer l")
     add(an_heck(q.m.move(-q.w / 2, -0.100, 0.0).move(0, 0, -0.001), -0.060, 1.900), f.WEISS, "nummer hinten")
   }

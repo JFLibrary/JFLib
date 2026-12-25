@@ -54,13 +54,13 @@ fn tuer(scheibe = true) {
   let s = []
   for y in [1.600, 1.850] { s.push(geom.cylinder(0.0135, 0.090, 12).move(o[0], y - 0.045, o[2])); s.push(kiste(B - 0.004, y - 0.036, o[2] - 0.130, B + 0.012, y + 0.036, o[2] - 0.004).bevel(0.004, 1)); for z in [-0.105, -0.055] { for v in [-0.018, 0.018] { s.push(um_x([[0, B + 0.010], [0.008, B + 0.010], [0.0065, B + 0.0165], [0, B + 0.017]], 8, 40).move(0, y + v, o[2] + z)) } } }
   add(geom.merge(s), GRUEN, "scharnier")
-  let z = geom.text("71", "Inter SemiBold", 0.185, 0.003, {tracking: 40, tolerance: 0.002})
+  let z = geom.text("71", "Inter SemiBold", 0.185, 0.003, {tracking: 40, tolerance: math.max(0.185 / 300, 0.0002)})
   t.push(teil(z.m.move(-z.w / 2, 0, 0).rotate_y(90).move(B - 0.0008, 1.640, 3.440), "panzer_weiss", "nummer"))
   return t
 }
 /// die Nummer der rechten Tür (nicht gespiegelt)
 fn _nummer_r() {
-  let z = geom.text("71", "Inter SemiBold", 0.185, 0.003, {tracking: 40, tolerance: 0.002})
+  let z = geom.text("71", "Inter SemiBold", 0.185, 0.003, {tracking: 40, tolerance: math.max(0.185 / 300, 0.0002)})
   return teil(z.m.move(-z.w / 2, 0, 0).rotate_y(-90).move(-K.B + 0.0008, 1.640, 3.440), "panzer_weiss", "nummer")
 }
 

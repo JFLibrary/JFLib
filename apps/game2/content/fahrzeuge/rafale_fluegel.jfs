@@ -85,7 +85,7 @@ fn fluegelteile() {
   let li = geom.sphere(0.024, 10, 6).scale(1, 1, 2.2).move(5.196, fo.mitte(5.13) - 0.024, -2.460)
   t.push(teil(li, "rafale_rot", "fluegel licht links"))
   t.push(teil(li.mirror("x"), "rafale_gruen", "fluegel licht rechts"))
-  let g = geom.text("NO STEP", "Inter SemiBold", 0.050, 0.003, {tolerance: 0.0040})
+  let g = geom.text("NO STEP", "Inter SemiBold", 0.050, 0.003, {tolerance: math.max(0.050 / 300, 0.0002)})
   let schrift = []
   for q in [[2.75, -1.080, 48.0], [2.30, -3.780, 178.8]] { for a in [1, -1] {
     let w = q[2] > 90 ? 180.0 - a * (180.0 - q[2]) : a * q[2]

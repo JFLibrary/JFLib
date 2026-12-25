@@ -336,7 +336,7 @@ fn nieten(F, a, b, ab = 0.12, r = 0.0062, h = 0.0026) {
 }
 /// eine Nummer auf eine Form gelegt, links und rechts; n: so viele Punkte hat die halbe Form
 fn nummer(F, text, z, t, hoch, mat) {
-  let q = geom.text(text, "Inter SemiBold", hoch, 0.0075, {tracking: 40, tolerance: 0.006})
+  let q = geom.text(text, "Inter SemiBold", hoch, 0.0075, {tracking: 40, tolerance: math.max(hoch / 300, 0.0002)})
   let m = q.m.move(-(q.ink.x0 + q.ink.x1) / 2, -hoch / 2, 0)
   let n = 2 * (len(F[0][1]) - 1)
   return [teil(lw.auflegen(F, z, t, m, -0.0035), mat, "nummer links"), teil(lw.auflegen(F, z, n - t, m.rotate_z(180), -0.0035), mat, "nummer rechts")]

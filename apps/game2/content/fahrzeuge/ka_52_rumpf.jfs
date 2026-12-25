@@ -605,7 +605,7 @@ fn anbauten(wo = "alles") {
   return t
 }
 fn nummer(mat) {
-  let z = geom.text("62", "Inter SemiBold", 0.36, 0.0075, {tracking: 40, tolerance: 0.003})
+  let z = geom.text("62", "Inter SemiBold", 0.36, 0.0075, {tracking: 40, tolerance: math.max(0.36 / 300, 0.0002)})
   let m = z.m.move(-(z.ink.x0 + z.ink.x1) / 2, -0.18, 0)
   return [teil(lw.auflegen(FORM, -3.60, 4.45, m, -0.0035), mat, "nummer links"), teil(lw.auflegen(FORM, -3.60, 11.55, m.rotate_z(180), -0.0035), mat, "nummer rechts")]
 }

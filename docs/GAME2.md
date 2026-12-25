@@ -5596,6 +5596,17 @@ Sanitäter, Führer, Panzerbesatzung. Geladen wird `munster_soldat_NATION_ROLLE`
 Helm und Weste. Dazu zwei weitere Rollen, Hubschrauber- und Jetpilot (`rolle=pilot`, `helm=jet`). Das Modell heißt `munster_soldat_NATION_ROLLE`, geladen wird nur das gewählte. Der Sanitäter hat ein weißes Kreuz auf grünem Feld an
 Tasche und Rucksack. Prüfen: `--test militaer` (zu jeder Wahl gibt es ein Modell), Bilder `--nur soldat_WAFFE --uniform us_mg`.
 
+**Die Besatzungen** (`mannschaft.rs`, 25.12.2026) tragen dieselben Uniformen: Blau die gewählte Nation (spielt man Rot, die deutsche), Rot die russische. Bis dahin
+saß dort die Stadtfigur in Oliv. Je Seite gibt es drei Kleidungen: Flecktarn mit Helm und Weste im Lastwagen, im offenen Wagen und am Geschütz, Kombi mit Sprechhaube im
+Panzer und an den Pulten der Pegasus, Fliegerkombi am Steuer von Flugzeug und Hubschrauber. Die Seite kommt vom Fahrzeug (`Stand::seite`). Zu sehen sind wie
+bisher höchstens acht zugleich, die nächsten zuerst, ob sie sitzen oder stehen (`naechste`); jede Figur bleibt bei ihrem Mann, solange man ihn sieht. Die rund hundert Stücke eines Soldaten werden beim
+Laden je Stoff zu einem Netz (`verbinden`), das gilt auch für den Spieler. Sind die Soldaten nicht gebacken, bleibt es bei Oliv. Prüfen: `--test militaer`,
+Bilder `--munster-bilder DIR --nur besatzung`.
+
+**Schrift auf Schildern und Kisten** (25.12.2026): Die gröberen Stufen eines Modells (`STUFEN` in `fuhrpark.rs`) sind für ein Auto von 4 m gemacht. Auf einem Schild von 60 cm fielen damit ab
+sechs Metern die Punkte des Ü weg, dahinter ganze Buchstaben. Ein Teil, das überwiegend Schrift ist (sein Knoten heißt `…schrift`, `…nummer`, `…zahl`, `…ziffer`), bekommt auf dem Platz seine
+Stufen darum wie die feinen Waffen: Eine gröbere gilt erst, wenn sie um weniger als einen Bildpunkt danebenliegt. Prüfen: `--test raeumen --teil schrift`.
+
 **Handwaffen** (`handwaffen.rs` `DATEIEN`): AK-12, PKP Petscheneg, P8, M870, M1014, G95SD, MP7SD, RGW 90, RPG-29, Igla-S. Neu dafür in den Dateien: `SCHROT`,
 `SCHROT_STREUUNG` (neun Kugeln um die Mitte der Garbe), `JE_PATRONE` (die Röhre wird Patrone für Patrone gefüllt: nur so lange, wie welche fehlen),
 `OHNE_SCHAFT` (Pistole), `SCHALLDAEMPFER` (leiser, dumpfer Schuss, kein Mündungsfeuer). Der Vorderschaft der M870 geht nach dem Schuss von Hand

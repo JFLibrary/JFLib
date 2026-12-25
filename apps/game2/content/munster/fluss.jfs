@@ -19,7 +19,7 @@ let s = b.neu()
 mat.nimm(["farbe_weiss", "farbe_schwarz", "farbe_gelb", "farbe_rot", "stahl", "stahl_dunkel", "zink", "sichtbeton", "sichtbeton_innen", "granit"])
 
 fn text(t, hoch, x, y, z) {
-  let m = geom.text(t, "Inter SemiBold", hoch, 0.006, {tolerance: hoch / 60}).m
+  let m = geom.text(t, "Inter SemiBold", hoch, 0.006, {tolerance: hoch / 300}).m
   return m.move(x - m.bounds().center.x, y, z)
 }
 

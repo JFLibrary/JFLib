@@ -391,7 +391,7 @@ fn kleinteile(heil = true, wo = 0) {
 }
 /// Schrift auf beiden Seiten: hoch h, die Mitte bei z und t
 fn schrift(s, h, z, t) {
-  let nr = geom.text(s, "Inter SemiBold", h, 0.004, {tolerance: h * 0.06})
+  let nr = geom.text(s, "Inter SemiBold", h, 0.004, {tolerance: math.max(h / 300, 0.0002)})
   let m = nr.m.move(-nr.w / 2, -h * 0.36, 0)
   return geom.merge(lw.auflegen(R, z, t, m, 0.001), lw.auflegen(R, z, 32 - t, m.rotate_z(180), 0.001))
 }

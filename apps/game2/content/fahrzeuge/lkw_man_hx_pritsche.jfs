@@ -157,7 +157,7 @@ fn seitenwand(s) {
 /// die Heckklappe: dieselbe Bordwand quer, nach -z gedreht
 fn heckklappe() {
   let b = bordwand(-1.158, 1.158)
-  let z = geom.text("71", "Inter SemiBold", 0.200, 0.003, {tracking: 40, tolerance: 0.002})
+  let z = geom.text("71", "Inter SemiBold", 0.200, 0.003, {tracking: 40, tolerance: math.max(0.200 / 300, 0.0002)})
   return [teil(b[0].rotate_y(90), TARN, "bretter"), teil(b[1].rotate_y(90), STAHL, "beschlag"),
     teil(geom.region([runde(-0.200, -0.150, 0.200, 0.150, 0.02)], 0.004, {bevel: 0.002}).rotate_y(180).move(0.700, 0.265, 0.0025), GRUEN, "nummernfeld"), teil(z.m.move(-z.w / 2, -0.100, 0).rotate_y(180).move(0.700, 0.265, -0.0010), "panzer_weiss", "nummer")]
 }

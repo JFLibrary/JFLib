@@ -67,7 +67,7 @@ fn _aggregat(add) {
   add(geom.merge([kiste(0.590, vl.B - 0.372, z - 0.014, 0.686, vl.B - 0.330, z + 0.014).bevel(0.004, 1) for z in [-1.420, -2.780]] + [kiste(0.908, YD - 0.004, z - 0.018, 0.984, YD + 0.030, z + 0.018).bevel(0.004, 1) for z in [-0.440, 0.200, 0.786]]), GRUEN, "aggregat klammern")
 }
 
-fn text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: 0.004}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
+fn text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
 
 /// auf den Kästen: links zwei Unterlegbalken für die Enden der Brücke, rechts das Bündel Markierungsstangen; die Nummer
 fn _zubehoer(add, zahl) {

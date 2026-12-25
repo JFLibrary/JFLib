@@ -461,7 +461,7 @@ fn anbauten(nummer_text, wo = "alles", kasten = true) {
 }
 /// eine Nummer am Ausleger, links und rechts
 fn nummer(text) {
-  let z = geom.text(text, "Inter SemiBold", 0.19, 0.0070, {tracking: 40, tolerance: 0.003})
+  let z = geom.text(text, "Inter SemiBold", 0.19, 0.0070, {tracking: 40, tolerance: math.max(0.19 / 300, 0.0002)})
   let m = z.m.move(-(z.ink.x0 + z.ink.x1) / 2, -0.095, 0)
   return [teil(lw.auflegen(FORM, -6.95, 4.50, m, -0.0032), "ah_64e_apache_weiss", "nummer links"), teil(lw.auflegen(FORM, -6.95, 11.50, m.rotate_z(180), -0.0032), "ah_64e_apache_weiss", "nummer rechts")]
 }

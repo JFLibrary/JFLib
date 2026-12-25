@@ -384,7 +384,7 @@ fn _kleines(add, o) {
 fn wa_kamera() { let k = P.kamera(0.150, 0.100, 0.090); return [k[0].rotate_x(35).move(0, 0, 0.030), k[1].rotate_x(35).move(0, 0, 0.030)] }
 /// die Nummer des Fahrzeugs an der Seite des Aufbaus hinter der Tür (rechts nicht gespiegelt)
 fn nummer(s) {
-  let g = geom.text("52", "Inter SemiBold", 0.220, 0.005, {tracking: 40, tolerance: 0.004})
+  let g = geom.text("52", "Inter SemiBold", 0.220, 0.005, {tracking: 40, tolerance: math.max(0.220 / 300, 0.0002)})
   let m = g.m.move(-(g.ink.x0 + g.ink.x1) / 2, 0, -0.001)
   let i = s > 0 ? 1 : 3
   return F.an_wand(m, i, 2.085, F.bei(i, 2.085, -0.700), 0.0)

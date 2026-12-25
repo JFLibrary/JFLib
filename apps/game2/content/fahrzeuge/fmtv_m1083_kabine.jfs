@@ -66,7 +66,7 @@ fn an_ecke(m, y) { return m.rotate_y(ECKE).move(B - 0.075, y, VORN - 0.0525) }
 /// nach links (s = 1) oder gespiegelt nach rechts
 fn links(m, s) { return s > 0 ? m : m.mirror("x") }
 /// die Nummer, h hoch, um den Ursprung in der xy-Ebene, nach +z
-fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: 0.006}); return z.m.move(-z.w / 2, -h * 0.364, 0) }
+fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return z.m.move(-z.w / 2, -h * 0.364, 0) }
 
 // ---- die Blechhaut
 

@@ -92,4 +92,4 @@ kam("bauch", [9, 0.4, 24], [0, 2.0, 4], 60)
 kam("leitwerk", [22, 20, -62], [0, 14.5, -38], 40)
 kam("fluegel", [30, 14, 12], [15, 7.6, -3], 52)
 if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
-model.budget(params.get("zustand", "heil") == "heil" ? 110000 : 170000)
+model.budget(params.get("zustand", "heil") == "heil" ? 112000 : 170000)

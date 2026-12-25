@@ -24903,7 +24903,8 @@ PLANT_BED_CORNERS_MAX: usize = 16
   - `toned: f32` -- (GAME2, the region) 0 ..= 1: how much of its colour is the ground's map's about it (over some two metres; `tints` are times that then): it has the
     colour its land has from afar, whatever that is
   - `broad: f32` -- half its model's breadth (m) when it grows broader, not higher, where it thins out with the distance (0: it grows as `grow` says): what has to stay
-    closed from above, a crop
+    closed from above, a crop.  In a bed up to nine times; what grows by itself four times along the ground and 1.6 times seen from above, and the ground's
+    colour fills in for the rest (set `full` so far that this is out of the way)
   - `falls: f32` -- how a track leaves it (Scene::put_tracks): 0 it is pressed down where it stands (a cushion), 1 it falls over in the way of what rolled over it (stalks)
   - `rows: Option<PlantRows>` -- it is sown: it grows in the scene's beds of its crop alone (Scene::set_plant_beds), `spacing` metres from plant to plant along a row
 

@@ -130,7 +130,7 @@ fn _leitwerk(add) {
   add(_seitenruder().fest, GRAU, "leitwerk seitenflosse")
   add(geom.merge(seiten(dw.stifte(_hoehenruder(), [0.030, 0.140, 0.250], 0.0022, 0.007)), dw.stifte(_seitenruder(), [0.030, 0.110, 0.190], 0.0022, 0.007)), KOHLE, "leitwerk scharniere")
   add(geom.merge(seiten(dw.profil([dw.quer(HL)(0.0100), dw.quer(HL)(0.0165)], 0.0, 0.94, 7, 0.0020)), dw.profil([AS(-0.122), AS(-0.110)], 0.0, 0.94, 8, 0.0022)), RUDER, "leitwerk rippen")
-  let g = geom.text("29", "Inter SemiBold", 0.036, 0.0028, {tracking: 40, tolerance: 0.0010})
+  let g = geom.text("29", "Inter SemiBold", 0.036, 0.0028, {tracking: 40, tolerance: math.max(0.036 / 300, 0.0002)})
   let mi = (g.ink.x0 + g.ink.x1) / 2
   add(geom.merge(g.m.move(-mi, 0, 0).rotate_y(90).move(0.0050, 0.090, -1.098), g.m.move(-mi, 0, 0).rotate_y(-90).move(-0.0050, 0.090, -1.098)), SCHRIFT, "leitwerk nummer")
 }

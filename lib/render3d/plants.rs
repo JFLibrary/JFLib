@@ -134,7 +134,8 @@ pub struct PlantKind {
     /// colour its land has from afar, whatever that is
     pub toned: f32,
     /// half its model's breadth (m) when it grows broader, not higher, where it thins out with the distance (0: it grows as `grow` says): what has to stay
-    /// closed from above, a crop
+    /// closed from above, a crop.  In a bed up to nine times; what grows by itself four times along the ground and 1.6 times seen from above, and the ground's
+    /// colour fills in for the rest (set `full` so far that this is out of the way)
     pub broad: f32,
     /// how a track leaves it (Scene::put_tracks): 0 it is pressed down where it stands (a cushion), 1 it falls over in the way of what rolled over it (stalks)
     pub falls: f32,

@@ -251,7 +251,7 @@ fn _angeln(o) {
   return geom.merge(l)
 }
 /// die Nummer des Wagens, h hoch; sie steht nur vorn rechts auf dem Blech unter der Scheibe
-fn _zahl(h) { let z = geom.text("31", "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: 0.002}); return z.m.move(-z.w / 2, 0, 0) }
+fn _zahl(h) { let z = geom.text("31", "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return z.m.move(-z.w / 2, 0, 0) }
 
 /// alles, was fest an der Kabine sitzt; o: die Achse der linken Tür
 fn teile(o) {

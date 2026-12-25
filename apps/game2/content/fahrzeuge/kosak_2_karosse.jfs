@@ -443,7 +443,7 @@ fn _rost(x0, x1, y, z0, z1) {
   return geom.merge(l)
 }
 /// ziffern: die Fahrzeugnummer, h hoch, ihre Mitte im Ursprung
-fn ziffern(h) { let z = geom.text("318", "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: 0.004}); return z.m.move(-z.w / 2, 0, 0) }
+fn ziffern(h) { let z = geom.text("318", "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return z.m.move(-z.w / 2, 0, 0) }
 fn _seiten(add) {
   add(seiten(tuerlager()), F.GRUEN, "tuerlager")
   // unter der Tür zwei Stufen an Bügeln

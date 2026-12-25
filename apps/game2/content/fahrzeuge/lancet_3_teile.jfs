@@ -71,7 +71,7 @@ fn _roehre(add) {
   add(um_z([[0.0594, 0.6150], [0.0603, 0.6150], [0.0606, 0.6000], [0.0594, 0.6000], [0.0594, 0.6150]], 32, 30), DUNKEL, "roehre vorn band")
   add(_beidseitig(dw.dreieck(0.026, 0.0012), 0.2050, 8, 0.0594), WARN, "roehre vorn warnzeichen")
   add(_beidseitig(geom.merge([geom.box(0.0240, 0.0030, 0.0012).move(0, 0.0060 - 0.0070 * k, 0.0006) for k in 0..3]), -0.1600, 6, 0.0594), WARN, "roehre hinten warnstriche")
-  let nr = geom.text("18", "Inter SemiBold", 0.046, 0.0014, {tolerance: 0.0008}).m
+  let nr = geom.text("18", "Inter SemiBold", 0.046, 0.0014, {tolerance: math.max(0.046 / 300, 0.0002)}).m
   let bb = nr.bounds()
   add(_beidseitig(nr.move(-bb.center.x, -bb.center.y, 0), 0.4500, 14, 0.0596), SCHRIFT, "roehre vorn nummer")
   // auf dem Rücken eine flache Antenne, eine kleine Kuppel, hinten zwei Drähte

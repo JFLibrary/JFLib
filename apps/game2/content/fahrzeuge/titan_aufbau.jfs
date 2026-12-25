@@ -81,7 +81,7 @@ fn stange(x, y, z0, z1) {
   return [um_z([[0, z0], [0.013, z0], [0.013, z1 - 0.300], [0, z1 - 0.300]], 8, 40).move(x, y, 0), um_z([[0, z1 - 0.302], [0.0135, z1 - 0.302], [0.0135, z1 - 0.010], [0.004, z1], [0, z1]], 8, 40).move(x, y, 0)]
 }
 /// die Nummer als Schrift in der xy-Ebene, mittig
-fn nummer(n, h = 0.200) { let g = geom.text(n, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: 0.002}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.0015) }
+fn nummer(n, h = 0.200) { let g = geom.text(n, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.0015) }
 
 /// alles, was der Titan auf dem Fahrgestell trägt; loecher: was aus dem Aufbau geschnitten wird (Wrack); luken: die dunklen Gründe der Luken
 fn teile(loecher = [], luken = true) {

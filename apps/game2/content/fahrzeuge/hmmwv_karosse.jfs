@@ -184,7 +184,7 @@ fn _heck(add) {
   add(seiten(geom.merge(kiste(1.044, 1.290, -2.300, 1.146, 1.3105, -2.200).bevel(0.004, 1), zy([[-2.290, 1.200], [-2.210, 1.200], [-2.210, 1.292], [-2.290, 1.292]], 1.046, 1.056))), SAND, "antennenplatten")
   add(um_x([[0, -0.004], [0.064, -0.004], [0.064, 0.006], [0.054, 0.012], [0.050, 0.026], [0, 0.028]], 22, 30).mirror("x").move(-B, 1.235, -2.060), SAND, "tankdeckel")
   add(seiten(geom.merge(kiste(0.750, 0.330, -2.212, 1.070, 0.650, -2.202), kiste(0.750, 0.330, 1.090, 1.070, 0.560, 1.100))), GUMMI, "schmutzlappen")
-  let z = geom.text("73", "Inter SemiBold", 0.130, 0.003, {tracking: 40, tolerance: 0.0015})
+  let z = geom.text("73", "Inter SemiBold", 0.130, 0.003, {tracking: 40, tolerance: math.max(0.130 / 300, 0.0002)})
   add(z.m.move(-z.w / 2, 0, 0).rotate_y(90).move(B + 0.0005, 1.190, -1.480), SCHWARZ, "nummer l")
   add(z.m.move(-z.w / 2, 0, 0).rotate_y(-90).move(-B - 0.0005, 1.190, -1.480), SCHWARZ, "nummer r")
 }

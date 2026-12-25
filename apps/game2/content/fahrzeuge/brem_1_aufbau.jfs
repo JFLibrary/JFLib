@@ -184,7 +184,7 @@ fn _vorn(add) {
   add(geom.merge(auf(kiste(-0.030, -0.004, -0.030, 0.030, 0.060, 0.030).bevel(0.004, 1), FRONT, front(0.560, 1.620)), um_z([[0, -0.060], [0.020, -0.060], [0.024, 0.010], [0.052, 0.070], [0.055, 0.074], [0.044, 0.070], [0, 0.020]], 16, 35).move(0.560, 1.670, 1.580)), GRUEN, "horn")
 }
 
-fn _text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: 0.003}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
+fn _text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
 
 // die Kästen und Tanks: links [z hinten, z vorn, x innen, x außen, oben], ebenso rechts; der Rost mit den Kanistern rechts
 let KL = [[-0.360, 0.790, 1.110, 1.715, 1.640], [-1.430, -0.400, 1.110, 1.715, 1.450]]

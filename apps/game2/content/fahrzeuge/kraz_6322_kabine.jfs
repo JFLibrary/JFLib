@@ -65,7 +65,7 @@ fn an_flanke(m) { return m.rotate_z(NEIG_SEITE).move(B, KNICK, 0) }
 /// nach links (s = 1) oder gespiegelt nach rechts
 fn links(m, s) { return s > 0 ? m : m.mirror("x") }
 /// die Nummer, h hoch, um den Ursprung in der xy-Ebene, nach +z
-fn nummer(h) { let g = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 20, tolerance: h * 0.020}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -(g.ink.y0 + g.ink.y1) / 2, 0) }
+fn nummer(h) { let g = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 20, tolerance: math.max(h / 300, 0.0002)}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -(g.ink.y0 + g.ink.y1) / 2, 0) }
 
 // ---- die Blechhaut des Fahrerhauses
 

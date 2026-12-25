@@ -423,7 +423,7 @@ fn kleinteile(C, M) {
   t.push(teil(geom.merge(gi), FUGE, "gitter"))
   // die neutrale Nummer am Bug, Warnzeichen: Dreiecke am Einlauf und unter der Haube, kurze Hinweise
   let schrift = fn(text, h, F, zz, tt, seiten = true) {
-    let g = geom.text(text, "Inter SemiBold", h, 0.003, {tolerance: h / 16})
+    let g = geom.text(text, "Inter SemiBold", h, 0.003, {tolerance: math.max(h / 300, 0.0002)})
     let m = g.m.move(-g.w / 2, -h / 2, 0)
     zei.push(lw.auflegen(F, zz, tt, m, 0.0004))
     if seiten { zei.push(lw.auflegen(F, zz, 40 - tt, m.rotate_z(180), 0.0004)) }

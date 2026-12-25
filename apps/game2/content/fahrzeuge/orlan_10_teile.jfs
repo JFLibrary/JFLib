@@ -109,7 +109,7 @@ fn _vorn(add) {
   add(lw.haut(F, 0.080, -0.200, -0.9, 0.9, 0.0040, -0.0030), KOHLE, "vorn kufe")
   add(_seite(kiste(0.084, -0.066, -0.066, 0.091, -0.054, -0.036).bevel(0.002, 1)), STAHL, "vorn haken")
   // die Nummer an beiden Seiten, kleine Zeichen ohne Text
-  let g = geom.text("42", "Inter SemiBold", 0.052, 0.0012, {tracking: 40, tolerance: 0.0008})
+  let g = geom.text("42", "Inter SemiBold", 0.052, 0.0012, {tracking: 40, tolerance: math.max(0.052 / 300, 0.0002)})
   let mi = (g.ink.x0 + g.ink.x1) / 2
   add(geom.merge(g.m.move(-mi, 0, 0).rotate_y(90).move(0.0846, -0.0400, 0.030), g.m.move(-mi, 0, 0).rotate_y(-90).move(-0.0846, -0.0400, -0.070)), SCHRIFT, "vorn nummer")
   let pfeil = geom.region([[[-0.0050, -0.010], [0.0050, -0.010], [0.0050, 0.004], [0.0105, 0.004], [0.0, 0.016], [-0.0105, 0.004], [-0.0050, 0.004]]], 0.0012, {})

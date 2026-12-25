@@ -154,7 +154,7 @@ fn _scheiben(add) {
 
 /// Schablonenschrift nach +z, die Mitte bei x, y, auf der Fläche z
 fn schrift(s, x, y, z, gross, art = "Inter SemiBold", weit = 10) {
-  let t = geom.text(s, art, gross, 0.0016, {tracking: weit, tolerance: 0.003})
+  let t = geom.text(s, art, gross, 0.0016, {tracking: weit, tolerance: math.max(gross / 300, 0.0002)})
   return t.m.scale(1, 1.30, 1).move(x - t.w / 2, y - gross * 0.47, z - 0.0004)
 }
 fn _bug(add) {
@@ -167,7 +167,7 @@ fn _bug(add) {
   // das Schild (vom Fahrer aus rechts), rechts daneben eine schwarze Klappe, die Griffmulde
   add(an_front(kiste(-0.895, 1.910, 0.008, -0.305, 2.045, 0.0165).bevel(0.004, 1)), "slt_weiss", "schild")
   let u = fn(e) { return [[-0.886 + e, 1.919 + e], [-0.314 - e, 1.919 + e], [-0.314 - e, 2.036 - e], [-0.886 + e, 2.036 - e]] }
-  add(an_front(geom.merge(schrift("Schwertransport", -0.600, 1.977, 0.0165, 0.050, "Inter SemiBold", 0), geom.region([u(0.0), u(0.0045)], 0.0014, {}).move(0, 0, 0.0163))), "slt_schrift", "schild schrift")
+  add(an_front(geom.merge(schrift("Schwertransport", -0.600, 1.977, 0.0165, 0.046, "Inter SemiBold", 0), geom.region([u(0.0), u(0.0045)], 0.0014, {}).move(0, 0, 0.0163))), "slt_schrift", "schild schrift")
   add(an_front(kiste(0.560, 1.760, 0.008, 0.780, 2.080, 0.022).bevel(0.006, 1)), SCHWARZ, "bugfeld")
   add(an_front(geom.merge([kopf(0.009, 0.007).move(x, y, 0.021) for x in [0.585, 0.755] for y in [1.785, 2.055]] + [rohr(0.008, [[0.340, 2.010, 0.008], [0.340, 2.010, 0.040], [0.500, 2.010, 0.040], [0.500, 2.010, 0.008]], 0.018, 7)])), STAHL, "bugfeld beschlag")
   // die Blinker auf den Ecken, in schwarzen Rahmen

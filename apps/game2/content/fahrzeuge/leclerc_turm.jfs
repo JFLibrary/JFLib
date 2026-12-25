@@ -307,7 +307,7 @@ fn _dachteile(add) {
 
 /// die Turmnummer außen auf der langen Platte der Seite
 fn _nummer(nummer) {
-  let g = geom.text(nummer, "Inter SemiBold", 0.200, 0.004, {tracking: 40, tolerance: 0.002})
+  let g = geom.text(nummer, "Inter SemiBold", 0.200, 0.004, {tracking: 40, tolerance: math.max(0.200 / 300, 0.0002)})
   let m = (g.ink.x0 + g.ink.x1) / 2
   let x = _abstand(2, 0.550) + 0.0295
   let q = fn(s) { return g.m.move(-m, -0.100, 0).rotate_x(-3.15).rotate_y(s * 90).move(s * x, 0.550, -0.520) }

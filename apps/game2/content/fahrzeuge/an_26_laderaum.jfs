@@ -114,7 +114,7 @@ fn schott(brand = false) {
   t.push(teil(kiste(-1.010, 2.36, z - 0.100, -0.760, 2.62, z + 0.006).bevel(0.012, 1), "an_26_weiss", "sanitaetskasten"))
   t.push(teil(kiste(0.750, 2.30, z - 0.100, 1.010, 2.86, z + 0.006).bevel(0.012, 1), ze.PULT, "schaltkasten"))
   t.push(teil(geom.merge([kiste(0.780 + 0.075 * a, 2.40 + 0.10 * b, z - 0.112, 0.808 + 0.075 * a, 2.45 + 0.10 * b, z - 0.098) for a in 0..3 for b in 0..4]), ze.TAFEL, "schalter"))
-  let nr = geom.text("MAX. 5,5 t", "Inter SemiBold", 0.090, 0.004, {tolerance: 0.008})
+  let nr = geom.text("MAX. 5,5 t", "Inter SemiBold", 0.090, 0.004, {tolerance: math.max(0.090 / 300, 0.0002)})
   t.push(teil(nr.m.move(-nr.w / 2, 0, 0).rotate_y(180).move(0, 3.40, z + 0.007), "an_26_rot", "schild"))
   // aufgerollte Zurrgurte neben der Tür
   t.push(teil(geom.merge([um_x([[0.035, -0.030], [0.080, -0.030], [0.080, 0.030], [0.035, 0.030]], 12).move(-0.60 - 0.12 * k, 1.60, z - 0.073) for k in 0..4]), "an_26_gurt", "zurrgurte"))

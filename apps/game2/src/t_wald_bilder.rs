@@ -4,6 +4,7 @@
 //   wald_..      inside: spruces, beeches, oaks, pines, a bog's wood, alders, a thicket; along a forest road, a clearing with its hut, a wood's edge
 //   feld_..      maize, rape, wheat and the others from a man's height and from a rotor's; an avenue, a hedge, an orchard
 //   offen_..     heath, bog, a stream, the tree line
+//   heide_oben_.. the heath from 8 to 90 m above it, heide_zug_..  a camera 20 m over it that goes on by 1.5 m a picture: nothing on it may change its size
 //   ort_..       a village, a town: from the air, their parks and graveyards
 //   luft_..      from 30, 60, 150, 200, 800, 3000 m
 //   .._gegen, .._mit   a wood's edge and woods from the air against the sun and with it
@@ -201,6 +202,19 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
     }) {
         for h in [30.0, 60.0, 150.0, 200.0, 800.0, 3000.0] {
             zeigen(&mut st, &mut f, &format!("luft_{h:04.0}"), hoch(x, z + 300.0 + 0.8 * h, h), hoch(x, z - 300.0 - 0.8 * h, 0.0), 60.0)?;
+        }
+    }
+    // ---- (2026-12-25, the user: seen from above the heath swims and changes its size every few metres) from above, and going on over it
+    // (the training area has a patch of it south of its road, whatever the land has)
+    let da = orte.iter().find(|o| o.0 == "offen_heide").and_then(|o| o.1).or(Some((-154.0, 328.0)));
+    if let Some((x, z)) = da.filter(|_| f.will("heide_oben") || f.will("heide_zug")) {
+        out(&format!("  die Heide von oben: bei {x:.1}, {z:.1}\n"));
+        for h in [8.0, 20.0, 45.0, 90.0] {
+            zeigen(&mut st, &mut f, &format!("heide_oben_{h:02.0}"), hoch(x, z + 0.6 * h, h), hoch(x, z, 0.0), 60.0)?;
+        }
+        for k in 0..8 {
+            let z = z - 1.5 * k as f64;
+            zeigen(&mut st, &mut f, &format!("heide_zug_{k}"), hoch(x, z + 16.0, 20.0), hoch(x, z, 0.0), 60.0)?;
         }
     }
     // ---- where one asks for

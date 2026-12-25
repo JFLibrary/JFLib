@@ -326,9 +326,9 @@ fn staukasten(k) {
 
 /// die Turmnummer an beiden Seiten und hinten
 fn nummer(zahl) {
-  let g = geom.text(zahl, "Inter SemiBold", 0.300, 0.005, {tracking: 40, tolerance: 0.004})
+  let g = geom.text(zahl, "Inter SemiBold", 0.300, 0.005, {tracking: 40, tolerance: math.max(0.300 / 300, 0.0002)})
   let t = g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -0.150, -0.001)
-  let h = geom.text(zahl, "Inter SemiBold", 0.170, 0.005, {tracking: 40, tolerance: 0.002})
+  let h = geom.text(zahl, "Inter SemiBold", 0.170, 0.005, {tracking: 40, tolerance: math.max(0.170 / 300, 0.0002)})
   let y = 1.080
   // (rechts steht sie nicht gespiegelt)
   return geom.merge(an_turm(t, y, -0.420, 0.0125), t.rotate_x(-F.SEITE_W).rotate_y(-90).move(-F.seite_x(y) - 0.0125, y, -0.420), h.m.move(-(h.ink.x0 + h.ink.x1) / 2, -0.085, -0.001).rotate_y(180).move(-0.960, 1.180, TH - 0.0005))

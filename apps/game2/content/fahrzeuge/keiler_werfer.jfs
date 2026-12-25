@@ -64,7 +64,7 @@ fn kasten(o = {}) {
   // die Warnung nach hinten, darunter das gelbe Band
   add(geom.merge([geom.extrude([[x, 0], [x + 0.055, 0], [x + 0.105, 0.050], [x + 0.050, 0.050]], 0.004).move(0, YB + 0.020, Z0 - 0.0005) for x in [0.130 + 0.112 * i for i in 0..8]]), GELB, "warnband")
   if !o.get("ohne_schrift", false) {
-    let g = geom.text("ABSTAND", "Inter SemiBold", 0.075, 0.004, {tracking: 60, tolerance: 0.006})
+    let g = geom.text("ABSTAND", "Inter SemiBold", 0.075, 0.004, {tracking: 60, tolerance: math.max(0.075 / 300, 0.0002)})
     add(kiste(0.330, YB + 0.270, Z0 - 0.018, 0.840, YB + 0.400, Z0 + 0.004).bevel(0.004, 1), "leopard_schwarz_lack", "schild")
     add(g.m.move(-(g.ink.x0 + g.ink.x1) / 2, 0, -0.0015).rotate_y(180).move(0.585, YB + 0.308, Z0 - 0.018), F.WEISS, "schrift")
   }

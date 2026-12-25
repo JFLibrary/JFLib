@@ -40,7 +40,7 @@ fn links(m, s) { return s > 0 ? m : m.mirror("x") }
 
 /// Schablonenschrift nach +z, die Mitte bei x, y, auf der Fläche z
 fn schrift(s, x, y, z, gross) {
-  let t = geom.text(s, "Inter SemiBold", gross, 0.0016, {tracking: 40, tolerance: 0.003})
+  let t = geom.text(s, "Inter SemiBold", gross, 0.0016, {tracking: 40, tolerance: math.max(gross / 300, 0.0002)})
   return t.m.move(x - t.w / 2, y - gross * 0.36, z - 0.0004)
 }
 

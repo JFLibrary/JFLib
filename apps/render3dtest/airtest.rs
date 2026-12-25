@@ -906,6 +906,26 @@ fn bodies(t: &mut T, dev: &Device) -> Option<Vec<f32>> {
     let there = many(&mut l, t, 6, "a plate behind clouds")?.at(4, 4);
     t.ok((with[1] - own[1]).abs() < 1e-3 && black_there[1] < 1e-3 && there[1] > 0.015, &format!("a plate before the clouds is as it is without them ({:.4}, {:.4}), a black one behind them is not black any more ({:.4}, {:.4})", with[1], own[1], black_there[1], there[1]));
     t.res(l.s.remove(near), "remove")?;
+    // ---- (2026-12-25) a dark wall near by before a sky of single clouds, frame after frame: their edges are the hard part, where the image takes a little
+    // of its neighbours' light (bright streaks over houses and trees, along the clouds' flat undersides)
+    let mut l = Lab::new(t, dev, 2 * N, 2 * N)?;
+    let mut a = bare(2.0e-5);
+    l.sun(dir(20.0, 180.0));
+    let mesh = t.res(l.r.add_mesh(&plate().data()), "mesh")?;
+    let black = t.res(l.r.add_material(&matte(0.0)), "material")?;
+    let wall = t.res(l.s.add(Instance { mesh, material: black, transform: Transform { pos: [0.0, 0.0, -50.0], rot: quat([1.0, 0.0, 0.0], 0.0), scale: [90.0, 90.0, 1.0] } }), "add")?;
+    l.s.set_camera(&look([0.0, 2.0, 0.0], norm([0.0, 0.12, -1.0]), 50.0, 1.0));
+    l.air(t, &a)?;
+    let without = l.pic(t, "a wall under a clear sky")?;
+    a.clouds = Some(heap(0.4));
+    l.air(t, &a)?;
+    let with = many(&mut l, t, 24, "a wall before clouds")?;
+    let apart: Vec<f32> = with.px.chunks_exact(4).zip(without.px.chunks_exact(4)).map(|(a, b)| (a[1] - b[1]).abs()).collect();
+    t.res(l.s.remove(wall), "remove")?;
+    let sky = many(&mut l, t, 24, "the clouds behind the wall")?;
+    let bright = sky.px.chunks_exact(4).map(|p| p[1]).fold(0.0f32, f32::max);
+    let (most, many_apart) = (apart.iter().copied().fold(0.0f32, f32::max), apart.iter().filter(|d| **d > 1e-3 * bright).count());
+    t.ok(bright > 0.1 && many_apart == 0, &format!("a wall 50 m away before single clouds is as under a clear sky: at most {most:.5} apart where the clouds have up to {bright:.2}; {many_apart} pixels of {} show some of a cloud", apart.len()));
     // ---- a flight straight up through a closed sheet: below dull, inside even, above blue: no value that is no light
     let mut l = Lab::new(t, dev, N, N)?;
     let mut a = bare(2.0e-5);

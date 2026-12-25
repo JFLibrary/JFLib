@@ -95,9 +95,9 @@ fn _seiten(add) {
   add(oben(geom.merge(sp[1], ax[1], W.walze_z(0.013, -2.700, -1.400, 0.026, 0.470, 8))).mirror("x"), STAHL, "werkzeug")
   add(oben(geom.merge([W.klammer(0.034, 0.150, z, 0.0) for z in [-2.050, -1.700]] + [W.klammer(0.034, 0.330, z, 0.0) for z in [-2.250, -1.800]] + [W.klammer(0.026, 0.470, z, 0.0) for z in [-2.500, -1.620]])).mirror("x"), SCHWARZ, "werkzeug klammern")
   // die Nummer: beiderseits auf der Schräge vor dem Heck, vorn auf der Stoßstange
-  let z = geom.text(K.NUMMER, "Inter SemiBold", 0.180, 0.003, {tracking: 40, tolerance: 0.002})
+  let z = geom.text(K.NUMMER, "Inter SemiBold", 0.180, 0.003, {tracking: 40, tolerance: math.max(0.180 / 300, 0.0002)})
   for s in [1, -1] { add(geom.merge(z.m.move(-z.w / 2, 0, 0)).rotate_y(s * 90).rotate_z(s * K.KIPP).move(s * (B - 0.0010), K.GURT, 0).move(-s * 0.300 * math.sin_deg(K.KIPP), 0.300 * math.cos_deg(K.KIPP), -2.840), K.WEISS, "nummer ${s > 0 ? "l" : "r"}") }
-  let zv = geom.text(K.NUMMER, "Inter SemiBold", 0.120, 0.003, {tracking: 40, tolerance: 0.002})
+  let zv = geom.text(K.NUMMER, "Inter SemiBold", 0.120, 0.003, {tracking: 40, tolerance: math.max(0.120 / 300, 0.0002)})
   add(zv.m.move(-0.670 - zv.w / 2, 0.725, 3.0490), K.WEISS, "nummer vorn")
   // der Tankdeckel (links), Schmutzfänger
   add(um_x([[0, B - 0.020], [0.066, B - 0.020], [0.066, B + 0.006], [0.056, B + 0.012], [0.050, B + 0.026], [0, B + 0.028]], 20, 30).move(0, 1.300, 1.250), GRUEN, "tankdeckel")

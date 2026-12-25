@@ -196,7 +196,7 @@ fn _seiten(add, nummer) {
     add(g[1], LAPPEN, "nebelkappen ${n}")
     add(g[2], TARN, "nebelhalter ${n}")
     if nummer != "" {
-      let q = geom.text(nummer, "Inter SemiBold", 0.190, 0.004, {tracking: 40, tolerance: 0.002})
+      let q = geom.text(nummer, "Inter SemiBold", 0.190, 0.004, {tracking: 40, tolerance: math.max(0.190 / 300, 0.0002)})
       let m = q.m.move(-q.w / 2, -0.095, 0).rotate_y(s * 90)
       add(m.move(s * (TX - 0.001), 0.375, -0.420), f.WEISS, "nummer ${n}")
     }

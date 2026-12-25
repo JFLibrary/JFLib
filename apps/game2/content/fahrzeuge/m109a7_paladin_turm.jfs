@@ -283,7 +283,7 @@ fn rucksack(b, h, d, saat) {
 
 /// die Turmnummer an beiden Seiten
 fn nummer(zahl) {
-  let g = geom.text(zahl, "Inter SemiBold", 0.220, 0.005, {tracking: 40, tolerance: 0.004})
+  let g = geom.text(zahl, "Inter SemiBold", 0.220, 0.005, {tracking: 40, tolerance: math.max(0.220 / 300, 0.0002)})
   let t = g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -0.110, -0.001)
   // (rechts steht sie nicht gespiegelt)
   return geom.merge(an_turm(t, 0.710, -1.790, 0.0165), t.rotate_y(-90).move(-F.WAND - 0.0165, 0.710, -1.790))

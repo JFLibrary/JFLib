@@ -121,7 +121,7 @@ fn _vorn(add) {
 
 // ---- die Seiten
 
-fn _text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: 0.003}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
+fn _text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
 
 // links und rechts [z hinten, z vorn, x innen, x außen, oben, Tank oder Kasten]; zwischen z = -1,10 und 1,60 streicht der Mast darüber hinweg
 let LI = [[1.660, 2.200, 1.110, 1.722, 1.500, "k", 1], [0.560, 1.620, 1.110, 1.722, 1.500, "k", 1], [-0.440, 0.520, 1.110, 1.722, 1.500, "k", 0], [-1.420, -0.480, 1.110, 1.722, 1.500, "k", 1], [-3.190, -2.280, 1.110, 1.704, 1.360, "t", 0]]

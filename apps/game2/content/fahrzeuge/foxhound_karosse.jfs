@@ -289,7 +289,7 @@ fn _anbauten(add) {
     for p in spiegel() { add(wenn(s, p.m), p.mat, "spiegel ${p.name} ${n}") }
   }
   // die Nummer auf dem vorderen Deckel des Kastens
-  let z = geom.text("36", "Inter SemiBold", 0.150, 0.003, {tracking: 40, tolerance: 0.002})
+  let z = geom.text("36", "Inter SemiBold", 0.150, 0.003, {tracking: 40, tolerance: math.max(0.150 / 300, 0.0002)})
   for s in [1, -1] { add(z.m.move(-z.w / 2, 0, 0).rotate_y(s * 90).move(s * (B - 0.0025), 1.110, -0.328), WEISS, "nummer ${s > 0 ? "l" : "r"}") }
   // links im Korb zwei Kanister und ein Netz, rechts zwei Säcke und eine Rolle
   add(geom.merge(W.kanister().scale(1, 0.96, 0.72).rotate_y(90).move(BH + 0.064, KOTFLUEGEL - 0.002, -1.420), W.kanister().scale(1, 0.96, 0.72).rotate_y(90).move(BH + 0.064, KOTFLUEGEL - 0.002, -1.790)), GRUEN, "kanister")

@@ -100,7 +100,7 @@ fn _aggregat(add) {
 /// die vier Nebelwurfbecher einer Seite; ihre Zahlen sind im Raum dieselben wie an der IMR-3
 fn nebelwerfer(s) { return im.nebelwerfer(s) }
 
-fn _text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: 0.003}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
+fn _text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
 
 // links und rechts [z hinten, z vorn, x innen, x außen, oben, Tank oder Kasten, Griffe]; im Kreis des MGs höchstens 1,90 hoch
 let LI = [[1.620, 2.200, 1.110, 1.722, 1.500, "k", 1], [0.360, 1.580, 1.110, 1.722, 1.560, "k", 2], [-1.420, 0.320, 1.110, 1.722, 1.560, "k", 2], [-3.190, -2.280, 1.110, 1.704, 1.620, "t", 0]]

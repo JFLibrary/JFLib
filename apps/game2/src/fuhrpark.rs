@@ -45,7 +45,7 @@ const GROSS: [&str; 8] = ["bahn_rot", "bahn_hell", "eiche_hell", "lack_farbe", "
 /// the levels of detail: the share of a group's triangles, the largest error (m), shown below this share of the view's height
 const STUFEN: [(f64, f64, f32); 2] = [(0.30, 0.006, 0.28), (0.07, 0.03, 0.085)];
 /// a group is not drawn below this share of the view's height (at 1080 lines about 5 pixels)
-const WEG: f32 = 0.005;
+pub(crate) const WEG: f32 = 0.005;
 
 /// (Munster) a model or a material of a tank, by its name
 fn ist_panzer(name: &str) -> bool {
@@ -69,6 +69,12 @@ const TEXEL_VORLAGE: u32 = 1024;
 /// view of 1080
 const STUFEN_VORLAGE: [f64; 5] = [0.0003, 0.0008, 0.0022, 0.006, 0.016];
 const UNSICHTBAR: f64 = 0.7;
+
+/// (Munster) a node that is lettering, by its name.  A part that is lettering for the most of it gets its levels by the same measure: STUFEN are those of a car
+/// of 4 m, on a sign of 60 cm their first one lost the dots of an Ü from six metres on, the second whole letters
+fn beschriftung(node: &str) -> bool {
+    ["schrift", "nummer", "zahl", "ziffer"].iter().any(|w| node.contains(w))
+}
 /// two places of its picture look alike whose colours differ by at most this (0 .. 255): no level keeps the seam between them
 const GLEICH: f64 = 32.0;
 
@@ -687,6 +693,15 @@ pub struct Fertig {
 }
 
 impl Fertig {
+    /// (Munster) every part's material, its places at full detail and its coarser levels: below which share of the view's height one takes over, the places
+    /// its triangles still have
+    pub fn stufen(&self) -> impl Iterator<Item = (&str, &[[f32; 3]], Vec<(f32, Vec<[f32; 3]>)>)> + '_ {
+        self.gruppen.iter().flat_map(|g| &g.1).filter_map(|t| {
+            let orte = |ix: &[u32]| ix.iter().filter_map(|&i| t.voll.p.get(i as usize).copied()).collect();
+            Some((self.doc.materials.get(t.voll.stoff)?.name.as_str(), t.voll.p.as_slice(), t.stufen.iter().map(|(ix, unter)| (*unter, orte(ix))).collect()))
+        })
+    }
+
     /// (Munster) a group's triangles at full detail
     pub fn dreiecke(&self, name: &str) -> Vec<[[f32; 3]; 3]> {
         let teile = self.gruppen.iter().filter(|g| g.0 == name).flat_map(|g| &g.1);
@@ -1042,6 +1057,8 @@ impl Modell {
         // (the colours of the materials whose levels ask for them: a side's texels and the picture)
         let mut farben: Vec<Option<Option<(usize, Vec<u8>)>>> = vec![None; doc.materials.len()];
         let mut roh: Vec<(String, Vec<Roh>)> = Vec::new();
+        // (of each part: how many of its indices are lettering)
+        let mut schrift: Vec<Vec<usize>> = Vec::new();
         for i in doc.instances(None) {
             let Some(g) = gruppe(&doc.nodes[i.node].name) else { continue };
             let Some(pr) = doc.meshes.get(i.mesh).and_then(|m| m.primitives.get(i.primitive)) else { continue };
@@ -1049,6 +1066,7 @@ impl Modell {
                 Some(k) => k,
                 None => {
                     roh.push((g, Vec::new()));
+                    schrift.push(Vec::new());
                     roh.len() - 1
                 }
             };
@@ -1058,6 +1076,7 @@ impl Modell {
                 Some(t) => t,
                 None => {
                     liste.push(Roh { stoff, ..Roh::default() });
+                    schrift[k].push(0);
                     liste.len() - 1
                 }
             };
@@ -1090,11 +1109,13 @@ impl Modell {
                 z.uv.push(pr.uvs[q]);
             }
             z.ix.extend(pr.indices.iter().map(|k| base + k));
+            schrift[k][t] += if beschriftung(&doc.nodes[i.node].name) { pr.indices.len() } else { 0 };
         }
         let mut gruppen = Vec::new();
-        for (name, liste) in roh {
+        let ist_munster = ordner.rsplit('/').next().is_some_and(|n| n.starts_with("munster_"));
+        for ((name, liste), schrift) in roh.into_iter().zip(schrift) {
             let mut teile = Vec::new();
-            for z in liste {
+            for (z, schrift) in liste.into_iter().zip(schrift) {
                 let mut stufen = Vec::new();
                 let dreiecke = z.ix.len() / 3;
                 let g = geom::Mesh {
@@ -1108,10 +1129,11 @@ impl Modell {
                 // (Munster: cards of leaves are not joined into fewer: their far picture comes early)
                 let karten = doc.materials.get(z.stoff).is_some_and(|m| pflanze(&m.name));
                 // (and our own sight on such a weapon by the same measure: a mesh of its own, small as it is)
-                let fein = doc.materials.iter().any(|m| vorlage(&m.name));
+                let waffe = doc.materials.iter().any(|m| vorlage(&m.name));
+                let fein = waffe || ist_munster && schrift * 2 > z.ix.len();
                 if fein {
                     let b = g.bounds().map_or(0.0, |b| (b.max - b.min).length());
-                    let farbe = farben[z.stoff].get_or_insert_with(|| farbe_klein(doc, ordner, z.stoff));
+                    let farbe = farben[z.stoff].get_or_insert_with(|| waffe.then(|| farbe_klein(doc, ordner, z.stoff)).flatten());
                     let bild = farbe.as_ref().map(|(n, rgba)| geom::simplify::Picture { n: *n, rgba, alike: GLEICH });
                     for ab in STUFEN_VORLAGE {
                         let mut o = geom::simplify::Options::new(4);
@@ -1129,8 +1151,13 @@ impl Modell {
                             continue;
                         }
                         let unter = (UNSICHTBAR * b / (1080.0 * ab)).min(4.0) as f32;
-                        if unter <= 0.1 * WEG {
+                        // (lettering is not drawn at all below WEG, a weapon's part below its share of that)
+                        if unter <= if waffe { 0.1 * WEG } else { WEG } {
                             break;
+                        }
+                        // (on something large even this one is good at any distance: it takes the finer one's place)
+                        if stufen.last().is_some_and(|s: &(Roh, f32)| s.1 <= unter) {
+                            stufen.pop();
                         }
                         stufen.push((Roh { stoff: z.stoff, p: s.mesh.positions_f32(), n: s.mesh.normals_f32(), uv: s.mesh.uvs_f32(), ix: s.mesh.indices.clone() }, unter));
                         vor = n;

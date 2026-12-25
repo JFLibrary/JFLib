@@ -75,7 +75,7 @@ fn seitentuer(vorn) {
 }
 /// die Nummer auf der vorderen Tür, s = 1 links, -1 rechts (im Bezug der Wanne; rechts läuft sie von vorn nach hinten richtig herum)
 fn _nummer(s) {
-  let z = geom.text(K.NUMMER, "Inter SemiBold", 0.190, 0.003, {tracking: 40, tolerance: 0.002})
+  let z = geom.text(K.NUMMER, "Inter SemiBold", 0.190, 0.003, {tracking: 40, tolerance: math.max(0.190 / 300, 0.0002)})
   return teil(z.m.move(-z.w / 2, 0, 0).rotate_y(s * 90).move(s * (B + 0.0105), 1.080, 0.480), K.WEISS, "nummer")
 }
 
@@ -109,7 +109,7 @@ fn hecktuer() {
   let sc = []
   for y in [0.180, 1.120] { sc.push(geom.cylinder(0.0150, 0.140, 10).move(0, y - 0.070, 0)); sc.push(kiste(0.004, y - 0.045, 0.002, 0.180, y + 0.045, 0.022).bevel(0.005, 1).mirror("z").move(0, 0, zu)) }
   add(geom.merge(sc), GRUEN, "scharnier")
-  let z = geom.text(K.NUMMER, "Inter SemiBold", 0.150, 0.003, {tracking: 40, tolerance: 0.002})
+  let z = geom.text(K.NUMMER, "Inter SemiBold", 0.150, 0.003, {tracking: 40, tolerance: math.max(0.150 / 300, 0.0002)})
   add(z.m.move(-z.w / 2, 0, 0).rotate_y(180).move((x0 + x1) / 2, y0 + 0.300, zu - 0.0145), K.WEISS, "nummer")
   return t
 }

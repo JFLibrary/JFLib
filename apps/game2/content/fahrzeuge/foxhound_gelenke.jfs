@@ -89,7 +89,7 @@ fn hecktuer() {
   let sc = []
   for y in [0.200, 1.020] { sc.push(geom.cylinder(0.0150, 0.130, 10).move(0, y - 0.065, 0)); sc.push(kiste(-0.170, y - 0.045, 0.002, -0.004, y + 0.045, 0.022).bevel(0.005, 1).mirror("z").move(0, 0, zu)) }
   add(geom.merge(sc), GRUEN, "scharnier")
-  let z = geom.text("36", "Inter SemiBold", 0.130, 0.003, {tracking: 40, tolerance: 0.002})
+  let z = geom.text("36", "Inter SemiBold", 0.130, 0.003, {tracking: 40, tolerance: math.max(0.130 / 300, 0.0002)})
   add(z.m.move(-z.w / 2, 0, 0).rotate_y(180).move((x0 + x1) / 2, y0 + 0.300, zu - 0.0145), "panzer_weiss", "nummer")
   return t
 }

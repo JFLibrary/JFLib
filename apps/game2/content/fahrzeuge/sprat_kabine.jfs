@@ -63,7 +63,7 @@ fn an_front(m) { return m.rotate_x(-NEIG).move(0, KNICK, VORN) }
 /// auf die geneigte linke Flanke (m in der zy-Ebene, nach +x; y ab dem Knick)
 fn an_flanke(m) { return m.rotate_z(NEIG_X).move(B, KNICK_X, 0) }
 /// die Nummer, h hoch, um den Ursprung in der xy-Ebene, nach +z
-fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: 0.006}); return z.m.move(-z.w / 2, -h * 0.364, 0) }
+fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return z.m.move(-z.w / 2, -h * 0.364, 0) }
 
 /// der Körper der Kabine, um e kleiner: die Ansicht von der Seite mal die von vorn
 fn koerper(e = 0.0) {

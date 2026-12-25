@@ -257,7 +257,7 @@ fn staukasten(z0, z1) {
 
 /// die Turmnummer an beiden Seiten und hinten rechts
 fn nummer(zahl) {
-  let g = geom.text(zahl, "Inter SemiBold", 0.240, 0.005, {tracking: 40, tolerance: 0.004})
+  let g = geom.text(zahl, "Inter SemiBold", 0.240, 0.005, {tracking: 40, tolerance: math.max(0.240 / 300, 0.0002)})
   let t = g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -0.120, -0.001)
   let y = 0.780
   // (rechts steht sie nicht gespiegelt)

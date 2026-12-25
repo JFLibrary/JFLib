@@ -97,7 +97,7 @@ fn fluegelteile(loch = nil) {
   t.push(teil(li.mirror("x"), "f35_gruen", "fluegel licht rechts"))
   t.push(teil(zwei(fo.band(fo.weg_fl([[5.02, -0.86], [5.09, -1.40]], 1, 0.6), 0.070, 0.0060)), "f35_licht", "fluegel lichtstreifen"))
   // was der Pilot nicht betreten soll
-  let g = geom.text("NO STEP", "Inter SemiBold", 0.050, 0.003, {tolerance: 0.0040})
+  let g = geom.text("NO STEP", "Inter SemiBold", 0.050, 0.003, {tolerance: math.max(0.050 / 300, 0.0002)})
   let schrift = []
   // (an der Nase von vorn zu lesen, am Flaperon von hinten; auf beiden Seiten gleich herum)
   for q in [[2.28, 0.690, 31.0], [3.80, -0.215, 31.0], [3.10, -1.700, 169.8]] { for a in [1, -1] {

@@ -997,6 +997,10 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         st.sz.bild.fov = alt;
         Ok(())
     };
+    // (only when asked for: the crews in their uniforms)
+    if nur.as_ref().is_some_and(|l| l.iter().any(|x| x.starts_with("besatzung"))) {
+        sitze += crate::t_soldat_bilder::besatzungen(&mut st, dir, w, h, &will, m)?;
+    }
     // (only when asked for: nine weapons, some eighty pictures; before the helicopters: there the player sits in one)
     if nur.as_ref().is_some_and(|l| l.iter().any(|x| x.starts_with("soldat"))) {
         sitze += crate::t_soldat_bilder::bilder(&mut st, dir, w, h, &|n| nur.as_ref().is_some_and(|l| l.iter().any(|x| x.starts_with(n) || n.starts_with(x.as_str()))), m)?;

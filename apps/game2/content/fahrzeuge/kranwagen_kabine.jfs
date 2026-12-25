@@ -326,6 +326,6 @@ fn tuer(o, scheibe = true) {
 }
 /// die Nummer des Wagens auf der linken (s = 1) oder der rechten Tür
 fn nummer(s) {
-  let z = geom.text("47", "Inter SemiBold", 0.170, 0.003, {tracking: 40, tolerance: 0.002})
+  let z = geom.text("47", "Inter SemiBold", 0.170, 0.003, {tracking: 40, tolerance: math.max(0.170 / 300, 0.0002)})
   return teil(z.m.move(-z.w / 2, 0, 0).rotate_y(90 * s).move(s * (B - 0.0008), 1.500, 4.150), WEISS, "nummer")
 }

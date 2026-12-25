@@ -13,6 +13,7 @@
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
+use alloc::vec;
 use alloc::vec::Vec;
 
 use game2_core::bauart::Art;
@@ -59,6 +60,8 @@ fn wahl(c: &mut Ctx) {
         let zurueck = Wahl::lesen(&w.schreiben());
         c.check(zurueck == w, || format!("{o:?}: {:?} statt {w:?}", zurueck));
     }
+    verbunden(c);
+    naechste(c);
     let w = Wahl::lesen("haupt=bogen\nzweit=g95\nstandort=mond\nfahrzeug=kutsche\nkarte=gerbersheim\n");
     c.check(w.haupt == "g95" && w.zweit.is_empty() && w.standort == Standort::Hof && w.fahrzeug == "leopard" && w.karte == "munster", || format!("Unbekanntes in der Datei: {w:?}"));
     // ---- every uniform one can choose is a model of the training area
@@ -70,7 +73,58 @@ fn wahl(c: &mut Ctx) {
             c.check(modelle.lines().any(|z| z.starts_with(&format!("munster_soldat_{u} "))) && u.starts_with("ru") == (standort == Standort::Gegenseite), || format!("{nation} {}: {u} ist kein Modell", r.0));
         }
     }
+    // ---- (2026-12-25) and so is every dress of the crews, whatever the player wears: blue his nation's (German while he plays red), red the Russian
+    for u in militaer::NATIONEN.iter().map(|n| format!("{}_mg", n.0)).chain([String::from("ru_pilot_jet"), String::new()]) {
+        let blau = if u.is_empty() || u.starts_with("ru") { "de" } else { &u[..2] };
+        let alle = crate::mannschaft::modelle(&u);
+        c.check(alle.len() == 6 && alle.iter().all(|n| modelle.lines().any(|z| z.starts_with(&format!("{n} ")))), || format!("Uniform {u:?}: {alle:?} sind nicht alle Modelle"));
+        c.check(alle.iter().enumerate().all(|(k, n)| n.starts_with(&format!("munster_soldat_{}_", if k < 3 { blau } else { "ru" }))), || format!("Uniform {u:?}: {alle:?}"));
+    }
     c.check(militaer::seite(Art::T90M) == 1 && militaer::seite(Art::Leopard) == 0 && militaer::seite(Art::Abrams) == 0, || String::from("die Seiten der Arten"));
+}
+
+/// (2026-12-25, mannschaft.rs) twelve men sit in lorries further off, two stand at the gun before one: both are among the eight one sees
+fn naechste(c: &mut Ctx) {
+    use crate::mannschaft::{naechste, Aufgabe, Insasse, Lage};
+    use physics::{Iso, Vec3};
+    let wer = |panzer: usize, nr: usize| Insasse { panzer, nr, seite: 0, aufgabe: Aufgabe::Schuetze };
+    let ort = |z: f64| Vec3::new(0.0, 1.0, z);
+    let mut alle: Vec<(Insasse, Lage)> = (0..12).map(|k| (wer(1, k), Lage::Sitzt(Iso::at(ort(20.0 + k as f64))))).collect();
+    alle.extend((0..2).map(|k| (wer(0, k), Lage::Steht(game2_core::anhaenger::Mann { ort: ort(3.0 + k as f64), ..Default::default() }))));
+    let da: Vec<(usize, usize)> = naechste(alle, ort(0.0), 8).iter().map(|x| (x.0.panzer, x.0.nr)).collect();
+    c.check(da == [(0, 0), (0, 1), (1, 0), (1, 1), (1, 2), (1, 3), (1, 4), (1, 5)], || format!("die nächsten der Besatzungen: {da:?}"));
+}
+
+/// (2026-12-25, mannschaft.rs) a soldier's pieces of one material become one mesh: no triangle, no vertex and no joint gets lost or changes its owner
+fn verbunden(c: &mut Ctx) {
+    let stueck = |n: usize, material: usize| gltf::Primitive {
+        positions: (0..n).map(|k| [k as f32, material as f32, n as f32]).collect(),
+        normals: vec![[0.0, 1.0, 0.0]; n],
+        uvs: vec![[0.5, 0.5]; n],
+        indices: (0..n as u32).collect(),
+        material: Some(material),
+        ..Default::default()
+    };
+    let mut doc = gltf::Document::default();
+    // (a bone, three pieces: two of the first material)
+    for k in 0..4 {
+        let ort = core::array::from_fn(|i| f64::from(u8::from(i % 5 == 0)));
+        doc.nodes.push(gltf::Node { name: String::new(), mesh: (k as usize).checked_sub(1), children: Vec::new(), parent: None, local: ort, world: ort, light: None });
+    }
+    for (k, (n, m)) in [(3, 0), (6, 1), (9, 0)].into_iter().enumerate() {
+        doc.meshes.push(gltf::Mesh { primitives: vec![stueck(n, m)], ..Default::default() });
+        doc.vertex_skins.push(gltf::VertexSkin { mesh: k, primitive: 0, sets: 1, joints: vec![[k as u16; 4]; n], weights: vec![[1.0, 0.0, 0.0, 0.0]; n] });
+        doc.rigs.push(gltf::NodeRig { node: k + 1, skin: Some(0), ..Default::default() });
+    }
+    crate::mannschaft::verbinden(&mut doc);
+    let da: Vec<usize> = doc.nodes.iter().filter_map(|n| n.mesh).collect();
+    let Some(m) = da.first().and_then(|&k| doc.meshes.get(k)).filter(|_| da.len() == 1) else {
+        c.check(false, || format!("verbunden: Netze an {da:?}"));
+        return;
+    };
+    let gut = m.primitives.len() == 2 && m.primitives[0].positions.len() == 12 && m.primitives[1].positions.len() == 6 && m.primitives[0].indices == (0..12).collect::<Vec<u32>>();
+    let gelenke: Vec<Vec<u16>> = doc.vertex_skins.iter().map(|s| s.joints.iter().map(|j| j[0]).collect()).collect();
+    c.check(gut && gelenke == [[vec![0; 3], vec![2; 9]].concat(), vec![1; 6]], || format!("verbunden: {gelenke:?}"));
 }
 
 /// a game on the training area begun at a place

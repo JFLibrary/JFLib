@@ -179,7 +179,7 @@ fn grill() {
   return an_bug(geom.merge(l))
 }
 /// die Nummer, h hoch, um den Ursprung in der xy-Ebene, nach +z
-fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 30, tolerance: 0.006}); return z.m.move(-(z.ink.x0 + z.ink.x1) / 2, -h * 0.364, 0) }
+fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 30, tolerance: math.max(h / 300, 0.0002)}); return z.m.move(-(z.ink.x0 + z.ink.x1) / 2, -h * 0.364, 0) }
 
 fn _bug(add) {
   // die Wartungsklappe zwischen Grill und Scheiben: zwei Scharniere, zwei Griffe, vier Verschlüsse

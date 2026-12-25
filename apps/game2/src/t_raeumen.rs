@@ -58,6 +58,48 @@ pub fn run(c: &mut Ctx) {
         lauf(&format!("{n}_pflug"), &mut |c| pflug(c, &g, n, k));
     }
     lauf("nah", &mut |c| nah(c, &g));
+    lauf("schrift", &mut |c| schrift(c));
+}
+
+/// (2026-12-25) the sign ÜBUNGSMINEN keeps its dots in every level as long as they are more than a line and a half of a view of 1080: the levels made for a car
+/// of 4 m left them out from six metres on
+fn schrift(c: &mut Ctx) -> Result<(), String> {
+    let Some(o) = crate::welt::munster().map(|w| format!("{w}/munster_raeumschild")).filter(|o| plat::file_exists(&format!("{o}/model.glb")) == 1) else {
+        c.note("SKIP schrift: not baked");
+        return Ok(());
+    };
+    // (raeumbahn.jfs: letters 58 mm high from 1.118 m on, the dots above them)
+    const OBEN: f32 = 1.118 + 0.058;
+    let d = crate::fuhrpark::Lader::neu(alloc::vec![(o, Some(Arc::new(|_: &str| Some(String::from("alles")))))]).naechstes()?.ok_or("kein Modell")?;
+    let mut stufen = 0;
+    for (stoff, voll, liste) in d.stufen().filter(|t| t.0 == "farbe_schwarz") {
+        let hoch = |v: &[[f32; 3]]| v.iter().filter(|p| p[1] < 1.25).fold(0.0f32, |a, p| a.max(p[1]));
+        let punkte = hoch(voll) - OBEN;
+        c.check(punkte > 0.01, || format!("{stoff}: über den Buchstaben nur {punkte} m"));
+        let mass = (0..3).map(|k| voll.iter().fold(f32::MIN, |a, p| a.max(p[k])) - voll.iter().fold(f32::MAX, |a, p| a.min(p[k])));
+        let lang = sqrt(mass.map(|m| f64::from(m * m)).sum::<f64>()) as f32;
+        for (unter, orte) in &liste {
+            stufen += 1;
+            let zeilen = punkte / lang * unter * 1080.0;
+            c.check(zeilen < 1.5 || hoch(orte) > OBEN + 0.5 * punkte, || format!("{stoff}: ab {unter} der Bildhöhe ohne die Punkte des Ü, dort noch {zeilen:.1} Zeilen hoch"));
+        }
+    }
+    c.check(stufen > 0, || String::from("das Schild hat keine Stufen für seine Schrift"));
+    // ---- the levels of whatever carries lettering, from a mine to a hall: each is for further away than the one before it, all before the part is gone
+    // (render3d takes no others, and there would be no training area)
+    for n in ["raeumschild", "raeummine", "raeumtafel", "flussschild32", "halle", "stab", "unterstand_1", "container_kisten", "ladung_palette", "k_wegweiser_1", "lag_m67", "schiessnummer7"] {
+        let Some(o) = crate::welt::munster().map(|w| format!("{w}/munster_{n}")).filter(|o| plat::file_exists(&format!("{o}/model.glb")) == 1) else {
+            c.note(&format!("SKIP {n}: not baked"));
+            continue;
+        };
+        let d = crate::fuhrpark::Lader::neu(alloc::vec![(o, Some(Arc::new(|_: &str| Some(String::from("alles")))))]).naechstes()?.ok_or("kein Modell")?;
+        for (stoff, _, liste) in d.stufen() {
+            let ab: Vec<f32> = liste.iter().map(|l| l.0).collect();
+            let faellt = ab.windows(2).all(|w| w[1] < w[0]) && ab.last().is_none_or(|&u| u > crate::fuhrpark::WEG);
+            c.check(faellt && ab.len() < render3d::LODS_MAX, || format!("{n}, {stoff}: Stufen ab {ab:?} der Bildhöhe"));
+        }
+    }
+    Ok(())
 }
 
 /// the training area with these kinds alone: where, which way (0: north)

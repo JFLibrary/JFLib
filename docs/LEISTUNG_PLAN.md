@@ -256,3 +256,13 @@ Kanten und Schattierung um einzelne Stufen anders), **B1** ja (alle Fahrzeuge mi
 - **24.12.2026** Mit `claude/mil3` 230d60eb2 (fertiger Landstrich, Waffen) zusammengeführt. Neue Welt `build/game2-munster-gem3`: `ls3` mit den Fahrzeugen aus `gem1`, die 18 Autos des Landstrichs mit
   `--gemeinsam` gebacken. Geprüft: `daten`, `heer`, `land`, `platz`, render3dtest `--test all`; neun Bilder vom Landstrich gegen das Programm davor, acht Byte für Byte gleich, im neunten einzelne
   Punkte um höchstens 3 Stufen. Zum Ausprobieren in `build/spielen-leistung`.
+- **25.12.2026** Mit `claude/mil3` 3ec345bdf und der Geländewelle in einem Stand. Der Nutzer hat gespielt und vier Fehler gemeldet. Drei davon kamen mit der zweiten Runde des Landstrichs, nicht aus
+  diesem Plan, sind aber hier behoben: **helle Striche über Hallen und Bäumen** (die Wolken im Bild trugen am Rand etwas Farbe, aber keine Entfernung, und lagen damit vor allem; `air_trace.wgsl`,
+  Prüfung in `render3dtest --test air`), **Platten um Fahrzeuge in der Heide** und **die Heide wechselt alle paar Meter ihre Größe** (aus 45 m Höhe wurde ein Polster drei Meter breit;
+  `plants.wgsl`, `heide.rs`). Der vierte: **grobe Schrift** an 80 Fahrzeugteilen und den Schildern am Fluss, jetzt so fein wie in Gerbersheim. Neue Welt `build/game2-munster-gem4`.
+- **25.12.2026** **Besatzungen in Uniform** (`mannschaft.rs`): Wer in Fahrzeugen, Kanzeln und an den Geschützen sitzt, ist jetzt das gebackene Soldatenmodell seiner Seite statt der oliv gefärbten
+  Stadtfigur. Seine rund 100 Teile werden beim Laden zu einem Netz je Material verbunden (etwa 17 Aufrufe), die Bilder teilen sich alle, gezeichnet werden die acht nächsten.
+- **25.12.2026** Fahrt durch Heide und Wiese mit der dichteren Heide (volle Dichte bis 32 m): im Median 6,3 ms je Bild auf der Karte, bei wenigen Fahrzeugen in der Welt. Mit der alten Dichte
+  (15 m) noch nicht verglichen.
+- **25.12.2026** D1 angefangen: Stoppuhr je Teil eines Bildes (`stoppuhr.rs`, `--mitschnitt` schreibt `teile.txt`). Noch nicht gemessen. Beobachtet: Ein Lauf mit Landstrich braucht rund
+  11 GB von dem, was Windows insgesamt vergibt; neben Minecraft und zwei Bauläufen bleiben unter 2 GB.

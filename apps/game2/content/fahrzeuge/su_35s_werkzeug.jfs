@@ -170,7 +170,7 @@ fn _buchstaben(text, cap) {
   for i in 0..len(text) {
     let c = text.slice(i, i + 1)
     if c == " " { continue }
-    let g = geom.text(c, "Inter SemiBold", cap, 0.003, {tolerance: cap / 10.1})
+    let g = geom.text(c, "Inter SemiBold", cap, 0.003, {tolerance: math.max(cap / 300, 0.0002)})
     l.push([g.m.move(-g.w / 2, -cap / 2, 0), geom.text_size(text.slice(0, i + 1), "Inter SemiBold", cap).w - g.w / 2 - ganz / 2])
   }
   return l

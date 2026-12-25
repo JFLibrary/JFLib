@@ -236,7 +236,7 @@ fn nieten() {
 fn _blatt(h, l, b = 0.030) { return lw.fluegel([[[0, -0.020, l / 2], [0, -0.020, -l / 2], b, [1, 0, 0]], [[0, h, -l * 0.10], [0, h, -l * 0.55], b * 0.6, [1, 0, 0]]], 5) }
 /// ein Text auf dem Rumpf: links bei t, rechts an derselben Stelle, beide zu lesen
 fn schrift(F, text, hoch, z, t, mat, name, eine = 0) {
-  let g = geom.text(text, "Inter SemiBold", hoch, 0.012, {tracking: 40, tolerance: hoch > 0.2 ? 0.006 : 0.007})
+  let g = geom.text(text, "Inter SemiBold", hoch, 0.012, {tracking: 40, tolerance: math.max(hoch / 300, 0.0002)})
   let m = g.m.move(-g.w / 2, -hoch * 0.36, -0.009)
   let n = len(F[0][1]) - 1
   let l = []

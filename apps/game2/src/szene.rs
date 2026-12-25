@@ -580,11 +580,11 @@ fn dreiecke_mal() -> u32 {
 }
 
 /// one skinned figure on the GPU with its pose
-struct Figur3 {
-    fig: SkinnedFigure,
-    pose: Pose,
-    tmp: [Pose; 2],
-    model: Vec<anim::Transform>,
+pub(crate) struct Figur3 {
+    pub fig: SkinnedFigure,
+    pub pose: Pose,
+    pub tmp: [Pose; 2],
+    pub model: Vec<anim::Transform>,
 }
 
 /// a part of the car: its instance, the wheel it turns with (None: the body), the placement in its frame
@@ -609,8 +609,10 @@ struct Figuren {
     fahrer: Fahrer,
     spieler: Figur3,
     leute: Vec<Figur3>,
-    /// (Munster) the men one sees sitting in the vehicles
+    /// (Munster) the men one sees sitting in the vehicles, where the soldiers are not baked
     besatzung: Vec<Figur3>,
+    /// (2026-12-25) the same men in their uniforms (mannschaft.rs)
+    mannschaft: Option<crate::mannschaft::Mannschaft>,
     /// (military wave 2) the player on the training area, where his model is baked (munster_soldat)
     soldat: Option<Soldatfigur>,
 }
@@ -912,7 +914,7 @@ fn libm_pow(x: f32, y: f32) -> f32 {
 const BESATZUNG: usize = 8;
 
 /// a figure sits: its hips at a place, turned as that is, its hands where a steering wheel's turn puts them
-fn sitzen(f: &mut Figur3, fahrer: &Fahrer, sk: &anim::Skeleton, basis: Quat, s: &mut Scene, platz: &Iso, lenkung: f64) -> gpu::Result<()> {
+pub(crate) fn sitzen(f: &mut Figur3, fahrer: &Fahrer, sk: &anim::Skeleton, basis: Quat, s: &mut Scene, platz: &Iso, lenkung: f64) -> gpu::Result<()> {
     fahrer.pose(sk, lenkung, &mut f.pose);
     sk.model(&f.pose, &mut f.model);
     // (the hips: the second bone, the pelvis under the root)
@@ -1370,8 +1372,14 @@ impl Szene {
             Ok(Figur3 { fig, pose: rig.skeleton.rest_pose(), tmp: [rig.skeleton.rest_pose(), rig.skeleton.rest_pose()], model })
         };
         let mut spieler_teile: Vec<SkinnedPart> = parts.iter().map(|p| p.1).collect();
-        // (Munster: on the training area he and the crews wear olive)
-        if heide {
+        // ((2026-12-25) the crews in their sides' uniforms, before the player's soldier: the two share the cloth)
+        let mut stoffe = crate::mannschaft::Stoffe::default();
+        let mannschaft = match heide && crate::mannschaft::Mannschaft::gebacken(&welt, &self.uniform) {
+            true => Some(crate::mannschaft::Mannschaft::laden(&mut r, &mut stoffe, &welt, &self.uniform, &self.gd, &self.fd)?),
+            false => None,
+        };
+        // (Munster: on the training area he and the crews wear olive where no soldiers are baked)
+        if heide && mannschaft.is_none() {
             for (k, m) in fdoc.materials.iter().enumerate() {
                 let ton = match m.name.as_str() {
                     "weste" => [0.62, 0.92, 0.42],
@@ -1388,7 +1396,7 @@ impl Szene {
             }
         }
         let mut besatzung = Vec::new();
-        for _ in 0..if heide { BESATZUNG } else { 0 } {
+        for _ in 0..if heide && mannschaft.is_none() { BESATZUNG } else { 0 } {
             besatzung.push(neu_figur(&mut r, &mut s, spieler_teile.clone())?);
         }
         let spieler = neu_figur(&mut r, &mut s, spieler_teile)?;
@@ -1416,22 +1424,14 @@ impl Szene {
         }
         let soldat = match welt.munster.as_ref().filter(|_| heide && welt.hat_munster(&name)) {
             Some(_) => {
-                let ordner = welt.munster_ordner(&name);
-                let doc = crate::welt::glb_wenn_da(&ordner)?.ok_or_else(|| format!("{ordner}: kein Modell"))?;
-                let imp = render3d::gltf::upload_with(&mut r, &doc, None, &mut |k, farbe| crate::welt::bild_in(&ordner, k, farbe)).map_err(|x| e("Soldat", x))?;
-                let skins = render3d::gltf::upload_skins(&mut r, &doc, &imp, None).map_err(|x| e("Soldat", x))?;
-                let srig = Rig::from_skin(&doc, 0).map_err(|x| format!("Soldat: {x:?}"))?;
-                let teile: Vec<SkinnedPart> = skins.nodes.iter().flat_map(|n| n.parts.iter().map(|&(mesh, material)| SkinnedPart { mesh, material })).collect();
-                let pose = srig.skeleton.rest_pose();
-                let mut model = Vec::new();
-                srig.skeleton.model(&pose, &mut model);
-                let fig = SkinnedFigure::add(&mut r, &mut s, teile, skin_bones(&srig, &doc.skins[0]), doc.skins[0].inverse_bind.clone(), &game::Transform::at(Vec3::ZERO), &model).map_err(|x| format!("Soldat: {x}"))?;
-                let fig = Figur3 { fig, pose: pose.clone(), tmp: [pose.clone(), pose.clone()], model };
+                let modell = crate::mannschaft::Soldatenmodell::laden(&mut r, &mut stoffe, &welt, &name)?;
+                let fig = modell.figur(&mut r, &mut s).map_err(|x| e("Soldat", x))?;
+                let srig = modell.rig;
                 Some(Soldatfigur { gang: Gang::neu(&self.gd, &srig.skeleton)?, fahrer: Fahrer::neu(&self.fd, &srig.skeleton)?, haltungen: Haltungen::neu(&self.soldat, &srig.skeleton)?, puffer: Puffer::neu(&srig.skeleton), fig, rig: srig })
             }
             None => None,
         };
-        let figuren = Figuren { rig, gang, fahrer, spieler, leute, besatzung, soldat };
+        let figuren = Figuren { rig, gang, fahrer, spieler, leute, besatzung, mannschaft, soldat };
         // the car: its body with the chassis, the wheels by their names' end (vl, vr, hl, hr: the vehicle's wheels 0 to 3)
         let adoc = &welt.auto;
         let aimp = if schlank { render3d::gltf::Imported::default() } else { render3d::gltf::upload_with(&mut r, adoc, None, &mut |k, farbe| welt.bild("auto", k, farbe)).map_err(|x| e("Auto", x))? };
@@ -1845,19 +1845,26 @@ impl Szene {
                 }
             }
             // (Munster) the crews one sees sitting
-            if !fg.besatzung.is_empty() {
+            if !fg.besatzung.is_empty() || fg.mannschaft.is_some() {
                 let plaetze = g.panzer.as_ref().map_or(Vec::new(), |p| p.sitze(&self.bild.leben.gefecht, self.bild.ansicht.eye));
                 // (on a bed with a load on it only those sit who have room for their legs)
                 let last = &self.bild.leben.munster.ladung;
-                let plaetze: Vec<Iso> = plaetze.into_iter().filter(|i| crate::bild_ladung::beinfreiheit(last, i)).collect();
+                let plaetze: Vec<_> = plaetze.into_iter().filter(|i| crate::bild_ladung::beinfreiheit(last, &i.1)).collect();
                 let stehen = g.panzer.as_ref().map_or(Vec::new(), |p| p.mannschaft(&self.bild.leben.gefecht, self.bild.ansicht.eye));
+                if let Some(t) = fg.mannschaft.as_mut() {
+                    use crate::mannschaft::{Lage, naechste};
+                    let sitzt = plaetze.iter().map(|&(w, i)| (w, Lage::Sitzt(i)));
+                    let alle = sitzt.chain(stehen.iter().map(|&(w, m)| (w, Lage::Steht(m)))).collect();
+                    let leute = naechste(alle, self.bild.ansicht.eye, BESATZUNG);
+                    t.setzen(&mut g.r, &mut g.s, &leute, &mann)?;
+                }
                 let unten = Iso::at(Vec3::new(0.0, -300.0, 0.0));
                 for (k, f) in fg.besatzung.iter_mut().enumerate() {
                     if let Some(m) = k.checked_sub(plaetze.len()).and_then(|k| stehen.get(k)) {
-                        setze(f, &mann(m, &fg.gang), &mut g.s, &fg.gang)?;
+                        setze(f, &mann(&m.1, &fg.gang), &mut g.s, &fg.gang)?;
                         continue;
                     }
-                    sitzen(f, &fg.fahrer, sk, base.rot, &mut g.s, plaetze.get(k).unwrap_or(&unten), 0.0)?;
+                    sitzen(f, &fg.fahrer, sk, base.rot, &mut g.s, plaetze.get(k).map_or(&unten, |x| &x.1), 0.0)?;
                 }
             }
             for (f, fb) in fg.leute.iter_mut().zip(&self.bild.leute) {

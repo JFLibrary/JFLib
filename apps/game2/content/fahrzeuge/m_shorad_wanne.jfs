@@ -183,7 +183,7 @@ let SH = math.hypot(DACH - SCHULTER, B - DB)
 fn schultertafel(q) { return auf_schulter(platte([runde(-SH / 2 + 0.014, q[1], SH / 2 - 0.014, q[0], 0.02, 2)], -0.002, 0.026, 0.007), (SCHULTER + DACH) / 2, 0) }
 
 /// die Nummer, h hoch, um den Ursprung in der xy-Ebene, nach +z
-fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: 0.006}); return z.m.move(-z.w / 2, -h * 0.364, 0) }
+fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return z.m.move(-z.w / 2, -h * 0.364, 0) }
 
 fn _flanken(add) {
   let t = tafeln()

@@ -60,7 +60,7 @@ fn an_scheibe(m) { return m.rotate_x(-NEIG).move(0, GUERTEL, VORN) }
 /// nach links (s = 1) oder gespiegelt nach rechts
 fn links(m, s) { return s > 0 ? m : m.mirror("x") }
 /// die Nummer, h hoch, um den Ursprung in der xy-Ebene, nach +z
-fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: 0.006}); return z.m.move(-z.w / 2, -h * 0.364, 0) }
+fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return z.m.move(-z.w / 2, -h * 0.364, 0) }
 
 // ---- der Kasten
 

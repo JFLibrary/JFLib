@@ -130,7 +130,7 @@ fn winkelspiegel(b = 0.180, h = 0.090, t = 0.090) {
     kiste(-b / 2 + 0.014, 0.022, t / 2 - 0.030, b / 2 - 0.014, h - 0.018, t / 2 - 0.006)]
 }
 /// die Nummer als Schrift in der xy-Ebene, mittig
-fn nummer(n, h = 0.200) { let g = geom.text(n, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: 0.002}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.0015) }
+fn nummer(n, h = 0.200) { let g = geom.text(n, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.0015) }
 
 // ---- die Kästen der Gassenmarkierung auf den hinteren Ecken, links gebaut
 let KX0 = 1.215

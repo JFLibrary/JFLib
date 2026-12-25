@@ -70,7 +70,7 @@ fn leuchte(w = 12) {
 let LEUCHTEN = [[0.412, 0.412, 25], [0.412, -0.412, 155]]
 
 let ZAHL = "68"
-fn text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: 0.003}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
+fn text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: math.max(h / 300, 0.0002)}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
 
 fn kabine(ohne = [], zahl = ZAHL) {
   let t = []

@@ -277,7 +277,7 @@ fn aufgesetzt(schaden) {
   let pf = geom.region([[[-0.14, -0.045], [0.04, -0.045], [0.04, -0.11], [0.18, 0.0], [0.04, 0.11], [0.04, 0.045], [-0.14, 0.045]]], 0.008, {})
   t.push(teil(zwei(l.auflegen(R, 8.32, 6.6, pf, 0.0)), "il76_gelb", "tuerpfeile"))
   // die Nummer: neutral, kein Zeichen einer Luftwaffe
-  let nr = geom.text("706", "Inter SemiBold", 0.50, 0.010, {tolerance: 0.03})
+  let nr = geom.text("706", "Inter SemiBold", 0.50, 0.010, {tolerance: math.max(0.50 / 300, 0.0002)})
   let q = nr.m.move(-nr.w / 2, -0.24, 0)
   t.push(teil(geom.merge(l.auflegen(R, 10.42, 9.1, q, 0.0), l.auflegen(R, 10.42, 28 - 9.1, q.rotate_z(180), 0.0)), "il76_zeichen", "nummer"))
   return t

@@ -35,7 +35,7 @@ fn _zahl_auf(F, z, t, text, hoch, sinn) {
   let l = []
   let q = z
   for c in text {
-    let g = geom.text(c, "Inter SemiBold", hoch, 0.0030, {tolerance: 0.0042})
+    let g = geom.text(c, "Inter SemiBold", hoch, 0.0030, {tolerance: math.max(hoch / 300, 0.0002)})
     let b = g.ink.x1 - g.ink.x0
     l.push(lw.auflegen(F, q - sinn * b / 2, t, g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -hoch / 2, -0.0015).rotate_z(sinn > 0 ? 0 : 180)))
     q -= sinn * (b + hoch * 0.16)

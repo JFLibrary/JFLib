@@ -167,7 +167,7 @@ fn _leitwerk(add) {
   add(geom.merge(seiten(dw.profil([dw.quer(HL)(0.398), dw.quer(HL)(0.402)], 0.0, 1.0, 8, 0.0006)), dw.profil([dw.quer(SL, 1)(0.044), dw.quer(SL, 1)(0.056)], 0.0, 0.92, 8, 0.0030)), GRAU, "leitwerk fugen")
   let k = lw.punkt(F, -1.060, 9).y
   add(geom.merge(seiten(kiste(0.014, k - 0.006, -1.105, 0.034, k + 0.004, -1.060).bevel(0.002, 1)), seiten(rohr_durch(0.0012, [[0.024, k, -1.100], [0.010, 0.082, -1.215]], 5))), DUNKEL, "leitwerk hebel")
-  let g = geom.text("27", "Inter SemiBold", 0.052, 0.0030, {tracking: 40, tolerance: 0.0010})
+  let g = geom.text("27", "Inter SemiBold", 0.052, 0.0030, {tracking: 40, tolerance: math.max(0.052 / 300, 0.0002)})
   let mi = (g.ink.x0 + g.ink.x1) / 2
   add(geom.merge(g.m.move(-mi, 0, 0).rotate_y(90).move(0.0078, 0.196, -1.200), g.m.move(-mi, 0, 0).rotate_y(-90).move(-0.0078, 0.196, -1.200)), SCHRIFT, "leitwerk nummer")
 }

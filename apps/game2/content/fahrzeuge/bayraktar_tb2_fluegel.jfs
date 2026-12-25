@@ -180,7 +180,7 @@ fn leitwerk(add) {
   for h in [1, -1] { for f in [0.090, 0.475, 0.525, 0.920] { for c in [0.16, 0.50] { sr.push(dw.auf_haut(k_, S(f), c, h)) } } }
   add(seiten(geom.merge(sr)), METALL, "leitwerk schrauben")
   // die Nummer außen auf beiden Flossen: links von vorn nach hinten, rechts auch lesbar
-  let g = geom.text("63", "Inter SemiBold", 0.150, 0.0040, {tolerance: 0.0030})
+  let g = geom.text("63", "Inter SemiBold", 0.150, 0.0040, {tolerance: math.max(0.150 / 300, 0.0002)})
   let mi = (g.ink.x0 + g.ink.x1) / 2
   let zahl = g.m.move(-mi, -0.075, 0).rotate_x(-90)
   // (die Zahl liegt erst flach, dann in der Ebene der linken Flosse; für rechts gespiegelt gebaut, damit sie dort wieder richtig steht)

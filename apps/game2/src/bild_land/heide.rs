@@ -14,6 +14,9 @@ use super::haeuser::form::{wuerfel, wurzel};
 use super::netz_hin;
 use crate::bild_weite::Netz;
 
+/// up to here (m) every cushion stands; beyond it they thin out and grow broader.  (2026-12-25: 15 before, and from a vehicle's camera one saw them do it)
+const VOLL: f32 = 32.0;
+
 const K_BLUETE: u8 = 0;
 const K_BLUETE2: u8 = 1;
 const K_GRUEN: u8 = 2;
@@ -209,9 +212,10 @@ impl Zeichner {
         self.viereck([[x - qx, -0.03, z - qz], [x + qx, -0.03, z + qz], [x + 1.15 * qx + c * sn, cs, z + 1.15 * qz + s * sn], [x - 1.15 * qx + c * sn, cs, z - 1.15 * qz + s * sn]], [[0.45 * c, 0.80, 0.45 * s], [0.30 * c, 0.92, 0.30 * s]], feld, spiegel);
     }
 
-    /// what one sees from above: a patch, leaning a little
-    fn hut(&mut self, halb: f32, y: f32, neigt: f32, feld: u8) {
-        let (w, r) = (self.w(0.0, 6.2832), self.w(0.0, 6.2832));
+    /// what one sees from above: a patch, leaning a little.  `lage`: its turn and which way it leans, the same in every level of a plant: from above one
+    /// sees little else of it, and a patch that lies another way at the next level is another plant
+    fn hut(&mut self, halb: f32, y: f32, neigt: f32, feld: u8, lage: u32) {
+        let (w, r) = (6.2832 * wuerfel(lage, 1217), 6.2832 * wuerfel(lage, 1223));
         let (c, s) = (cos(w) * halb, sin(w) * halb);
         let (nx, nz) = (cos(r) * neigt, sin(r) * neigt);
         let p = |a: f32, b: f32| { let (x, z) = (a * c - b * s, a * s + b * c); [x, y - nx * x - nz * z, z] };
@@ -220,7 +224,7 @@ impl Zeichner {
 }
 
 /// a cushion: twigs to all sides, those outside lean over, its top; far off broad cards through its middle (`weit`: what these show, their top)
-fn polster(felder: [u8; 2], oben: u8, weit: [u8; 2], hoch: f32, halb: f32, grob: usize, salz: u32) -> Netz {
+fn polster(felder: [u8; 2], oben: u8, weit: [u8; 2], hoch: f32, halb: f32, grob: usize, salz: u32, lage: u32) -> Netz {
     let (felder, oben) = if grob == 0 { (felder, oben) } else { ([weit[0]; 2], weit[1]) };
     let mut z = Zeichner { m: Netz::default(), z: salz * 4001 };
     match grob {
@@ -235,7 +239,7 @@ fn polster(felder: [u8; 2], oben: u8, weit: [u8; 2], hoch: f32, halb: f32, grob:
                 let (n, l) = (z.w(0.05, 0.25), hoch * z.w(0.96, 1.12));
                 z.faecher(w, 0.05 * halb, n, 0.62 * halb, l, felder[(k + 1) % 2]);
             }
-            z.hut(0.74 * halb, 0.68 * hoch, 0.30, oben);
+            z.hut(0.86 * halb, 0.70 * hoch, 0.28, oben, lage);
         }
         1 => {
             for k in 0..3 {
@@ -243,14 +247,14 @@ fn polster(felder: [u8; 2], oben: u8, weit: [u8; 2], hoch: f32, halb: f32, grob:
                 let n = z.w(0.15, 0.45);
                 z.faecher(w, 0.12 * halb, n, 0.92 * halb, 1.02 * hoch, felder[k % 2]);
             }
-            z.hut(1.0 * halb, 0.72 * hoch, 0.28, oben);
+            z.hut(0.92 * halb, 0.71 * hoch, 0.28, oben, lage);
         }
         _ => {
             for k in 0..2 {
                 let w = 1.5708 * k as f32 + 0.3;
                 z.faecher(w, 0.0, 0.0, 1.0 * halb, hoch, felder[k % 2]);
             }
-            z.hut(1.10 * halb, 0.76 * hoch, 0.25, oben);
+            z.hut(0.98 * halb, 0.72 * hoch, 0.28, oben, lage);
         }
     }
     z.m
@@ -267,7 +271,7 @@ fn busch(feld: [u8; 3], oben: Option<u8>, hoch: f32, halb: f32, grob: usize, sal
         z.faecher(w, 0.0, n, halb, l, feld[grob]);
     }
     if let Some(o) = oben {
-        z.hut([0.70, 0.90, 1.0][grob] * halb, [0.80, 0.80, 0.84][grob] * hoch, 0.25, o);
+        z.hut([0.70, 0.90, 1.0][grob] * halb, [0.80, 0.80, 0.84][grob] * hoch, 0.25, o, salz / 10);
     }
     z.m
 }
@@ -316,11 +320,11 @@ pub fn arten(r: &mut Renderer) -> gpu::Result<Vec<PlantKind>> {
         let s = [stoff(r, &[felder[0], felder[1], oben[0], oben[1]], licht[0])?, stoff(r, &weit, licht[1])?];
         let mut stufen = Vec::new();
         for (g, bis) in [8.0f32, 28.0, 0.0].into_iter().enumerate() {
-            let m = polster(felder, oben[g % 2], weit, hoch, 0.34, g, 11 + 3 * k as u32 + g as u32);
+            let m = polster(felder, oben[0], weit, hoch, 0.34, g, 11 + 3 * k as u32 + g as u32, 1 + k as u32);
             stufen.push(PlantLevel::new(&[(netz_hin(r, &m)?, s[g.min(1)])], bis));
         }
         let mut a = PlantKind::new(stufen, hoch);
-        (a.spacing, a.density, a.full, a.reach, a.grow, a.broad) = (0.40, 0.98, 15.0, 290.0, 1.0, 0.34);
+        (a.spacing, a.density, a.full, a.reach, a.grow, a.broad) = (0.40, 0.98, VOLL, 290.0, 1.0, 0.34);
         (a.layers, a.from, a.to, a.steepest) = ([1.0; 4], 0.0, 0.1, 1.5);
         (a.size, a.sway, a.foot, a.soft, a.upright) = ([0.66, 1.20], 0.035, 0.55, 0.45, 0.35);
         (a.toned, a.tints, a.through, a.ground) = (1.0, [[0.88, 0.90, 0.92], [1.12, 1.10, 1.08]], 0.55, 0.9);
@@ -335,7 +339,7 @@ pub fn arten(r: &mut Renderer) -> gpu::Result<Vec<PlantKind>> {
         stufen.push(PlantLevel::new(&[(netz_hin(r, &busch([K_GRAS, K_GRAS_WEIT, K_GRAS_WEIT], None, 0.62, [0.30, 0.30, 0.34][g], g, 31 + g as u32))?, s)], bis));
     }
     let mut a = PlantKind::new(stufen, 0.62);
-    (a.spacing, a.density, a.full, a.reach, a.grow, a.broad) = (0.38, 0.95, 15.0, 260.0, 1.0, 0.30);
+    (a.spacing, a.density, a.full, a.reach, a.grow, a.broad) = (0.38, 0.95, VOLL, 260.0, 1.0, 0.30);
     (a.layers, a.from, a.to, a.steepest) = ([1.0; 4], 0.0, 0.1, 1.5);
     (a.size, a.sway, a.foot, a.soft) = ([0.55, 1.12], 0.26, 0.45, 0.72);
     (a.toned, a.tints, a.through, a.ground, a.falls, a.seed) = (0.6, [[0.38, 0.35, 0.175], [0.50, 0.44, 0.225]], 0.45, 0.92, 0.8, 491);

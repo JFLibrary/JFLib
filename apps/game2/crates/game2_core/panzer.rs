@@ -2138,6 +2138,7 @@ impl Panzer {
         let e = self.schaden.ende;
         Stand {
             art: self.bau.art.nr(),
+            seite: self.seite,
             geburt: self.geburt,
             lage: self.lage(sim),
             turm: self.turm,
@@ -2271,6 +2272,8 @@ pub fn rohr_iso(b: &Bauart, rohr: f64) -> Iso {
 pub struct Stand {
     /// which kind (bauart::Art::nr)
     pub art: usize,
+    /// on whose side its crew fights (its uniforms: 0 blue, 1 red)
+    pub seite: u8,
     pub geburt: u32,
     pub lage: Iso,
     pub turm: f64,

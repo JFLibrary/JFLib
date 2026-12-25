@@ -399,7 +399,7 @@ fn wartungsklappe() {
 
 /// die Nummer an beiden Flanken vorn
 fn _nummer(nummer) {
-  let g = geom.text(nummer, "Inter SemiBold", 0.200, 0.005, {tracking: 40, tolerance: 0.0015})
+  let g = geom.text(nummer, "Inter SemiBold", 0.200, 0.005, {tracking: 40, tolerance: math.max(0.200 / 300, 0.0002)})
   let m = (g.ink.x0 + g.ink.x1) / 2
   return geom.merge(g.m.move(-m, 0, -0.002).rotate_y(90).move(BT, 1.690, 0.680), g.m.move(-m, 0, -0.002).rotate_y(-90).move(-BT, 1.690, 0.680))
 }

@@ -3,7 +3,7 @@
 //
 //   zufall   N fields (heaths, meadows: --art) by chance, each from a driver's height, from 5, 30, 150, 800 and 3000 m
 //   kante    along a field's edge, low and from a little above
-//   spur     a tracked and a wheeled vehicle drive through a field (--art): straight on, a turn, on the spot; then the same place from the air; a man
+//   spur     a tracked and a wheeled vehicle drive through a field (--art): straight on, a turn, on the spot; then the same place from the air (--ort X,Z: there); a man
 //            walks beside them, a shell bursts
 //   dinge    one of each thing that stands on the fields (a gate, a high seat, hives ..), near by, from the air, after a tank went over it
 //   farben   each crop's plants against its field on the map: how much lighter they are (linear), near and far
@@ -222,7 +222,9 @@ fn weg(x: f64, z: f64, gier: f64, dreht: bool) -> Weg {
 
 fn spur(st: &mut Studio, dir: &str, (w, h): (u32, u32), l: &'static Landstrich, g: &Gelaende, rng: &mut Rng, a: Frucht) -> Result<u32, String> {
     let name = format!("{a:?}").to_lowercase();
-    let Some((x, z, reihe)) = stelle(l, rng, a, 16_000.0).or_else(|| stelle(l, rng, a, 6000.0)) else {
+    // (--ort X,Z: there; the training area's own heath is none of the region's fields)
+    let ort = crate::arg("--ort").and_then(|o| o.split_once(',').and_then(|(x, z)| Some((x.parse().ok()?, z.parse().ok()?, (1.0, 0.0)))));
+    let Some((x, z, reihe)) = ort.or_else(|| stelle(l, rng, a, 16_000.0)).or_else(|| stelle(l, rng, a, 6000.0)) else {
         out(&format!("  {a:?}: das gibt es in diesem Land nicht\n"));
         return Ok(0);
     };
@@ -290,6 +292,11 @@ fn spur(st: &mut Studio, dir: &str, (w, h): (u32, u32), l: &'static Landstrich, 
     bild(st, "kurve", hoch(px - 14.0, pz + 14.0, 7.0), hoch(px + 2.0, pz - 2.0, 0.0), 14)?;
     let (ex, ez, _) = wege[0].punkte[370];
     bild(st, "dreh", hoch(ex - 9.0, ez + 11.0, 8.0), hoch(ex, ez, 0.0), 14)?;
+    // (what grows about the vehicles, from a rotor above them that goes on: nothing may change its size)
+    let (rx, rz, _) = wege[1].punkte[wege[1].punkte.len() - 1];
+    for k in 0..4 {
+        bild(st, &format!("darueber_{k}"), hoch(rx, rz + 16.0 - 1.5 * k as f64, 26.0), hoch(rx, rz - 1.5 * k as f64, 0.0), 14)?;
+    }
     for h in [30.0, 80.0, 200.0, 800.0, 3000.0] {
         bild(st, &format!("luft_{h:04.0}"), hoch(x - 0.7 * h, z + 0.8 * h, h), hoch(x, z, 0.0), 14)?;
     }
