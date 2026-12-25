@@ -1,15 +1,38 @@
 #!args --welt build/game2-stadt
 #!timeout 900
-# (Munster) the reconnaissance drones on the hand control, headless: before the Mavic on the airfield (`cmd 140 3`) E starts it, the camera's
+# (Munster) the camera drones on the hand control, headless: before the Mavic on the airfield (`cmd 140 3`) E starts it, the camera's
 # picture has its height, battery and signal, the wheel zooms, R calls it back, E gives the control back; then the Orlan (`cmd 140 4`) off its
-# rail, the left button gives it a circle.  Before the FPV drone (`cmd 140 5`) there is nothing to start.  Pictures build/drohnenflug_*.png
+# rail, the left button gives it a circle; the Lancet (`cmd 140 7`) off its rail circles too.  The FPV drone (`cmd 140 5`) flies where its camera
+# looks and is called back.  Pictures build/drohnenflug_*.png
 click "Militär"
 wait 300
 click "Starten"
 wait 9000
 cmd 140 5
 wait 500
-expect text:"[E]  Drohne starten" missing
+expect text:"[E]  Drohne starten" exists
+key e
+wait 2500
+expect text:"bis zum Platz" exists
+expect text:"schwebt" exists
+shot build/drohnenflug_fpv.png
+key r
+wait 300
+# (it hovers right over its place: it comes down at once)
+expect text:"landet" exists
+key e
+wait 400
+expect text:"bis zum Platz" missing
+cmd 140 7
+wait 500
+expect text:"[E]  Drohne starten" exists
+key e
+wait 9000
+expect text:"kreist" exists
+shot build/drohnenflug_lancet.png
+key e
+wait 400
+expect text:"bis zum Platz" missing
 cmd 140 3
 wait 500
 expect text:"[E]  Drohne starten" exists

@@ -5,7 +5,7 @@
 //             kiste_hand_ART    the box in the soldier's hands from outside, over his shoulder (_schulter), with his own eyes (_ich), kneeling (_kniet)
 //             kiste_platz_ART   the drone set up, its open box beside it
 //             kiste_stapel, kiste_lkw    a stack on the ground, eight of them on a lorry
-//             drohne_NAME       one that flies (its model's name) on its stand, in the air from near by (_luft), what its camera shows (_kamera)
+//             drohne_NAME       each of them (its model's name) on its stand, in the air from near by (_luft), what its camera shows (_kamera)
 
 use alloc::format;
 use alloc::string::String;
@@ -28,7 +28,7 @@ use crate::t_jet_bilder::{zeit, Foto};
 const HOF: [f64; 2] = [0.0, 790.0];
 
 /// 0 before the shelf (the Puma's box before him), 1 on the free yard, 2 behind the first lorry that takes boxes; on the airfield before the stand
-/// of the Mavic (3), the Orlan (4), the FPV drone (5)
+/// of the Mavic (3), the Orlan (4), the FPV drone (5); 6 turns to the open box beside a drone he set up; before the Lancet's stand (7)
 pub fn stellen(s: &mut Spiel, wie: usize) -> Result<(), String> {
     s.modus = Modus::ZuFuss;
     match wie {
@@ -47,9 +47,17 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> Result<(), String> {
         }
         1 => hin(s, HOF[0], HOF[1], 0.4),
         3..=5 => {
-            // (the noses look to the west: he stands beside it, to the north)
+            // (the noses look to the west: he stands beside it, to the north; the smallest drone needs the view lower and the shoulder
+            // off its middle: the ray goes through the pivot 0.45 m to his right)
             let bau = ["drohne_mavic", "drohne", "drohne_fpv"][wie - 3];
             let o = stand(s, bau).ok_or("die Drohne steht nirgends")?;
+            let (seite, nick) = if wie == 5 { (0.2, -0.5) } else { (0.0, -0.35) };
+            hin(s, o.x + seite, o.z - 1.9, core::f64::consts::PI);
+            s.kamera.pitch = nick;
+        }
+        7 => {
+            // (the Lancet-3 on its stand)
+            let o = stand(s, "drohne_lancet").ok_or("die Drohne steht nirgends")?;
             hin(s, o.x, o.z - 1.9, core::f64::consts::PI);
             s.kamera.pitch = -0.35;
         }
@@ -175,7 +183,7 @@ fn lauf(dir: &str, nur: &[String]) -> Result<u32, String> {
         f.von(&mut st, "kiste_lkw", o + Vec3::new(2.6, 2.9, 4.2), o + Vec3::new(0.0, 1.5, -2.0), 54.0)?;
         f.von(&mut st, "kiste_lkw_hinten", o + Vec3::new(0.4, 2.0, 3.2), o + Vec3::new(0.0, 1.7, -2.0), 54.0)?;
     }
-    for a in drohnenflug::ARTEN.iter().filter(|a| a.fliegt()) {
+    for a in &drohnenflug::ARTEN {
         let name = format!("drohne_{}", a.bau.trim_start_matches("drohne").trim_start_matches('_'));
         let name = if a.bau == "drohne" { String::from("drohne_orlan") } else { name };
         if !f.will(&name) {

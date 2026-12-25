@@ -21,12 +21,29 @@ pub fn kisten() -> Vec<String> {
     ARTEN.iter().map(|a| alloc::format!("drohnenkiste_{}_offen", a.art)).collect()
 }
 
-/// which piece a part of a drone's model belongs to, by its name: 0 the stand, 1 the drone, 2 .. its joints that move
+/// which piece a part of a drone's model belongs to, by its name: 0 the stand, 1 the drone, 2 .. its joints that move, then its loads (the
+/// bombs under the TB2's wings: each its own piece, the pylons and their locks stay with the drone)
 pub fn wohin(m: &Modell) -> impl Fn(&str) -> usize + Send + Sync + 'static {
     let mut namen: Vec<(String, usize)> = m.bewegte().enumerate().map(|(k, i)| (alloc::format!("gelenk {} ", m.gelenke[i].name), 2 + k)).collect();
     namen.extend(m.gelenke.iter().filter(|g| g.an == An::Start).map(|g| (alloc::format!("gelenk {} ", g.name), 0)));
     namen.push((String::from("start"), 0));
-    move |n: &str| namen.iter().find(|x| n.starts_with(&x.0)).map_or(1, |x| x.1)
+    let basis = 2 + m.bewegte().count();
+    let lasten = m.lasten;
+    move |n: &str| {
+        // ("rumpf last koerper 1", "last flossen 1", ...: the body of a bomb)
+        if lasten > 0 {
+            if let Some(r) = n.strip_prefix("rumpf last ") {
+                let mut w = r.split_whitespace();
+                let (teil, k) = (w.next().unwrap_or(""), w.next().and_then(|k| k.parse::<usize>().ok()));
+                if matches!(teil, "koerper" | "fugen" | "band" | "flossen" | "sicherung") {
+                    if let Some(k) = k.filter(|k| (1..=lasten).contains(k)) {
+                        return basis + k - 1;
+                    }
+                }
+            }
+        }
+        namen.iter().find(|x| n.starts_with(&x.0)).map_or(1, |x| x.1)
+    }
 }
 
 pub fn stand(s: &Spiel) -> Vec<Lage> {
@@ -37,7 +54,7 @@ pub fn stand(s: &Spiel) -> Vec<Lage> {
     let mut n = kisten + ARTEN.len();
     for m in &d.modelle {
         ab.push(n);
-        n += 1 + m.bewegte().count();
+        n += 1 + m.bewegte().count() + m.lasten;
     }
     let mut teile = Vec::new();
     for g in &d.geraete {
@@ -45,6 +62,15 @@ pub fn stand(s: &Spiel) -> Vec<Lage> {
         teile.clear();
         g.teile(&d.modelle[g.art], &mut teile);
         out.extend(teile.iter().enumerate().map(|(k, t)| ((ab[g.art] + k) as u8, *t, false)));
+    }
+    // (the bombs the TB2 has dropped and that still fall: drawn with the piece of the load they were)
+    if !d.bomben.is_empty() {
+        let art = drohnenflug::TB2;
+        let m = &d.modelle[art];
+        let basis = ab[art] + 1 + m.bewegte().count();
+        for b in &d.bomben {
+            out.push(((basis + usize::from(b.platz).min(m.lasten.saturating_sub(1))) as u8, Some(m.last_lage(usize::from(b.platz), b.ort, b.v)), false));
+        }
     }
     out
 }
