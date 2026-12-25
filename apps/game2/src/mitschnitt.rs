@@ -3,7 +3,7 @@
 //
 // The offscreen checks (ruhe*.rs, bewegung.rs) wait for every picture before they draw the next, with one clock and one size.  The window has
 // two pictures on their way at once, its own clock (takt.rs), other work of the UI's device between them, pictures that are held back.  This
-// runs all of that: the app begins a game on the training area (--town: in the town), puts the player on the heath, walks, turns and shoots as
+// runs all of that: the app begins a game on the training area (--stadt: in the town, where the story begins), puts the player on the heath, walks, turns and shoots as
 // the phases say (PHASEN; no real input is taken or made, the pointer is never caught, no sound: it needs --stumm), and of each phase keeps so many pictures
 // in a row (the scene draws into textures of ours then; the window shows nothing of them) with the moments they show, where the camera was
 // and what they cost.  Written as DIR/PHASE_NN.png and DIR/zeiten.txt when all phases are through; then the app ends.
