@@ -320,7 +320,7 @@ fn uploads(t: &mut T, dev: &Device, level: &str, pack: &Pack) -> Option<()> {
         let gone = held.saturating_sub(dev.memory_reserved());
         t.ok(freed > room / 2 && gone > freed / 2, &format!("{level}: trim: {freed} of {room} bytes of arrays freed, the device holds {gone} bytes less at once"));
         // (the graphics card busy with something else for longer than a turn of its patience: one turn is too short and an error, many wait until it is done)
-        let viel = |t: &mut T| -> Option<()> {
+        let viel = |t: &mut T| -> Option<SubmitId> {
             let d = BufferDesc { size: 64 << 20, usage: BufferUsage::NONE, memory: MemoryKind::Device };
             let (a, b) = (t.res(dev.create_buffer(&d), "a buffer")?, t.res(dev.create_buffer(&d), "a buffer")?);
             let mut e = t.res(dev.encoder(), "encoder")?;
@@ -329,16 +329,28 @@ fn uploads(t: &mut T, dev: &Device, level: &str, pack: &Pack) -> Option<()> {
                 e.barrier(Access::COPY_WRITE, Access::COPY_WRITE);
             }
             let c = t.res(e.finish(), "finish")?;
-            t.res(dev.queue().submit([c]), "submit").map(|_| ())
+            t.res(dev.queue().submit([c]), "submit")
         };
         t.ok(Patience::default().turns as u64 * Patience::default().turn_ns >= 120_000_000_000, &format!("{level}: a renderer waits two minutes and more for a busy graphics card"));
         for (turns, geht) in [(1, false), (100_000, true)] {
-            t.res(r.reserve_textures(512, true, 64), "reserve_textures")?;
-            r.set_patience(Patience { turn_ns: 100_000, turns });
-            viel(t)?;
-            let aus = r.trim();
-            t.ok(if geht { aus.is_ok() } else { matches!(aus, Err(GpuError::Timeout)) }, &format!("{level}: trim beside other work, {turns} turns of a tenth of a millisecond: {aus:?}"));
-            t.res(dev.wait_idle(), "wait_idle")?;
+            // (a machine full of other work may hold this thread in the submission until a card in software is through with it, 18 s were
+            // seen: then there is nothing left to wait for, and it tries again)
+            for versuch in 1..=3 {
+                t.res(r.reserve_textures(512, true, 64), "reserve_textures")?;
+                r.set_patience(Patience { turn_ns: 100_000, turns });
+                let arbeit = viel(t)?;
+                let vorbei = dev.is_done(arbeit);
+                let aus = r.trim();
+                t.res(dev.wait(arbeit, 60_000_000_000), "wait")?;
+                t.res(dev.wait_idle(), "wait_idle")?;
+                if !geht && vorbei && versuch < 3 {
+                    continue;
+                }
+                let gut = if geht || vorbei { aus.is_ok() } else { matches!(aus, Err(GpuError::Timeout)) };
+                let war = if vorbei { " (done before it began)" } else { "" };
+                t.ok(gut, &format!("{level}: trim beside other work{war}, {turns} turns of a tenth of a millisecond: {aus:?}"));
+                break;
+            }
         }
     }
     Some(())
