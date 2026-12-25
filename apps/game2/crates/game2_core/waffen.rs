@@ -387,3 +387,13 @@ pub const PANZERFAUST_3: Waffe = Waffe { name: "Panzerfaust 3", munition: Muniti
 /// the Stinger's missile: it follows the heat its seeker locked on to (schuetze.rs), flares may lure it, it bursts beside what it reaches.  Its
 /// seeker sees within the cone `kegel` (the cosine of 2.5 degrees)
 pub const STINGER: Waffe = Waffe { name: "Stinger", munition: Munition::Spreng, kaliber: 70.0, durchschlag: 20.0, v0: 750.0, wirkung: 1.1, spreng: 5.0, ladung: 1.0, reichweite: 4_800.0, kegel: 0.999_048, sucht: Sucht::Luft, naehe: 1.5, scharf: 100.0, wucht: 200.0, ..LENK };
+
+// ---- (Munster) what the small drones carry (drohnenflug.rs): the kamikaze drones' warheads go off where the drone meets something, the
+// Bayraktar TB2's bombs fall from under its wings (Gefecht::sprengen: blast, crater, what near by gives way)
+
+/// the FPV drone's warhead: light, against what is not armoured
+pub const FPV_SPRENGKOPF: Waffe = Waffe { name: "FPV-Drohne", munition: Munition::Hohl, flug: Flug::Rakete, kaliber: 60.0, durchschlag: 90.0, splitter: 0.5, wirkung: 0.9, spreng: 4.0, ladung: 1.2, ..LEER };
+/// the Lancet-3's warhead: heavier, breaks a lorry and its load, tears a track at a near miss
+pub const LANCET_SPRENGKOPF: Waffe = Waffe { name: "Lancet-3", munition: Munition::Hohl, flug: Flug::Rakete, kaliber: 85.0, durchschlag: 180.0, splitter: 0.6, wirkung: 1.6, spreng: 6.0, ladung: 3.0, ..LEER };
+/// a bomb under the TB2's wings: it falls without a motor; a blast of 8 m, a crater of its own
+pub const DROHNENBOMBE: Waffe = Waffe { name: "Drohnenbombe", munition: Munition::Spreng, flug: Flug::Rakete, kaliber: 95.0, durchschlag: 60.0, splitter: 0.8, wirkung: 1.5, spreng: 8.0, ladung: 5.0, ..LEER };

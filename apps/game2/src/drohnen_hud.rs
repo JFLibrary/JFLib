@@ -32,6 +32,7 @@ fn stand(g: &Geraet) -> &'static str {
         Zustand::Heim => "kommt zurück",
         Zustand::Landet => "landet",
         Zustand::Liegt => "gelandet",
+        Zustand::Angriff => "Sturzflug",
         Zustand::Stuerzt => "stürzt ab",
         Zustand::Wrack | Zustand::Weg => "kein Bild",
     }
@@ -120,7 +121,8 @@ pub fn ecken(h: &mut Hud, s: &Spiel) {
     let Some(g) = s.gesteuerte() else { return };
     let a = g.art();
     let m = h.m;
-    let (b, hoch) = (if m.klein { 300.0 } else { 336.0 }, 132.0);
+    // (a bomber has a third line: its bombs)
+    let (b, hoch) = (if m.klein { 300.0 } else { 336.0 }, if a.bomben > 0 { 160.0 } else { 132.0 });
     let y = m.h - m.rand() - hoch;
     // ---- the drone, its battery, its signal
     let x = m.rand();
@@ -135,10 +137,14 @@ pub fn ecken(h: &mut Hud, s: &Spiel) {
     let voll = g.ladung();
     let farbe = if voll < 0.12 { ROT } else if voll < 0.28 { GELB } else { GRUEN };
     let zeit = g.akku.max(0.0) as i64;
-    for (i, (was, anteil, farbe, wert)) in [
+    let mut zeilen = alloc::vec![
         ("Akku", voll, farbe, format!("{}:{:02}", zeit / 60, zeit % 60)),
         ("Funk", g.signal, if g.signal < 0.2 { ROT } else if g.signal < 0.42 { GELB } else { GRUEN }, format!("{} %", (100.0 * g.signal + 0.5) as i64)),
-    ].into_iter().enumerate() {
+    ];
+    if a.bomben > 0 {
+        zeilen.push(("Bomben", g.bomben as f64 / a.bomben as f64, if g.bomben > 0 { GELB } else { ROT }, format!("{} / {}", g.bomben, a.bomben)));
+    }
+    for (i, (was, anteil, farbe, wert)) in zeilen.into_iter().enumerate() {
         let y = y + 82.0 + 28.0 * i as f64;
         h.text(x + 18.0, y, &t(was), Schrift::neu(16.0, LEISE));
         h.balken(x + 84.0, y - 10.0, b - 176.0, 9.0, anteil, farbe);
@@ -176,11 +182,22 @@ pub fn griffe(g: &Geraet) -> (Vec<Griff>, Vec<Griff>) {
     let hoch = Griff::neu("Leertaste Umschalt", "", "steigen, sinken");
     let heim = Griff::neu("R", "X", "zurückholen");
     let zoom = Griff::neu("maus-rad", "", "Zoom");
+    let bombe = Griff::neu("maus-r", "LB", "Bombe abwerfen");
     let (kurz, mehr): (Vec<Griff>, Vec<Griff>) = match a.form {
         Form::Schwebt => (alloc::vec![Griff::neu("W A S D", "LS", "fliegen"), hoch, zoom, heim, ab], alloc::vec![Griff::neu("maus", "RS", "drehen, Kamera neigen")]),
+        Form::Wendig => (alloc::vec![Griff::neu("W A S D", "LS", "fliegen"), Griff::neu("maus", "RS", "lenken"), hoch, heim, ab], alloc::vec![Griff::wort(t("Sie fliegt, wohin die Kamera zeigt.")), Griff::wort(t("Vor Hindernissen hält sie nicht an.")), Griff::wort(t("Bei einem Aufschlag geht ihr Sprengkopf hoch."))]),
         _ => {
-            let mehr = alloc::vec![Griff::neu("maus", "RS", "Kamera"), Griff::neu("W S", "", "schneller, langsamer"), Griff::neu("A D", "", "von Hand kurven"), Griff::wort(t("Ohne Tasten kreist sie von selbst."))];
-            (alloc::vec![Griff::neu("maus-l", "RT", "dort kreisen"), zoom, hoch, heim, ab], mehr)
+            let mut kurz = alloc::vec![Griff::neu("maus-l", "RT", if a.spreng.is_some() { "Ziel angreifen" } else { "dort kreisen" }), zoom, hoch, heim, ab];
+            if a.bomben > 0 {
+                kurz.insert(1, bombe);
+            }
+            let mut mehr = alloc::vec![Griff::neu("maus", "RS", "Kamera"), Griff::neu("W S", "", "schneller, langsamer"), Griff::neu("A D", "", "von Hand kurven"), Griff::wort(t("Ohne Tasten kreist sie von selbst."))];
+            if a.spreng.is_some() {
+                // (a kamikaze plane: the left button is its attack)
+                mehr.push(Griff::wort(t("Sie stürzt auf das Ziel im Bild.")));
+                mehr.push(Griff::wort(t("Bei einem Aufschlag geht ihr Sprengkopf hoch.")));
+            }
+            (kurz, mehr)
         }
     };
     let alle = kurz.iter().cloned().chain(mehr).collect();

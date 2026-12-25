@@ -5,17 +5,24 @@
 //   Modell     what a drone's own data say (content/fahrzeuge/NAME_masse.jfs): where it rests on its stand, its joints, its lens
 //   Geraet     one drone with its stand: how it stands or flies, its battery, its signal, its camera
 //   Form       Schwebt  stands in the air, its camera's head turns and zooms; it stops before what is in its way
-//              Steht    is only set up and looked at (the FPV drone, the Lancet: the user's decision of 2026-12-22, only reconnaissance flies)
+//              Wendig   (the FPV drone) fast, it flies where its camera looks; it stops before nothing: what it runs into goes up
 //              Flaeche  circles by itself about a place; the player leads the camera and sets the place anew (the left button)
 //              Bahn     the same, from the runway and back to it
 //   impl Spiel drohnen_einrichten, drohnen_tick (before the figure walks: its keys), drohnen_danach (after the shells: who was hit, what its
 //              camera made out), drohne_benutzen (E at a stand)
 //
-// They look: what a camera makes out is on the map, as with the field glasses (fernglas.rs) and Pegasus (aufklaerung.rs).  They come home when
+// Two of them carry a warhead (`Flugart::spreng`): the FPV drone and the Lancet-3 are kamikaze drones.  Where one meets something, on the ground,
+// on a vehicle, on a wall or on a tree, it goes off (Gefecht::sprengen, like a shell's blast: what stands near by is hurt, the earth gets its crater)
+// and is gone.  The FPV drone dives where the camera looks; the Lancet circles, and the left button sends it down onto the place in its picture.
+// A plane that is still on its way home lands without a blast (it is no longer diving; `Zustand::Landet`).  The Bayraktar TB2 is the bomber
+// (`Flugart::bomben`): four bombs hang under its wings (content/fahrzeuge/bayraktar_tb2_fluegel.jfs `lasten`), the right button (pad: LB) lets one go,
+// it falls from under the wing as the drone was flying (drohnenkiste.rs `Drohnen::bomben`) and goes off where it meets the ground or a vehicle.
+//
+// All of them look: what a camera makes out is on the map, as with the field glasses (fernglas.rs) and Pegasus (aufklaerung.rs).  They come home when
 // they are told to (R), when their battery runs low and when their signal breaks: what hovers comes down onto its stand, a plane beside it, where
 // one fetches it.  One that crashed or was shot down is gone: its box is empty then and is changed for a full one at the shelf, on the airfield a new
 // one is put on the stand.  Everything is worked out in the fixed tick with
-// physics::math: the same on every system, and nothing runs while no drone flies.
+// physics::math: the same on every system, and nothing runs while no drone flies (a bomb that falls still falls without a drone in the air).
 
 use alloc::format;
 use alloc::string::String;
@@ -31,10 +38,11 @@ use crate::beschuss::strahl;
 use crate::daten::{Daten, Wert};
 use crate::drohnenkiste::Arbeit;
 use crate::flugplatz::{BAHN_X, BAHN_Z, PLATZ_Y, ROLLWEG_X, SCHWER_QUER};
-use crate::gefecht::Luftziel;
+use crate::gefecht::{Luftziel, ZU_FUSS};
 use crate::haltung::Haltung;
 use crate::munster::{Karte, HALB};
 use crate::spiel::{Eingabe, Modus, Spiel, DT};
+use crate::waffen::{Waffe, DROHNENBOMBE, FPV_SPRENGKOPF, LANCET_SPRENGKOPF};
 use crate::welt::EBENE_LEUTE;
 
 const GRAD: f64 = core::f64::consts::PI / 180.0;
@@ -43,7 +51,7 @@ const G: f64 = 9.81;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Form {
     Schwebt,
-    Steht,
+    Wendig,
     Flaeche,
     Bahn,
 }
@@ -62,6 +70,10 @@ pub struct Flugart {
     /// how far it leans in a turn (degrees), its circle's radius (m)
     pub kurve: f64,
     pub kreis: f64,
+    /// its warhead (the FPV drone, the Lancet-3: a kamikaze drone): it goes off where it meets something; None: it carries none
+    pub spreng: Option<Waffe>,
+    /// how many bombs hang under it (the TB2: four)
+    pub bomben: u8,
     /// how high it goes at first and at most (m over its stand)
     pub hoehe: [f64; 2],
     /// how long it flies (s), how far the hand control reaches (m)
@@ -74,9 +86,9 @@ pub struct Flugart {
 }
 
 impl Flugart {
-    /// it takes off (two are only set up)
-    pub fn fliegt(&self) -> bool {
-        self.form != Form::Steht
+    /// it stands in the air by itself, its nose goes with its camera
+    pub fn schwebt(&self) -> bool {
+        matches!(self.form, Form::Schwebt | Form::Wendig)
     }
 
     pub fn flaeche(&self) -> bool {
@@ -91,23 +103,27 @@ macro_rules! masse {
 }
 
 const FLAECHE: Flugart = Flugart {
-    name: "", bau: "", masse: "", form: Form::Flaeche, tempo: [12.0, 16.0, 22.0], steigt: 3.0, kurve: 32.0, kreis: 80.0, hoehe: [90.0, 420.0], akku: 1200.0, funk: 3000.0, zoom: 12.0,
+    name: "", bau: "", masse: "", form: Form::Flaeche, tempo: [12.0, 16.0, 22.0], steigt: 3.0, kurve: 32.0, kreis: 80.0, spreng: None, bomben: 0, hoehe: [90.0, 420.0], akku: 1200.0, funk: 3000.0, zoom: 12.0,
     laut: 260.0, halb: 0.7,
 };
 
 pub const ARTEN: [Flugart; 10] = [
     Flugart { name: "Mavic 3", bau: "drohne_mavic", masse: masse!("mavic_3"), form: Form::Schwebt, tempo: [0.0, 10.0, 16.0], steigt: 6.0, kurve: 22.0, kreis: 0.0, hoehe: [12.0, 400.0], akku: 900.0, funk: 2600.0, laut: 130.0, halb: 0.30, ..FLAECHE },
-    Flugart { name: "FPV-Drohne", bau: "drohne_fpv", masse: masse!("fpv_drohne"), form: Form::Steht, ..FLAECHE },
+    Flugart { name: "FPV-Drohne", bau: "drohne_fpv", masse: masse!("fpv_drohne"), form: Form::Wendig, tempo: [0.0, 14.0, 32.0], steigt: 9.0, kurve: 38.0, kreis: 0.0, spreng: Some(FPV_SPRENGKOPF), hoehe: [12.0, 250.0], akku: 480.0, funk: 2200.0, zoom: 1.0, laut: 170.0, halb: 0.25, ..FLAECHE },
     Flugart { name: "Desert Hawk III", bau: "drohne_desert_hawk", masse: masse!("desert_hawk_iii"), kreis: 75.0, akku: 1000.0, funk: 2600.0, zoom: 10.0, laut: 200.0, halb: 0.6, ..FLAECHE },
     Flugart { name: "Leleka-100", bau: "drohne_leleka", masse: masse!("leleka_100"), tempo: [14.0, 18.0, 27.0], kreis: 95.0, hoehe: [110.0, 480.0], akku: 1500.0, funk: 3600.0, ..FLAECHE },
     Flugart { name: "RQ-20 Puma", bau: "drohne_puma", masse: masse!("rq_20_puma"), tempo: [11.0, 14.0, 21.0], kreis: 75.0, hoehe: [100.0, 420.0], akku: 1500.0, funk: 3400.0, halb: 0.9, ..FLAECHE },
-    Flugart { name: "Lancet-3", bau: "drohne_lancet", masse: masse!("lancet_3"), form: Form::Steht, ..FLAECHE },
+    Flugart { name: "Lancet-3", bau: "drohne_lancet", masse: masse!("lancet_3"), tempo: [15.0, 19.0, 28.0], kreis: 90.0, spreng: Some(LANCET_SPRENGKOPF), hoehe: [110.0, 450.0], akku: 1200.0, funk: 3400.0, zoom: 10.0, laut: 240.0, ..FLAECHE },
     Flugart { name: "Orlan-10", bau: "drohne", masse: masse!("orlan_10"), tempo: [22.0, 27.0, 38.0], steigt: 4.0, kurve: 35.0, kreis: 150.0, hoehe: [150.0, 700.0], akku: 2400.0, funk: 5000.0, zoom: 16.0, laut: 420.0, halb: 1.0, ..FLAECHE },
     Flugart { name: "Spy'Ranger 330", bau: "drohne_spy_ranger", masse: masse!("spy_ranger_330"), tempo: [15.0, 20.0, 29.0], steigt: 3.5, kreis: 110.0, hoehe: [130.0, 550.0], akku: 1800.0, funk: 4200.0, zoom: 16.0, laut: 300.0, halb: 1.0, ..FLAECHE },
     Flugart { name: "LUNA", bau: "drohne_luna", masse: masse!("luna"), tempo: [19.0, 23.0, 32.0], steigt: 4.0, kurve: 35.0, kreis: 130.0, hoehe: [150.0, 700.0], akku: 2400.0, funk: 5000.0, zoom: 16.0, laut: 450.0, halb: 1.2, ..FLAECHE },
-    Flugart { name: "Bayraktar TB2", bau: "drohne_tb2", masse: masse!("bayraktar_tb2"), form: Form::Bahn, tempo: [30.0, 38.0, 58.0], steigt: 6.0, kurve: 35.0, kreis: 330.0, hoehe: [320.0, 1200.0], akku: 3600.0, funk: 9000.0, zoom: 24.0, laut: 900.0, halb: 2.6, ..FLAECHE },
+    Flugart { name: "Bayraktar TB2", bau: "drohne_tb2", masse: masse!("bayraktar_tb2"), form: Form::Bahn, tempo: [30.0, 38.0, 58.0], steigt: 6.0, kurve: 35.0, kreis: 330.0, bomben: 4, hoehe: [320.0, 1200.0], akku: 3600.0, funk: 9000.0, zoom: 24.0, laut: 900.0, halb: 2.6, ..FLAECHE },
 ];
 pub const TB2: usize = 9;
+/// the TB2's bomb pylons in its own frame (m): the four stores of its model, in the order they are let go (the outer ones last)
+const TB2_LASTEN: [[f64; 2]; 4] = [[1.42, 0.0], [-1.42, 0.0], [2.02, 0.0], [-2.02, 0.0]];
+/// how low under the wing a bomb sits (m)
+const TB2_LAST_TIEFE: f64 = 0.80;
 /// what others run into of it: its body, its wings, its tail (its own frame, m; the ground station beside it: content/munster/masse.jfs)
 const TB2_KAESTEN: [[[f64; 3]; 2]; 3] = [[[-0.45, 0.0, -1.27], [0.45, 1.53, 3.04]], [[-6.0, 1.02, -0.5], [6.0, 1.46, 0.42]], [[-1.02, 0.85, -3.46], [1.02, 2.2, -1.27]]];
 
@@ -139,6 +155,8 @@ pub struct Modell {
     pub ruht: Iso,
     pub gelenke: Vec<Gelenk>,
     pub linse: Vec3,
+    /// how many loads it has of its own in the baked model, each its own piece (the TB2's four bombs: bild_drohnen.rs `wohin`)
+    pub lasten: usize,
 }
 
 impl Modell {
@@ -178,8 +196,27 @@ impl Modell {
             linse = linse + gelenke[n].ort;
             k = n;
         }
-        Ok(Modell { ruht: Iso::new(start, Quat::from_axis_angle(Vec3::X, -neigung * GRAD)), gelenke, linse })
+        Ok(Modell { ruht: Iso::new(start, Quat::from_axis_angle(Vec3::X, -neigung * GRAD)), gelenke, linse, lasten: a.bomben as usize })
     }
+
+    /// where a load `k` of the baked model is when it falls at `ort` with the way `v`: the piece's place, as `Geraet::teile` gives the
+    /// drone's (the bomb piece of bayraktar_tb2_fluegel.jfs `lasten`, built in the drone's frame at rest)
+    pub fn last_lage(&self, k: usize, ort: Vec3, v: Vec3) -> Iso {
+        let [x, z] = TB2_LASTEN.get(k).copied().unwrap_or([0.0, 0.0]);
+        let c = Vec3::new(x, TB2_LAST_TIEFE, z);
+        let r = Quat::from_rotation_arc(Vec3::Z, v.normalize_or_zero());
+        Iso::new(ort, r).mul(&Iso::at(-c)).mul(&umgekehrt(&self.ruht))
+    }
+}
+
+/// a bomb the TB2 has dropped: it falls from under the wing as the drone was flying (no motor, no fins) and goes off where it lands
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Bombe {
+    pub ort: Vec3,
+    pub v: Vec3,
+    /// how long since it was let go (s); which of the wings' loads it was (0 .. 3: its piece in the model)
+    pub seit: f64,
+    pub platz: u8,
 }
 
 /// what a drone does
@@ -198,6 +235,8 @@ pub enum Zustand {
     Landet,
     /// a plane on the ground beside its stand: somebody has to fetch it
     Liegt,
+    /// (a kamikaze plane) down onto the place the player picked in its picture; what it meets goes up
+    Angriff,
     /// hit, or its battery is empty
     Stuerzt,
     /// lost: broken on the ground, or gone altogether
@@ -251,6 +290,12 @@ pub struct Geraet {
     /// (it was turned by hand just now: which way)
     hand: Option<bool>,
     landeplatz: Option<Vec3>,
+    /// (a kamikaze plane) the place it dives onto; (a bomber) how many bombs still hang under it, whether the drop key was held last tick,
+    /// whether its warhead has gone off already
+    angriff: Option<Vec3>,
+    pub bomben: u8,
+    mg_war: bool,
+    gesprengt: bool,
     /// (TB2) what others run into while it is on the ground: each box and its middle
     koerper: Vec<(BodyId, Vec3)>,
     ding: Entity,
@@ -308,7 +353,7 @@ impl Geraet {
     pub fn teile(&self, m: &Modell, out: &mut Vec<Option<Iso>>) {
         let bewegte = m.bewegte();
         if self.zustand == Zustand::Weg {
-            out.extend(core::iter::repeat_n(None, 1 + bewegte.count()));
+            out.extend(core::iter::repeat_n(None, 1 + bewegte.count() + m.lasten));
             return;
         }
         let l = self.lage();
@@ -320,6 +365,11 @@ impl Geraet {
         for i in bewegte {
             let (jetzt, gebaut) = (self.gelenk(m, i, &l, k, steht), self.gelenk(m, i, &m.ruht, k, true));
             out.push(Some(jetzt.mul(&umgekehrt(&gebaut))));
+        }
+        // (its loads stay with the wings: one that was let go is gone)
+        let weg = m.lasten as u8 - self.bomben.min(m.lasten as u8);
+        for k in 0..m.lasten {
+            out.push((k as u8 >= weg).then_some(l.mul(&ruht)));
         }
     }
 
@@ -338,7 +388,12 @@ impl Geraet {
     pub fn ansicht(&self, m: &Modell) -> View {
         let ((s, c), (sn, cn)) = (sincos(self.blick[0]), sincos(self.blick[1]));
         let forward = Vec3::new(s * cn, sn, c * cn);
-        let up = Vec3::new(-s * sn, cn, -c * sn);
+        let mut up = Vec3::new(-s * sn, cn, -c * sn);
+        if self.art().form == Form::Wendig {
+            // (its camera is fixed: the picture leans with it, a little less than it does)
+            let (sr, cr) = sincos(0.45 * self.roll);
+            up = up * cr + Vec3::new(-c, 0.0, s) * sr;
+        }
         View { eye: self.lage().transform_point(m.linse) + forward * 0.10, forward, up }
     }
 
@@ -375,7 +430,10 @@ impl Geraet {
         (self.ort, self.kurs, self.nick, self.roll, self.v) = (l.pos, atan2(vorn.x, vorn.z), asin(vorn.y), 0.0, Vec3::ZERO);
         (self.akku, self.signal, self.funkloch, self.dreht, self.zoom) = (self.art().akku, 1.0, 0.0, 0.0, 1.0);
         (self.kreis, self.haelt, self.weite, self.hand, self.landeplatz) = (None, None, None, None, None);
-        self.blick = [self.kurs, -12.0 * GRAD];
+        (self.angriff, self.mg_war, self.gesprengt) = (None, false, false);
+        self.bomben = self.art().bomben;
+        // (one that flies where it looks begins level)
+        self.blick = [self.kurs, if self.art().form == Form::Wendig { 0.0 } else { -12.0 * GRAD }];
         self.sieht.clear();
     }
 
@@ -397,6 +455,8 @@ struct Griff {
     blick: [f64; 2],
     zoom: f64,
     feuer: bool,
+    /// (a bomber) the drop key, pressed just now
+    bombe: bool,
     heim: bool,
 }
 
@@ -473,7 +533,7 @@ impl Spiel {
         let ding = self.dinge.spawn_with((Pose::new(Transform::new(stand.pos, stand.rot)), Usable::boxed(m, h, "Drohne starten", &format!("drohne:{nr}")).with_reach(2.8)));
         let mut g = Geraet {
             nr, art, platz, stand, zustand: Zustand::Da, zeit: 0.0, ort: stand.pos, kurs: 0.0, nick: 0.0, roll: 0.0, v: Vec3::ZERO, akku: 0.0, signal: 1.0, funkloch: 0.0, kreis: None, soll_hoehe: 0.0,
-            blick: [0.0; 2], haelt: None, ruhig: 0.0, zoom: 1.0, sieht: Vec::new(), weite: None, dreht: 0.0, phase: 0.0, rollt: 0.0, hand: None, landeplatz: None, koerper: Vec::new(), ding,
+            blick: [0.0; 2], haelt: None, ruhig: 0.0, zoom: 1.0, sieht: Vec::new(), weite: None, dreht: 0.0, phase: 0.0, rollt: 0.0, hand: None, landeplatz: None, angriff: None, bomben: 0, mg_war: false, gesprengt: false, koerper: Vec::new(), ding,
         };
         if art == TB2 {
             for [a, b] in TB2_KAESTEN {
@@ -503,6 +563,7 @@ impl Spiel {
     pub(crate) fn drohnen_neu(&mut self) {
         self.drohne_loslassen();
         self.drohnen.leer.clear();
+        self.drohnen.bomben.clear();
         let mut alle = core::mem::take(&mut self.drohnen.geraete);
         for g in alle.iter_mut() {
             g.auflegen(&self.drohnen.modelle[g.art]);
@@ -532,7 +593,7 @@ impl Spiel {
     /// E at a stand
     pub(crate) fn drohne_benutzen(&mut self, nr: u32) {
         let Some(g) = self.drohnen.geraete.iter().find(|g| g.nr == nr) else { return };
-        if self.traegt() || self.drohnen.arbeit.is_some() || self.drohnen.steuert.is_some() || !g.art().fliegt() {
+        if self.traegt() || self.drohnen.arbeit.is_some() || self.drohnen.steuert.is_some() {
             return;
         }
         if self.haltung.haltung == Haltung::Liegen {
@@ -550,7 +611,7 @@ impl Spiel {
 
     /// the hand control up: it starts, if it still stands there
     pub fn drohne_steuern(&mut self, nr: u32) {
-        let Some(i) = self.drohnen.geraete.iter().position(|g| g.nr == nr && g.art().fliegt()) else { return };
+        let Some(i) = self.drohnen.geraete.iter().position(|g| g.nr == nr) else { return };
         self.haende_leeren();
         self.drohnen.steuert = Some(nr);
         let g = &mut self.drohnen.geraete[i];
@@ -580,6 +641,8 @@ impl Spiel {
 
     /// (before the figure walks) every drone in the air a tick on -> the keys that are left for the rest
     pub(crate) fn drohnen_tick(&mut self, e: &Eingabe) -> Eingabe {
+        // (a bomb that falls still falls without a drone in the air)
+        self.bomben_tick();
         if self.drohnen.geraete.is_empty() {
             return *e;
         }
@@ -590,9 +653,14 @@ impl Spiel {
             if e.benutzen || !da || self.modus != Modus::ZuFuss || self.schirm.is_some() {
                 self.drohne_loslassen();
             } else {
+                // (the right button drops a bomb: one for each press, not a whole row while it is held)
+                let war = self.drohnen.geraete.iter().find(|g| g.nr == nr).is_some_and(|g| g.mg_war);
+                if let Some(g) = self.drohnen.geraete.iter_mut().find(|g| g.nr == nr) {
+                    g.mg_war = e.mg;
+                }
                 griff = Some((nr, Griff {
                     vor: clamp(e.vor, -1.0, 1.0), seite: clamp(e.seite, -1.0, 1.0), hoch: f64::from(i8::from(e.bremse) - i8::from(e.sinken)),
-                    blick: [e.blick_x, e.blick_y], zoom: e.zoom, feuer: e.feuer, heim: e.zuruecksetzen || e.nachladen,
+                    blick: [e.blick_x, e.blick_y], zoom: e.zoom, feuer: e.feuer, bombe: e.mg && !war, heim: e.zuruecksetzen || e.nachladen,
                 }));
             }
             // (he stands and looks at the picture)
@@ -674,7 +742,6 @@ impl Spiel {
         let frei = self.modus == Modus::ZuFuss && self.drohnen.traegt.is_none() && self.drohnen.steuert.is_none();
         for g in &self.drohnen.geraete {
             let text = match (g.zustand, g.platz) {
-                (Zustand::Da, _) if !g.art().fliegt() => "",
                 (Zustand::Da, _) => "Drohne starten",
                 (Zustand::Liegt, _) => "Drohne holen und auflegen",
                 (Zustand::Wrack | Zustand::Weg, Platzart::Fest(_)) => "Neue Drohne auflegen",
@@ -757,6 +824,9 @@ impl Spiel {
         }
         if let Some(b) = griff.as_mut() {
             self.drohne_schaut(g, b);
+            if b.bombe && g.zustand == Zustand::Fliegt && a.bomben > 0 && g.bomben > 0 {
+                self.bombe_abwerfen(g);
+            }
         }
         self.drohne_haelt(g);
         let vorher = g.ort;
@@ -777,9 +847,11 @@ impl Spiel {
                 _ => self.schwebt_landet(g),
             },
             Zustand::Fliegt | Zustand::Heim => match a.form {
-                Form::Schwebt => self.schwebt(g, griff),
+                Form::Wendig if g.zustand == Zustand::Fliegt => self.wendig(g, griff),
+                Form::Schwebt | Form::Wendig => self.schwebt(g, griff),
                 _ => self.flaeche(g, griff),
             },
+            Zustand::Angriff => self.sturz(g, griff),
             _ => {}
         }
         // ---- what it meets
@@ -793,7 +865,20 @@ impl Spiel {
             if g.zustand == Zustand::Landet || g.zustand == Zustand::Start && a.form == Form::Bahn {
                 return;
             }
-            g.ort = if auf { Vec3::new(g.ort.x, boden + 0.12, g.ort.z) } else { vorher };
+            let ort = if auf { Vec3::new(g.ort.x, boden + 0.12, g.ort.z) } else { vorher };
+            if let Some(w) = a.spreng {
+                // (a kamikaze drone goes off where it meets something: what it hit, and what stands near by.  Its wreck lies under it)
+                if !g.gesprengt {
+                    g.gesprengt = true;
+                    self.drohne_sprengt(g.nr, ort, &w);
+                    self.melde("{} ist explodiert.", alloc::vec![String::from(a.name)]);
+                }
+                g.ort = Vec3::new(ort.x, boden + 0.12, ort.z);
+                (g.v, g.nick, g.roll) = (Vec3::ZERO, 0.0, 0.0);
+                self.drohne_verloren(g, Zustand::Wrack);
+                return;
+            }
+            g.ort = ort;
             if g.zustand != Zustand::Stuerzt {
                 self.melde("{} ist abgestürzt.", alloc::vec![String::from(a.name)]);
                 // (it falls down from what it met)
@@ -826,6 +911,69 @@ impl Spiel {
         }
     }
 
+    /// (a kamikaze drone, a bomb) a blast at `ort`: what stands near by is hurt, the earth gets its crater (Gefecht::sprengen)
+    fn drohne_sprengt(&mut self, nr: u32, ort: Vec3, w: &Waffe) {
+        if let Some(b) = self.gefecht.as_mut() {
+            b.sprengen(&mut self.sim, ort, w, ZU_FUSS, None, 0x4452_4F4E + nr, &mut self.laute);
+        }
+    }
+
+    /// (the TB2) one bomb off the wing, where it hangs; it keeps the drone's way
+    fn bombe_abwerfen(&mut self, g: &mut Geraet) {
+        let a = g.art();
+        let i = (a.bomben - g.bomben) as usize % TB2_LASTEN.len();
+        let [x, z] = TB2_LASTEN[i];
+        let ort = g.lage().transform_point(Vec3::new(x, TB2_LAST_TIEFE, z));
+        g.bomben -= 1;
+        let platz = (a.bomben - g.bomben - 1) as u8;
+        self.drohnen.bomben.push(Bombe { ort, v: g.v, seit: 0.0, platz });
+        self.laute.push(crate::umfeld::Laut { art: crate::umfeld::LautArt::Gurt, ort });
+    }
+
+    /// the bombs the TB2 has dropped: they fall, and where they meet the ground or a vehicle they go off
+    fn bomben_tick(&mut self) {
+        if self.drohnen.bomben.is_empty() {
+            return;
+        }
+        let f = Filter::mask(crate::welt::EBENE_WELT | crate::welt::EBENE_TUER | crate::welt::EBENE_AUTO | crate::welt::EBENE_LADUNG);
+        let mut alle = core::mem::take(&mut self.drohnen.bomben);
+        let mut schlaege: Vec<Vec3> = Vec::new();
+        let karte = self.karte.as_ref();
+        alle.retain_mut(|b| {
+            b.seit += DT;
+            b.v.y -= G * DT;
+            let schritt = b.v * DT;
+            let l = schritt.length();
+            let d = schritt * (1.0 / l.max(1e-9));
+            // (what lies on its way: the ground, a roof, a vehicle, a load)
+            let mut treffer = self.sim.world().ray_cast(b.ort, d, l, &f).map(|(_, h)| h.point);
+            if let Some(k) = karte {
+                let neu = b.ort + schritt;
+                let boden = grund(k, neu.x, neu.z);
+                if neu.y < boden && treffer.is_none_or(|p| p.y < boden) {
+                    treffer = Some(Vec3::new(neu.x, boden, neu.z));
+                }
+            }
+            match treffer {
+                Some(p) => {
+                    schlaege.push(p);
+                    false
+                }
+                None => {
+                    b.ort = b.ort + schritt;
+                    b.seit < 120.0 && b.ort.y > -500.0
+                }
+            }
+        });
+        for p in schlaege {
+            self.drohnen.bombennr = self.drohnen.bombennr.wrapping_add(1);
+            let nr = self.drohnen.bombennr;
+            let ort = p + Vec3::new(0.0, 0.08, 0.0);
+            self.drohne_sprengt(0x424F_4D00 + nr, ort, &DROHNENBOMBE);
+        }
+        self.drohnen.bomben = alle;
+    }
+
     /// the camera's head after the hand; the wheel zooms; the left button: a place to circle about
     fn drohne_schaut(&mut self, g: &mut Geraet, b: &mut Griff) {
         let a = g.art();
@@ -840,7 +988,7 @@ impl Spiel {
             let [tief, hoch] = NEIGT;
             g.blick = [wrap_angle(g.blick[0] - x), clamp(g.blick[1] - y, tief, hoch)];
             (g.haelt, g.ruhig) = (None, 0.0);
-            if a.form == Form::Schwebt {
+            if a.schwebt() {
                 g.kurs = g.blick[0];
             }
         }
@@ -848,8 +996,17 @@ impl Spiel {
             let v = g.ansicht(&self.drohnen.modelle[g.art]);
             match self.drohne_sieht(v.eye, v.forward) {
                 Some(p) => {
-                    g.kreis = Some(([p.x, p.z], a.kreis, true));
-                    g.haelt = Some(p);
+                    if a.spreng.is_some() {
+                        // (a kamikaze plane: down onto the place in its picture)
+                        g.angriff = Some(p);
+                        g.kreis = None;
+                        g.haelt = Some(p);
+                        g.zu(Zustand::Angriff);
+                        self.melde("{} greift an.", alloc::vec![String::from(a.name)]);
+                    } else {
+                        g.kreis = Some(([p.x, p.z], a.kreis, true));
+                        g.haelt = Some(p);
+                    }
                 }
                 None => self.melde("Dort ist kein Boden im Bild.", Vec::new()),
             }
@@ -870,7 +1027,7 @@ impl Spiel {
             return;
         }
         g.ruhig += DT;
-        if g.haelt.is_none() && g.ruhig > 0.12 && g.ruhig < 0.12 + 1.5 * DT && !matches!(g.zustand, Zustand::Rollt(_) | Zustand::RolltHeim(_) | Zustand::Start) && g.art().form != Form::Schwebt {
+        if g.haelt.is_none() && g.ruhig > 0.12 && g.ruhig < 0.12 + 1.5 * DT && !matches!(g.zustand, Zustand::Rollt(_) | Zustand::RolltHeim(_) | Zustand::Start) && !g.art().schwebt() {
             let v = g.ansicht(&self.drohnen.modelle[g.art]);
             g.haelt = self.drohne_sieht(v.eye, v.forward);
         }
@@ -971,13 +1128,17 @@ impl Spiel {
             vorn * (b.vor * a.tempo[2]) + rechts * (0.75 * b.seite * a.tempo[1]) + Vec3::Y * (hoch * a.steigt * if hoch < 0.0 { 0.8 } else { 1.0 })
         };
         g.hin(soll, 7.0);
-        // ---- it does not fly into anything: it stops before it
+        // ---- it does not fly into anything: it stops before it; on its way home it goes up over it
         let voraus = g.v * 0.55;
         if voraus.length() > 0.05 && self.drohne_stoesst(g, g.ort, g.ort + voraus) {
-            for v in [Vec3::new(0.0, g.v.y, 0.0), Vec3::new(g.v.x, 0.0, g.v.z), Vec3::ZERO] {
-                if v.length() < 0.01 || !self.drohne_stoesst(g, g.ort, g.ort + v * 0.55) {
-                    g.v = v;
-                    break;
+            if g.zustand == Zustand::Heim {
+                g.v = Vec3::Y * a.steigt;
+            } else {
+                for v in [Vec3::new(0.0, g.v.y, 0.0), Vec3::new(g.v.x, 0.0, g.v.z), Vec3::ZERO] {
+                    if v.length() < 0.01 || !self.drohne_stoesst(g, g.ort, g.ort + v * 0.55) {
+                        g.v = v;
+                        break;
+                    }
                 }
             }
         }
@@ -987,12 +1148,23 @@ impl Spiel {
             g.ort.y += (unten - g.ort.y).min(3.0 * DT);
             g.v.y = g.v.y.max(0.0);
         }
-        // ---- how it leans
-        let (s, c) = sincos(g.kurs);
-        let k = a.kurve * GRAD / a.tempo[2];
-        let (nick, roll) = (-k * (g.v.x * s + g.v.z * c), k * (g.v.z * s - g.v.x * c));
-        g.nick += clamp(nick - g.nick, -1.5 * DT, 1.5 * DT);
-        g.roll += clamp(roll - g.roll, -1.5 * DT, 1.5 * DT);
+        neigen(g, 1.5);
+    }
+
+    /// (the FPV drone) where its camera looks, up and down too; without a key, or without a hand, it stands in the air.  Nothing stops it before
+    /// what is in its way
+    fn wendig(&mut self, g: &mut Geraet, griff: Option<Griff>) {
+        let a = g.art();
+        let b = griff.unwrap_or_default();
+        let ((s, c), (sn, cn)) = (sincos(g.blick[0]), sincos(g.blick[1]));
+        let vor = b.vor * if b.vor < 0.0 { 0.6 * a.tempo[1] } else { a.tempo[2] };
+        let mut soll = Vec3::new(s * cn, sn, c * cn) * vor + Vec3::new(-c, 0.0, s) * (b.seite * a.tempo[1]) + Vec3::Y * (b.hoch * a.steigt);
+        if g.ort.y > g.stand.pos.y + a.hoehe[1] {
+            soll.y = soll.y.min(0.0);
+        }
+        g.hin(soll, 16.0);
+        g.ort = g.ort + g.v * DT;
+        neigen(g, 3.0);
     }
 
     /// (hovers) down onto its stand
@@ -1065,6 +1237,34 @@ impl Spiel {
         };
         let (kurs, dreht) = kreisen(g, mitte, g.radius(r), links);
         self.fliege_flaeche(g, Some(kurs), Some(dreht), v, g.soll_hoehe);
+    }
+
+    /// (a kamikaze plane) down onto the place the player picked in its picture; R calls it back
+    fn sturz(&mut self, g: &mut Geraet, griff: Option<Griff>) {
+        let a = g.art();
+        if griff.is_some_and(|b| b.heim) {
+            g.angriff = None;
+            g.zu(Zustand::Heim);
+            self.melde("{} kommt zurück.", alloc::vec![String::from(a.name)]);
+            return;
+        }
+        let Some(ziel) = g.angriff else {
+            g.zu(Zustand::Fliegt);
+            return;
+        };
+        let d = ziel - g.ort;
+        let weit = d.length();
+        let richtung = if weit > 0.05 { d * (1.0 / weit) } else { Vec3::new(0.0, -1.0, 0.0) };
+        g.hin(richtung * a.tempo[2], 12.0);
+        let v = g.v;
+        let flach = sqrt(v.x * v.x + v.z * v.z);
+        if flach > 0.5 {
+            g.kurs = atan2(v.x, v.z);
+        }
+        let nick = atan2(v.y, flach.max(0.1));
+        g.nick += clamp(nick - g.nick, -1.8 * DT, 1.8 * DT);
+        g.roll += clamp(-g.roll, -1.6 * DT, 1.6 * DT);
+        g.ort = g.ort + g.v * DT;
     }
 
     /// a plane towards a course (`dreht`: it turns that fast besides, rad/s), a speed and a height
@@ -1239,6 +1439,16 @@ impl Spiel {
             }
         }
     }
+}
+
+/// (what hovers) it leans the way it flies, so fast (rad/s)
+fn neigen(g: &mut Geraet, tempo: f64) {
+    let a = g.art();
+    let (s, c) = sincos(g.kurs);
+    let k = a.kurve * GRAD / a.tempo[2];
+    let (nick, roll) = (-k * (g.v.x * s + g.v.z * c), k * (g.v.z * s - g.v.x * c));
+    g.nick += clamp(nick - g.nick, -tempo * DT, tempo * DT);
+    g.roll += clamp(roll - g.roll, -tempo * DT, tempo * DT);
 }
 
 /// the course round a circle and how fast it turns there: straight at it from afar, along it when it is there

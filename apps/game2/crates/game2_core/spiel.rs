@@ -872,8 +872,9 @@ impl Spiel {
         }
     }
 
-    /// (4c) their tick before the physics: what the player does in his seat, the crews, the shells
-    fn panzer_tick(&mut self, e: &Eingabe) {
+    /// (4c) their tick before the physics: what the player does in his seat, the crews, the shells.  `vorfall`: the last thing that had
+    /// happened before this tick began (what the drones let off in it is new to the map's tick, karte_tick)
+    fn panzer_tick(&mut self, e: &Eingabe, vorfall: u32) {
         let mut eingabe = *e;
         if self.modus == Modus::ImPanzer && e.kuppeln {
             if let Some(i) = self.gefecht.as_ref().and_then(|g| g.ladewechsel(&self.sim)) {
@@ -994,7 +995,6 @@ impl Spiel {
                 g.ansage = g.festzurren(&mut self.sim, k).or(g.ansage.take());
             }
         }
-        let vorfall = g.vorfaelle.last().map_or(0, |v| v.nr);
         // (the howitzer's map: a digit lays the gun on a find of the Pegasus)
         if drin && b.waffe.is_some_and(|n| g.auf_fund_richten(n, self.karte.as_ref().map(|k| &*k.gelaende))) {
             b.waffe = None;
@@ -1442,6 +1442,8 @@ impl Spiel {
         if self.meldung.as_ref().is_some_and(|m| m.bis <= self.takt) {
             self.meldung = None;
         }
+        // (what has happened up to here: what the drones let off in this tick is new to the map's tick, karte_tick, as the shells are)
+        let vorfall = self.gefecht.as_ref().and_then(|g| g.vorfaelle.last()).map_or(0, |v| v.nr);
         // (0, the region) the ground under all that moves
         self.umkehren();
         self.land_tick();
@@ -1504,7 +1506,7 @@ impl Spiel {
         self.schicht_folgen();
         // (4c)
         drop(zeit);
-        self.panzer_tick(e);
+        self.panzer_tick(e, vorfall);
         let zeit = messe(Uhr::Danach);
         self.fernglas_schauen();
         self.mast_schauen();

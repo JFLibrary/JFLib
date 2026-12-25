@@ -741,8 +741,8 @@ impl Teile {
         let modelle = game2_core::drohnenflug::Modell::alle()?;
         let mut fliegt = Vec::new();
         for (a, m) in game2_core::drohnenflug::ARTEN.iter().zip(&modelle) {
-            // (the stand, the drone, each joint that moves)
-            let n = 2 + m.bewegte().count();
+            // (the stand, the drone, each joint that moves, its loads: the TB2's four bombs)
+            let n = 2 + m.bewegte().count() + m.lasten;
             let mut st = match h.stuecke(a.bau, n, crate::bild_drohnen::wohin(m))? {
                 Some(st) => st,
                 None => {

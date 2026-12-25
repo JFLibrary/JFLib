@@ -49,23 +49,21 @@ pub struct Drohnenart {
     pub bau: &'static str,
     /// the middle of a handle: how far to the side, how high over the bottom
     pub griff: [f64; 2],
-    /// it flies into its target and does not come back
-    pub einweg: bool,
 }
 
-const fn art(art: &'static str, name: &'static str, heben: &'static str, bau: &'static str, griff: [f64; 2], einweg: bool) -> Drohnenart {
-    Drohnenart { art, name, heben, bau, griff, einweg }
+const fn art(art: &'static str, name: &'static str, heben: &'static str, bau: &'static str, griff: [f64; 2]) -> Drohnenart {
+    Drohnenart { art, name, heben, bau, griff }
 }
 
 pub const ARTEN: [Drohnenart; 8] = [
-    art("mavic_3", "Mavic 3", "Mavic 3 aufheben", "drohne_mavic", [0.2395, 0.090], false),
-    art("fpv_drohne", "FPV-Drohne", "FPV-Drohne aufheben", "drohne_fpv", [0.2645, 0.125], true),
-    art("desert_hawk_iii", "Desert Hawk III", "Desert Hawk III aufheben", "drohne_desert_hawk", [0.4645, 0.160], false),
-    art("leleka_100", "Leleka-100", "Leleka-100 aufheben", "drohne_leleka", [0.5395, 0.170], false),
-    art("rq_20_puma", "RQ-20 Puma", "RQ-20 Puma aufheben", "drohne_puma", [0.5895, 0.185], false),
-    art("lancet_3", "Lancet-3", "Lancet-3 aufheben", "drohne_lancet", [0.6395, 0.200], true),
-    art("orlan_10", "Orlan-10", "Orlan-10 aufheben", "drohne", [0.6395, 0.235], false),
-    art("spy_ranger_330", "Spy'Ranger 330", "Spy'Ranger 330 aufheben", "drohne_spy_ranger", [0.6395, 0.215], false),
+    art("mavic_3", "Mavic 3", "Mavic 3 aufheben", "drohne_mavic", [0.2395, 0.090]),
+    art("fpv_drohne", "FPV-Drohne", "FPV-Drohne aufheben", "drohne_fpv", [0.2645, 0.125]),
+    art("desert_hawk_iii", "Desert Hawk III", "Desert Hawk III aufheben", "drohne_desert_hawk", [0.4645, 0.160]),
+    art("leleka_100", "Leleka-100", "Leleka-100 aufheben", "drohne_leleka", [0.5395, 0.170]),
+    art("rq_20_puma", "RQ-20 Puma", "RQ-20 Puma aufheben", "drohne_puma", [0.5895, 0.185]),
+    art("lancet_3", "Lancet-3", "Lancet-3 aufheben", "drohne_lancet", [0.6395, 0.200]),
+    art("orlan_10", "Orlan-10", "Orlan-10 aufheben", "drohne", [0.6395, 0.235]),
+    art("spy_ranger_330", "Spy'Ranger 330", "Spy'Ranger 330 aufheben", "drohne_spy_ranger", [0.6395, 0.215]),
 ];
 
 /// which drone is in a load of this kind
@@ -229,6 +227,9 @@ pub struct Drohnen {
     pub geraete: Vec<crate::drohnenflug::Geraet>,
     pub steuert: Option<u32>,
     pub(crate) nummer: u32,
+    /// (drohnenflug.rs) the TB2's bombs that were dropped and are still falling, their number
+    pub bomben: Vec<crate::drohnenflug::Bombe>,
+    pub bombennr: u32,
     /// the boxes whose drone did not come back
     pub leer: Vec<usize>,
 }
