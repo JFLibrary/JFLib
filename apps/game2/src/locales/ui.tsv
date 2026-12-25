@@ -2285,10 +2285,12 @@ fliegt	flying
 kommt zurück	coming back
 landet	landing
 gelandet	landed
+Sturzflug	dive
 stürzt ab	crashing
 kein Bild	no picture
 Kein Signal	No signal
 Akku	Battery
+Bomben	Bombs
 bis zum Platz	to its stand
 Funk schwach: höher oder näher an den Platz	Weak signal: higher, or nearer to the stand
 Steuerung abgeben	give the controls back
@@ -2297,9 +2299,17 @@ zurückholen	call it back
 fliegen	fly
 drehen, Kamera neigen	turn, tilt the camera
 dort kreisen	circle there
+Ziel angreifen	Attack the target
+Bombe abwerfen	Drop a bomb
 schneller, langsamer	faster, slower
 von Hand kurven	turn by hand
 Ohne Tasten kreist sie von selbst.	Without a key it circles by itself.
+Sie fliegt, wohin die Kamera zeigt.	It flies where the camera points.
+Vor Hindernissen hält sie nicht an.	It does not stop before obstacles.
+Sie stürzt auf das Ziel im Bild.	It dives onto the target in the picture.
+Bei einem Aufschlag geht ihr Sprengkopf hoch.	On impact its warhead goes off.
+{} greift an.	{} attacks.
+{} ist explodiert.	{} has exploded.
 {} startet.	{} takes off.
 {} ist getroffen.	{} has been hit.
 {}: Der Akku ist leer.	{}: the battery is empty.

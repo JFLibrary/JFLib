@@ -1,12 +1,14 @@
 // t_drohnenflug -- (Munster) game2 --test drohnenflug: the small drones that fly and look (game2_core drohnenflug.rs), driven by the game's own
-// input, without a window.  Each of the eight that fly goes the whole way: off its stand, up to its height, round a circle, a vehicle of the other
-// side made out by its camera, called home, on its stand again
+// input, without a window.  Each of the ten goes the whole way: off its stand, up to its height, round a circle, a vehicle of the other
+// side made out by its camera, called home, on its stand again.  The FPV drone and the Lancet-3 carry a warhead, the TB2 four bombs
 //
-//   daten       ten kinds, their data; on the stand every part is where the model has it; the FPV drone and the Lancet are only set up
+//   daten       ten kinds, their data; on the stand every part is where the model has it; who carries a warhead, who bombs
 //   flug        the whole way of each
 //   haende      the hand control: the soldier stands, no weapon in his hands, E gives it back and the drone goes on by itself
 //   heim        a low battery and a broken signal bring it home without him
 //   hindernis   what hovers stops before a wall
+//   anstossen   the FPV drone runs into the wall and goes off there: a blast on the map, its crater, nothing else near it hurt
+//   wirkung     the FPV drone and the Lancet dive onto a vehicle and go off on it; the TB2 drops its four bombs onto a vehicle
 //   verloren    shot down: it falls, its box is empty and is changed at the shelf, on the airfield a new one is put on the stand
 //   kiste       out of its box: no packing while it flies, packed when it is back
 //   gleich      twice the same way: the same places to the last bit
@@ -18,6 +20,7 @@ use alloc::vec::Vec;
 
 use game2_core::bauart::Art;
 use game2_core::drohnenflug::{Form, Geraet, Platzart, Zustand, ARTEN, TB2};
+use game2_core::gefecht::Was;
 use game2_core::drohnenkiste::{AUFBAU, REGAL};
 use game2_core::munster::Gelaende;
 use game2_core::spiel::{Eingabe, Spiel, DT};
@@ -30,6 +33,9 @@ use crate::Ctx;
 
 const NICHTS: Eingabe = crate::t_jet::NICHTS;
 const GRAD: f64 = core::f64::consts::PI / 180.0;
+/// the FPV drone and the Lancet in ARTEN
+const FPV: usize = 1;
+const LANCET: usize = 5;
 
 pub fn run(c: &mut Ctx) {
     let g = crate::app::munster_gelaende();
@@ -37,14 +43,20 @@ pub fn run(c: &mut Ctx) {
         let mut s = spiel(&g, |_| false)?;
         daten(c, &mut s)?;
         let ziel = gegner(&mut s)?;
-        for art in (0..ARTEN.len()).filter(|&a| ARTEN[a].fliegt()) {
+        for art in 0..ARTEN.len() {
             flug(c, &mut s, art, ziel)?;
         }
         haende(c, &mut s)?;
-        heim(c, &mut s)?;
+        for art in [0, FPV] {
+            heim(c, &mut s, art)?;
+        }
         hindernis(c, &mut s)?;
+        anstossen(c, &mut s)?;
+        wirkung(c, &mut s, ziel)?;
         verloren(c, &mut s)?;
-        kiste_fliegt(c, &mut s)?;
+        for art in ["mavic_3", "fpv_drohne", "lancet_3"] {
+            kiste_fliegt(c, &mut s, art)?;
+        }
         gleich(c, &g)
     };
     if let Err(e) = alle() {
@@ -113,28 +125,21 @@ fn daten(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     for (a, b) in ARTEN.iter().zip(&game2_core::drohnenkiste::ARTEN) {
         c.check(a.bau == b.bau && a.name == b.name, || format!("{} und {} stehen an derselben Stelle der Listen", a.name, b.name));
     }
-    c.check(ARTEN.iter().filter(|a| a.fliegt()).count() == 8 && ["FPV-Drohne", "Lancet-3"].iter().all(|n| ARTEN.iter().any(|a| a.name == *n && !a.fliegt())), || String::from("es fliegen nicht die acht Aufklärer"));
+    c.check(ARTEN[FPV].name == "FPV-Drohne" && ARTEN[FPV].form == Form::Wendig && ARTEN[LANCET].name == "Lancet-3" && ARTEN[LANCET].form == Form::Flaeche, || String::from("die FPV-Drohne und die Lancet fliegen nicht wie gedacht"));
+    // (the two kamikaze drones carry a warhead, the TB2 four bombs, no other one anything)
+    c.check(ARTEN[FPV].spreng.is_some() && ARTEN[LANCET].spreng.is_some() && ARTEN[TB2].bomben == 4 && ARTEN.iter().enumerate().all(|(i, a)| i == FPV || i == LANCET || a.spreng.is_none()) && ARTEN.iter().enumerate().all(|(i, a)| i == TB2 || a.bomben == 0), || String::from("die Kamikaze-Drohnen und der Bomber tragen nicht, was sie sollen"));
     let mut teile = Vec::new();
     for g in &s.drohnen.geraete {
         let (a, m) = (g.art(), &s.drohnen.modelle[g.art]);
         teile.clear();
         g.teile(m, &mut teile);
-        c.check(teile.len() == 1 + m.bewegte().count() && m.bewegte().count() >= 2, || format!("{}: {} Teile", a.name, teile.len()));
+        c.check(teile.len() == 1 + m.bewegte().count() + m.lasten && m.bewegte().count() >= 2 && m.lasten == usize::from(a.bomben), || format!("{}: {} Teile", a.name, teile.len()));
         for t in teile.iter().flatten() {
             let quer = (t.rot.rotate(Vec3::X) - g.stand.rot.rotate(Vec3::X)).length() + (t.rot.rotate(Vec3::Y) - g.stand.rot.rotate(Vec3::Y)).length();
             c.check((t.pos - g.stand.pos).length() < 1e-6 && quer < 1e-6, || format!("{}: ein Teil steht am Boden {:.4} m neben dem Modell, {quer:.5} verdreht", a.name, (t.pos - g.stand.pos).length()));
         }
-        if a.fliegt() {
-            c.check(a.tempo[1] <= a.tempo[2] && a.akku > 300.0 && a.funk > 1000.0 && a.zoom > 4.0, || format!("{}: {:?}", a.name, a.tempo));
-        }
-    }
-    // ---- the two that are only set up
-    for art in (0..ARTEN.len()).filter(|&a| !ARTEN[a].fliegt()) {
-        let nr = nr_von(s, art)?;
-        s.benutzen(&format!("drohne:{nr}"));
-        s.drohne_steuern(nr);
-        lauf(s, 60, &NICHTS);
-        c.check(s.drohnen.steuert.is_none() && von(s, nr)?.zustand == Zustand::Da, || format!("{} ist gestartet", ARTEN[art].name));
+        // (the FPV drone's camera is fixed and has no zoom)
+        c.check(a.tempo[1] <= a.tempo[2] && a.akku > 300.0 && a.funk > 1000.0 && (a.zoom > 4.0) != (a.form == Form::Wendig), || format!("{}: {:?}", a.name, a.tempo));
     }
     Ok(())
 }
@@ -168,7 +173,7 @@ fn flug(c: &mut Ctx, s: &mut Spiel, art: usize, ziel: Vec3) -> Result<(), String
     if oben.is_none() {
         return Err(format!("{n} fliegt nicht"));
     }
-    if a.form == Form::Schwebt {
+    if a.schwebt() {
         // ---- what hovers: it climbs with the key, stands still without, flies there with W
         lauf(s, 420, &Eingabe { bremse: true, ..NICHTS });
         lauf(s, 90, &NICHTS);
@@ -180,6 +185,10 @@ fn flug(c: &mut Ctx, s: &mut Spiel, art: usize, ziel: Vec3) -> Result<(), String
             hinsehen(s, nr, ziel)?;
             let g = mit(s, nr)?;
             g.kurs = g.blick[0];
+            if a.form == Form::Wendig {
+                // (it flies where it looks: level)
+                g.blick[1] = 0.0;
+            }
             let weit = flach(g.ort, ziel);
             if weit < 90.0 {
                 break;
@@ -187,14 +196,18 @@ fn flug(c: &mut Ctx, s: &mut Spiel, art: usize, ziel: Vec3) -> Result<(), String
             lauf(s, 30, &Eingabe { vor: 1.0, ..NICHTS });
         }
         lauf(s, 90, &NICHTS);
-        c.check(flach(von(s, nr)?.ort, ziel) < 110.0, || format!("{n}: kommt nicht hin: {:.0} m", flach(s.drohnen.geraete[0].ort, ziel)));
+        c.check(flach(von(s, nr)?.ort, ziel) < 110.0, || format!("{n}: kommt nicht hin: {:.0} m", s.gesteuerte().map_or(-1.0, |g| flach(g.ort, ziel))));
     } else {
-        // ---- a plane: the left button gives it the circle, it holds its height and its radius
-        hinsehen(s, nr, ziel)?;
-        s.tick(&Eingabe { feuer: true, ..NICHTS });
-        let g = mit(s, nr)?;
-        g.kreis = Some(([ziel.x, ziel.z], a.kreis, true));
-        c.check(g.kreis.is_some(), || format!("{n}: kein Kreis"));
+        // ---- a plane: the left button gives it the circle (a kamikaze plane: the attack, wirkung), it holds its height and its radius
+        if a.spreng.is_none() {
+            hinsehen(s, nr, ziel)?;
+            s.tick(&Eingabe { feuer: true, ..NICHTS });
+            let g = mit(s, nr)?;
+            g.kreis = Some(([ziel.x, ziel.z], a.kreis, true));
+            c.check(g.kreis.is_some(), || format!("{n}: kein Kreis"));
+        } else {
+            mit(s, nr)?.kreis = Some(([ziel.x, ziel.z], a.kreis, true));
+        }
         lauf(s, (70.0 / DT) as u32, &NICHTS);
         let (mut r, mut h) = ([f64::INFINITY, 0.0f64], [f64::INFINITY, 0.0f64]);
         for _ in 0..(40.0 / DT) as u32 {
@@ -283,8 +296,8 @@ fn haende(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     Ok(())
 }
 
-fn heim(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
-    let nr = nr_von(s, 0)?;
+fn heim(c: &mut Ctx, s: &mut Spiel, art: usize) -> Result<(), String> {
+    let (nr, n) = (nr_von(s, art)?, ARTEN[art].name);
     // ---- the battery: it goes in time and is there before it is empty
     starten(s, nr)?;
     lauf(s, 600, &Eingabe { bremse: true, ..NICHTS });
@@ -293,7 +306,7 @@ fn heim(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     let weit = flach(von(s, nr)?.ort, von(s, nr)?.stand.pos);
     mit(s, nr)?.akku = 160.0;
     let t = bis(s, 160.0, &NICHTS, |s| von(s, nr).is_ok_and(|g| !g.in_der_luft()));
-    c.check(t.is_some() && von(s, nr)?.zustand == Zustand::Da, || format!("mit wenig Akku aus {weit:.0} m: {:?}", s.drohnen.geraete.iter().find(|g| g.nr == nr).map(|g| (g.zustand, g.akku))));
+    c.check(t.is_some() && von(s, nr)?.zustand == Zustand::Da, || format!("{n}: mit wenig Akku aus {weit:.0} m: {:?}", s.drohnen.geraete.iter().find(|g| g.nr == nr).map(|g| (g.zustand, g.akku))));
     // ---- the signal: far away it breaks, and it comes back by itself
     starten(s, nr)?;
     lauf(s, 600, &Eingabe { bremse: true, ..NICHTS });
@@ -301,19 +314,18 @@ fn heim(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     g.ort = g.stand.pos + Vec3::new(1.03 * g.art().funk, 160.0, 0.0);
     lauf(s, 150, &NICHTS);
     let g = von(s, nr)?;
-    c.check(g.zustand == Zustand::Heim && g.signal < 0.06, || format!("am Ende des Funks: {:?}, {:.2}", g.zustand, g.signal));
+    c.check(g.zustand == Zustand::Heim && g.signal < 0.06, || format!("{n}: am Ende des Funks: {:?}, {:.2}", g.zustand, g.signal));
     let t = bis(s, 45.0, &NICHTS, |s| von(s, nr).is_ok_and(|g| g.signal > 0.1));
     let g = von(s, nr)?;
-    c.check(t.is_some() && g.zustand == Zustand::Heim, || format!("auf dem Heimweg: {:?}, {:.2}", g.zustand, g.signal));
+    c.check(t.is_some() && g.zustand == Zustand::Heim, || format!("{n}: auf dem Heimweg: {:?}, {:.2}", g.zustand, g.signal));
     s.panzer_zuruecksetzen();
     lauf(s, 5, &NICHTS);
     c.check(s.drohnen.geraete.iter().all(|g| g.zustand == Zustand::Da) && s.drohnen.steuert.is_none(), || String::from("R stellt nicht alle zurück"));
     Ok(())
 }
 
-fn hindernis(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
-    let nr = nr_von(s, 0)?;
-    // ---- a wall: the first thing in its way at five metres' height, looked for all round
+/// off its stand, five metres over it, before the nearest wall at that height (looked for all round), its nose to it -> how far that is
+fn vor_der_wand(s: &mut Spiel, nr: u32) -> Result<f64, String> {
     starten(s, nr)?;
     let o = von(s, nr)?.stand.pos + Vec3::Y * 5.0;
     lauf(s, 60, &Eingabe { bremse: true, ..NICHTS });
@@ -328,6 +340,13 @@ fn hindernis(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     let g = mit(s, nr)?;
     // (it still climbs from its start: it would go over the wall)
     (g.kurs, g.blick, g.v) = (w, [w, 0.0], Vec3::ZERO);
+    Ok(weit)
+}
+
+fn hindernis(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
+    let nr = nr_von(s, 0)?;
+    let weit = vor_der_wand(s, nr)?;
+    let o = von(s, nr)?.ort;
     let mut nah = f64::INFINITY;
     for _ in 0..900 {
         s.tick(&Eingabe { vor: 1.0, ..NICHTS });
@@ -336,6 +355,157 @@ fn hindernis(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     }
     let g = von(s, nr)?;
     c.check(g.zustand == Zustand::Fliegt && nah > g.art().halb && g.schnell() < 1.0, || format!("vor der Wand in {weit:.0} m: {:?}, {nah:.2} m davor, {:.1} m/s, {:.1} m höher", g.zustand, g.schnell(), g.ort.y - o.y));
+    s.panzer_zuruecksetzen();
+    lauf(s, 5, &NICHTS);
+    Ok(())
+}
+
+/// the FPV drone runs into the wall and goes off there: a blast on the map, its charge's crater, the drone is gone; no vehicle stands near it
+fn anstossen(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
+    let nr = nr_von(s, FPV)?;
+    let weit = vor_der_wand(s, nr)?;
+    let schaden = |s: &Spiel| s.gefecht.as_ref().map(|g| (g.an, g.geschosse.len(), g.panzer.iter().map(|p| p.schaden.struktur.to_bits()).collect::<Vec<_>>()));
+    let (vorher, letzter) = (schaden(s), s.gefecht.as_ref().and_then(|g| g.vorfaelle.last()).map_or(0, |v| v.nr));
+    let mut schnell = 0.0f64;
+    let mut wo = Vec3::ZERO;
+    let t = bis(s, 25.0, &Eingabe { vor: 1.0, ..NICHTS }, |s| {
+        let g = s.drohnen.geraete.iter().find(|g| g.nr == nr);
+        schnell = schnell.max(g.filter(|g| g.zustand == Zustand::Fliegt).map_or(0.0, |g| g.schnell()));
+        let fertig = g.is_some_and(|g| g.zustand == Zustand::Wrack);
+        if fertig {
+            wo = g.map_or(Vec3::ZERO, |g| g.ort);
+        }
+        fertig
+    });
+    c.check(t.is_some() && schnell > 12.0, || format!("die FPV-Drohne vor der Wand in {weit:.0} m: {:?}, höchstens {schnell:.0} m/s", s.drohnen.geraete.iter().find(|g| g.nr == nr).map(|g| (g.zustand, g.ort))));
+    let knall = s.gefecht.as_ref().and_then(|g| g.vorfaelle.iter().find(|v| v.nr > letzter && v.was == Was::Sprengung && v.zu_fuss && v.ladung > game2_core::munster::LADUNG_MIN));
+    // (5 m over the ground at the wall: its blast is there, and so high above the earth it digs no crater)
+    c.check(knall.is_some_and(|v| flach(v.ort, wo) < 2.0 && v.ort.y > boden(s, v.ort) + 3.0 && v.mass > 2.0), || format!("kein Einschlag der FPV-Drohne an der Wand ({knall:?}, Wrack {wo:?})"));
+    // (no vehicle stands at that wall: its blast hurts nothing)
+    c.check(schaden(s) == vorher, || String::from("ihr Einschlag an der Wand hat ein Fahrzeug beschädigt"));
+    lauf(s, 90, &NICHTS);
+    s.benutzen(&format!("drohne:{nr}"));
+    lauf(s, (AUFBAU / DT) as u32 + 5, &NICHTS);
+    c.check(von(s, nr)?.zustand == Zustand::Da, || String::from("es liegt keine neue FPV-Drohne auf ihrem Tisch"));
+    Ok(())
+}
+
+/// the warheads on a vehicle: the FPV drone flies into it, the Lancet dives onto it, each goes off on it; then the TB2 drops its four bombs,
+/// one of them onto a lorry, the rest on the open ground
+fn wirkung(c: &mut Ctx, s: &mut Spiel, ziel: Vec3) -> Result<(), String> {
+    // (a vehicle of the other side at `ziel`: where it stands now, how whole it is)
+    let feind = |s: &Spiel, wo: Vec3| -> Option<(Vec3, f64)> {
+        let g = s.gefecht.as_ref()?;
+        g.panzer.iter().map(|p| (p.lage(&s.sim).pos, p.schaden.struktur)).min_by(|a, b| (a.0 - wo).length().total_cmp(&(b.0 - wo).length())).filter(|x| (x.0 - wo).length() < 8.0)
+    };
+    let knall = |s: &Spiel, letzter: u32, ort: Vec3, r: f64| s.gefecht.as_ref().is_some_and(|g| g.vorfaelle.iter().any(|v| v.nr > letzter && v.was == Was::Sprengung && v.zu_fuss && v.ladung > game2_core::munster::LADUNG_MIN && (v.ort - ort).length() < r));
+    // ---- the FPV drone: its camera on the lorry, the stick forward
+    let (mitte, vorher) = feind(s, ziel).ok_or("kein Fahrzeug der anderen Seite am Ziel")?;
+    let letzter = s.gefecht.as_ref().and_then(|g| g.vorfaelle.last()).map_or(0, |v| v.nr);
+    let nr = nr_von(s, FPV)?;
+    starten(s, nr)?;
+    let o = Vec3::new(mitte.x - 70.0, boden(s, Vec3::new(mitte.x - 70.0, 0.0, mitte.z)) + 45.0, mitte.z);
+    let d = mitte - o;
+    let g = mit(s, nr)?;
+    (g.ort, g.v) = (o, Vec3::ZERO);
+    g.kurs = atan2(d.x, d.z);
+    g.blick = [g.kurs, atan2(d.y, sqrt(d.x * d.x + d.z * d.z))];
+    let t = bis(s, 25.0, &Eingabe { vor: 1.0, ..NICHTS }, |s| von(s, nr).is_ok_and(|g| g.zustand == Zustand::Wrack));
+    c.check(t.is_some() && knall(s, letzter, mitte, 9.0), || format!("die FPV-Drohne schlägt nicht auf dem Fahrzeug ein: {:?}", von(s, nr).map(|g| (g.zustand, g.ort))));
+    let nach = feind(s, ziel).ok_or("das Fahrzeug ist fort")?.1;
+    c.check(nach < vorher - 0.05, || format!("der Sprengkopf der FPV-Drohne hat das Fahrzeug nicht beschädigt: {vorher:.2} -> {nach:.2}"));
+    lauf(s, 90, &NICHTS);
+    s.benutzen(&format!("drohne:{nr}"));
+    lauf(s, (AUFBAU / DT) as u32 + 5, &NICHTS);
+    c.check(von(s, nr)?.zustand == Zustand::Da, || String::from("keine neue FPV-Drohne auf ihrem Tisch"));
+    // ---- the Lancet: a second lorry beside it; its camera on it, the left button: down onto it
+    let platz2 = Vec3::new(ziel.x - 14.0, 0.0, ziel.z);
+    let platz2 = Vec3::new(platz2.x, boden(s, platz2) + 0.1, platz2.z);
+    s.panzer_dazu(Art::ManSv, (platz2, 0.7), (platz2, 0.7));
+    let (mitte, vorher) = feind(s, platz2).ok_or("kein zweites Fahrzeug am Ziel")?;
+    let letzter = s.gefecht.as_ref().and_then(|g| g.vorfaelle.last()).map_or(0, |v| v.nr);
+    let nr = nr_von(s, LANCET)?;
+    starten(s, nr)?;
+    let b = Vec3::new(mitte.x - 70.0, 0.0, mitte.z);
+    let o = Vec3::new(b.x, boden(s, b) + 60.0, b.z);
+    let unten = Vec3::new(mitte.x, boden(s, mitte), mitte.z);
+    let d = unten - o;
+    let g = mit(s, nr)?;
+    (g.ort, g.v, g.soll_hoehe) = (o, Vec3::ZERO, o.y);
+    g.kreis = Some(([o.x, o.z], g.art().kreis, true));
+    g.akku = g.art().akku;
+    g.blick = [atan2(d.x, d.z), atan2(d.y, sqrt(d.x * d.x + d.z * d.z))];
+    s.tick(&Eingabe { feuer: true, ..NICHTS });
+    c.check(von(s, nr)?.zustand == Zustand::Angriff, || format!("die Lancet greift nicht an: {:?}", s.gesteuerte().map(|g| (g.zustand, g.ort))));
+    let t = bis(s, 40.0, &NICHTS, |s| von(s, nr).is_ok_and(|g| g.zustand == Zustand::Wrack));
+    c.check(t.is_some() && knall(s, letzter, unten, 12.0), || format!("die Lancet schlägt nicht auf dem Fahrzeug ein: {:?}", von(s, nr).map(|g| (g.zustand, g.ort))));
+    let nach = feind(s, platz2).ok_or("das zweite Fahrzeug ist fort")?.1;
+    c.check(nach < vorher - 0.05, || format!("der Sprengkopf der Lancet hat das Fahrzeug nicht beschädigt: {vorher:.2} -> {nach:.2}"));
+    lauf(s, 90, &NICHTS);
+    s.benutzen(&format!("drohne:{nr}"));
+    lauf(s, (AUFBAU / DT) as u32 + 5, &NICHTS);
+    c.check(von(s, nr)?.zustand == Zustand::Da, || String::from("keine neue Lancet auf ihrem Platz"));
+    // ---- the TB2: four bombs under its wings; the right button lets one go
+    let nr = nr_von(s, TB2)?;
+    s.benutzen(&format!("drohne:{nr}"));
+    let oben = bis(s, 150.0, &NICHTS, |s| von(s, nr).is_ok_and(|g| g.zustand == Zustand::Fliegt));
+    let g = von(s, nr)?;
+    let mut teile = Vec::new();
+    g.teile(&s.drohnen.modelle[g.art], &mut teile);
+    c.check(oben.is_some() && g.bomben == 4 && teile.len() >= 4 && teile[teile.len() - 4..].iter().all(|x| x.is_some()), || format!("die TB2 steigt nicht mit vier Bomben auf: {:?}, {:?}", von(s, nr).map(|g| (g.zustand, g.bomben)), teile.len()));
+    // (over a lorry of the other side at `ziel`, 60 m up: the bomb comes down where the drone is heading for)
+    let (mitte, _) = feind(s, ziel).ok_or("kein Fahrzeug am Ziel")?;
+    let v = von(s, nr)?.v;
+    let t = sqrt(2.0 * 60.0 / 9.81);
+    let o = Vec3::new(mitte.x - v.x * t, boden(s, mitte) + 60.0, mitte.z - v.z * t);
+    let g = mit(s, nr)?;
+    (g.ort, g.kurs, g.roll) = (o, atan2(v.x, v.z), 0.0);
+    g.soll_hoehe = o.y;
+    g.bomben = 4;
+    s.tick(&Eingabe { mg: true, ..NICHTS });
+    let b = *s.drohnen.bomben.last().ok_or("die TB2 hat keine Bombe abgeworfen")?;
+    let rest = von(s, nr)?.bomben;
+    c.check(rest == 3, || format!("nach dem ersten Abwurf hängen noch {rest} Bomben"));
+    // (held, it lets no second one go)
+    s.tick(&Eingabe { mg: true, ..NICHTS });
+    c.check(s.drohnen.bomben.len() == 1 && von(s, nr)?.bomben == 3, || String::from("die gehaltene Taste wirft eine zweite Bombe ab"));
+    s.tick(&NICHTS);
+    // (where it comes down: no motor, its way sideways stays, gravity pulls it down)
+    let mut t = (b.v.y + sqrt(b.v.y * b.v.y + 2.0 * 9.81 * (b.ort.y - boden(s, b.ort)).max(0.0))) / 9.81;
+    let mut q = Vec3::new(b.ort.x + b.v.x * t, 0.0, b.ort.z + b.v.z * t);
+    q.y = boden(s, q);
+    t = (b.v.y + sqrt(b.v.y * b.v.y + 2.0 * 9.81 * (b.ort.y - q.y).max(0.0))) / 9.81;
+    let q = Vec3::new(b.ort.x + b.v.x * t, q.y, b.ort.z + b.v.z * t);
+    let platz3 = q + Vec3::Y * 0.1;
+    s.panzer_dazu(Art::ManSv, (platz3, 0.7), (platz3, 0.7));
+    let letzter = s.gefecht.as_ref().and_then(|g| g.vorfaelle.last()).map_or(0, |v| v.nr);
+    let erde = s.karte.as_ref().map_or(0, |k| k.erde.stand);
+    let t1 = bis(s, 20.0, &NICHTS, |s| s.drohnen.bomben.is_empty());
+    c.check(t1.is_some() && knall(s, letzter, q, 3.0), || format!("die Bombe schlägt nicht ein: {:?}, berechnet {q:?}", s.drohnen.bomben));
+    c.check(s.karte.as_ref().is_some_and(|k| k.erde.stand > erde), || String::from("die Bombe hat keinen Krater gegraben"));
+    let schaden = s.gefecht.as_ref().and_then(|g| g.panzer.iter().filter(|p| (p.lage(&s.sim).pos - q).length() < 12.0).map(|p| p.schaden.struktur).fold(None, |a: Option<f64>, b| Some(a.map_or(b, |a| a.min(b)))));
+    c.check(schaden.is_some_and(|x| x < 0.99), || format!("die Bombe hat den Lkw an {q:?} nicht beschädigt: {schaden:?}"));
+    // (the other three: one for each press, and no more than four)
+    for _ in 0..3 {
+        s.tick(&Eingabe { mg: true, ..NICHTS });
+        s.tick(&NICHTS);
+    }
+    let (rest, luft) = (von(s, nr)?.bomben, s.drohnen.bomben.len());
+    c.check(rest == 0 && luft == 3, || format!("die TB2 hat nicht vier Bomben abgeworfen: {rest} übrig, {luft} fallen"));
+    s.tick(&Eingabe { mg: true, ..NICHTS });
+    c.check(von(s, nr)?.bomben == 0 && s.drohnen.bomben.len() == 3, || String::from("die TB2 wirft mehr als vier Bomben ab"));
+    s.tick(&NICHTS);
+    let g = von(s, nr)?;
+    let mut teile = Vec::new();
+    g.teile(&s.drohnen.modelle[g.art], &mut teile);
+    c.check(teile.len() >= 4 && teile[teile.len() - 4..].iter().all(|x| x.is_none()), || String::from("die Bomben hängen noch unter den Flügeln"));
+    let letzter = s.gefecht.as_ref().and_then(|g| g.vorfaelle.last()).map_or(0, |v| v.nr);
+    let t2 = bis(s, 30.0, &NICHTS, |s| s.drohnen.bomben.is_empty());
+    let knalls = s.gefecht.as_ref().map_or(0, |g| g.vorfaelle.iter().filter(|v| v.nr > letzter && v.was == Was::Sprengung && v.ladung > 4.0).count());
+    c.check(t2.is_some() && knalls == 3, || format!("die drei letzten Bomben: {knalls} Einschläge, {:?} noch in der Luft", s.drohnen.bomben));
+    // ---- back, and all on their stands again
+    s.tick(&Eingabe { benutzen: true, ..NICHTS });
+    c.check(s.drohnen.steuert.is_none(), || String::from("E gibt die Steuerung der TB2 nicht ab"));
     s.panzer_zuruecksetzen();
     lauf(s, 5, &NICHTS);
     Ok(())
@@ -360,13 +530,13 @@ fn verloren(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
 }
 
 /// out of its box on the yard: it flies as those on the airfield do
-fn kiste_fliegt(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
-    let n = kiste(s, "mavic_3");
+fn kiste_fliegt(c: &mut Ctx, s: &mut Spiel, art: &str) -> Result<(), String> {
+    let n = kiste(s, art);
     hin(s, 0.0, 790.0, 0.0);
-    c.check(nimm(s, n), || String::from("die Kiste der Mavic nicht genommen"));
+    c.check(nimm(s, n), || format!("{art}: die Kiste nicht genommen"));
     lauf(s, 40, &NICHTS);
     let p = s.figur.position + Vec3::new(0.0, 0.0, -2.5);
-    c.check(s.drohne_aufstellen(Iso::new(Vec3::new(p.x, boden(s, p), p.z), Quat::from_axis_angle(Vec3::Y, 0.4))), || String::from("nicht aufgestellt"));
+    c.check(s.drohne_aufstellen(Iso::new(Vec3::new(p.x, boden(s, p), p.z), Quat::from_axis_angle(Vec3::Y, 0.4))), || format!("{art}: nicht aufgestellt"));
     let nr = s.drohnen.geraete.iter().find(|g| g.platz == Platzart::Kiste(n)).map(|g| g.nr).ok_or("ohne Drohne aufgestellt")?;
     lauf(s, 20, &NICHTS);
     starten(s, nr)?;
@@ -374,20 +544,20 @@ fn kiste_fliegt(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     s.tick(&Eingabe { benutzen: true, ..NICHTS });
     s.benutzen(&format!("kistenplatz:{n}"));
     lauf(s, (AUFBAU / DT) as u32 + 5, &NICHTS);
-    c.check(s.drohnen.aufgestellt(n).is_some() && von(s, nr)?.zustand == Zustand::Fliegt, || String::from("eingepackt, während sie fliegt"));
+    c.check(s.drohnen.aufgestellt(n).is_some() && von(s, nr)?.zustand == Zustand::Fliegt, || format!("{art}: eingepackt, während sie fliegt"));
     // ---- shot down: packed the box is empty; at the shelf it is changed
     s.drohne_abschiessen(nr);
-    c.check(bis(s, 25.0, &NICHTS, |s| von(s, nr).is_ok_and(|g| g.zustand == Zustand::Wrack)).is_some() && s.drohnen.leer.contains(&n), || String::from("abgestürzt ist ihre Kiste nicht leer"));
+    c.check(bis(s, 25.0, &NICHTS, |s| von(s, nr).is_ok_and(|g| g.zustand == Zustand::Wrack)).is_some() && s.drohnen.leer.contains(&n), || format!("{art}: abgestürzt ist ihre Kiste nicht leer"));
     s.benutzen(&format!("kistenplatz:{n}"));
     lauf(s, (AUFBAU / DT) as u32 + 5, &NICHTS);
-    c.check(s.drohnen.traegt == Some(n) && s.drohnen.geraete.len() == ARTEN.len(), || format!("die leere Kiste nicht in den Händen; {} Drohnen", s.drohnen.geraete.len()));
+    c.check(s.drohnen.traegt == Some(n) && s.drohnen.geraete.len() == ARTEN.len(), || format!("{art}: die leere Kiste nicht in den Händen; {} Drohnen", s.drohnen.geraete.len()));
     s.tick(&Eingabe { feuer: true, ..NICHTS });
-    c.check(s.drohnen.vorschau.is_none(), || String::from("eine leere Kiste lässt sich aufstellen"));
+    c.check(s.drohnen.vorschau.is_none(), || format!("{art}: eine leere Kiste lässt sich aufstellen"));
     hin(s, REGAL[0], REGAL[1] + 1.2, 0.0);
     s.tick(&Eingabe { benutzen: true, ..NICHTS });
     c.check(!s.drohnen.leer.contains(&n) && s.drohnen.traegt == Some(n), || {
         let d = s.figur.position - Vec3::new(REGAL[0], s.figur.position.y, REGAL[1]);
-        format!("am Regal nicht getauscht: leer {}, in der Hand {:?}, {:.1} / {:.1} m vor dem Regal, {:?}", s.drohnen.leer.contains(&n), s.drohnen.traegt, d.x, d.z, s.meldung.as_ref().map(|m| &m.text))
+        format!("{art}: am Regal nicht getauscht: leer {}, in der Hand {:?}, {:.1} / {:.1} m vor dem Regal, {:?}", s.drohnen.leer.contains(&n), s.drohnen.traegt, d.x, d.z, s.meldung.as_ref().map(|m| &m.text))
     });
     s.kiste_abstellen(true);
     Ok(())
@@ -397,7 +567,7 @@ fn gleich(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let weg = || -> Result<Vec<[u64; 3]>, String> {
         let mut s = spiel(g, |_| false)?;
         let mut out = Vec::new();
-        for art in [0, 6] {
+        for art in [0, FPV, LANCET, 6] {
             let nr = nr_von(&s, art)?;
             starten(&mut s, nr)?;
             for k in 0..900u32 {
