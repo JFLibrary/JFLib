@@ -2,7 +2,7 @@
 //
 //   stehen     each kind stands where it is put and sleeps; a stack; a fall from a stack; a push; a hundred of them cost next to nothing
 //   gabel      into the pocket, up, away, down, out again: every kind with a pocket; what stands on it comes along; one onto another
-//   nicht      too heavy; not far enough under it; at a wrong height the forks push; sideways the pocket's walls
+//   nicht      too heavy; not far enough under it; at a wrong height the forks push; sideways the pocket's walls; a little beside the opening
 //   rampe      the forks rise before the ramp by themselves and are as low as before behind it
 //   flug       up a ramp into the C-5, set down, lashed when it shuts, flown, out again; what keeps the ramps open; what a wreck leaves
 //   zurueck    R puts all back
@@ -12,7 +12,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use game2_core::bauart::Art;
-use game2_core::ladung::{sorte_nr, Gabelstand, Halt, SORTEN};
+use game2_core::ladung::{sorte_nr, Gabelstand, Halt, FINDET, SORTEN};
 use game2_core::spiel::{Eingabe, Spiel, DT};
 use physics::{Iso, Vec3};
 
@@ -299,6 +299,22 @@ fn nicht(c: &mut Ctx) -> Result<(), String> {
     lauf(&mut s, 60 * 3, &Eingabe { seite: 1.0, ..NICHTS });
     let um = wo(&s, n).pos.x - x;
     c.check(um > 0.12 && um < 0.35, || format!("große Kiste: der Seitenschub nimmt sie {um:.2} m mit"));
+    // ---- a tine a little beside its opening (0.12 m off the middle it still fits): it slides in; further beside it the driver is told, he is
+    // never left before it without a word
+    for (x, hinein) in [(0.126, true), (-0.126, true), (0.16, false), (-0.16, false)] {
+        let mut s = mit_stapler(12.0)?;
+        let n = dazu(&mut s, "ladung_kiste_gross", x, 0.0, 0.0, 0.0);
+        lauf(&mut s, 60, &NICHTS);
+        arm(&mut s, 0, -1.0, |_| false);
+        fahren(&mut s, 0.0, 3.25, 0.8);
+        let (drin, z) = (s.gefecht.as_ref().is_some_and(|g| g.ladung.stuecke[n].drin), wo(&s, n).pos.z);
+        let seite = match s.gefecht.as_ref().and_then(|g| g.gabelstand(&s.sim)) { Some(Gabelstand::Vor { seite, .. }) => seite, _ => 0.0 };
+        c.check(drin == hinein && (!hinein || z.abs() < 0.1) && (hinein || seite.abs() > FINDET), || format!("große Kiste {x} m daneben: die Zinken sind drin {drin}, sie steht bei {z:.2}, gemeldet {seite:.3} m zur Seite"));
+        if hinein {
+            arm(&mut s, 0, 1.0, |s| hub(s) > 0.2);
+            c.check(matches!(halt(&s, n), Halt::Gabel { .. }), || format!("große Kiste {x} m daneben: angehoben {:?}", halt(&s, n)));
+        }
+    }
     Ok(())
 }
 
@@ -461,6 +477,14 @@ fn auf_dem_platz(c: &mut Ctx) -> Result<(), String> {
     lauf(&mut s, 60 * 26, &NICHTS);
     let (tief, ganz) = (oben - lage(&s).pos.y, p(&s).schaden.struktur);
     c.check((tief - 1.15).abs() < 0.04 && ganz == 1.0, || format!("C-5: auf dem Platz kniet sie {tief:.2} m tief, heil {ganz:.2}"));
+    // (shut and opened again it has not crept off its place: what the forklift set down in it lies where it was)
+    let a = lage(&s).pos;
+    for _ in 0..2 {
+        s.tick(&Eingabe { auf: true, ..NICHTS });
+        lauf(&mut s, 60 * 26, &NICHTS);
+    }
+    let um = (lage(&s).pos - a).length();
+    c.check(um < 0.02, || format!("C-5: geschlossen und wieder offen steht sie {um:.3} m daneben"));
     Ok(())
 }
 

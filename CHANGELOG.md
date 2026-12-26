@@ -622,6 +622,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** on the training area lettering on signs, boards and boxes keeps its fine parts at a distance: a coarser level takes over only where the difference is less than a pixel (the sign ÜBUNGSMINEN had lost its dots from six metres on, small letters vanished whole further away)
 - **game2:** parked helicopters and planes stand still on the training area: 26 of them hopped by half a millimetre to nearly three on their springs for ever (a tail wheel that carries little lost the ground while its spring still pushed; the tyres' friction threw a light airframe from side to side)
 - **game2:** a wreck that rests under water no longer burns on
+- **game2:** the forklift's tines find into a load's opening up to 12 mm beside it, as far as the driver is told nothing (they pushed the box ahead of them without a word: 'noch 0,0 m'); right before the load he is told of whatever keeps them out
 
 ### Security
 

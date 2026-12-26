@@ -251,6 +251,8 @@ const FREI: u32 = EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO | EBENE_PAN
 const DRIN: f64 = 0.62;
 /// tines that point into a pocket (the cosine of the angle between them)
 const GERADE: f64 = 0.990;
+/// so far beside its opening (m) a tine still finds in, the pocket's wall slides over then; the driver is told of more
+pub const FINDET: f64 = 0.012;
 /// how fast the forks rise by themselves before rising ground (m/s), how much air they keep over it (m)
 const SCHWIMMT: f64 = 1.3;
 const LUFT: f64 = 0.022;
@@ -880,7 +882,7 @@ impl Gefecht {
             let Some(o) = sim.iso(s.koerper) else { continue };
             let u = o.mul(&unten(s.halb()));
             let bl = blick(&s, g, &u.inv_mul(&f), x);
-            let passt = bl.is_some_and(|b| b.gerade && b.hoehe && b.seite.iter().all(|s| s.0 == 0.0));
+            let passt = bl.is_some_and(|b| b.gerade && b.hoehe && b.seite.iter().all(|s| s.0.abs() <= FINDET));
             let mut drin = s.drin;
             match bl {
                 Some(b) if b.tief > 0.0 => drin |= passt && b.tief < 0.5,
