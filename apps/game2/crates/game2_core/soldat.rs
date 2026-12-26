@@ -49,6 +49,8 @@ pub const GLASHALTUNG_JFS: &str = include_str!("../../content/militaer/glashaltu
 pub const KISTE: usize = GLAS + 1;
 /// so much of its length an arm stretches after a box he carries
 const ARM_REICHT: f64 = 0.998;
+/// how far a leg goes down at the hip at most when he lies (rad)
+const BEIN_AB: f64 = 0.4;
 pub const KISTENHALTUNG_JFS: &str = include_str!("../../content/militaer/kistenhaltung.jfs");
 /// the stances' clips: kneeling, walking crouched, lying, crawling, lying down from standing and from kneeling
 const CLIPS: [&str; 6] = ["hocken", "hockgang", "liegen", "kriechen", "hinlegen", "hocken_liegen"];
@@ -223,6 +225,8 @@ pub struct Haltungen {
     pub schritt: [f64; 2],
     /// bone, point in the bone's frame at rest
     auflage: Vec<(usize, Vec3)>,
+    /// per leg: its thigh and which of `auflage` hang on it
+    beine: [(usize, Vec<usize>); 2],
     becken: usize,
     pub hand_r: usize,
     /// per weapon: its placement in the right hand's frame; per stance the bones and their turns held and aimed (None: that way of
@@ -276,7 +280,12 @@ impl Haltungen {
         let mut m: Vec<Transform> = Vec::new();
         sk.model(&sk.rest_pose(), &mut m);
         let finde = |n: &str| sk.find(n).ok_or_else(|| format!("soldat: der Knochen {n} fehlt"));
-        let auflage = d.auflage.iter().filter_map(|(b, p)| sk.find(b).map(|i| (i, *p - m[i].pos))).collect();
+        let auflage: Vec<(usize, Vec3)> = d.auflage.iter().filter_map(|(b, p)| sk.find(b).map(|i| (i, *p - m[i].pos))).collect();
+        let bein = |n: &str| -> Result<(usize, Vec<usize>), String> {
+            let knochen = ["thigh", "calf", "foot", "toe"].map(|b| sk.find(&format!("{b}_{n}")));
+            Ok((finde(&format!("thigh_{n}"))?, (0..auflage.len()).filter(|&i| knochen.contains(&Some(auflage[i].0))).collect()))
+        };
+        let beine = [bein("l")?, bein("r")?];
         let griffe = d.griffe.iter().map(|(o, e)| Iso::new(*o, euler(*e))).collect();
         let mut posen = Vec::new();
         for je in &d.posen {
@@ -300,7 +309,7 @@ impl Haltungen {
         let arm = |n: &str| -> Result<TwoBone, String> { Ok(TwoBone { upper: finde(&format!("upperarm_{n}"))?, lower: finde(&format!("forearm_{n}"))?, end: finde(&format!("hand_{n}"))? }) };
         let arme = [arm("r")?, arm("l")?];
         let wirbel = [finde("spine_02")?, finde("spine_03")?];
-        Ok(Haltungen { clips, schritt, auflage, becken: finde("pelvis")?, hand_r: finde("hand_r")?, griffe, posen, wirbel, kisten: d.kisten.clone(), arme })
+        Ok(Haltungen { clips, schritt, auflage, beine, becken: finde("pelvis")?, hand_r: finde("hand_r")?, griffe, posen, wirbel, kisten: d.kisten.clone(), arme })
     }
 
     /// the points that can touch the ground, in the model's frame of a pose's placements
@@ -401,6 +410,35 @@ impl Haltungen {
         }
     }
 
+    /// the height of each leg's lowest contact (left, right)
+    pub fn beine_tief(&self, m: &[Transform]) -> [f64; 2] {
+        [0, 1].map(|k| self.beine[k].1.iter().map(|&i| &self.auflage[i]).filter_map(|&(b, p)| m.get(b).map(|t| t.transform_point(p).y)).fold(f64::INFINITY, f64::min))
+    }
+
+    /// lying, what holds the body up is an elbow under a weapon, up to 17 cm below the belly: each leg goes down at its hip until it lies on the
+    /// ground that the lowest contact gives (`anteil` of the way).  Chest, head, arms and weapon stay
+    fn beine_ablegen(&self, sk: &Skeleton, anteil: f64, out: &mut Pose, model: &mut [Transform]) {
+        let boden = self.auflage(model).fold(f64::INFINITY, |a, q| a.min(q.y));
+        for (schenkel, punkte) in &self.beine {
+            let huefte = model[*schenkel].pos;
+            // (the angle to the ground of each point behind the hip; one that no angle brings there does not count)
+            let mut w = BEIN_AB;
+            for &(b, p) in punkte.iter().map(|&i| &self.auflage[i]) {
+                let q = model[b].transform_point(p) - huefte;
+                let tief = boden - huefte.y;
+                let weit = q.y * q.y + q.z * q.z - tief * tief;
+                if q.z < -0.1 && weit > 0.0 {
+                    w = w.min(physics::math::atan2(q.y, -q.z) - physics::math::atan2(tief, physics::math::sqrt(weit)));
+                }
+            }
+            if w > 1e-6 {
+                let dreh = Quat::from_axis_angle(Vec3::X, -w * anteil).mul(model[*schenkel].rot);
+                out.local[*schenkel].rot = model[self.becken].rot.conjugate().mul(dreh).normalize();
+                sk.model_from(out, *schenkel, model);
+            }
+        }
+    }
+
     /// both hands to box `k` where it is (`schub`: the root's place): the walk moves the shoulders, not the box.  Where they rise so far that the
     /// arms are too short for it, it comes after the hands: it is drawn in the right one (waffe_iso)
     fn an_die_kiste(&self, k: usize, sk: &Skeleton, st: &Stand, schub: Vec3, out: &mut Pose, model: &mut [Transform]) {
@@ -480,6 +518,10 @@ impl Haltungen {
             }
         }
         sk.model(out, model);
+        let anteil = if liegend(st.haltung) { weich(st.wechsel) } else if liegend(st.von) { 1.0 - weich(st.wechsel) } else { 0.0 };
+        if anteil > 0.0 {
+            self.beine_ablegen(sk, anteil, out, model);
+        }
         // ---- the root's place: standing the gait's height; else the pelvis over the place, the lowest contact on the ground
         let schub = match hoch {
             Some(y) => Vec3::new(0.0, y, 0.0),
@@ -493,7 +535,6 @@ impl Haltungen {
             self.an_die_kiste(k, sk, st, schub, out, model);
         }
         // ---- lying along the slope: pitch about the figure's left, roll about its forward (by the share of lying in a change)
-        let anteil = if liegend(st.haltung) { weich(st.wechsel) } else if liegend(st.von) { 1.0 - weich(st.wechsel) } else { 0.0 };
         let neig = Quat::from_axis_angle(Vec3::Z, st.neigung[1] * anteil).mul(Quat::from_axis_angle(Vec3::X, -st.neigung[0] * anteil));
         (schub, neig)
     }

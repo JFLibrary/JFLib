@@ -576,6 +576,9 @@ fn posen(c: &mut Ctx) {
                     let tief = h.auflage(&m).fold(f64::INFINITY, |a, q| a.min(q.y + schub.y));
                     let becken = m[1].pos + schub;
                     c.check(tief.abs() < 1e-9 && becken.x.abs() < 1e-9 && becken.z.abs() < 1e-9, || alloc::format!("{name} {haltung:?}: der tiefste Punkt bei {tief:.4}, das Becken bei {becken:?}"));
+                    // (lying, an elbow under the weapon holds the chest up: the legs lie on the ground all the same)
+                    let beine = h.beine_tief(&m).map(|y| y + schub.y);
+                    c.check(haltung != Haltung::Liegen || beine.iter().all(|y| *y < 0.002), || alloc::format!("{name}: liegend schweben die Beine {:.0} und {:.0} mm über dem Boden", beine[0] * 1000.0, beine[1] * 1000.0));
                 }
             }
         }

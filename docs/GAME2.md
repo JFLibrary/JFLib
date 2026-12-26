@@ -6859,7 +6859,8 @@ python apps/game2/tools/glas_posen.py; python apps/game2/tools/kisten_posen.py  
 ```
 
 Eine Suche, der der Arbeitsspeicher ausgeht, macht `--fort` dort weiter, wo sie stand. Liegt der Soldat ohne Waffe, stehen die Ellbogen weit neben den Schultern: Steil darunter hielten sie den
-ganzen Körper 12 cm über dem Boden. Mit Waffe hebt nichts den Rumpf, dort legt das Spiel den tiefsten Punkt des Körpers auf den Boden.
+ganzen Körper 12 cm über dem Boden. Mit einer Waffe trägt ein Ellbogen darunter die Brust, bis
+17 cm hoch. Das Spiel beugt die Beine dann in der Hüfte, bis sie auf dem Boden liegen (`soldat.rs`, `beine_ablegen`); Brust, Augen und Waffe bleiben, wo die Suche sie hingelegt hat.
 
 ## Munster: Waffen von J4FF (Stand 24.12.2026)
 

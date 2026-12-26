@@ -446,9 +446,38 @@ def halsloch(x):
     return neu | dict(ix=np.concatenate([x["ix"], ix]))
 
 
-def am_aermel(x, jacke, kn):
-    """what lies on a sleeve (the medic's armbands, strips of the ghillie suit), as the cloth beneath it: moved with it, on its bones -> (which corners, their
-    share of the arms and of the forearm)"""
+def binde(p, jacke, kn):
+    """the places of an armband round the sleeve, clear of the armpit: his begins in it and runs a hand deep into the trunk, a raised arm tore it.  7.5 cm further
+    down the arm, 6 mm off the cloth; what ran into the trunk closes it on the arm's inner side"""
+    s = np.array([np.sign(p[:, 0].mean()), 1, 1])
+    a, b = kn["upperarm_l"][1], kn["forearm_l"][1]
+    r = (b - a) / np.linalg.norm(b - a)
+    vorn = np.array([0, 0, 1.0]) - r * r[2]
+    vorn /= np.linalg.norm(vorn)
+    innen = np.cross(r, vorn)
+
+    def zylinder(q):
+        d = q * s - a
+        return d @ r, d @ vorn, d @ innen
+    t, f, c = zylinder(p)
+    w = np.where(c <= 0, np.arctan2(f, -c), np.sign(f) * np.pi / 2 * (1 + c / c.max()))
+    t = t + 0.075
+    tj, fj, cj = zylinder(jacke["p"])
+    rj, wj = np.hypot(fj, cj), np.arctan2(fj, -cj)
+    da = (jacke["p"][:, 0] * s[0] > 0) & (tj > 0.08) & (tj < 0.27) & (rj < 0.12)
+    aus = np.zeros_like(p)
+    for i in range(len(p)):
+        dw = (wj[da] - w[i] + np.pi) % (2 * np.pi) - np.pi
+        d = np.hypot(tj[da] - t[i], 0.06 * dw)
+        n = np.argsort(d)[:8]
+        g = 1 / (d[n] + 0.004) ** 2
+        aus[i] = (a + r * t[i] + (vorn * np.sin(w[i]) - innen * np.cos(w[i])) * (g @ rj[da][n] / g.sum() + 0.006)) * s
+    return aus
+
+
+def am_aermel(x, jacke, kn, baender=False):
+    """what lies on a sleeve (the medic's armbands: baender; strips of the ghillie suit), as the cloth beneath it: moved with it, on its bones -> (which corners,
+    their share of the arms and of the forearm)"""
     da = np.zeros(len(x["p"]), bool)
     for k in koerper(x):
         m = (x["p"][k].min(0) + x["p"][k].max(0)) / 2
@@ -457,7 +486,13 @@ def am_aermel(x, jacke, kn):
         return da, None, None
     vor = jacke["p"].copy()
     g, unter = arme(jacke, kn)
-    p, werte = x["p"][da], np.concatenate([jacke["p"] - vor, g[:, None], unter[:, None]], 1)
+    if baender:
+        for k in koerper(x):
+            if da[k].any():
+                x["p"][k] = binde(x["p"][k], jacke, kn)
+        # (on the arm alone, however near the jacket's side is)
+        vor, g = np.where(g[:, None] > 0.5, jacke["p"], 9.0), np.ones(len(g))
+    p, werte = x["p"][da], np.concatenate([np.zeros_like(vor) if baender else jacke["p"] - vor, g[:, None], unter[:, None]], 1)
     aus = []
     for v in p:
         d = np.linalg.norm(vor - v, axis=1)
@@ -509,7 +544,7 @@ def haengen(x, wir, art, kn, jacke=None):
         w = {n: v * teil for n, v in rumpf(ganze(x), kn, False, kragen=wir == "nackenschutz", schultern=x["p"][:, 2] > -0.17).items()}
         neu = alt.copy()
         neu[:, leib] = 0
-        da, g, unter = am_aermel(x, jacke, kn) if art == "satz" else (np.zeros(len(alt), bool), None, None)
+        da, g, unter = am_aermel(x, jacke, kn, wir == "sanitaeter") if art == "satz" else (np.zeros(len(alt), bool), None, None)
         if da.any():
             neu[da] = 0
             for v in w.values():
