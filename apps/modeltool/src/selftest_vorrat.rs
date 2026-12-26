@@ -221,7 +221,7 @@ fn nacheinander(dir: &str, docs: &[&gltf::Document], o: &[BakeOptions]) -> Resul
 }
 
 /// the group's own folder with everything in it deleted
-fn weg(dir: &str) {
+pub(crate) fn weg(dir: &str) {
     let mut names = Vec::new();
     plat::dir_list(dir, &mut |n, d, _| names.push((String::from(n), d)));
     for (n, d) in names {

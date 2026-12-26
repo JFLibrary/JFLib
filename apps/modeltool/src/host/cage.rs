@@ -44,6 +44,8 @@ pub enum SkinMode {
     From(Vec<String>),
     /// every vertex on one bone
     Bone(usize),
+    /// (the soldiers) as its maker hung it: per place of the part (Mesh::points) four of the skeleton's bones and their weights
+    Orte(Vec<([u16; 4], [f64; 4])>),
 }
 
 /// what model.skin asked for
@@ -565,7 +567,7 @@ impl ModelHost<'_> {
         }
     }
 
-    fn bone_of(&self, cx: &mut Cx, f: &str, id: usize, v: Value) -> Result<usize, Fail> {
+    pub(super) fn bone_of(&self, cx: &mut Cx, f: &str, id: usize, v: Value) -> Result<usize, Fail> {
         let n = cx.str(v).map(String::from);
         match n.as_deref().and_then(|n| self.skels[id].local.find(n)) {
             Some(b) => Ok(b),
@@ -640,6 +642,12 @@ impl ModelHost<'_> {
                 } else if !matches!(get(cx, "bone"), Value::Nil) {
                     let v = get(cx, "bone");
                     SkinMode::Bone(self.bone_of(cx, name, sid, v)?)
+                } else if !matches!(get(cx, "weights"), Value::Nil) {
+                    let (f, g) = (get(cx, "weights"), get(cx, "group"));
+                    let (Some(f), Some(g)) = (cx.str(f).map(String::from), cx.str(g).map(String::from)) else {
+                        return Err(throw(cx, name, "{weights: Datei, group: Name}: zwei str erwartet"));
+                    };
+                    self.gewichte_of(cx, name, sid, &f, &g)?
                 } else {
                     let mut o = skin::Options::default();
                     if let Some(h) = super::number_of(get(cx, "heat")) {

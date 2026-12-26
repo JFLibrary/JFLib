@@ -359,7 +359,7 @@ builds by hand, Ctrl+Q ends.
 | `src/zellkern.rs`, `src/stufenkern.rs` | (game 2 before wave 5) the bake of a scene into cells and the levels of one mesh, without scripts, renderer and encoder (until then in cellbake.rs and gruppen.rs) |
 | `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs`, `src/verborgen.rs`, `src/glbbilder.rs`, `src/grund.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`), what nobody sees out of a near piece, a model's textures (`--glb-bilder`); (terrain wave) the ground the block stands on (`--grund`) |
 | `src/kachel.rs`, `tests/kachel.uis` | (Munster) a seamless tile of cloth out of a picture painted for one garment (`--kachel`), its tests (group `kachel`) |
-| `src/vorlage.rs`, `src/host/parts.rs` | (Munster) models made elsewhere as parts a script builds with: packing (`--vorlage`, `--vorlage-bild`), `geom.parts`, a material with pictures |
+| `src/vorlage.rs`, `src/host/parts.rs`, `tests/vorlage.uis` | (Munster) models made elsewhere as parts a script builds with: packing (`--vorlage`, `--vorlage-bild`), `geom.parts`, a material with pictures, a figure's bones and weights; its tests (group `vorlage`) |
 | `src/teilen.rs` | (L2) a world's textures once by their content, cut and packed (`--bilder-teilen`) |
 | `src/gemeinsam.rs`, `src/selftest_gemeinsam.rs`, `tests/gemeinsam.uis` | (L3, B1) materials that share their relief and their roughness (`--gemeinsam`, `--werkstoffe`), their tests (group `gemeinsam`) |
 | `tests/ferne.uis`, `src/selftest_ferne.rs` | (game 2, foundation round) their tests (group `ferne`) |
@@ -716,10 +716,14 @@ the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.
   glTF's nodes as groups of their names, small (positions, normals and uv quantized, about a fifth of the glTF); `--dreiecke` simplifies them
   together, the surface off by the same everywhere (with `--farben A.png,B.png`, the materials' colour pictures, seams between like colours
   may go). `--vorlage-bild A.png --out ZIEL.jxl --n 1024 [--art farbe|normal|orm] [--guete 90]
-  [--putzen X,Y,B,H;..]` makes the pictures (JPEG XL; squares of the original lose their lettering, filled from their rims), with a .jxl it
-  writes the PNG again. In a script `geom.parts(file, sum)` gives the parts `[{group, material, m}]` and
-  `model.material(name, {pictures: "../ordner/name"})` wears `name_farbe/_normal/_orm.jxl` at their own size, whatever `--tex` says. Game 2's
-  weapons use it (`content/waffen/vorlage.jfs`).
+  [--putzen X,Y,B,H;..] [--nur A.cell,..] [--gruen X,Y,B,H;..]` makes the pictures (JPEG XL; squares of the original lose their lettering,
+  filled from their rims; `--nur` keeps only what the parts of these files wear of the picture; `--gruen` turns a red cross on white into a
+  white one on green), with a .jxl it writes the PNG again. In a script `geom.parts(file, sum)` gives the parts `[{group, material, m}]` and
+  `model.material(name, {pictures: "../ordner/name"})` wears `name_farbe/_normal/_orm.jxl` at their own size, whatever `--tex` says (`pictures:
+  [a, b]`: the colour of `a`, the other two of `b`, which several colours share). Game 2's
+  weapons use it (`content/waffen/vorlage.jfs`). A figure (a glTF with a skin) leaves its bones and weights in `ZIEL.haut` beside the `.cell`;
+  `model.skin(sk, part, {weights: "ZIEL.haut", group: NAME})` hangs a part of it on the script's skeleton, bone by bone of the same name: the
+  fit and the motion checks see it as any other. Game 2's soldiers use that (`content/militaer/soldat_koerper.jfs`).
 - **A world's textures once** (`--bilder-teilen WELT [--kappen DATEI] [--zstd N]`, `src/teilen.rs`; L2, docs/ENGINE_LEISTUNG.md
   "Umsetzung L2: Platte, Teil 1"): every texture the models' `bilder/liste.txt` name goes once by its content into `WELT/texturen/HASH.ktx2`,
   the lists name it there; `--kappen` cuts the levels the game does not take, `--zstd` packs the levels with Zstandard (KTX2 scheme 2).

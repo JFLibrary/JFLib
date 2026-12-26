@@ -421,6 +421,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **modeltool:** (L3) `--gemeinsam`: the materials of a model take their normals and their roughness from a few pictures all models share (off by default: the same bytes as before), and the pattern of scorched parts lies where their borders show least; `--werkstoffe` lists the materials with their textures' keys
 - **render3d:** (L3) `CompactVertices`, `CompactGrid`, `Renderer::add_compact_mesh`: a mesh's vertices in 16 bytes instead of 32 on the GPU, for the caller who asks; `center_uvs` moves repeating uv near 0 (docs/RENDER3D.md)
 - **render3d:** `Renderer::meshes_fit(vertices, indices16, indices32)`: a mesh of that size finds room without a pool growing (a streamed world asks first and waits instead)
+- **modeltool:** a figure made elsewhere brings its bones along: `--vorlage` writes them as `.haut` beside the packed parts, `model.skin(sk, part, {weights, group})` hangs them on the script's skeleton; `--vorlage-bild --nur` and `--gruen`; self-test `vorlage`
 
 ### Changed
 
@@ -492,6 +493,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** (GAME2, the terrain wave) `Renderer::reserve_textures` makes exactly the room asked for (an array of 330 layers asked for 360 had 660)
 - **game2:** in a battle too whatever vehicle has nobody in it comes to rest, and the picture places only those that moved: of 180 vehicles 4 instead of 30 are awake on foot, 50 instead of 166 in a battle
 - **render3d:** plants: a kind that keeps to a band of heights (PlantKind::heights, reeds at a river) is looked for only where the land comes to it, and squares beside the view are left out before their heights are looked up: the same plants, less of the CPU's time and of the plants' buffer
+- **game2:** the soldiers of the training area have a new body: the figure of J4FF's game bent halfway onto the measures of our people, with half its triangles and our cloth, for the player, all crews and medics, six nations and eight roles; hands, eyes and shoulders searched anew for all 58 weapons, the field glasses and the drones' boxes; jacket and vest follow the arms and the back by a rule of their own (a raised arm pulled the jacket's side along)
 
 ### Deprecated
 

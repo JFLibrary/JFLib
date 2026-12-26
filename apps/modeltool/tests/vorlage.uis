@@ -1,0 +1,4 @@
+#!args --test vorlage
+#!timeout 60
+# (game 2) what a figure made elsewhere brings along (selftest_vorlage.rs): its bones' weights read back as written, broken files refused, a red cross
+# turned white on green without its cloth, only the texels its parts wear

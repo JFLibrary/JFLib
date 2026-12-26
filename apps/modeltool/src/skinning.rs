@@ -29,6 +29,14 @@ pub fn apply(model: &mut Model) -> Result<(), (script::Position, String)> {
         let w: Weights = match &r.mode {
             SkinMode::Heat(opt) => skin::weights(&merged.weld(0.0), &world, opt).map_err(|e| (r.at.clone(), format!("model.skin: {}", e.message())))?,
             SkinMode::Bone(b) => skin::rigid(&merged, *b),
+            SkinMode::Orte(orte) => {
+                let [m] = meshes[..] else { return Err((r.at.clone(), String::from("model.skin: weights gilt für ein Teil"))) };
+                if m.points.iter().max().map_or(0, |p| *p as usize + 1) != orte.len() {
+                    return Err((r.at.clone(), format!("model.skin: das Teil \"{}\" ist nicht das, für das die Gewichte sind ({} Orte, nicht {})", r.parts.join(", "), m.points.iter().max().map_or(0, |p| *p + 1), orte.len())));
+                }
+                let (joints, weights) = m.points.iter().map(|&p| orte[p as usize]).unzip();
+                Weights { joints, weights }
+            }
             SkinMode::From(names) => {
                 let src = parts_named(&model.parts, names).map_err(|n| (r.at.clone(), format!("model.skin: ein Teil \"{}\" gibt es nicht", n)))?;
                 let mut sm: Vec<&Mesh> = Vec::new();

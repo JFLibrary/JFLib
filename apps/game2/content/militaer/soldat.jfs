@@ -1,5 +1,6 @@
-// (military wave 2) Der Soldat, wie das Spiel ihn bekommt (../modelle_munster.txt: munster_soldat): der Spieler zu Fuß auf dem
-// Übungsplatz, und wo er dort aus einem Fahrzeug steigt; nie in der Stadt.  Gebaut in soldat_bau.jfs, das Skelett das der Leute.
+// (military wave 2) Der Soldat, wie das Spiel ihn bekommt (../modelle_munster.txt: munster_soldat_NATION_ROLLE): der Spieler zu Fuß auf dem
+// Übungsplatz, die Besatzungen, die Sanitäter; nie in der Stadt.  Seit dem 25.12.2026 J4FFs Figur, halb auf die Maße der Leute der Stadt gebogen
+// (soldat_koerper.jfs), auf Knochen mit deren Namen: Gang, Sitz und Haltungen gelten für beide.
 // Geprüft werden die Passung in Ruhe und die Bewegung in jeder Schlüsselpose des Spiels: Stehen, Gehen, Laufen, Springen
 // (../spiel/gang.jfs), Hocken, Gehen in der Hocke, Liegen, Kriechen und die Übergänge (haltungen.jfs), jede Waffe in jeder Haltung gehalten und
 // gezielt (waffenhaltung.jfs), dazu die Testposen der Leute.
@@ -7,45 +8,25 @@
 //   modeltool soldat.jfs --param waffen=1 --bewegung --no-images      die Bewegung in den Haltungen der Waffen, 0 Befunde
 //   modeltool soldat.jfs --param waffe=g95 --pruefen --bewegung      dasselbe mit der Waffe in der Hand (die Prüfbögen zeigen sie), 0 Befunde
 //   modeltool soldat.jfs --param pose=waffe_g95_liegen_zielen --pruefen --cameras     eine Pose mit der Waffe ansehen, ihre Passung in dieser
-//                                                              Pose, 0 Befunde (alle 54: tools/soldat_posen.py --pruefen)
+//                                                              Pose, 0 Befunde (alle: tools/soldat_posen.py --pruefen)
 //   modeltool soldat.jfs --param glas=1 --pruefen --bewegung    das Fernglas in seinen Händen, vor der Brust und an den Augen, stehend, kniend
 //                                                              und liegend (glashaltung.jfs), 0 Befunde; --param pose=glas_liegen_augen zeigt eine Pose
 //   modeltool soldat.jfs --param kiste=orlan_10 --pruefen --bewegung    eine Drohnenkiste vor dem Bauch, stehend und kniend (kistenhaltung.jfs), 0
 //                                                              Befunde; --param pose=kiste_orlan_10_hocken zeigt eine Pose
-//   modeltool soldat.jfs --cameras                             vorn, Seite, hinten, schräg, Gesicht
+//   modeltool soldat.jfs --cameras                             vorn, Seite, hinten, schräg, Gesicht, Brust, Rücken, wie der Spieler ihn sieht
 //   modeltool soldat.jfs --param pose=kriechen_1 --cameras     eine Pose ansehen (NAME_N, N ab 0)
 //   --param nation=de|ru|us|ua|gb|fr --param rolle=schuetze|mg|praezision|pionier|sanitaeter|fuehrer|panzer|pilot --param gesicht=0..3
-//                                                              ein Soldat mit Uniform und Ausrüstung (soldat_ausruestung.jfs: ROLLEN), mit
-//                                                              allem darüber zusammen; --param aus=helm,traeger,...: diese Stücke statt derer
-//                                                              der Rolle.  Ohne diese drei der Soldat wie immer, Punkt für Punkt
-//   --param rolle=pilot --param helm=hubschrauber|jet          der Pilot: runder Helm mit Mikrofon (ohne Angabe), oder dunkles Visier und
-//                                                              Sauerstoffmaske; er trägt keine der Waffen (soldat_pilot.jfs)
-let M = import("../leute/mensch.jfs")
-let S = import("soldat_bau.jfs")
+//                                                              Uniform, Ausrüstung und Gesicht (ohne sie: de, schuetze, 0)
+//   --param rolle=pilot --param helm=hubschrauber|jet          der Pilot, mit helm=jet mit der Sauerstoffmaske; er trägt keine der Waffen
+let S = import("soldat_koerper.jfs")
 let G = import("../spiel/gang.jfs")
 let H = import("haltungen.jfs")
 let W = import("waffenhaltung.jfs")
-let NEU = params.has("nation") || params.has("rolle") || params.has("gesicht")
-let AR = NEU ? import("soldat_ausruestung.jfs") : nil
 let sk = S.skelett()
-let g = nil
-if NEU {
-  let nation = "${params.get("nation", "de")}"
-  let rolle = "${params.get("rolle", "schuetze")}"
-  model.name("Soldat ${nation}, ${rolle}")
-  g = AR.bauen(nation, rolle, int(params.get("gesicht", 0)), params.has("aus") ? ("${params.get("aus", "")}" == "keine" ? [] : "${params.get("aus", "")}".split(",")) : nil, "${params.get("helm", "hubschrauber")}")
-  AR.stoffe(g)
-  AR.binden(sk, g)
-  M.setzen(g)
-  AR.passung()
-} else {
-  model.name("Der Soldat")
-  S.stoffe()
-  g = S.bauen()
-  M.binden(sk, g)
-  M.setzen(g)
-  S.passung()
-}
+let g = S.bauen("${params.get("nation", "de")}", "${params.get("rolle", "schuetze")}", int(params.get("gesicht", 0)), "${params.get("helm", "hubschrauber")}")
+model.name("Soldat ${g.nation}, ${g.rolle}")
+S.setzen(sk, g)
+S.passung()
 
 // ---- die Posen des Spiels: je Schlüssel eines Clips eine Pose der Prüfung (die Hände locker wie bei den Leuten)
 let POSE = params.get("pose", "")
@@ -107,30 +88,17 @@ if WAFFE != "" {
   model.skin(sk, teile, {bone: "hand_r"})
   // was die Waffe am Soldaten berühren darf: die rechte Hand hält den Griff; die linke den Handschutz, ihre Finger gekrümmt wie die des
   // Fahrers um den Kranz des Lenkrads (3 cm), um Handschutze von 4 bis 6 cm; das Polster des Schafts (die Stütze eines Rohrs) drückt in
-  // Weste, Riemen, Bluse und Ärmel an der Schulter; die Wange liegt auf dem Schaft (5 mm, so weit gibt sie nach), der Kinnriemen
-  // dazwischen (4 mm dick, 12 mm).  Alles andere ist ein
-  // Befund: die Waffe im Körper, in den Beinen, im Helm, in Kiefer, Mund oder Nase
+  // Weste und Jacke an der Schulter; die Wange liegt auf dem Schaft (5 mm, so weit gibt sie nach), der Kinnriemen dazwischen (4 mm dick, 12 mm),
+  // die weiche Muschel der Sprechhaube daneben.  Alles andere ist ein Befund: die Waffe im Körper, in den Beinen, im Helm, im Gesicht
   model.allow(teile, teile)
-  model.allow(teile, "s0 handschuh hand_r")
-  model.allow(teile, "s0 handschuh hand_l", 0.03)
+  model.allow(teile, "s0 ausr handschuhe", 0.03)
+  // (die bloßen Fingerkuppen an NLAW und RPG-29 bis 44 mm: die Finger liegen um ein Rohr, das dicker ist als der Kranz, ihre Spitzen darin)
+  model.allow(teile, "s0 haut finger", 0.045)
   model.allow(teile, "s0 haut kopf", 0.005)
-  if NEU {
-    for w in AR.WEICH { model.allow(teile, w[0], w[1]) }
-    // (mit einem Maschinengewehr liegt der rechte Ärmel über den ersten der kleinen Granaten vor der Brust: von ihnen ist dann nichts zu sehen)
-    model.exempt("aus_granattaschen *", "hidden")
-  } else {
-    model.allow(teile, ["s0 weste koerper", "s0 weste riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r"], 0.02)
-    model.allow(teile, "s0 gurt riemen_r", 0.012)
-    // Ausnahme (24.12.): zielt er stehend mit der Stinger, drückt ihr breites Griffstück die Bluse an der Schulter 25 statt 20 mm ein; das Rohr
-    // selbst liegt frei.  Nur die Bluse, nur in dieser Pose (und in --bewegung, das alle Posen einer Waffe zugleich ansieht)
-    if WAFFE == "fim_92_stinger" && ("${params.get("pose", "")}" == "" || POSE == "waffe_fim_92_stinger_stehen_zielen") { model.allow(teile, "s0 tarn bluse", 0.026) }
-  }
+  model.allow(teile, ["s0 ausr kinnriemen", "s0 ausr sprechhaube"], 0.012)
+  for w in S.WEICH { model.allow(teile, w[0], w[1]) }
   // (was die Waffe an sich selbst darf, sagt waffe_bau.jfs auch für die Hand)
   model.exempt(teile, WB.AUSNAHMEN)
-  // (der flache Zug am Fach hebt sich, wo sich der Rumpf beugt, um einen Millimeter von ihm ab: 0,15 m Schnalle, an der Waffe liegt es nicht)
-  if !NEU { model.exempt("s0 schnalle fach_zug", "free_end") }
-  // Ausnahme (24.12.): kniet er mit NLAW oder Starstreak, beugt sich der Rumpf weiter, und derselbe Zug steht 2 bis 3 mm vom Fach ab.  Nur diese drei Posen
-  if ["waffe_nlaw_hocken_halten", "waffe_nlaw_hocken_zielen", "waffe_starstreak_hvm_hocken_halten"].contains(POSE) { model.exempt("s0 schnalle fach_zug", "floats") }
   // (die Querschnitte misst die Prüfung ohne die Waffe, --param waffen=1: hier lägen ihre Teile in den Ringen um Handgelenk, Finger und
   // Wirbel, die sie misst, und sind keine Haut)
   model.motion_allow("*", "collapse")
@@ -166,10 +134,9 @@ if GLAS {
   model.skin(sk, teile, {bone: "hand_r"})
   // was es am Soldaten berühren darf: die Handschuhe, die es halten, und um die Augen die weichen Muscheln der Okulare
   model.allow(teile, teile)
-  model.allow(teile, ["s0 handschuh hand_r", "s0 handschuh hand_l"])
-  model.allow(["hand okular1 muschel", "hand okular2 muschel"], "s0 haut *", 0.006)
+  model.allow(teile, ["s0 ausr handschuhe", "s0 haut finger"])
+  model.allow(["hand okular1 muschel", "hand okular2 muschel"], ["s0 haut kopf", "s0 ausr brille"], 0.006)
   model.exempt(teile, ["free_end", "hidden", "coincident", "open"])
-  if !NEU { model.exempt("s0 schnalle fach_zug", "free_end") }
   model.motion_allow("*", "collapse")
 }
 // ---- mit --param kiste=NAME (oder einer Pose kiste_NAME_HALTUNG) die Kiste einer Drohne vor ihm, ebenso
@@ -202,13 +169,12 @@ if KISTE != "" || POSE.starts_with("kiste_") {
   model.skin(sk, teile, {bone: "hand_r"})
   // was sie am Soldaten berühren darf: die Handschuhe, die sie halten
   model.allow(teile, teile)
-  model.allow(teile, ["s0 handschuh hand_r", "s0 handschuh hand_l"], 0.03)
+  model.allow(teile, ["s0 ausr handschuhe", "s0 haut finger"], 0.03)
   model.exempt(teile, ["free_end", "hidden", "coincident", "open"])
-  if !NEU { model.exempt("s0 schnalle fach_zug", "free_end") }
   model.motion_allow("*", "collapse")
 }
 assert(POSE == "" || gezeigt, "soldat.jfs: die Pose \"${POSE}\" gibt es nicht")
-if NEU { AR.beweglichkeit(g) } else { S.beweglichkeit() }
+S.beweglichkeit(g.rolle)
 if WAFFEN || GLAS || KISTE != "" {
   // an den Griffen der Panzerfaust 3 und der Stinger ist der rechte Arm so eng gebeugt, wie die Waffe es verlangt (bis 131 Grad: der Griff
   // liegt eine Handbreit vor der Schulter, auf der das Rohr liegt); Linear Blend Skinning hält dort die Hälfte des Querschnitts
@@ -216,6 +182,11 @@ if WAFFEN || GLAS || KISTE != "" {
   // Ausnahme (24.12.): die linke Hand am Griff neben dem Visier der Javelin, stehend und kniend zielend um 97 bis 101 Grad gebeugt: der Ärmel behält
   // dort 43 bis 45 % seines Querschnitts (Linear Blend Skinning 64 bis 66 %; die Leute dürfen 50 % verlieren).  Alle anderen Waffen bleiben darunter
   model.motion_allow("forearm_l", "collapse", 0.57)
+  // im Liegen reichen die Arme über den Kopf hinaus nach vorn, 130 bis 160 Grad gegen das Schlüsselbein gebeugt: Linear Blend Skinning hält dort 15 bis
+  // 35 % des Querschnitts, an RPG-29, PP-2000 und zwei Pistolen 10 bis 12; man sieht eine Falte im Ärmel an der Achsel
+  model.motion_allow("upperarm_*", "collapse", 0.91)
+  // die RPG-7 auf der Schulter, die linke Hand am Griff hinter dem Abzug (Ellbogen 112 Grad): zwei Kanten im Ärmel unter dem Ellbogen auf 45 % gestaucht
+  model.motion_allow("forearm_l", "stretch", 1.25)
   // um den Pistolengriff gebeugt kreuzt sich die Haut am Handgelenk innen bis 37 mm (die Leute: 30 mm offen)
   model.motion_allow("hand_*", "self", 0.04)
   // die Faust ist die des Fahrers am Lenkrad (../spiel/fahrer.jfs): die Spitze des kleinen Fingers bleibt dort 1,2 mm neben ihrem Weg
@@ -227,16 +198,12 @@ model.expect_fit()
 // (mit der Waffe in der Hand nur ihre Posen: in den Testposen der Leute schwänge sie durch den Körper)
 model.expect_motion(poses: (WAFFE != "" || GLAS || KISTE != "" ? ["rest"] : ["rest", "arm_forward_*", "arm_side_*", "elbow_*", "wrist_*", "head_*", "spine_*", "sit", "stride"]) + namen)
 model.budget(120000)
-// (mit Ausrüstung etwas weiter: das hochgeklappte Nachtsichtgerät)
-let weit = NEU ? 41 : 36
-model.camera("vorn", [0.0, 1.0, 3.1], [0, 0.92, 0], weit, 700, 1000)
-model.camera("seite", [3.1, 1.0, 0], [0, 0.92, 0], weit, 700, 1000)
-model.camera("hinten", [-1.25, 1.06, -2.85], [0, 0.92, 0], weit, 700, 1000)
-model.camera("schraeg", [1.9, 1.35, 2.4], [0, 0.95, 0], weit, 800, 1000)
-model.camera("gesicht", [0.22, 1.69, 0.72], [0, 1.64, 0.0], 32, 1000, 1000)
-if NEU {
-  // (die Ausrüstung aus der Nähe; und wie ihn der Spieler sieht: 3 m vor ihm, in Augenhöhe)
-  model.camera("brust", [0.45, 1.35, 1.25], [0.0, 1.22, 0.0], 34, 1000, 1000)
-  model.camera("ruecken", [0.55, 1.45, -1.25], [0.0, 1.22, -0.05], 34, 1000, 1000)
-  model.camera("spieler", [1.0, 1.66, 2.8], [0, 1.0, 0], 50, 900, 1000)
-}
+model.camera("vorn", [0.0, 1.0, 3.1], [0, 0.92, 0], 41, 700, 1000)
+model.camera("seite", [3.1, 1.0, 0], [0, 0.92, 0], 41, 700, 1000)
+model.camera("hinten", [-1.25, 1.06, -2.85], [0, 0.92, 0], 41, 700, 1000)
+model.camera("schraeg", [1.9, 1.35, 2.4], [0, 0.95, 0], 41, 800, 1000)
+model.camera("gesicht", [0.22, 1.7, 0.72], [0, 1.65, 0.0], 32, 1000, 1000)
+// (die Ausrüstung aus der Nähe; und wie ihn der Spieler sieht: 3 m vor ihm, in Augenhöhe)
+model.camera("brust", [0.45, 1.35, 1.25], [0.0, 1.22, 0.0], 34, 1000, 1000)
+model.camera("ruecken", [0.55, 1.45, -1.25], [0.0, 1.22, -0.05], 34, 1000, 1000)
+model.camera("spieler", [1.0, 1.66, 2.8], [0, 1.0, 0], 50, 900, 1000)

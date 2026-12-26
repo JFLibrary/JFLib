@@ -1,0 +1,130 @@
+// (Munster) Der Soldat aus J4FFs Figur, halb auf die Maße der Leute der Stadt gebogen ("Muster B", 25.12.2026): was jede Nation und jede Rolle trägt,
+// die Stoffe, die Knochen.  Die Formen liegen in ../vorlagen/soldaten (tools/soldat_vorlagen.py), wie sie an den Knochen hängen daneben (.haut); hier
+// wird nur ausgesucht und angezogen.
+//
+//   bauen(nation, rolle, gesicht, helm)   gibt {nation, rolle, stuecke: [{name, stoff, datei, gruppe}]}; helm "hubschrauber" oder "jet" (nur der Pilot)
+//   setzen(sk, g)                         die Stoffe, die Teile, ihre Gewichte
+//   passung(), beweglichkeit(ROLLE)            was am Soldaten ineinander steckt, was die Prüfung der Bewegung gelten lässt
+//
+// Ein Teil heißt "s0 STOFF STÜCK".  Tuch (tarn, weste, tasche, overall) nimmt im Bake die Kachel seiner Nation (../vorlagen_stoffe.txt), seine UV sind
+// Meter; alles andere trägt J4FFs Bilder.  Keine Hoheitszeichen, keine Namen, keine Abzeichen; das Kreuz des Sanitäters ist weiß auf grün.
+let Z = import("soldat_masse.jfs")
+
+let NATIONEN = ["de", "ru", "us", "ua", "gb", "fr"]
+let HELME = ["hubschrauber", "jet"]
+/// wessen Bild wie das einer anderen Nation liegt (tools/soldat_vorlagen.py: LIEGT_WIE)
+let LIEGT_WIE = {us: "de", ua: "de"}
+
+// ---- die Stücke: Stoff, Datei, Gruppe in ihr (Datei "ausr": die der Nation, "satz": die der Rolle)
+let _tuch = fn(stoff, namen) { return [{stoff: stoff, datei: "tuch", stueck: n} for n in namen] }
+let _ausr = fn(namen) { return [{stoff: "ausr", datei: "ausr", stueck: n} for n in namen] }
+let _satz = fn(namen) { return [{stoff: "satz", datei: "satz", stueck: n} for n in namen] }
+let FELD = _tuch("tarn", ["jacke", "hose"]) + _tuch("weste", ["weste", "platten", "seitenplatten", "nackenschutz"]) + _tuch("tasche", ["taschen_gurt"]) + _ausr(["helm", "kinnriemen", "sprechhaube", "brille", "handschuhe", "stiefel", "knieschoner"])
+let MAGAZINE = _tuch("tasche", ["taschen_magazin"])
+let OVERALL = _tuch("overall", ["kombi"]) + _ausr(["handschuhe", "stiefel"])
+let ROLLEN = {
+  schuetze: FELD + MAGAZINE,
+  mg: FELD + _satz(["mg", "rucksack_mg"]),
+  praezision: FELD + MAGAZINE + _satz(["praezision"]),
+  pionier: FELD + MAGAZINE + _satz(["pionier", "rucksack_pionier"]),
+  sanitaeter: FELD + MAGAZINE + _satz(["sanitaeter", "rucksack_sanitaeter"]),
+  fuehrer: FELD + MAGAZINE + _satz(["fuehrer", "rucksack_fuehrer"]),
+  // (im Panzer trägt niemand Rucksack, Knieschoner und die schweren Platten)
+  panzer: OVERALL + _tuch("weste", ["weste"]) + _satz(["panzer", "haube", "schutzbrille"]),
+  pilot: OVERALL + _satz(["pilot", "flughelm"]),
+}
+
+fn bauen(nation, rolle, gesicht, helm) {
+  assert(NATIONEN.contains(nation), "soldat: die Nation \"${nation}\" gibt es nicht (${NATIONEN})")
+  assert(ROLLEN.has(rolle), "soldat: die Rolle \"${rolle}\" gibt es nicht (${ROLLEN.keys()})")
+  assert(HELME.contains(helm), "soldat: den Helm \"${helm}\" gibt es nicht (${HELME})")
+  assert(gesicht >= 0 && gesicht < 4, "soldat: das Gesicht ${gesicht} gibt es nicht (0 .. 3)")
+  let ost = rolle == "panzer" && (nation == "ru" || nation == "ua")
+  let dateien = {tuch: "tuch", ausr: "ausr_${LIEGT_WIE.get(nation, nation)}", satz: "satz_${rolle}" + (ost ? "_ost" : ""), haut: "haut_${nation}"}
+  let liste = ROLLEN[rolle] + (rolle == "pilot" && helm == "jet" ? _satz(["maske"]) : []) + [{stoff: "haut", datei: "haut", stueck: "kopf_${gesicht + 1}"}, {stoff: "haut", datei: "haut", stueck: "finger"}]
+  let relief = {ausr: "ausr_${LIEGT_WIE.get(nation, nation)}", satz: dateien.satz, haut: dateien.haut}
+  let farbe = {ausr: "ausr_${nation}", satz: "satz_${rolle}_${nation}", haut: dateien.haut}
+  let stuecke = []
+  for s in liste {
+    // (der Kopf heißt immer gleich, welches Gesicht er auch hat)
+    stuecke.push({name: "s0 ${s.stoff} " + (s.stueck.starts_with("kopf_") ? "kopf" : s.stueck), stoff: s.stoff, datei: dateien[s.datei], gruppe: s.stueck})
+  }
+  return {nation: nation, rolle: rolle, stuecke: stuecke, farbe: farbe, relief: relief}
+}
+
+/// das Skelett (soldat_masse.jfs), die Namen die der Leute
+fn skelett() {
+  return rig.skeleton([k[1] == nil ? {name: k[0], head: k[2], tail: k[3], deform: false} : {name: k[0], parent: k[1], head: k[2], tail: k[3], deform: true} for k in Z.KNOCHEN])
+}
+
+/// das Tuch ohne seine Kachel (im Editor und in den Prüfbögen): je Nation Uniform, Weste, Taschen, Kombination
+let _farben = {
+  de: ["#59603f", "#565a40", "#50533b", "#646848"],
+  ru: ["#56623c", "#4d5739", "#46503a", "#3f4a3d"],
+  us: ["#8d8560", "#857c58", "#7a6d4d", "#8f8460"],
+  ua: ["#6b6d49", "#4d5439", "#454b32", "#5f6345"],
+  gb: ["#76764e", "#6c6b48", "#5f5c40", "#545947"],
+  fr: ["#7a6d4b", "#6d5a3c", "#614f35", "#4d5340"],
+}
+fn stoffe(g) {
+  let i = 0
+  for n in ["tarn", "weste", "tasche", "overall"] {
+    model.material(n, {texture: "linen", color: _farben[g.nation][i], tile: 1.0, wear: 0.0, count: 300, roughness: 0.92, seed: 700 + i})
+    i += 1
+  }
+  for n in g.farbe.keys() {
+    if [s.stoff for s in g.stuecke].contains(n) { model.material(n, {color: "#ffffff", pictures: ["../vorlagen/soldaten/bilder/${g.farbe[n]}", "../vorlagen/soldaten/bilder/${g.relief[n]}"]}) }
+  }
+}
+
+fn setzen(sk, g) {
+  stoffe(g)
+  let gelesen = {}
+  for s in g.stuecke {
+    if !gelesen.has(s.datei) {
+      let teile = {}
+      for t in geom.parts("../vorlagen/soldaten/${s.datei}.cell", Z.SUMMEN[s.datei]) { teile[t.group] = t.m }
+      gelesen[s.datei] = teile
+    }
+    assert(gelesen[s.datei].has(s.gruppe), "soldat: ${s.datei} hat kein Teil ${s.gruppe}")
+    model.add(gelesen[s.datei][s.gruppe], s.stoff, s.name)
+    model.skin(sk, [s.name], {weights: "../vorlagen/soldaten/${s.datei}.haut", group: s.gruppe})
+  }
+}
+
+/// was an ihm ineinander steckt: alles sitzt auf ihm; seine Teile sind Hüllen, offen, wo etwas anderes sie verdeckt (ein Ärmel im Handschuh, eine Tasche
+/// auf der Weste)
+fn passung() {
+  model.sheet(["s0 *"])
+  model.allow("s0 *", "s0 *")
+  model.exempt("s0 *", ["open", "hidden", "free_end", "coincident", "floats"])
+}
+
+/// was eine Waffe von ihm eindrücken darf, und wie tief: Weste, Riemen, Jacke an der Schulter
+let WEICH = [["s0 weste *", 0.02], ["s0 tarn jacke", 0.02], ["s0 tasche *", 0.012]]
+
+/// was die Prüfung der Bewegung am Soldaten gelten lässt, je Regel warum
+fn beweglichkeit(rolle) {
+  // alles an ihm sind Hüllen übereinander (Hose in Jacke in Weste, Stiefel in der Hose, Taschen darauf): gebeugt gehen sie ineinander, das ist zu; was
+  // Waffe, Glas und Kiste an ihm berühren, prüft die Passung in jeder Haltung für sich
+  model.motion_allow("*", "self")
+  // Schulter, Ellbogen, Knie: weit gebeugt hält das Verfahren die Hälfte des Querschnitts, die Schulter im Kriechen (115 Grad) und unter einem Gurt
+  // etwas weniger, unter dem Umhang des Präzisionsschützen, der auf dem Rumpf liegt, zwei Fünftel
+  model.motion_allow(["upperarm_*", "forearm_*", "calf_*"], "collapse", 0.6)
+  model.motion_allow("upperarm_*", "twist", rolle == "praezision" ? 0.68 : 0.62)
+  // im Sitzen die Hüfte (83 Grad): das Verfahren hält 75 %, mit dem Jackensaum, der von Bein zu Bein geht, bleiben 70
+  model.motion_allow("thigh_*", "collapse", 0.35)
+  // der Hörer am Schulterriemen des Führers hängt mit am Schlüsselbein
+  model.motion_allow("spine_03", "leak", 0.3)
+  // dreht er den Kopf, läuft der Ring um den Hals auch durch Kragen und Kabel, die am Rumpf bleiben
+  model.motion_allow(["neck", "head"], "twist", 0.45)
+  // die Ringe um den Rumpf und die Knöchel laufen über mehrere Hüllen, die sich gebeugt übereinander schieben: Jacke, Weste und starre Taschen,
+  // Hosenbein und Stiefel
+  model.motion_allow(["spine_*", "pelvis", "neck"], "collapse", 0.6)
+  // (der Umhang des Präzisionsschützen: Streifen auf Kragen und Rücken, der gemessene Ring springt zwischen ihnen und der Jacke)
+  if rolle == "praezision" { model.motion_allow("spine_*", "collapse", 0.85) }
+  model.motion_allow("foot_*", "collapse", 0.66)
+  // auf der Innenseite der Beuge klappen am Ellbogen und an den Schnürungen der Stiefel einzelne kleine Dreiecke um
+  model.motion_allow(["upperarm_*", "forearm_*", "calf_*", "foot_*"], "flip", 6)
+  model.motion_allow(["upperarm_*", "forearm_*"], "stretch", 1.0)
+}

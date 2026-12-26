@@ -363,46 +363,18 @@ fn einsteigen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     Ok(())
 }
 
-/// the soldier's skeleton without the fingers (tools/soldat_posen.py: the man of content/leute/mensch.jfs)
+/// the soldier's skeleton (content/militaer/soldat_masse.jfs: name, parent, head, tail)
 pub(crate) fn skelett() -> anim::Skeleton {
     use anim::{Bone, Skeleton, Transform};
-    let sch = Vec3::new(0.212, 1.405, -0.01);
-    let ell = sch + Vec3::new(0.363 - 0.215, 1.168 - 1.405, -0.03 + 0.01);
-    let hgl = sch + Vec3::new(0.483 - 0.215, 0.958 - 1.405, 0.01);
-    let mut kn: alloc::vec::Vec<(String, Option<&str>, Vec3)> = alloc::vec![
-        (String::from("root"), None, Vec3::ZERO),
-        (String::from("pelvis"), Some("root"), Vec3::new(0.0, 0.95, 0.0)),
-        (String::from("spine_01"), Some("pelvis"), Vec3::new(0.0, 1.06, 0.0)),
-        (String::from("spine_02"), Some("spine_01"), Vec3::new(0.0, 1.19, 0.0)),
-        (String::from("spine_03"), Some("spine_02"), Vec3::new(0.0, 1.31, 0.005)),
-        (String::from("neck"), Some("spine_03"), Vec3::new(0.0, 1.45, 0.0)),
-        (String::from("head"), Some("neck"), Vec3::new(0.0, 1.555, 0.005)),
-    ];
-    for (s, n) in [(1.0, "_l"), (-1.0, "_r")] {
-        let m = |p: Vec3| Vec3::new(s * p.x, p.y, p.z);
-        let k = |a: &str| alloc::format!("{a}{n}");
-        kn.push((k("clavicle"), Some("spine_03"), m(Vec3::new(0.02, 1.43, 0.03))));
-        kn.push((k("upperarm"), None, m(sch)));
-        kn.push((k("forearm"), None, m(ell)));
-        kn.push((k("hand"), None, m(hgl)));
-        kn.push((k("thigh"), Some("pelvis"), m(Vec3::new(0.092, 0.94, 0.0))));
-        kn.push((k("calf"), None, m(Vec3::new(0.1, 0.52, 0.015))));
-        kn.push((k("foot"), None, m(Vec3::new(0.105, 0.085, -0.025))));
-        kn.push((k("toe"), None, m(Vec3::new(0.105, 0.03, 0.12))));
+    let d = game2_core::daten::Daten::lesen(include_str!("../content/militaer/soldat_masse.jfs"));
+    let mut kn: alloc::vec::Vec<(&str, Option<usize>, Vec3)> = alloc::vec::Vec::new();
+    for k in d.iter().filter_map(|d| d.get("KNOCHEN")?.liste()).flatten().filter_map(|k| k.liste()) {
+        let [name, eltern, kopf, _] = k else { continue };
+        let (Some(name), Some([x, y, z])) = (name.text(), kopf.zahlen::<3>()) else { continue };
+        let el = eltern.text().and_then(|e| kn.iter().position(|k| k.0 == e));
+        kn.push((name, el, Vec3::new(x, y, z)));
     }
-    // (each bone's parent: as named, else the one before it in the chain)
-    let mut bones = alloc::vec::Vec::new();
-    let mut kopf: alloc::vec::Vec<Vec3> = alloc::vec::Vec::new();
-    for i in 0..kn.len() {
-        let el = match kn[i].1 {
-            Some(e) => kn.iter().position(|k| k.0 == e),
-            None if i > 0 => Some(i - 1),
-            None => None,
-        };
-        let rel = kn[i].2 - el.map_or(Vec3::ZERO, |e| kopf[e]);
-        kopf.push(kn[i].2);
-        bones.push(Bone::new(&kn[i].0, el, Transform::at(rel)));
-    }
+    let bones = kn.iter().map(|k| Bone::new(k.0, k.1, Transform::at(k.2 - k.1.map_or(Vec3::ZERO, |e| kn[e].2)))).collect();
     Skeleton::new(bones).unwrap_or_else(|_| Skeleton::new(alloc::vec::Vec::new()).unwrap_or_else(|_| unreachable!()))
 }
 
@@ -544,15 +516,18 @@ fn posen(c: &mut Ctx) {
         }
     }, &sk);
     let Ok(gang) = gang else { return };
-    let (Some(hand_l), Some(unter_l), Some(kopf)) = (sk.find("hand_l"), sk.find("forearm_l"), sk.find("head")) else { return };
+    let (Some(hand_l), Some(unter_l), Some(kopf), Some(auge_r)) = (sk.find("hand_l"), sk.find("forearm_l"), sk.find("head"), sk.find("eye_r")) else {
+        c.check(false, || String::from("soldat_masse.jfs: ein Knochen fehlt"));
+        return;
+    };
     let mut m = alloc::vec::Vec::new();
     sk.model(&sk.rest_pose(), &mut m);
     // (the left palm in the hand's frame at rest: along the hand 5.5 cm, 2.2 cm towards the palm; tools/soldat_posen.py)
     let u = (m[hand_l].pos - m[unter_l].pos).normalize_or_zero();
     let n = Vec3::new(0.0, 0.0, 1.0).cross(u).normalize_or_zero();
     let handflaeche = u * 0.055 - n * 0.022;
-    // (the right eye in the head's frame at rest: the skeleton's eye_r)
-    let auge = Vec3::new(-0.034, 1.649, 0.095) - m[kopf].pos;
+    // (the right eye in the head's frame at rest)
+    let auge = m[auge_r].pos - m[kopf].pos;
     let mut pose = sk.rest_pose();
     let mut puffer = Puffer::neu(&sk);
     let mut weit = 0.0f64;

@@ -13,7 +13,7 @@ use crate::refs;
 use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
-pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen", "vorrat", "pflaster", "ferne", "kachel", "gemeinsam"];
+pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen", "vorrat", "pflaster", "ferne", "kachel", "gemeinsam", "vorlage"];
 /// (follow-up of wave 4b) groups that run only when named: minutes long
 pub const EXTRA: &[&str] = &["pflanzen_samen", "stufen"];
 
@@ -128,6 +128,9 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             // (L3, B1) materials that share their relief and their roughness
             #[cfg(not(target_arch = "wasm32"))]
             "gemeinsam" => crate::selftest_gemeinsam::gemeinsam(&mut c),
+            // (game 2's soldiers) a figure made elsewhere: its bones' weights, its pictures
+            #[cfg(not(target_arch = "wasm32"))]
+            "vorlage" => crate::selftest_vorlage::vorlage(&mut c),
             _ => examples_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

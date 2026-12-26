@@ -439,7 +439,8 @@ fn haltung(c: &mut Ctx) {
             u * 0.062 - n * 0.024
         };
         let palmen = [(hl, flaeche(hl, ul), 1.0), (hr, flaeche(hr, ur), -1.0)];
-        let auge = Vec3::new(0.0, 1.649, 0.095) - m[kopf].pos;
+        // (between the eyes)
+        let auge = (m[finde("eye_l")?].pos + m[finde("eye_r")?].pos) * 0.5 - m[kopf].pos;
         let (mut pose, mut puffer) = (sk.rest_pose(), Puffer::neu(&sk));
         let (mut quer_max, mut hand_max, mut vor_grenzen) = (0.0f64, 0.0f64, (1e9f64, -1e9f64));
         for hal in Haltung::ALLE {
