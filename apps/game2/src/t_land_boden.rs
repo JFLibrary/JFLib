@@ -40,9 +40,11 @@ use crate::Ctx;
 
 const NICHTS: Eingabe = crate::t_jet::NICHTS;
 
-/// is a part asked for (--teil NAME,NAME; None: all of them)
+/// is a part asked for (--teil NAME,NAME; -NAME,NAME: all but these; None: all of them)
 pub fn dabei(teil: Option<&str>, n: &str) -> bool {
-    teil.is_none_or(|t| t.split(',').any(|t| t == n))
+    let Some(t) = teil else { return true };
+    let ohne = t.strip_prefix('-');
+    ohne.unwrap_or(t).split(',').any(|t| t == n) != ohne.is_some()
 }
 
 /// `teil`: only these parts (None: all of them)

@@ -37,14 +37,20 @@ use physics::{Quat, Vec3};
 use crate::Ctx;
 
 pub fn run(c: &mut Ctx) {
-    // ---- the parts of --check: every group in exactly one, every part with its script
+    // ---- the parts of --check: every group in exactly one, or some of its pieces in one and all but these in another; every part with its script
     for g in crate::ALL {
-        let n = crate::TEILE.iter().flat_map(|t| t.2).filter(|x| *x == g).count();
-        c.check(n == 1, || format!("die Testgruppe {g} steht {n}-mal in TEILE (main.rs), sie gehört in genau einen Teil"));
+        let mut da: Vec<&str> = crate::TEILE.iter().flat_map(|t| t.2).filter_map(|x| if x == g { Some("") } else { x.strip_prefix(g)?.strip_prefix(':') }).collect();
+        da.sort();
+        let ganz = match da[..] {
+            [alles] => alles.is_empty(),
+            [ohne, nur] => ohne.strip_prefix('-').is_some_and(|o| !o.is_empty() && o == nur),
+            _ => false,
+        };
+        c.check(ganz, || format!("die Testgruppe {g} steht in TEILE (main.rs) als {da:?}: sie gehört ganz in einen Teil, oder :A,B in einen und :-A,B in einen anderen"));
     }
     for (name, skript, gruppen) in crate::TEILE {
         c.check(skript.starts_with(&format!("#!args --check --teil {name}\n")) || skript.starts_with(&format!("#!args --check --teil {name}\r\n")), || format!("das Skript des Teils {name} ruft ihn nicht auf"));
-        c.check(gruppen.iter().all(|g| crate::ALL.contains(g)), || format!("der Teil {name} nennt eine Gruppe, die es nicht gibt"));
+        c.check(gruppen.iter().all(|g| crate::ALL.contains(&g.split(':').next().unwrap_or(g))), || format!("der Teil {name} nennt eine Gruppe, die es nicht gibt"));
     }
     // ---- the subset of JFScript
     let d = Daten::lesen("// a comment\nlet a = {x: -1.25, y: [1, 2, 3,], s: \"#a0b1c2\", t: true, n: nil,}\nlet b = 0.1\n");

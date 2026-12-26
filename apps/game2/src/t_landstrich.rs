@@ -398,7 +398,7 @@ pub fn run(c: &mut crate::Ctx) {
     let samen = crate::arg("--boden-samen").and_then(|s| s.parse().ok()).unwrap_or(crate::app::SAMEN);
     let land = crate::app::landstrich(samen);
     let l = land.0;
-    let teil = crate::nur_teil();
+    let teil = c.stuecke.clone().or_else(crate::nur_teil);
     // (its solid ground: t_land_boden.rs)
     let g = crate::app::munster_gelaende_in(Some(land));
     crate::t_land_boden::run(c, &g, teil.as_deref());
