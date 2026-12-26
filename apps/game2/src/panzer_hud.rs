@@ -384,7 +384,7 @@ pub fn laden(s: &Spiel) -> Option<Vec<Griff>> {
 
 /// The forklift's driver: what is ahead and how the forks have to go, whether they are far enough in, what is on them.
 fn gabel(p: &Panzer, stand: Gabelstand) -> Vec<Griff> {
-    let cm = |v: f64| format!("{}", (v.abs() * 100.0 + 0.5) as i64);
+    let cm = |v: f64| format!("{}", ((v.abs() * 100.0 + 0.5) as i64).max(1));
     let wort = |s: &str, w: &[String]| Griff::wort(fuell(&t(s), w));
     match stand {
         Gabelstand::Traegt(kg) => {
@@ -406,10 +406,11 @@ fn gabel(p: &Panzer, stand: Gabelstand) -> Vec<Griff> {
                 v.push(wort("gerade davor fahren", &[]));
                 return v;
             }
-            if hoch.abs() > 0.012 {
+            // (right before it whatever keeps the tines out is told, however little it is)
+            if hoch.abs() > if weit > 0.3 { 0.012 } else { 0.0 } {
                 v.push(wort(if hoch > 0.0 { "Gabel {} cm höher" } else { "Gabel {} cm tiefer" }, &[cm(hoch)]));
             }
-            if seite.abs() > 0.012 {
+            if seite.abs() > game2_core::ladung::FINDET {
                 v.push(wort(if seite > 0.0 { "{} cm nach links" } else { "{} cm nach rechts" }, &[cm(seite)]));
             }
             if weit > 0.0 {
