@@ -345,12 +345,14 @@ pub struct Ctx {
     pub failed: u64,
     pub skipped: bool,
     pub quick: bool,
+    /// a part of --check has only these of the group's pieces ("A,B"), or all but these ("-A,B")
+    pub stuecke: Option<String>,
     shown: u32,
 }
 
 impl Ctx {
     pub fn new(group: &'static str, quick: bool) -> Ctx {
-        Ctx { group, checks: 0, failed: 0, skipped: false, quick, shown: 0 }
+        Ctx { group, checks: 0, failed: 0, skipped: false, quick, stuecke: None, shown: 0 }
     }
 
     /// count a check; print the message of the first 12 failures of the group
@@ -385,13 +387,15 @@ const FENSTER: &[&str] = &["--mitschnitt", "--stadt", "--bilder-je", "--ort", "-
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
 pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "gelaende", "rundgang", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "schwimmen", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "container", "abschleppen", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke", "sanitaet", "baeume", "spuren", "landstrich", "autos", "spectator"];
-/// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs)
+/// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs), or in
+/// two: a long one with some of its pieces in one ("GROUP:A,B") and with all but these in the other ("GROUP:-A,B"), so that none is left out
 pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
     ("wege", include_str!("../tests/check_wege.uis"), &["kapitel", "fahrten"]),
     ("gelaende", include_str!("../tests/check_gelaende.uis"), &["tal", "gelaende", "rundgang"]),
     ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
-    ("land", include_str!("../tests/check_land.uis"), &["landstrich", "autos"]),
+    ("land", include_str!("../tests/check_land.uis"), &["landstrich:-strasse,damm,auffahrt", "autos"]),
+    ("landweg", include_str!("../tests/check_landweg.uis"), &["landstrich:strasse,damm,auffahrt"]),
     ("landflug", include_str!("../tests/check_landflug.uis"), &["baeume", "spuren", "spectator"]),
     ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
     ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud", "mast", "sanitaet"]),
@@ -411,11 +415,13 @@ pub fn nur_teil() -> Option<String> {
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
     for &name in names {
+        let (name, stuecke) = name.split_once(':').map_or((name, None), |(n, s)| (n, Some(String::from(s))));
         let Some(&group) = ALL.iter().find(|g| **g == name) else {
             out(&format!("game2: unknown group {} (groups: {})\n", name, ALL.join(" ")));
             return 2;
         };
         let mut c = Ctx::new(group, quick);
+        c.stuecke = stuecke;
         let t0 = plat::time_us();
         match group {
             "daten" => {

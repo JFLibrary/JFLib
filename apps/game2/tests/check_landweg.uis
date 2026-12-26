@@ -1,0 +1,6 @@
+#!args --check --teil landweg
+#!timeout 1200
+#!independent
+# game2 --check, the part "landweg" (main.rs TEILE), in the console -- the long rides across the region made from a seed: along its roads, over its banks, up onto its bridges.
+# What needs the baked training area (game2-munster beside the program) says SKIP without it.
+# Groups: landstrich (its pieces strasse damm auffahrt)
