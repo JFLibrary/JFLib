@@ -222,21 +222,67 @@ const HINTEN: [&str; 34] = [
 ];
 const STADT: [&str; 8] = ["burg", "stadt", "furt", "brück", "haven", "münde", "berg", "heim"];
 
-fn name(rng: &mut Rng, art: OrtArt, da: &mut Vec<String>) -> String {
+/// what the syllables could give too: towns and villages there are, and places of the camps and battles of two wars, which no game names its villages after
+const ECHT: [&str; 237] = [
+    "Ahlsdorf", "Ahlshausen", "Altdorf", "Altheim", "Barnstedt", "Birkenau", "Birkenfeld", "Bischofsberg", "Bischofsburg", "Bischofsheim", "Bischofswiesen",
+    "Brunntal", "Buchenau", "Buchenbach", "Buchenberg", "Buchenwald", "Distelhausen", "Dornbach", "Dornberg", "Dornburg", "Dorndorf", "Dornhausen",
+    "Dornheim", "Dornstadt", "Eichenau", "Eichenberg", "Eichendorf", "Elmshausen", "Elmstal", "Erlenbach", "Erlensee", "Falkenau", "Falkenberg", "Falkenburg",
+    "Falkendorf", "Falkenhagen", "Falkenhorst", "Falkensee", "Garlstedt", "Gartenberg", "Gartenfeld", "Gartenstadt", "Grünenbach", "Grünenberg", "Grünenwald",
+    "Harmenhausen", "Heidesee", "Herrenberg", "Herrenburg", "Herrenhausen", "Hirschau", "Hirschbach", "Hirschberg", "Hirschfeld", "Hohenau", "Hohenberg",
+    "Hohenburg", "Hohenfurt", "Hohenhausen", "Hohenheim", "Hohenkirchen", "Hohenstadt", "Isernhagen", "Kettenbach", "Kettenburg", "Kettenheim", "Kettenkamp",
+    "Kirchbach", "Kirchberg", "Kirchdorf", "Kirchrode", "Kirchweiler", "Krähenberg", "Krähenwinkel", "Langenau", "Langenbach", "Langenberg", "Langenburg",
+    "Langendorf", "Langenfeld", "Langenhagen", "Langenhorst", "Langental", "Lauenau", "Lauenberg", "Lauenbrück", "Lauenburg", "Lauenhagen", "Lauenstedt",
+    "Lindenau", "Lindenberg", "Lindenfeld", "Lindental", "Moorburg", "Moordorf", "Mühlau", "Mühlbach", "Mühlbeck", "Mühlberg", "Mühlburg", "Mühldorf",
+    "Mühlhausen", "Mühlheim", "Mühltal", "Neuberg", "Neuburg", "Neudorf", "Neuhagen", "Neuhausen", "Neuheim", "Neukirchen", "Neulingen", "Neurode",
+    "Neustadt", "Neuweiler", "Niederau", "Niederberg", "Niederhagen", "Niederkirchen", "Niederwald", "Nordburg", "Norddorf", "Nordhausen", "Nordheim",
+    "Nordholz", "Nordkirchen", "Nordsee", "Nordstadt", "Nordstedt", "Oberau", "Oberberg", "Oberburg", "Oberhausen", "Oberkirchen", "Obersee", "Oberstadt",
+    "Oberwald", "Osterberg", "Osterburg", "Osterfeld", "Osterhausen", "Osterholz", "Ostersee", "Osterwald", "Otterbach", "Otterberg", "Otterstadt",
+    "Radeberg", "Radeburg", "Radefeld", "Rautenberg", "Rehau", "Rehbach", "Rehberg", "Rehborn", "Rehburg", "Rehfeld", "Rehlingen", "Rotenberg", "Rotenburg",
+    "Rotensee", "Salzbach", "Salzberg", "Salzburg", "Salzhausen", "Sandau", "Sandberg", "Sandbostel", "Sandhausen", "Sandhorst", "Sandstedt", "Schwarzenau",
+    "Schwarzenbach", "Schwarzenbeck", "Schwarzenberg", "Schwarzenborn", "Schwarzenburg", "Schwarzenfeld", "Schwarzenholz", "Schwarzensee", "Sommerau",
+    "Sommerberg", "Sommerfeld", "Sommerhausen", "Steinau", "Steinbach", "Steinbeck", "Steinberg", "Steinbrück", "Steinburg", "Steinfeld", "Steinfurt",
+    "Steinhagen", "Steinhausen", "Steinheim", "Steinhorst", "Steinkirchen", "Steinstadt", "Steinweiler", "Steinwiesen", "Süderau", "Süderburg", "Süderholz",
+    "Tannenberg", "Tannenburg", "Volkenrode", "Weißenbach", "Weißenberg", "Weißenborn", "Weißenburg", "Weißenheim", "Weißensee", "Weißenstadt", "Wendenburg",
+    "Westerau", "Westerberg", "Westerburg", "Westerhausen", "Westerheim", "Westerholz", "Westerloh", "Westerstedt", "Westerwald", "Winterbach", "Winterberg",
+    "Winterburg", "Winterfeld", "Winterhausen", "Winterlingen", "Wolfsbach", "Wolfsberg", "Wolfsburg", "Wolfsfeld", "Wolfshagen", "Wolfsheim", "Zellberg",
+    "Zellhausen",
+];
+
+/// is a place called like a real one
+pub fn echt(name: &str) -> bool {
+    ECHT.contains(&name.trim_start_matches("Lager "))
+}
+
+/// the names thrown so far, and those given (most of them the same)
+#[derive(Default)]
+struct Vergeben {
+    wuerfe: Vec<String>,
+    da: Vec<String>,
+}
+
+fn name(rng: &mut Rng, art: OrtArt, namen: &mut Vergeben) -> String {
+    let enden: &[&str] = if matches!(art, OrtArt::Grossstadt | OrtArt::Stadt) { &STADT } else { &HINTEN };
+    let doppelt = |v: &str, h: &str| v.to_lowercase().ends_with(h.as_bytes()[0] as char) && v.len() > 4;
     for _ in 0..60 {
         let v = VORN[(rng.next_u64() % VORN.len() as u64) as usize];
-        let h = if matches!(art, OrtArt::Grossstadt | OrtArt::Stadt) { STADT[(rng.next_u64() % STADT.len() as u64) as usize] } else { HINTEN[(rng.next_u64() % HINTEN.len() as u64) as usize] };
-        let mut s = String::from(v);
-        if s.to_lowercase().ends_with(h.as_bytes()[0] as char) && s.len() > 4 {
+        let i = (rng.next_u64() % enden.len() as u64) as usize;
+        if doppelt(v, enden[i]) {
             continue;
         }
-        s.push_str(h);
-        if !da.contains(&s) {
-            da.push(s.clone());
+        let s = [v, enden[i]].concat();
+        if namen.wuerfe.contains(&s) {
+            continue;
+        }
+        namen.wuerfe.push(s.clone());
+        // (a real one, one that was given already: the next ending that is neither.  Not a new throw, the land stays the same whatever its places are called)
+        let gut = |s: &String| !ECHT.contains(&s.as_str()) && !namen.da.contains(s);
+        let s = if gut(&s) { Some(s) } else { (1..enden.len()).map(|k| enden[(i + k) % enden.len()]).filter(|h| !doppelt(v, h)).map(|h| [v, h].concat()).find(gut) };
+        if let Some(s) = s {
+            namen.da.push(s.clone());
             return s;
         }
     }
-    String::from("Neudorf")
+    String::from("Neufurt")
 }
 
 /// how far it is from each main barracks (m): along the cheapest road, the cheapest railway one could build over the bare land.  What is built in the end runs
@@ -389,7 +435,7 @@ fn versuch(rng: &mut Rng, g: usize, je: &[usize; 5], mitte: &[Kandidat], gross: 
 
 pub fn waehlen<'a>(f: &'a Feld, w: &'a Wasser, l: &Landschaft, rng: &mut Rng, salz: u32, werk: &Werk) -> (Vec<Ort>, Planer<'a>) {
     let mut orte: Vec<Ort> = Vec::new();
-    let mut namen = Vec::new();
+    let mut namen = Vergeben::default();
     let mut hin = |orte: &mut Vec<Ort>, art, x: f32, z: f32, radius, rng: &mut Rng| {
         let name = match art {
             OrtArt::Platz if x < 1.0 => String::from("Munster West"),
