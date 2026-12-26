@@ -1,7 +1,7 @@
 """(military wave 2) the soldier's poses as the game reads them: content/militaer/haltungen.jfs (kneeling, walking crouched, lying,
 crawling, lying down and getting up).  The game reads literals only (game2_core soldat.rs, as gang.jfs and fahrer.jfs), so the poses are
 worked out here from what one can see in them -- a thigh forward, an upper arm towards a point, an elbow bent about its hinge -- on the
-skeleton of the town's people (content/leute/mensch.jfs: the style sample's figure, the shoulders 3 mm narrower) and written as Euler
+soldier's skeleton (content/militaer/soldat_masse.jfs) and written as Euler
 degrees per bone relative to its parent (x, then y, then z: gang.rs euler()).  Each key gets the root's shift (wurzel) that puts its pelvis
 over the figure's place and its lowest point of contact (auflage) on the ground: the game does the same every frame, modeltool's checks
 (content/militaer/soldat.jfs: fit and motion of every key) take it from here.
@@ -12,7 +12,9 @@ again, tamer or further from the body.
 
     python apps/game2/tools/soldat_posen.py [--jobs 6] [--modeltool build/win/modeltool.exe]   write both files (about an hour and a half)
     python apps/game2/tools/soldat_posen.py --nur mg5,g28     only these weapons' poses, the others as the last run left them (--weiter: go on where it broke off)
-    python apps/game2/tools/soldat_posen.py --pruefen  only modeltool's checks of the 54 poses as they are written: 0 findings
+    python apps/game2/tools/soldat_posen.py --von build/soldat_posen/stand.json   after a change of the body: begin at the poses of an earlier run
+    python apps/game2/tools/soldat_posen.py .. --fort  go on with a run that was broken off
+    python apps/game2/tools/soldat_posen.py --pruefen  only modeltool's checks of the poses as they are written: 0 findings
     python apps/game2/tools/soldat_posen.py --zeigen   only print each key's contacts (what touches the ground) and the searches
 """
 import os
@@ -27,53 +29,38 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 ZIEL = ROOT / "apps/game2/content/militaer/haltungen.jfs"
 
-# ---- the skeleton at rest (figure frame: +z forward, +x the figure's left), the man of mensch.jfs
-SCH = np.array([0.212, 1.405, -0.01])
-ELL = SCH + (np.array([0.363, 1.168, -0.03]) - np.array([0.215, 1.405, -0.01]))
-HGL = SCH + (np.array([0.483, 0.958, 0.0]) - np.array([0.215, 1.405, -0.01]))
-DK = 0.015
-KNOCHEN = [
-    ("root", None, [0, 0, 0], [0, 0.1, 0]),
-    ("pelvis", "root", [0, 0.95, 0], [0, 1.06, 0]),
-    ("spine_01", "pelvis", [0, 1.06, 0], [0, 1.19, 0]),
-    ("spine_02", "spine_01", [0, 1.19, 0], [0, 1.31, 0.005]),
-    ("spine_03", "spine_02", [0, 1.31, 0.005], [0, 1.45, 0]),
-    ("neck", "spine_03", [0, 1.45, 0], [0, 1.57 - DK, 0.005]),
-    ("head", "neck", [0, 1.57 - DK, 0.005], [0, 1.76 - DK, 0.01]),
-]
-for s, n in ((1, "_l"), (-1, "_r")):
-    m = np.array([s, 1, 1])
-    KNOCHEN += [
-        ("clavicle" + n, "spine_03", m * [0.02, 1.43, 0.03], m * SCH),
-        ("upperarm" + n, "clavicle" + n, m * SCH, m * ELL),
-        ("forearm" + n, "upperarm" + n, m * ELL, m * HGL),
-        ("hand" + n, "forearm" + n, m * HGL, m * (HGL + (HGL - ELL) / np.linalg.norm(HGL - ELL) * 0.072)),
-        ("thigh" + n, "pelvis", m * [0.092, 0.94, 0], m * [0.1, 0.52, 0.015]),
-        ("calf" + n, "thigh" + n, m * [0.1, 0.52, 0.015], m * [0.105, 0.085, -0.025]),
-        ("foot" + n, "calf" + n, m * [0.105, 0.085, -0.025], m * [0.105, 0.03, 0.12]),
-        ("toe" + n, "foot" + n, m * [0.105, 0.03, 0.12], m * [0.105, 0.025, 0.18]),
-    ]
+# ---- the skeleton at rest (figure frame: +z forward, +x the figure's left): content/militaer/soldat_masse.jfs, without the face and the fingers
+def _skelett():
+    import re
+    t = (ROOT / "apps/game2/content/militaer/soldat_masse.jfs").read_text(encoding="utf-8")
+    alle = [(m[1], m[2], *([float(x) for x in v.split(",")] for v in (m[3], m[4]))) for m in re.finditer(r'^  \["(\w+)", (?:"(\w+)"|nil), \[([^\]]*)\], \[([^\]]*)\]\],', t, re.M)]
+    return [k for k in alle if not k[0].startswith(("jaw", "eye", "pinky", "ring", "middle", "index", "thumb"))], {k[0]: np.array(k[2]) for k in alle}
+
+
+KNOCHEN, ALLE_KOEPFE = _skelett()
 EL = {k[0]: k[1] for k in KNOCHEN}
 KOPF = {k[0]: np.array(k[2], float) for k in KNOCHEN}
 ENDE = {k[0]: np.array(k[3], float) for k in KNOCHEN}
 KNOCHEN_NR = {k[0]: i for i, k in enumerate(KNOCHEN)}
 RUHE = np.array([k[2] for k in KNOCHEN], float)
 
-# ---- what can touch the ground (bone, point at rest): soles (gang.jfs), knee pads, the front of boots, thighs, belly, chest, the elbows,
-# the forearms and the hands (the soldier's clothes and vest: content/militaer/soldat_bau.jfs)
+# ---- what can touch the ground (bone, point at rest): soles (gang.jfs), knee pads, the front of boots, thighs, belt and pouches, belly, chest, the
+# elbows, the forearms and the hands (measured on content/vorlagen/soldaten: tools/soldat_vorlagen.py)
 AUFLAGE = {}
 for s, n in ((1, "_l"), (-1, "_r")):
-    AUFLAGE["foot" + n] = [[s * 0.105, 0.0, -0.085], [s * 0.105, 0.0, 0.115], [s * 0.105, 0.075, 0.115]]
-    AUFLAGE["toe" + n] = [[s * 0.105, 0.0, 0.2], [s * 0.105, 0.045, 0.19]]
-    AUFLAGE["calf" + n] = [[s * 0.101, 0.515, 0.098], [s * 0.103, 0.3, 0.075]]
-    AUFLAGE["thigh" + n] = [[s * 0.1, 0.72, 0.105]]
-    AUFLAGE["upperarm" + n] = [[s * 0.365, 1.16, -0.075]]
-    AUFLAGE["forearm" + n] = [[s * 0.4, 1.07, -0.055]]
-    AUFLAGE["hand" + n] = [[s * 0.525, 0.9, 0.0]]
-AUFLAGE["pelvis"] = [[0.0, 0.92, 0.15]]
-AUFLAGE["spine_01"] = [[0.0, 1.08, 0.205]]
-AUFLAGE["spine_03"] = [[0.0, 1.3, 0.185]]
-AUFLAGE["head"] = [[0.0, 1.62, 0.115]]
+    AUFLAGE["foot" + n] = [[s * 0.112, 0.0, -0.085], [s * 0.112, 0.0, 0.11], [s * 0.125, 0.085, 0.1]]
+    AUFLAGE["toe" + n] = [[s * 0.113, 0.0, 0.162], [s * 0.113, 0.03, 0.174]]
+    # (the knee pad bends with the knee: under a bent one its cup lies nearer to the bone than at rest)
+    AUFLAGE["calf" + n] = [[s * 0.106, 0.51, 0.085], [s * 0.115, 0.3, 0.058]]
+    AUFLAGE["thigh" + n] = [[s * 0.106, 0.72, 0.088], [s * 0.081, 0.834, 0.117]]
+    AUFLAGE["upperarm" + n] = [[s * 0.352, 1.185, -0.082]]
+    AUFLAGE["forearm" + n] = [[s * 0.344, 1.158, -0.082], [s * 0.382, 1.105, -0.064], [s * 0.495, 0.992, -0.033], [s * 0.517, 1.005, -0.005]]
+    AUFLAGE["hand" + n] = [[s * 0.551, 0.914, 0.028], [s * 0.499, 0.957, -0.029], [s * 0.5, 0.926, -0.025]]
+AUFLAGE["pelvis"] = [[0.0, 0.9, 0.125], [0.0, 1.0, 0.138]]
+AUFLAGE["spine_01"] = [[0.0, 1.08, 0.125], [0.032, 1.11, 0.203]]
+AUFLAGE["spine_02"] = [[0.0, 1.18, 0.203]]
+AUFLAGE["spine_03"] = [[0.0, 1.38, 0.162]]
+AUFLAGE["head"] = [[0.0, 1.6, 0.122]]
 
 
 def kreuz(a, b):
@@ -177,8 +164,8 @@ def auflage(pose, wurzel_dreh):
 def knien(atem=0.0):
     """kneeling on the right knee, the left foot forward, the upper body a little forward; breathing: atem 0 .. 1"""
     p = {"pelvis": [0, -6, 0], "spine_01": [6 - atem, 4, 0], "spine_02": [5 - atem, 2, 0], "spine_03": [3, 0, 0], "neck": [-4, -2, 0], "head": [-3 + atem, 2 * atem, 0],
-         "thigh_l": [-90, 2, 7], "calf_l": [95, 0, 0], "foot_l": [-3, 0, -3],
-         "thigh_r": [8, -2, -6], "calf_r": [102, 0, 0], "foot_r": [-22, 0, 0], "toe_r": [-56, 0, 0]}
+         "thigh_l": [-89, 2, 7], "calf_l": [94, 0, 0], "foot_l": [-3, 0, -3],
+         "thigh_r": [8, -2, -6], "calf_r": [100.5, 0, 0], "foot_r": [-22, 0, 0], "toe_r": [-56, 0, 0]}
     # (the left forearm across the left knee, the right hand on the right thigh)
     arm(p, "_l", [0.15, -0.8, 0.58], [-0.35, -0.45, 0.82])
     arm(p, "_r", [-0.12, -0.95, 0.28], [0.15, -0.75, 0.64])
@@ -211,9 +198,10 @@ def liegen(atem=0.0):
     elbows, the head up, the legs apart, the boots turned out"""
     p = {"spine_01": [-2, 0, 0], "spine_02": [-2 - atem, 0, 0], "spine_03": [-3, 0, 0], "neck": [-34, 0, 0], "head": [-28 + atem, 0, 0],
          "thigh_l": [0, 26, 9], "calf_l": [4, 0, 0], "foot_l": [34, 0, 0], "thigh_r": [0, -26, -9], "calf_r": [4, 0, 0], "foot_r": [34, 0, 0]}
-    # (the elbows ahead of the shoulders on the ground, the forearms forward and in, the hands before the head)
-    arm(p, "_l", [0.2, 0.48, 0.86], [-0.42, 0.9, 0.12])
-    arm(p, "_r", [-0.2, 0.48, 0.86], [0.42, 0.9, 0.12])
+    # (the elbows ahead of the shoulders and wide beside them, so that chest and belly are down on the ground too: steep below the shoulders they
+    # held the whole body 12 cm above it; the forearms forward and in, the hands before the head)
+    arm(p, "_l", [0.5, 0.62, 0.6], [-0.55, 0.83, 0.08])
+    arm(p, "_r", [-0.5, 0.62, 0.6], [0.55, 0.83, 0.08])
     return p
 
 
@@ -226,21 +214,21 @@ def kriechen(k):
         p["pelvis"] = [0, 0, 4 * s]
         p["thigh" + r], p["calf" + r], p["foot" + r] = [-12, -45 * s, -46 * s], [80, 0, 0], [24, 0, 0]
         p["thigh" + l], p["calf" + l], p["foot" + l] = [0, 24 * s, 7 * s], [5, 0, 0], [34, 0, 0]
-        arm(p, l, [0.16 * s, 0.62, 0.77], [-0.32 * s, 0.94, 0.1])
-        arm(p, r, [-0.22 * s, 0.36, 0.9], [0.45 * s, 0.88, 0.14])
+        arm(p, l, [0.42 * s, 0.74, 0.52], [-0.42 * s, 0.9, 0.08])
+        arm(p, r, [-0.6 * s, 0.55, 0.58], [0.62 * s, 0.78, 0.05])
     else:
         p["thigh_l"], p["calf_l"], p["foot_l"] = [-16, 26, 14], [24, 0, 0], [30, 0, 0]
         p["thigh_r"], p["calf_r"], p["foot_r"] = [-16, -26, -14], [24, 0, 0], [30, 0, 0]
-        arm(p, "_l", [0.2, 0.45, 0.87], [-0.4, 0.9, 0.12])
-        arm(p, "_r", [-0.2, 0.45, 0.87], [0.4, 0.9, 0.12])
+        arm(p, "_l", [0.5, 0.62, 0.6], [-0.55, 0.83, 0.08])
+        arm(p, "_r", [-0.5, 0.62, 0.6], [0.55, 0.83, 0.08])
     return p
 
 
 def kniend_beide():
     """on both knees, the body upright, the hands going down (lying down, the first key)"""
     p = {"spine_01": [10, 0, 0], "spine_02": [8, 0, 0], "spine_03": [6, 0, 0], "neck": [-6, 0, 0], "head": [-6, 0, 0],
-         "thigh_l": [-12, 0, 5], "calf_l": [114, 0, 0], "foot_l": [-30, 0, 0], "toe_l": [-50, 0, 0],
-         "thigh_r": [-12, 0, -5], "calf_r": [114, 0, 0], "foot_r": [-30, 0, 0], "toe_r": [-50, 0, 0]}
+         "thigh_l": [-12, 0, 5], "calf_l": [112.5, 0, 0], "foot_l": [-30, 0, 0], "toe_l": [-50, 0, 0],
+         "thigh_r": [-12, 0, -5], "calf_r": [112.5, 0, 0], "foot_r": [-30, 0, 0], "toe_r": [-50, 0, 0]}
     arm(p, "_l", [0.2, -0.75, 0.62], [0.05, -0.8, 0.6])
     arm(p, "_r", [-0.2, -0.75, 0.62], [-0.05, -0.8, 0.6])
     return p
@@ -347,16 +335,16 @@ WIE = {"hk416_f": "m4a1", "ak_74m": "ak_12", "hk416_f_sd": "hk416_f", "m4a1_sd":
        "m320_glm": "hk69a1", "l123a3": "hk69a1", "hk269_f": "m320_glm", "gp_34": "ak_12", "gp_25": "ak_74m", "at4_cs": "rgw_90",
        "fgm_148_javelin": "panzerfaust_3", "rpg_7w": "panzerfaust_3", "nlaw": "at4_cs", "piorun": "9k338_igla_s", "starstreak_hvm": "9k338_igla_s"}
 ZIEL_W = ROOT / "apps/game2/content/militaer/waffenhaltung.jfs"
-AUGE_R = np.array([-0.034, 1.664 - DK, 0.095])
+AUGE_R = ALLE_KOEPFE["eye_r"]
 ROHRE = ("panzerfaust_3", "fim_92_stinger", "rgw_90", "rpg_29", "9k338_igla_s", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm")
 # (the left hand round a grip that stands down from the weapon, not under a handguard)
 SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3", "rgw_90", "rpg_7w", "pp_2000", "l22a2", "m320_glm", "l123a3", "hk269_f", "gp_34", "gp_25", "fgm_148_javelin")
 # (no stock: before the eye with the arms stretched, both hands round the grip; not aimed before the belly, the muzzle down)
 PISTOLEN = ("p8", "m17", "mp_443_gratsch", "fort_17", "l131a1", "glock_17_fr")
-VORM_BAUCH = np.array([-0.01, 1.20, 0.29])
+VORM_BAUCH = np.array([-0.01, 1.22, 0.312])
 # aiming the stock's pad lies here, on the vest before the right shoulder's joint; a tube's support on top of the shoulder (spine_03)
-TASCHE = np.array([-0.115, 1.425, 0.095])
-SCHULTER_OBEN = np.array([-0.165, 1.49, -0.005])
+TASCHE = np.array([-0.115, 1.45, 0.114])
+SCHULTER_OBEN = np.array([-0.165, 1.507, -0.005])
 
 
 def masse(name):
@@ -518,16 +506,38 @@ class Tiefen:
 
 
 # ---- the soldier's surface as the fit check sees it: how deep the weapon may lie in each part (soldat.jfs declares a little more: 5 mm of
-# the cheek, 1 cm of the chin strap on it, 20 mm of the clothes at the shoulder; the rest nothing, the check's own tolerance is 3 mm); the gloves are the hands' matter
-WANGE = 0.002
-RIEMEN = 0.006
-STOFF = 0.014
-WEICH = ("s0 weste koerper", "s0 weste riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r")
-
+# the cheek, 12 mm of the chin strap and the headset on it, 20 mm of the clothes at the shoulder; the rest nothing, the check's own tolerance is 3 mm); the gloves are
+# the hands' matter
+FREI = {"s0 haut kopf": 0.002, "s0 ausr kinnriemen": 0.006, "s0 ausr sprechhaube": 0.006, "s0 weste weste": 0.014, "s0 weste platten": 0.014, "s0 weste seitenplatten": 0.014,
+        "s0 weste nackenschutz": 0.014, "s0 tarn jacke": 0.014, "s0 tasche taschen_magazin": 0.006, "s0 tasche taschen_gurt": 0.006}
 
 
 def erlaubt(name):
-    return WANGE if name == "s0 haut kopf" else RIEMEN if name == "s0 gurt riemen_r" else STOFF if name in WEICH else 0.0
+    return FREI.get(name, 0.0)
+
+
+def zugedeckt(pos, tri):
+    """the triangles with every hole closed by a fan (his jacket is open at neck and cuffs, a pouch where it lies on the vest): only to know what is
+    inside"""
+    kanten = np.vstack([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]])
+    gegen = {(b, a) for a, b in kanten.tolist()}
+    offen = {}
+    for a, b in kanten.tolist():
+        if (a, b) not in gegen:
+            offen.setdefault(b, []).append(a)
+    neu = []
+    while offen:
+        a = next(iter(offen))
+        ring = [a]
+        while ring[-1] in offen:
+            k = offen[ring[-1]]
+            ring.append(k.pop())
+            if not k:
+                del offen[ring[-2]]
+            if ring[-1] == ring[0]:
+                break
+        neu += [[ring[0], ring[i], ring[i + 1]] for i in range(1, len(ring) - 1) if ring[i + 1] != ring[0]]
+    return np.vstack([tri, np.array(neu, int).reshape(-1, 3)])
 
 
 class Koerper:
@@ -535,8 +545,8 @@ class Koerper:
 
     def __init__(self):
         d = ROOT / "apps/game2/content"
-        dateien = [d / "militaer/soldat.jfs", d / "militaer/soldat_bau.jfs", d / "leute/mensch.jfs", d / "leute/leute.jfs"]
-        teile = [t for t in glb_teile(gebaut("apps/game2/content/militaer/soldat.jfs", "soldat", dateien)) if " handschuh " not in t[0]]
+        dateien = [d / "militaer/soldat.jfs", d / "militaer/soldat_koerper.jfs", d / "militaer/soldat_masse.jfs", *(d / "vorlagen/soldaten").glob("*.haut")]
+        teile = [t for t in glb_teile(gebaut("apps/game2/content/militaer/soldat.jfs", "soldat", dateien)) if t[0] not in ("s0 ausr handschuhe", "s0 haut finger")]
         ps, gs, fs = [], [], []
         for name, pos, tri, gew in teile:
             p, g = abtasten(pos, tri, gew, 0.010)
@@ -547,7 +557,7 @@ class Koerper:
             gs.append(g)
             fs.append(np.full(len(p), erlaubt(name)))
         self.punkte, self.gewicht, self.frei = np.vstack(ps), np.vstack(gs), np.concatenate(fs)
-        self.tiefen = Tiefen([(n, p, t, None, erlaubt(n)) for n, p, t, _ in teile if geschlossen(t)], 0.004)
+        self.tiefen = Tiefen([(n, p, zugedeckt(p, t), None, erlaubt(n)) for n, p, t, _ in teile], 0.004)
         # (blocks of points: cubes of 6 cm, their middle's weights; 9 cm more for how far one spreads)
         _, self.block = np.unique(np.round(self.punkte / 0.06).astype(int), axis=0, return_inverse=True)
         self.block = self.block.reshape(-1)
@@ -575,6 +585,12 @@ class Koerper:
         self.zelle[nah] = naechste
         self.zell_gewicht = np.vstack([gew, np.zeros(gew.shape[1])])
         self.knochen = [b for b in range(len(KNOCHEN)) if gew[:, b].max() > 0.05]
+        # (per bone the cells it carries, and the box about them: most points are out at the first look)
+        self.traegt = {b: np.append(gew[:, b] > 0.15, False)[self.zelle] for b in self.knochen}
+        self.kasten = {}
+        for b, da in self.traegt.items():
+            z = np.stack(np.unravel_index(np.flatnonzero(da), self.n), axis=1)
+            self.kasten[b] = (self.lo + (z.min(axis=0) - 0.5) * self.h, self.lo + (z.max(axis=0) + 0.5) * self.h) if len(z) else None
 
     def tiefe(self, punkte, w, k):
         """how much deeper than allowed points (the figure's frame) lie in the posed soldier: each point taken back to rest by each bone
@@ -582,15 +598,26 @@ class Koerper:
         r = np.array([w[b[0]] for b in KNOCHEN])
         o = np.array([k[b[0]] for b in KNOCHEN])
         tief = np.zeros(len(punkte))
+        lo, hi = punkte.min(axis=0), punkte.max(axis=0)
+        m0, weit0 = (lo + hi) / 2, float(np.linalg.norm(hi - lo)) / 2
         for b in self.knochen:
+            if self.kasten[b] is None:
+                continue
+            # (the ball about the points against the bone's box)
+            a, e = self.kasten[b]
+            m = (m0 - o[b]) @ r[b] + RUHE[b]
+            if np.any(m < a - weit0) or np.any(m > e + weit0):
+                continue
             q = (punkte - o[b]) @ r[b] + RUHE[b]
-            i = np.arange(len(punkte))
+            i = np.flatnonzero(np.all((q > a) & (q < e), axis=1))
+            q = q[i]
             for _ in range(3):
-                g = self._gewichte(q)
-                da = g[:, b] > 0.15
-                i, q, g = i[da], q[da], g[da]
+                z = self._zelle(q)
+                da = (z >= 0) & self.traegt[b][z]
+                i, q, z = i[da], q[da], z[da]
                 if len(i) == 0:
                     break
+                g = self.zell_gewicht[self.zelle[z]]
                 m = np.einsum("pb,bij->pij", g, r)
                 v = np.einsum("pb,bi->pi", g, o - np.einsum("bij,bj->bi", r, RUHE))
                 q = np.linalg.solve(m, (punkte[i] - v)[:, :, None])[:, :, 0]
@@ -598,12 +625,11 @@ class Koerper:
                 np.maximum.at(tief, i, self.tiefen(q))
         return tief
 
-    def _gewichte(self, q):
+    def _zelle(self, q):
+        """the cell each point of the rest frame lies in, -1 outside"""
         i = np.round((q - self.lo) / self.h).astype(int)
         drin = np.all((i >= 0) & (i < self.n), axis=1)
-        i = np.where(drin[:, None], i, 0)
-        z = self.zelle[(i[:, 0] * self.n[1] + i[:, 1]) * self.n[2] + i[:, 2]]
-        return self.zell_gewicht[np.where(drin, z, -1)]
+        return np.where(drin, (i[:, 0] * self.n[1] + i[:, 1]) * self.n[2] + i[:, 2], -1)
 
     def gestellt(self, w, k, lo, hi):
         """the surface's points in the pose, those in the box (lo, hi) -> (points, what each part allows)"""
@@ -625,9 +651,13 @@ class Koerper:
 class Waffe:
     """a weapon's surface as points (joints at rest) and the depths inside its closed parts"""
 
-    def __init__(self, name):
+    @staticmethod
+    def netz(name):
         d = ROOT / "apps/game2/content/waffen"
-        teile = glb_teile(gebaut(f"apps/game2/content/waffen/{name}.jfs", name, [*d.glob("*.jfs"), *d.parent.glob("vorlagen/waffen/*.cell")]))
+        return gebaut(f"apps/game2/content/waffen/{name}.jfs", name, [*d.glob("*.jfs"), *d.parent.glob("vorlagen/waffen/*.cell")])
+
+    def __init__(self, name):
+        teile = glb_teile(self.netz(name))
         p = np.vstack([abtasten(pos, tri, None, 0.012)[0] for _, pos, tri, _ in teile])
         self.punkte = p[duenn(p, 0.009)]
         zu = [(n, pos, tri, None, 0.0) for n, pos, tri, _ in teile if geschlossen(tri)]
@@ -641,7 +671,7 @@ def geschlossen(tri):
 
 
 # ---- the head and helmet as ellipsoids (bone, centre, half axes), for the arms' distance from them
-KOERPER_E = [("head", [0.0, 1.656, 0.0], [0.085, 0.118, 0.098]), ("head", [0.0, 1.735, 0.005], [0.118, 0.095, 0.132])]
+KOERPER_E = [("head", [0.0, 1.675, 0.0], [0.09, 0.118, 0.108]), ("head", [0.0, 1.725, -0.012], [0.115, 0.092, 0.142])]
 
 
 def am_kopf(punkte, w, k, extra):
@@ -664,7 +694,7 @@ def _handflaeche(n):
     """the palm's direction at rest (motion.rs Body::palm: along the hand across to the thumb's root)"""
     s = 1.0 if n == "_l" else -1.0
     u = _richtung("hand" + n)
-    t = np.array([0.00083 * s, -0.0252, 0.0377])
+    t = ALLE_KOEPFE["thumb_01" + n] - ALLE_KOEPFE["hand" + n]
     t = t - u * t.dot(u)
     p = kreuz(u, t) * s
     return p / np.linalg.norm(p)
@@ -1249,7 +1279,9 @@ def schreiben_waffen(schreiben_ok):
     something in searched again, at most three times each: tamer where the skin suffers, further from the body where the weapon is in it;
     of a pose's tries the one with the least depth found stays.
     --nur NAME,NAME: only these weapons, the others as the last run left them (build/soldat_posen/stand.json)
-    --weiter: of these, what the last run found for the same points and shape is not searched again, only checked"""
+    --weiter: of these, what the last run found for the same points and shape is not searched again, only checked
+    --von FILE: begin each search where that run's (its stand.json) ended: after a change of the body, in a third of the time
+    --fort: go on where a run that was broken off had come to (build/soldat_posen/teil.jsonl, a line for each pose of the first round)"""
     import json
     from concurrent.futures import ProcessPoolExecutor
     jobs = int(argument("--jobs", "6"))
@@ -1257,17 +1289,30 @@ def schreiben_waffen(schreiben_ok):
     nur = argument("--nur", "").split(",") if "--nur" in sys.argv else WAFFEN
     for name in WAFFEN:
         # (built once here, not in every worker)
-        Waffe(name)
+        Waffe.netz(name)
     Koerper()
     alt = {tuple(k.split()): v for k, v in json.loads(merk.read_text(encoding="utf-8")).items()} if merk.exists() else {}
+    von_datei = argument("--von", None)
+    vorher = {tuple(k.split()): werte(v[2]) for k, v in json.loads(Path(von_datei).read_text(encoding="utf-8")).items()} if von_datei else {}
     aufgaben = [a for a in alle_posen() if a[0] in nur]
     assert all(a in alt or a in aufgaben for a in alle_posen()), "--nur braucht einen ganzen Lauf davor"
     fertig = {a: tuple(v) for a, v in alt.items() if a not in aufgaben}
     stufe = {a: (0, 0) for a in aufgaben}
     if "--weiter" in sys.argv:
         fertig.update({a: tuple(alt[a]) for a in aufgaben if a in alt and alt[a][3] == fuer(a[0])})
+    teil = ROOT / "build/soldat_posen/teil.jsonl"
+    if "--fort" in sys.argv and teil.exists():
+        fertig.update({tuple(a): tuple(f) for a, f in map(json.loads, teil.read_text(encoding="utf-8").splitlines()) if tuple(a) in aufgaben})
+        print(f"{len(fertig)} von {len(aufgaben)} schon gesucht", flush=True)
+    elif schreiben_ok:
+        teil.unlink(missing_ok=True)
     offen = [a for a in aufgaben if a not in fertig]
     erste = True
+
+    def merken(a):
+        if schreiben_ok and not any(stufe[a]):
+            with teil.open("a", encoding="utf-8") as d:
+                d.write(json.dumps([a, fertig[a]], ensure_ascii=False) + "\n")
     texte = []
     beste = {}
 
@@ -1290,12 +1335,14 @@ def schreiben_waffen(schreiben_ok):
                     if von:
                         fertig[a] = abschrift(a[0], von, fertig[(von,) + a[1:]])
                         print(fertig[a][2], flush=True)
+                        merken(a)
                     else:
                         s = (WIE.get(a[0]),) + a[1:]
-                        such.append(a + stufe[a] + (werte(fertig[s][2]) if s in fertig and not any(stufe[a]) else None,))
+                        such.append(a + stufe[a] + (None if any(stufe[a]) else vorher.get(a) or (werte(fertig[s][2]) if s in fertig else None),))
                 for a, f in zip(such, ex.map(aufgabe, such)):
                     a = a[:3]
                     fertig[a] = f
+                    merken(a)
                     print(f[2] + (f"  (zahm {stufe[a][0]}, eng {stufe[a][1]})" if any(stufe[a]) else ""), flush=True)
         if not schreiben_ok:
             break

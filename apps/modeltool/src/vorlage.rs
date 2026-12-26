@@ -5,18 +5,24 @@
 //                                                                   model's frame, small: version 3 of lib/game's cell file with
 //                                                                   positions, normals and uv quantized (about a fifth of the glTF).
 //                                                                   --dreiecke: no more triangles than that, the surface off by
-//                                                                   the same everywhere
-//   modeltool --vorlage-bild A.png --out ZIEL.jxl --n 1024 [--art farbe|normal|orm] [--guete 90] [--putzen X,Y,B,H;..]
+//                                                                   the same everywhere.  A figure's skin goes into ZIEL.haut beside
+//                                                                   it: per place of each part its four bones and their weights
+//   modeltool --vorlage-bild A.png --out ZIEL.jxl --n 1024 [--art farbe|normal|orm] [--guete 90] [--putzen X,Y,B,H;..] [--nur A.cell,..] [--gruen X,Y,B,H;..]
 //                                                                   a picture of it at n texels a side as JPEG XL; --putzen: these
 //                                                                   squares of the original (texels from the top left) lose what is
 //                                                                   on them (lettering), filled from their rims.  A colour as it is;
 //                                                                   a normal's x and y, an orm's three values as grey pictures below
-//                                                                   each other (as one picture's colours they would run together)
+//                                                                   each other (as one picture's colours they would run together).
+//                                                                   --nur: only what the parts of these files wear of it, all the
+//                                                                   rest one colour.  --gruen: the red crosses on white in these
+//                                                                   squares become white ones on green
 //   modeltool --vorlage-bild A.jxl --out ZIEL.png                   back, for the bake (a glTF holds PNG)
 //
-//   model.material(name, {pictures: "../ordner/name"})   in a script: a material with those pictures
+//   model.material(name, {pictures: "../ordner/name"})   in a script: a material with those pictures ([colour's name, name of the other two])
 //   geom.parts(file, sum)   in a script: the parts of a .cell as [{group, material, m}] (material: 0 for the glTF's material _a, 1 for
 //                           _b), sum the file's checksum: a script that names it stands for the shape it was fitted to
+//   model.skin(sk, part, {weights: file, group: NAME})   in a script: the part of that group (as geom.parts gave it, moved or not) hangs on the
+//                           bones its maker hung it on, by their names
 //
 // A .cell comes to a script through the loader its modules come through (the same folders, the watch mode sees it change); that
 // one gives text, so its bytes come as one character each (latin, bytes_of).
@@ -32,6 +38,83 @@ use geom::{Mesh, Vec3};
 /// a file of parts by the end of its name
 pub const ENDUNG: &str = ".cell";
 
+/// (the soldiers) how a figure's parts hang on their bones, the end of its name
+pub const HAUT: &str = ".haut";
+const HAUT_MAGIE: &[u8; 8] = b"JFHAUT01";
+
+/// a figure's skin: the bones' names, per part (its group) and place (Mesh::points: the order the places come in) four bones of them with their
+/// weights of 255 together
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Haut {
+    pub knochen: Vec<String>,
+    pub teile: Vec<(String, Vec<([u8; 4], [u8; 4])>)>,
+}
+
+impl Haut {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut o = Vec::new();
+        let text = |o: &mut Vec<u8>, s: &str| {
+            o.push(s.len() as u8);
+            o.extend_from_slice(s.as_bytes());
+        };
+        o.push(self.knochen.len() as u8);
+        self.knochen.iter().for_each(|k| text(&mut o, k));
+        o.extend_from_slice(&(self.teile.len() as u32).to_le_bytes());
+        for (n, v) in &self.teile {
+            text(&mut o, n);
+            o.extend_from_slice(&(v.len() as u32).to_le_bytes());
+            // (the first bones together, then the second ones: neighbours are alike)
+            for k in 0..4 {
+                o.extend(v.iter().map(|x| x.0[k]));
+                o.extend(v.iter().map(|x| x.1[k]));
+            }
+        }
+        let mut aus = HAUT_MAGIE.to_vec();
+        aus.extend_from_slice(&(o.len() as u32).to_le_bytes());
+        aus.extend_from_slice(&compress::zstd::compress(&o, 19));
+        aus
+    }
+
+    /// the file as the loader gave it
+    pub fn decode(text: &str) -> Result<Haut, String> {
+        let kaputt = || String::from("keine Datei mit Gewichten (.haut)");
+        let b = bytes_of(text).filter(|b| b.starts_with(HAUT_MAGIE) && b.len() > 12).ok_or_else(kaputt)?;
+        let n = u32::from_le_bytes([b[8], b[9], b[10], b[11]]) as usize;
+        let roh = (n < 1 << 28).then(|| compress::zstd::decompress(&b[12..], n)).flatten().filter(|r| r.len() == n).ok_or_else(kaputt)?;
+        let mut rest = &roh[..];
+        let mut nimm = |n: usize| -> Result<&[u8], String> {
+            let (a, b) = rest.split_at_checked(n).ok_or_else(kaputt)?;
+            rest = b;
+            Ok(a)
+        };
+        let mut h = Haut::default();
+        let wort = |b: &[u8]| core::str::from_utf8(b).map(String::from).map_err(|_| kaputt());
+        for _ in 0..nimm(1)?[0] {
+            let l = nimm(1)?[0] as usize;
+            h.knochen.push(wort(nimm(l)?)?);
+        }
+        let zahl = |b: &[u8]| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize;
+        for _ in 0..zahl(nimm(4)?) {
+            let l = nimm(1)?[0] as usize;
+            let name = wort(nimm(l)?)?;
+            let n = zahl(nimm(4)?);
+            if n > roh.len() {
+                return Err(kaputt());
+            }
+            let mut v = vec![([0u8; 4], [0u8; 4]); n];
+            for k in 0..4 {
+                nimm(n)?.iter().zip(&mut v).for_each(|(x, v)| v.0[k] = *x);
+                nimm(n)?.iter().zip(&mut v).for_each(|(x, v)| v.1[k] = *x);
+            }
+            if v.iter().any(|v| (0..4).any(|k| v.1[k] > 0 && v.0[k] as usize >= h.knochen.len()) || v.1 == [0; 4]) {
+                return Err(kaputt());
+            }
+            h.teile.push((name, v));
+        }
+        Ok(h)
+    }
+}
+
 /// a picture of one, what it is of, the kind of a texture that is made of them (texgen.rs): this, their checksum, ":", their path
 pub const BILD: &str = ".jxl";
 pub const ARTEN: [&str; 3] = ["farbe", "normal", "orm"];
@@ -40,7 +123,7 @@ pub const ART: &str = "pictures:";
 /// the textures of such a kind (None: another kind, or a picture is missing: a script has looked)
 pub fn maps(kind: &str) -> Option<crate::texgen::TexMaps> {
     let (_, path) = kind.strip_prefix(ART)?.split_once(':')?;
-    let b = ARTEN.iter().map(|a| lesen(&format!("{path}_{a}{BILD}")).ok()).collect::<Option<Vec<Bild>>>()?;
+    let b = dateien(path).iter().map(|d| lesen(d).ok()).collect::<Option<Vec<Bild>>>()?;
     let n = b.iter().map(|b| b.n).max()?;
     // (the smaller ones as large as the largest: a texture has one size here; the game takes the surface's values at half of it again)
     let rgba = |b: &Bild| -> Vec<u8> {
@@ -48,6 +131,12 @@ pub fn maps(kind: &str) -> Option<crate::texgen::TexMaps> {
         (0..n * n).flat_map(|i| b.px[i / n / k * b.n + i % n / k].map(byte).into_iter().chain([255])).collect()
     };
     Some(crate::texgen::TexMaps { size: n, albedo: rgba(&b[0]), normal: rgba(&b[1]), orm: rgba(&b[2]), cutout: false })
+}
+
+/// the three files of a material's pictures: PATH_farbe, .., or COLOUR|RELIEF: the colour's by the first name, the others' by the second
+pub fn dateien(path: &str) -> [String; 3] {
+    let (farbe, relief) = path.split_once('|').unwrap_or((path, path));
+    core::array::from_fn(|k| format!("{}_{}{BILD}", if k == 0 { farbe } else { relief }, ARTEN[k]))
 }
 
 fn byte(v: f32) -> u8 {
@@ -276,6 +365,8 @@ fn packen(quelle: &str, args: &[String]) -> Result<String, String> {
     let doc = gltf::load_without_images(&b, &mut |u| (!u.contains("..")).then(|| plat::read_file(&format!("{dort}{u}"))).flatten(), &gltf::Limits::default()).map_err(|e| format!("{quelle}: {e:?}"))?;
     let mut lc = LeveledCell::new(CellData::new(game::cells::CellId::new(0, 0), 1.0));
     let (mut dreiecke, mut zeilen) = (0u64, String::new());
+    // (a figure: per mesh its places before anything is simplified, with their bones)
+    let mut haut: Vec<(Vec<[f32; 3]>, Vec<([u16; 4], [f32; 4])>)> = Vec::new();
     for i in doc.instances(None) {
         let name = &doc.nodes[i.node].name;
         if ohne.contains(&name.as_str()) {
@@ -309,6 +400,9 @@ fn packen(quelle: &str, args: &[String]) -> Result<String, String> {
         zeilen.push_str(&format!("  {name} {} {} Dreiecke, Achse {:.4} {:.4} {:.4}\n", ["a", "b"][stoff as usize], m.triangles(), w[12], w[13], w[14]));
         dreiecke += m.triangles();
         let teil = GroupPart { mesh: lc.cell.meshes.len() as u32, material: stoff };
+        if let Some(s) = doc.vertex_skins.iter().find(|s| s.mesh == i.mesh && s.primitive == i.primitive) {
+            haut.push((m.positions.clone(), (0..m.positions.len()).map(|v| s.strongest(v)).collect()));
+        }
         lc.cell.meshes.push(m);
         lc.levels.push(Vec::new());
         match lc.groups.iter_mut().find(|g| &g.name == name) {
@@ -340,13 +434,56 @@ fn packen(quelle: &str, args: &[String]) -> Result<String, String> {
     let o = LevelOptions { compact: CompactOptions { codec: CellCodec::Zstd(19), uv_step_log2: -11, ..CompactOptions::default() }, exact: false };
     let aus = lc.encode(&o).map_err(|e| format!("{e}"))?;
     crate::geodatei::write_whole(ziel, &aus)?;
+    if !haut.is_empty() {
+        let h = gewichte(&doc, &haut, &aus)?;
+        let b = h.encode();
+        let pfad = format!("{}{HAUT}", ziel.strip_suffix(ENDUNG).unwrap_or(ziel));
+        crate::geodatei::write_whole(&pfad, &b)?;
+        zeilen.push_str(&format!("  {pfad}: {} Knochen, {} Orte, {} Bytes\n", h.knochen.len(), h.teile.iter().map(|t| t.1.len()).sum::<usize>(), b.len()));
+    }
     Ok(format!("{ziel}: {} Gruppen, {dreiecke} Dreiecke, {} Bytes, Summe {}\n{zeilen}", lc.groups.len(), aus.len(), summe(&aus)))
 }
 
+/// a figure's skin for the file `aus` as it reads back: each of its places hangs as the nearest one of the glTF's mesh did
+fn gewichte(doc: &gltf::Document, haut: &[(Vec<[f32; 3]>, Vec<([u16; 4], [f32; 4])>)], aus: &[u8]) -> Result<Haut, String> {
+    let [s] = &doc.skins[..] else { return Err(String::from("eine Figur mit einem Skelett erwartet")) };
+    let mut h = Haut { knochen: s.joints.iter().map(|&n| doc.nodes[n].name.clone()).collect(), teile: Vec::new() };
+    if h.knochen.len() > 255 {
+        return Err(format!("{} Knochen, höchstens 255", h.knochen.len()));
+    }
+    let lc = LeveledCell::decode(aus).map_err(|e| format!("{e}"))?;
+    if lc.cell.meshes.len() != haut.len() {
+        return Err(String::from("nicht jedes Teil hängt an Knochen"));
+    }
+    for g in &lc.groups {
+        let [p] = &g.parts[..] else { return Err(format!("{}: ein Teil mit Knochen hat ein Netz, nicht {}", g.name, g.parts.len())) };
+        let (m, (alt, gew)) = (&lc.cell.meshes[p.mesh as usize], &haut[p.mesh as usize]);
+        let ort = orte(&m.positions);
+        let mut v: Vec<([u8; 4], [u8; 4])> = Vec::new();
+        for (i, q) in m.positions.iter().enumerate() {
+            if ort[i] as usize != v.len() {
+                continue;
+            }
+            let ab = |a: &[f32; 3]| (0..3).map(|k| (a[k] - q[k]) * (a[k] - q[k])).sum::<f32>();
+            let nah = alt.iter().enumerate().min_by(|a, b| ab(a.1).total_cmp(&ab(b.1))).ok_or("ein Teil ohne Ecken")?.0;
+            v.push(runden(&gew[nah]));
+        }
+        h.teile.push((g.name.clone(), v));
+    }
+    Ok(h)
+}
+
+/// four weights that make 1 as parts of 255 that make 255: what the rounding leaves goes to the first, the strongest
+pub(crate) fn runden((j, w): &([u16; 4], [f32; 4])) -> ([u8; 4], [u8; 4]) {
+    let mut b = w.map(|w| byte(255.0 * w) as i32);
+    b[0] += 255 - b.iter().sum::<i32>();
+    (core::array::from_fn(|k| if b[k] > 0 { j[k] as u8 } else { 0 }), b.map(|b| b.clamp(0, 255) as u8))
+}
+
 /// a picture's texels, 0 .. 255 a channel
-struct Bild {
-    n: usize,
-    px: Vec<[f32; 3]>,
+pub(crate) struct Bild {
+    pub n: usize,
+    pub px: Vec<[f32; 3]>,
 }
 
 /// the meshes with at most `soll` triangles together: each as far from its surface as the others (the least distance that gets there), their pictures twice as far from their places
@@ -466,6 +603,64 @@ fn putzen(b: &mut Bild, [x, y, w, h]: [usize; 4]) -> Result<(), String> {
     Ok(())
 }
 
+/// the red cross on white in a rectangle as a white one on green: what lies between that white and that red, by how far; anything else in the
+/// rectangle (the cloth about a sign that stands askew) stays
+pub(crate) fn gruen(b: &mut Bild, [x, y, w, h]: [usize; 4]) -> Result<(), String> {
+    if x + w > b.n || y + h > b.n {
+        return Err(format!("--gruen {x},{y},{w},{h}: außerhalb des Bilds"));
+    }
+    const ROT: [f32; 3] = [172.0, 36.0, 32.0];
+    const GRUEN: [f32; 3] = [47.0, 138.0, 74.0];
+    // (the white of this sign: the brightest texels here)
+    let n = b.n;
+    let hier = || (y..y + h).flat_map(move |j| (x..x + w).map(move |i| j * n + i));
+    let mut hell: Vec<[f32; 3]> = hier().map(|k| b.px[k]).collect();
+    hell.sort_by(|p, q| q[2].total_cmp(&p[2]));
+    let weiss = hell.get(hell.len() / 10).copied().ok_or("--gruen: ein leeres Rechteck")?;
+    let d = [0, 1, 2].map(|c| ROT[c] - weiss[c]);
+    for k in hier() {
+        let p = b.px[k];
+        let t = ((0..3).map(|c| (p[c] - weiss[c]) * d[c]).sum::<f32>() / (0..3).map(|c| d[c] * d[c]).sum::<f32>()).clamp(0.0, 1.0);
+        let ab = (0..3).map(|c| (p[c] - weiss[c] - t * d[c]).abs()).fold(0.0, f32::max);
+        // (the cloth the sign is on may be white too, a little darker)
+        if ab < if t < 0.1 { 14.0 } else { 30.0 } {
+            b.px[k] = [0, 1, 2].map(|c| GRUEN[c] + t * (weiss[c] - GRUEN[c]));
+        }
+    }
+    Ok(())
+}
+
+/// only the texels the parts of .cell files wear, and 12 about them; the others in the mean of these
+pub(crate) fn nur(b: &mut Bild, netze: &[CellMesh]) {
+    let n = b.n as i32;
+    let mut da = vec![false; b.px.len()];
+    for t in netze.iter().flat_map(|m| m.indices.chunks_exact(3).map(move |t| [0, 1, 2].map(|k| m.uvs[t[k] as usize].map(|v| v * n as f32)))) {
+        let von = |k: usize| (t.iter().fold(f32::MAX, |a, p| a.min(p[k])) as i32 - 1).max(0);
+        let bis = |k: usize| (t.iter().fold(f32::MIN, |a, p| a.max(p[k])) as i32 + 1).min(n - 1);
+        // (a texel within one of the triangle: its three edges' distances)
+        let seite = |a: [f32; 2], b: [f32; 2], p: [f32; 2]| ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / physics::math::sqrt(((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) as f64).max(1e-9) as f32;
+        let s = seite(t[0], t[1], t[2]).signum();
+        for y in von(1)..=bis(1) {
+            for x in von(0)..=bis(0) {
+                let p = [x as f32 + 0.5, y as f32 + 0.5];
+                if (0..3).all(|k| s * seite(t[k], t[(k + 1) % 3], p) > -1.0) {
+                    da[(y * n + x) as usize] = true;
+                }
+            }
+        }
+    }
+    let zahl = da.iter().filter(|d| **d).count().max(1) as f32;
+    let mitte = [0, 1, 2].map(|c| b.px.iter().zip(&da).filter(|x| *x.1).map(|x| x.0[c]).sum::<f32>() / zahl);
+    for quer in [1i32, n] {
+        let alt = da.clone();
+        for k in (0..n * n).filter(|&k| !alt[k as usize]) {
+            let (hier, erste) = if quer == 1 { (k % n, k - k % n) } else { (k / n, k % n) };
+            da[k as usize] = ((hier - 12).max(0)..=(hier + 12).min(n - 1)).any(|i| alt[(erste + i * quer) as usize]);
+        }
+    }
+    b.px.iter_mut().zip(&da).filter(|x| !*x.1).for_each(|x| *x.0 = mitte);
+}
+
 /// half the size: the mean of four texels, a colour's as light adds up, a normal's of unit length again
 fn halb(b: &Bild, art: &str) -> Bild {
     let n = b.n / 2;
@@ -489,14 +684,24 @@ fn halb(b: &Bild, art: &str) -> Bild {
     Bild { n, px }
 }
 
-fn bild(quelle: &str, args: &[String]) -> Result<String, String> {
+pub(crate) fn bild(quelle: &str, args: &[String]) -> Result<String, String> {
     let ziel = wert(args, "--out").ok_or("--out ZIEL.jxl oder ZIEL.png fehlt")?;
     let art = wert(args, "--art").unwrap_or("farbe");
     let zahl = |n: &str, sonst: usize| wert(args, n).map_or(Ok(sonst), |s| s.parse::<usize>().map_err(|_| format!("{n}: eine Zahl erwartet")));
     let mut b = lesen(quelle)?;
-    for r in wert(args, "--putzen").into_iter().flat_map(|s| s.split(';')) {
-        let z: Vec<usize> = r.split(',').filter_map(|x| x.trim().parse().ok()).collect();
-        putzen(&mut b, z.try_into().map_err(|_| format!("--putzen: \"{r}\" statt X,Y,B,H"))?)?;
+    for (n, f) in [("--putzen", putzen as fn(&mut Bild, [usize; 4]) -> Result<(), String>), ("--gruen", gruen)] {
+        for r in wert(args, n).into_iter().flat_map(|s| s.split(';')) {
+            let z: Vec<usize> = r.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+            f(&mut b, z.try_into().map_err(|_| format!("{n}: \"{r}\" statt X,Y,B,H"))?)?;
+        }
+    }
+    if let Some(s) = wert(args, "--nur") {
+        let mut netze = Vec::new();
+        for d in s.split(',') {
+            let c = plat::read_file(d).ok_or_else(|| format!("kann {d} nicht lesen"))?;
+            netze.extend(LeveledCell::decode(&c).map_err(|e| format!("{d}: {e}"))?.cell.meshes);
+        }
+        nur(&mut b, &netze);
     }
     let n = zahl("--n", b.n)?;
     while b.n > n {

@@ -51,7 +51,7 @@ def koerper():
         return S.KOERPER[0]
     c = S.ROOT / "apps/game2/content"
     merk = S.ROOT / "build/soldat_posen/kisten.pkl"
-    quellen = [c / "militaer/soldat_bau.jfs", c / "leute/mensch.jfs", c / "leute/leute.jfs", Path(S.__file__)]
+    quellen = [c / "militaer/soldat_koerper.jfs", c / "militaer/soldat_masse.jfs", *(c / "vorlagen/soldaten").glob("*.haut"), Path(S.__file__)]
     if merk.exists() and merk.stat().st_mtime > max(q.stat().st_mtime for q in quellen):
         S.KOERPER.append(pickle.loads(merk.read_bytes()))
     else:

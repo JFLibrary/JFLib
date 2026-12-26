@@ -27,7 +27,7 @@ ACHSE = 0.0284
 OKULAR = -0.080
 # where a palm lies: outside against the barrel (the left one; the right one is its mirror image)
 PALME = np.array([0.0835, 0.022, -0.008])
-AUGEN = np.array([0.0, 1.664 - S.DK, 0.095])
+AUGEN = S.AUGE_R * np.array([0.0, 1.0, 1.0])
 SPIEGEL = np.array([-1.0, 1.0, 1.0])
 # the fingers: a fist's, opened so far that they lie round a barrel of 7 cm
 OFFEN = 0.74
@@ -40,7 +40,7 @@ def glas():
     if "form" not in GLAS:
         c = S.ROOT / "apps/game2/content"
         merk = S.ROOT / "build/soldat_posen/glas.pkl"
-        quellen = [c / "geraet/fernglas.jfs", c / "geraet/geraet_bau.jfs", c / "militaer/soldat_bau.jfs", c / "leute/mensch.jfs", c / "leute/leute.jfs", Path(S.__file__)]
+        quellen = [c / "geraet/fernglas.jfs", c / "geraet/geraet_bau.jfs", c / "militaer/soldat_koerper.jfs", c / "militaer/soldat_masse.jfs", *(c / "vorlagen/soldaten").glob("*.haut"), Path(S.__file__)]
         if merk.exists() and merk.stat().st_mtime > max(q.stat().st_mtime for q in quellen):
             GLAS["form"], koerper = pickle.loads(merk.read_bytes())
             S.KOERPER.append(koerper)

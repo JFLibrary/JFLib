@@ -360,7 +360,7 @@ pub fn file_loader(dir: &str, path: &str) -> Result<String, String> {
     let _ = dir;
     match plat::read_file(path) {
         // (Munster) a file of parts or a picture of a model made elsewhere: its bytes as characters (vorlage.rs)
-        Some(b) if path.ends_with(crate::vorlage::ENDUNG) || path.ends_with(crate::vorlage::BILD) => Ok(crate::vorlage::latin(&b)),
+        Some(b) if [crate::vorlage::ENDUNG, crate::vorlage::BILD, crate::vorlage::HAUT].iter().any(|e| path.ends_with(e)) => Ok(crate::vorlage::latin(&b)),
         Some(b) => String::from_utf8(b).map_err(|_| String::from("die Datei ist kein UTF-8")),
         None => Err(String::from("die Datei gibt es nicht")),
     }

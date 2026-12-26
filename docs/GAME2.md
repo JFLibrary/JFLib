@@ -4707,12 +4707,10 @@ Der Wunsch des Nutzers: „Der Spieler soll sich ducken und hinlegen können (Sh
 getauscht: Umschalt läuft, Strg duckt); und weil der Spieler jetzt Waffen trägt, ist er auf dem Übungsplatz ein Soldat, nicht der Mann von 1912. Dieser Teil der Welle entstand auf `claude/mil2-soldat`, neben dem Inventar und dem
 Schießen der Schwester. In der Stadt bleibt alles, wie es war (Umschalt läuft, `--sums` unverändert).
 
-**Der Soldat** (`content/militaer/soldat_bau.jfs`, das Modell `soldat.jfs`, gebacken als `munster_soldat`): ein Mann aus den Bausteinen der Leute
-(`content/leute/mensch.jfs`) auf ihrem Skelett mit 56 Knochen, also mit denselben Gängen, Sitzposen und Gewichten. Helm mit Rand, Kinnriemen, Platte vorn und
-Schienen; Feldbluse und Hose im Fleckentarn (`camo_nato`, fein gekachelt, matt); Weste mit Platten, Kummerbund, Schulterriemen, drei Magazintaschen, Fach,
-Funkgerät mit Antenne und Rückenbeutel; Koppel, Beintaschen, Knieschoner, Handschuhe, hohe Stiefel. Das Gesicht ist das freundliche der Leute. Keine
-Hoheitszeichen, Namen oder Abzeichen. 18 896 Dreiecke. Auf dem Platz nimmt er überall den Platz der olivgrünen Figur ein: zu Fuß, in der Luke, am Geschütz, auf
-den Sitzen; die Besatzungen bleiben, wie sie waren.
+**Der Soldat** (`content/militaer/soldat.jfs`, gebacken als `munster_soldat`) steht auf dem Skelett der Leute mit 56 Knochen, also mit denselben Gängen und
+Sitzposen. Keine Hoheitszeichen, Namen oder Abzeichen. Auf dem Platz nimmt er überall den Platz der olivgrünen Figur ein: zu Fuß, in der Luke, am Geschütz, auf den
+Sitzen. Bis zum 25.12.2026 war er aus den Bausteinen der Leute gebaut (`content/leute/mensch.jfs`), seitdem steht er halb zwischen ihnen und J4FFs Soldaten:
+„Munster: der Soldat dazwischen“.
 
 **Die Haltungen** (`game2_core/haltung.rs`, die Regeln; nur auf dem Platz, `Spiel::gehen` läuft in der Stadt wie vorher):
 
@@ -6799,10 +6797,10 @@ Der Ordner kommt aus `--vorlagen DIR`, sonst aus der Umgebung (`JF_VORLAGEN`), s
 seinem Skript, und der Wald hat keine Farne. `vorlagen.py --liste` zeigt jede Zeile mit Dreiecken und Maßen, `--sammeln` legt nach `content/vorlagen` nur das, was die
 Listen brauchen (49 MB statt des ganzen Ordners). An J4FFs Dateien wird nie geschrieben.
 
-**Die Uniformen.** Unsere Soldaten behalten Form, Skelett und Ausrüstung. J4FFs Bilder sind aber für J4FFs eigene Schnitte gemalt, mit Nähten, Taschen und Abzeichen an festen
+**Die Uniformen.** (Seit dem 25.12.2026 tragen die Soldaten auch J4FFs Schnitte, siehe „Munster: der Soldat dazwischen“; die Kacheln gelten weiter für alles aus Stoff.) J4FFs Bilder sind aber für J4FFs eigene Schnitte gemalt, mit Nähten, Taschen und Abzeichen an festen
 Stellen. `modeltool --kachel` (`kachel.rs`) legt deshalb aus den sauberen Feldern eines Bildes eine nahtlose Kachel zusammen: Stücke überlappen und werden dort
 geschnitten, wo sie sich am wenigsten unterscheiden, Relief und Rauheit an denselben Stellen. So gibt es keine Abzeichen und keine Flaggen darauf. Alle sechs Nationen haben
-Tarnstoff, Weste, Taschen, Polster, Handschuhe, Stiefel und Kombi, die Piloten dazu Fliegerkombi, Weste und Helm.
+Tarnstoff und Kombi, die Piloten dazu eine Fliegerkombi.
 
 **Die Bäume.** J4FFs Bäume wurden ganz eingebaut und daneben gestellt. Ihre Kronen sind gröber als unsere: ein geschlossener Kern mit abstehenden Büscheln. Blätter und
 Nadeln sind dagegen feiner gemalt. Deshalb behalten Kiefer, Birke und Wacholder unsere Krone und unseren Stamm und tragen J4FFs Zweige auf ihren Karten. Wind, Umfallen,
@@ -6829,6 +6827,40 @@ Bilder: `--munster-bilder DIR --nur pflanze` (`t_pflanzen_bilder.rs`: jede Bauma
 
 **Geprüft.** `modeltool --pruefen` 0 Befunde an den sieben Bäumen und an 13 Soldaten (jede Nation als Schütze und als Jetpilot, dazu der ohne Nation, mit Bewegung).
 `modeltool --test kachel` 125 Prüfungen. `game2 --test` waffen, handwaffen, werfer, soldat, militaer, munster ohne Fehler unter Windows und Linux. Die Summen der Stadt sind unverändert.
+
+## Munster: der Soldat dazwischen (Stand 25.12.2026)
+
+J4FFs Soldaten haben schönere Schnitte, Köpfe und Ausrüstung als unsere Figur aus Bausteinen, aber fremde Proportionen und mehr Einzelheiten als der Rest des Platzes.
+Der Nutzer hat aus drei Stichproben die mittlere gewählt („Muster B“): J4FFs Figur, halb auf die Maße unserer Leute gebogen, mit etwa der Hälfte ihrer Dreiecke und
+unseren Tarnstoffen. Sie gilt für alle: den Spieler, die Besatzungen, die Sanitäter, sechs Nationen, acht Rollen.
+
+| Was | Wo |
+|---|---|
+| Skelett: dieselben 56 Knochennamen wie die Leute, die Maße halb zwischen beiden | `content/militaer/soldat_masse.jfs` |
+| J4FFs Dateien umrechnen: Teile, Knochengewichte, Bilder | `tools/soldat_vorlagen.py --aus DIR` schreibt `content/vorlagen/soldaten` |
+| wer was trägt, die Stoffe, was die Prüfungen gelten lassen | `content/militaer/soldat_koerper.jfs` |
+| das Modell und seine Prüfbögen | `content/militaer/soldat.jfs` |
+
+**Umrechnen.** Jeder Knochen bekommt seine Drehung, Länge und Dicke, die Haut folgt ihm. Danach wird vereinfacht: Tuch nach dem Abstand der Flächen, alles mit eigenem Bild mit
+`modeltool --vorlage --dreiecke`. Tuch (Jacke, Hose, Kombi, Weste, Taschen) nimmt die Kachel seiner Nation und Koordinaten in Metern; Köpfe, Helme, Stiefel, Handschuhe und die Sachen
+der Rollen behalten J4FFs Bilder. Von diesen bleibt nur, was getragen wird: Flaggen und Abzeichen sind nicht darin. Das rote Kreuz des Sanitäters wird weiß auf grün.
+
+**Gewichte.** `modeltool --vorlage` legt neben jede `.cell` eine `.haut`: je Ort vier Knochen. `model.skin(sk, teil, {weights: DATEI, group: NAME})` hängt das Teil daran, und
+Passung und Bewegung prüfen es wie jedes andere. J4FFs eigene Gewichte taugten für die Kleidung nicht: Seine Ärmel setzen eine Handbreit unter der Achsel an, ein gehobener
+Arm zog die Seite der Jacke wie einen Flügel mit. Das Werkzeug schiebt die Naht deshalb in die Achsel und gewichtet Jacke, Hose, Kombi und alles auf dem Rumpf nach einer
+gemeinsamen Regel (`rumpf`, `arme`): So bewegen sich Jacke, Weste und Taschen miteinander, und nichts kommt durch.
+
+**Prüfen.** Alle 55 Modelle der Liste: `modeltool soldat.jfs --param nation=.. --param rolle=.. --pruefen --bewegung`, 0 Befunde. Nach einer Änderung am Körper:
+
+```
+python apps/game2/tools/soldat_vorlagen.py --aus DIR                              # Netze, Gewichte, Bilder (anderthalb Minuten)
+python apps/game2/tools/soldat_posen.py --von build/soldat_posen/stand.json      # die Haltungen aller Waffen neu, von den alten aus
+python apps/game2/tools/glas_posen.py; python apps/game2/tools/kisten_posen.py   # Fernglas und Drohnenkisten
+```
+
+Eine Suche, der der Arbeitsspeicher ausgeht, macht `--fort` dort weiter, wo sie stand. Liegt der Soldat ohne Waffe, stehen die Ellbogen weit neben den Schultern: Steil darunter hielten sie den
+ganzen Körper 12 cm über dem Boden. Mit einer Waffe trägt ein Ellbogen darunter die Brust, bis
+17 cm hoch. Das Spiel beugt die Beine dann in der Hüfte, bis sie auf dem Boden liegen (`soldat.rs`, `beine_ablegen`); Brust, Augen und Waffe bleiben, wo die Suche sie hingelegt hat.
 
 ## Munster: Waffen von J4FF (Stand 24.12.2026)
 

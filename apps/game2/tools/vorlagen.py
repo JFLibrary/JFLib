@@ -26,7 +26,7 @@ A line of vorlagen_munster.txt: NAME FILE[,FILE ..] KEY=VALUE ..
     samen=N         which of them stay
     weg=NAME,..     parts left out (the beginning of a part's name)
 
-content/vorlagen_stoffe.txt does the same for the soldiers' cloth: their outlines stay their script's, the materials it names take tiles quilted
+content/vorlagen_stoffe.txt does the same for the soldiers' cloth and the trees' leaves: their outlines stay their script's, the materials it names take tiles quilted
 out of those folders' pictures of uniforms (modeltool --kachel; the lines are explained there).  The tiles are kept in build/vorlagen-kacheln; --sammeln puts them
 into content/vorlagen/kacheln, and a folder without the pictures themselves gives those.
 

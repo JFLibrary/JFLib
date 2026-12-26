@@ -174,6 +174,8 @@ mod selftest_ferne;
 mod selftest_vorrat;
 #[cfg(not(target_arch = "wasm32"))]
 mod selftest_gemeinsam;
+#[cfg(not(target_arch = "wasm32"))]
+mod selftest_vorlage;
 mod selftest_subdiv;
 mod skinning;
 mod stilprobe;

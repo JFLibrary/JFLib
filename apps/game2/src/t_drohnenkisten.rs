@@ -228,11 +228,13 @@ fn haende(c: &mut Ctx) -> Result<(), String> {
                     hinter = hinter.max((kiste.pos - Vec3::new(0.0, hoch, vor)).length());
                     schief = schief.max((kiste.rot.rotate(Vec3::Y) - Vec3::Y).length().max((kiste.rot.rotate(Vec3::Z) - Vec3::Z).length()));
                     nah = nah.min(kiste.pos.z - SORTEN[ERSTE + k].halb.z - (m[brust].pos + schub).z);
-                    arm = arme.iter().fold(arm, |w, a| w.max((m[a[2]].pos - m[a[0]].pos).length()));
+                    // (how far an arm is stretched, as a share of its two bones: straight it would be 1)
+                    let lang = |i: usize, k: usize| (m[k].pos - m[i].pos).length();
+                    arm = arme.iter().fold(arm, |w, a| w.max(lang(a[0], a[2]) / (lang(a[0], a[1]) + lang(a[1], a[2]))));
                 }
             }
             let wer = format!("{} {haltung:?} {wechsel}", a.art);
-            c.check(daneben < 0.004 && arm < 0.5245, || format!("{wer}: die linke Hand {:.1} mm daneben, der Arm {arm:.3} m lang", 1000.0 * daneben));
+            c.check(daneben < 0.004 && arm < 0.9985, || format!("{wer}: die linke Hand {:.1} mm daneben, der Arm zu {:.2} % gestreckt", 1000.0 * daneben, 100.0 * arm));
             c.check(hinter < 0.13 && schief < 0.02, || format!("{wer}: die Kiste {:.0} mm hinter ihrem Platz, {schief:.3} schief", 1000.0 * hinter));
             c.check(nah > 0.10, || format!("{wer}: {nah:.2} m von der Wirbelsäule"));
             weit = weit.max(hinter);

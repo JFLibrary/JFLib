@@ -163,8 +163,13 @@ pub type TexCache = BTreeMap<String, TexMaps>;
 #[cfg(not(target_arch = "wasm32"))]
 pub fn maps<'c>(cache: &'c mut TexCache, t: &TexSpec, size: usize) -> &'c TexMaps {
     let key = alloc::format!("{} {}", t.key(), size);
-    // ((Munster) the pictures of a model made elsewhere, as large as they are: vorlage.rs)
-    cache.entry(key).or_insert_with(|| crate::vorlage::maps(&t.kind).unwrap_or_else(|| generate(t, size)))
+    cache.entry(key).or_insert_with(|| eine(t, size))
+}
+
+/// one texture's maps: generated, or ((Munster) vorlage.rs) the pictures of a model made elsewhere, as large as they are
+#[cfg(not(target_arch = "wasm32"))]
+fn eine(t: &TexSpec, size: usize) -> TexMaps {
+    crate::vorlage::maps(&t.kind).unwrap_or_else(|| generate(t, size))
 }
 
 /// (L3, B14) the maps of all these textures the cache does not have yet, several at a time beside each other: the same maps in the cache as
@@ -177,7 +182,7 @@ pub fn vorab(cache: &mut TexCache, specs: Vec<TexSpec>, size: usize) {
     for von in (0..fehlt.len()).step_by(8) {
         let n = (fehlt.len() - von).min(8);
         let f = fehlt.clone();
-        let fertig = crate::kerne::auf_allen_kernen(n, move |k| generate(&f[von + k].1, size));
+        let fertig = crate::kerne::auf_allen_kernen(n, move |k| eine(&f[von + k].1, size));
         cache.extend(fehlt[von..von + n].iter().map(|x| x.0.clone()).zip(fertig));
     }
 }
