@@ -3846,7 +3846,8 @@ pub fn netio_part(t: &mut T) {
 }
 
 /// --quic-serve PORT [--tls DIR] [--retry] [--www DIR]: HTTP/0.9 over QUIC (hq-interop) for
-/// aioquic and the interop runner; the CA to DIR/ca.pem
+/// aioquic and the interop runner; the CA to DIR/ca.pem (main.rs: not on Android)
+#[cfg(not(target_os = "android"))]
 pub fn serve(port: u16) -> i32 {
     let p = crate::tlst::pki(78);
     if let Some(dir) = plat::arg_value("--tls") {

@@ -38,9 +38,14 @@ const LAND_A: [&str; 40] = [
     "Ahorn", "Winter", "Sommer", "Oster", "Süder", "Wester", "Nord", "Ober", "Unter", "Hinter", "Vorder", "Mittel", "Kranich",
 ];
 /// real ones the syllables could give
-const ECHT: [&str; 46] = [
+const ECHT: [&str; 83] = [
     "Alda", "Alme", "Aller", "Arda", "Arga", "Arna", "Berna", "Darme", "Dalma", "Elbe", "Elde", "Elda", "Elsa", "Erda", "Erle", "Erlach", "Ferse", "Ferra", "Galla", "Halle", "Harbach", "Harde", "Helme", "Helma", "Ilme", "Ilse", "Jasel", "Karlach", "Lana", "Larga",
     "Malda", "Melle", "Morne", "Morse", "Orla", "Orne", "Salda", "Salle", "Selke", "Selbach", "Telge", "Ulbach", "Ulster", "Varel", "Zarge", "Orbe",
+    // (mountains and landscapes; the first one no landscape of a game is called after)
+    "Buchenwald", "Westerwald", "Osterwald", "Nordwald", "Oberwald", "Riesengebirge", "Eulengebirge", "Adlergebirge", "Elstergebirge", "Falkengebirge",
+    "Nordalpen", "Süderbergland", "Nordheide", "Königsberg", "Falkenstein", "Drachenfels", "Donnersberg", "Rabenstein", "Rabenberg", "Wolfsberg",
+    "Schneeberg", "Schneekopf", "Falkenberg", "Hirschberg", "Hirschstein", "Silberberg", "Eisenberg", "Steinberg", "Kohlberg", "Eichenberg", "Tannenberg",
+    "Buchenberg", "Sternberg", "Bärenstein", "Bärenfels", "Wartberg", "Teufelsberg",
 ];
 
 impl Namen {
@@ -62,9 +67,9 @@ impl Namen {
         }
         // (all of them are taken)
         for v in ["Alter ", "Neuer ", "Hinterer ", "Vorderer ", "Oberer ", "Unterer "] {
-            let mut s = String::from(v);
-            s.push_str(&bilden(self));
-            if !self.da.contains(&s) {
+            let (mut s, kern) = (String::from(v), bilden(self));
+            s.push_str(&kern);
+            if !self.da.contains(&s) && !ECHT.contains(&kern.as_str()) {
                 self.da.insert(s.clone());
                 return s;
             }

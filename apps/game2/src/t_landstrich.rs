@@ -516,6 +516,9 @@ pub fn run(c: &mut crate::Ctx) {
         c.check((a.schwelle - e[0]).length() < 1.0 && a.hin.dot(hin) > 0.999, || format!("die Landehilfe von {} zeigt nach {:.0}, {:.0}", l.orte[b.ort].name, a.schwelle.x, a.schwelle.z));
     }
     c.note(&format!("Startwert {}: {haeuser} Häuser, {} Straßenstücke, Summe {summe:016x}", l.seed, l.netz.stuecke.len()));
+    // (its places' names are put together from syllables: none of them is a real one's)
+    let echt: Vec<&str> = l.orte.iter().map(|o| o.name.as_str()).filter(|n| landstrich::orte::echt(n)).collect();
+    c.check(echt.is_empty(), || format!("Orte heißen wie echte: {}", echt.join(", ")));
     c.check(summe == SUMME, || format!("das Land ist ein anderes: Summe {summe:016x}, erwartet {SUMME:016x} (gewollt geändert: SUMME in t_landstrich.rs nachziehen)"));
 }
 
