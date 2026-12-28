@@ -109,13 +109,13 @@ jobs:
           path: build/test-report.json
 
   windows:
-    name: Windows ${{ matrix.part }} of 4
+    name: Windows ${{ matrix.part }} of 6
     runs-on: windows-2025
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -127,10 +127,10 @@ jobs:
           rustup default $env:RUST_VERSION
           cargo fetch --locked
       - name: The suite, part ${{ matrix.part }}
-        run: python build_rs.py test --quick --target win --shard ${{ matrix.part }}/4
+        run: python build_rs.py test --quick --target win --shard ${{ matrix.part }}/6
       - name: What failed
         if: always()
-        run: python tools/ci_summary.py "Windows ${{ matrix.part }} of 4"
+        run: python tools/ci_summary.py "Windows ${{ matrix.part }} of 6"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
