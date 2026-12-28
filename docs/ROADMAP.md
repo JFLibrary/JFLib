@@ -63,7 +63,7 @@ Oberfläche schreiben, sehen und prüfen, mit denselben Mitteln. Das gehört in 
 | Bereich | Stand | Größte Lücke |
 | --- | --- | --- |
 | Oberfläche | rund 100 000 Zeilen in `lib/ui`; Tabelle, Baum, Docking, Ribbon, Rich-Text, Code-Editor, Terminal, Diagramme, sieben Stile | Bearbeiten und Filtern in Tabellen, Formularprüfung, Kombinationsfeld mit Vorschlägen |
-| Windows, Linux | vollständig, x86-64 und ARM64; letzter dokumentierter Lauf 1785 von 1787 Skripten (22.12.2026) | läuft nur auf Entwicklerrechnern, nicht in CI; AMD, GNOME und echtes X11 ungeprüft |
+| Windows, Linux | vollständig, x86-64 und ARM64; die Testreihe läuft für x86-64 bei jedem Push in CI, zuletzt 919 Skripte unter Linux und 918 unter Windows ohne Fehler (28.12.2026) | in CI rechnet eine Software-GPU, ein Tongerät fehlt; AMD, GNOME und echtes X11 ungeprüft |
 | macOS, iOS | AppKit und UIKit, Metal Stufe Voll, notarisierte Pakete, VoiceOver von Hand geprüft | Drucken mehrerer Seiten, echtes iPad, Metal auf Intel-Macs |
 | Android | Plan AN0 bis AN5 fertig ([ANDROID.md](ANDROID.md)), Emulator und ein Galaxy A56 | API 36, Tastatur, Maus, Stift, Pads, TalkBack, AAB |
 | Browser | Chromium, Firefox, Safari; Threads, SIMD, WebGPU auf dem Desktop | Drucken, Offline-Betrieb, WebGPU in Safari |
@@ -118,7 +118,8 @@ Ohne Datum, mit Bedingung: Eine Etappe ist fertig, wenn alles darunter stimmt. D
 Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 
 - 0.3.0 ist veröffentlicht, mit einer Anleitung für den Umstieg von 0.2 (REL1, REL2).
-- Jeder Push und jeder Pull Request baut und testet auf Windows und Linux; Android und Apple laufen jede Nacht (QS1, QS2).
+- Jeder Push auf `main` und jeder Pull Request baut und testet auf Windows und Linux (steht), ein roter Test verhindert den
+  Merge (QS1); Android und Apple laufen jede Nacht (QS2).
 - README, SECURITY und die Plattform-Tabellen stimmen (DOK1), `capabilities()` sagt auf jedem System die Wahrheit (PLAT1).
 - Die zwölf fehlenden Ziele laufen durch den Fuzzer (SEC3), die Lieferkette ist geprüft (SEC4).
 - Wer beitragen will, findet CONTRIBUTING und Vorlagen (DOK5).
@@ -162,18 +163,17 @@ Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 
 ## Als Nächstes
 
-In dieser Reihenfolge. Die Arbeit an Android (6 und 7) läuft schon und geht neben 1 bis 5 weiter.
+In dieser Reihenfolge. Die Arbeit an Android (5 und 6) läuft schon und geht neben 1 bis 4 weiter.
 
-1. **QS1**: `build_rs.py check` und die Testreihe für Linux und Windows in CI. Alles Weitere stützt sich darauf.
-2. **DOK1**: falsche Aussagen in README, SECURITY und Plattform-Dokus berichtigen.
-3. **PLAT1**: `capabilities()` auf Apple berichtigen; jfWord bietet dort Drucken an, was laut Code scheitert.
-4. **SEC3** und **SEC4**: Fuzz-Ziele nachtragen, Lieferkette absichern.
-5. **REL1**: 0.3.0.
-6. **AND1**: API 36. Google Play nimmt seit dem 31.08.2026 weder neue Apps noch Updates mit API 35 an.
-7. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
-8. **ENG1**: Spiel 1 veröffentlichen.
-9. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
-10. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
+1. **DOK1**: falsche Aussagen in README, SECURITY und Plattform-Dokus berichtigen.
+2. **PLAT1**: `capabilities()` auf Apple berichtigen; jfWord bietet dort Drucken an, was laut Code scheitert.
+3. **SEC3** und **SEC4**: Fuzz-Ziele nachtragen, Lieferkette absichern.
+4. **REL1**: 0.3.0.
+5. **AND1**: API 36. Google Play nimmt seit dem 31.08.2026 weder neue Apps noch Updates mit API 35 an.
+6. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
+7. **ENG1**: Spiel 1 veröffentlichen.
+8. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
+9. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
 
 ## Arbeitsliste
 
@@ -181,15 +181,18 @@ Stand: **offen**, **läuft**, **gebaut** (nicht auf echtem Gerät oder nicht von
 
 ### Qualität und CI
 
-Heute prüft CI bei jedem Push `cargo check` für vier Ziele, die Doku und die Bauwerkzeuge. Die Testreihe selbst startet nur
-auf Entwicklerrechnern, Android zuletzt am 28.11.2026, Apple am 27.11.2026. `coretest` baute für Android eine Zeit lang gar
-nicht, ohne dass es jemand sah.
+Seit dem 28.12.2026 laufen `check` mit Clippy und `test --quick` für Linux und Windows (x86-64) bei jedem Push auf `main` und
+jedem Pull Request (`.github/workflows/suite.yml`), auf mehrere Runner verteilt und mit lavapipe als GPU. Was dort nicht laufen
+kann, sagt SKIP und steht auf der Seite des Laufs (28.12.2026: 49 Skripte unter Linux), vor allem Ton, GPU-Bilder in echten
+Fenstern unter Linux und die Teile von Spiel 2, die die gebackene Welt brauchen. Android und Apple starten weiter von Hand,
+Android zuletzt am 28.11.2026, Apple am 27.11.2026. `coretest` baute für Android eine Zeit lang gar nicht, ohne dass es
+jemand sah.
 
 | Nr. | Was | Fertig, wenn | Etappe |
 | --- | --- | --- | --- |
-| QS1 | `check` und `test --quick` für Linux und Windows bei jedem Push und Pull Request, auf mehrere Runner verteilt; GPU-Teile mit lavapipe | ein roter Test verhindert den Merge; Ergebnis nach höchstens 30 Minuten | 0.3 |
+| QS1 | Die Prüfung `suite` in den Regeln für `main` zur Pflicht machen (Einstellung auf GitHub). Änderungen kommen dann über Pull Requests auf `main`, nicht mehr als direkter Push | ein roter Test verhindert den Merge | 0.3 |
 | QS2 | Jede Nacht: volle Reihe, Android-Emulator, macOS, iOS-Simulator, Browser. Wöchentlich: ARM64, Pakete | Läufe von selbst statt von Hand; `cargo check` nennt auch die Apple-Ziele | 0.3 |
-| QS3 | Wackelnde und bekannte rote Tests aufräumen (jfWord-Felder, `render2dtest` Fenster, `audiotest` still, `fonttest` mit CRLF, Tests unter Last) | zehn Nächte hintereinander grün | 0.4 |
+| QS3 | Wackelnde Tests aufräumen, sobald CI einen zeigt: vor allem Grenzen in Millisekunden, die auf einem belegten Rechner nicht halten | zehn Nächte hintereinander grün | 0.4 |
 | QS4 | Leistung als Test: Größe, Start, Bildzeit, Speicher, wasm je Commit festhalten, Grenze mit Spielraum | eine Verschlechterung über 5 % fällt am selben Tag auf | 0.4 |
 | QS5 | Eigene Runner für echte Grafikkarten (NVIDIA, AMD, Intel, Apple), nur für `main` und nie für fremde Pull Requests | `gputest`, `uigputest`, `render2dtest`, `render3dtest` laufen jede Nacht auf vier Herstellern | 0.5 |
 | QS6 | Clippy über die Gruppen `correctness` und `suspicious` hinaus, Gruppe für Gruppe; Formatierung festlegen; Abdeckung für Kern und Kryptografie messen | Regeln stehen in CONTRIBUTING und laufen in CI | 0.5 |
@@ -347,7 +350,7 @@ Begründung geändert.
 
 | Wert | Heute | Ziel | bis |
 | --- | --- | --- | --- |
-| Skripte der Testreihe, die CI auf x86-64 bei jedem Push startet | 0 | alle schnellen | 0.3 |
+| Skripte der Testreihe, die CI auf x86-64 bei jedem Push startet | alle schnellen: 919 Linux, 918 Windows | so bleiben | immer |
 | Brüche der API unter einer Nummer, die keine verspricht | 253 (0.2.2) | 0 | 0.3 |
 | Bildschirmleser, die ein Mensch geprüft hat | VoiceOver | dazu Narrator, NVDA, Orca, TalkBack | 0.4 |
 | Hersteller von Grafikkarten in der nächtlichen Reihe | 0 | 4 | 0.5 |

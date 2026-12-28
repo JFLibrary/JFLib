@@ -12,7 +12,7 @@ name: Suite
 
 on:
   push:
-    branches: [main, "claude/elegant-mccarthy-2f7tve"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
