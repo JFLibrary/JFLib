@@ -167,7 +167,11 @@ fn window_checks(t: &mut T, g: &crate::Gpu, w: i32) -> Option<()> {
     let (fifo, med, p99) = stats(&times);
     out(&format!("  FIFO: {} frames, {fifo:.2} ms mean, {med:.2} median, {p99:.2} p99", times.len()));
     t.ok(times.len() == 60, "60 FIFO frames presented");
-    t.ok(fifo > 2.0 && fifo < 50.0, "FIFO frame interval plausible (vsync: 2 .. 50 ms)");
+    if dev.info().kind == gpu::AdapterKind::Cpu {
+        out("SKIP: a software GPU: its FIFO frames follow no display");
+    } else {
+        t.ok(fifo > 2.0 && fifo < 50.0, "FIFO frame interval plausible (vsync: 2 .. 50 ms)");
+    }
     // the presented image read back
     let (sw, sh) = sc.size();
     let rb = readback(t, dev, (sw * sh * 4) as u64)?;
@@ -204,7 +208,8 @@ fn window_checks(t: &mut T, g: &crate::Gpu, w: i32) -> Option<()> {
                      times.len()));
         t.ok(times.len() == 200, &format!("{mode:?}: 200 frames presented"));
         if mode == PresentMode::Immediate && sc.present_mode() == mode && fifo > 4.0 {
-            t.ok(mean < fifo, "IMMEDIATE faster than FIFO");
+            // (no difference where FIFO waits for no display)
+            t.ok(mean < fifo || dev.info().kind == gpu::AdapterKind::Cpu, "IMMEDIATE faster than FIFO");
         }
     }
     // minimise / restore

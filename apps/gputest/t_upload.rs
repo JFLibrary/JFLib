@@ -288,7 +288,13 @@ fn swap_on(t: &mut T, g: &Gpu, dev: &Device, w: i32) -> Option<()> {
         t.fail("the child window");
         return None;
     };
-    t.ok(plat::win_display_adapter(w).is_some() || cfg!(not(windows)), "the adapter of the window's display");
+    // (a software GPU: a machine whose display hangs on no graphics card, and frames nobody waits for)
+    let software = dev.info().kind == gpu::AdapterKind::Cpu;
+    if software && plat::win_display_adapter(w).is_none() {
+        out("SKIP: a software GPU and no adapter of the window's display");
+    } else {
+        t.ok(plat::win_display_adapter(w).is_some(), "the adapter of the window's display");
+    }
     let surf = t.res(Surface::native(&g.inst, nw, w), "Surface::native")?;
     t.ok(g.adapter.can_present(&surf), "the adapter can present to it");
     let mut sc = t.res(dev.create_swapchain(&surf, &SwapchainDesc::DEFAULT), "create_swapchain")?;
@@ -324,7 +330,12 @@ fn swap_on(t: &mut T, g: &Gpu, dev: &Device, w: i32) -> Option<()> {
     calls.sort_unstable();
     let p99 = calls[calls.len() * 99 / 100];
     out(&format!("  FIFO burst of 300 ms: {presented} frames, {notready} times no image, try_acquire p99 {:.2} ms, longest {:.2} ms", p99 as f64 / 1000.0, calls[calls.len() - 1] as f64 / 1000.0));
-    t.ok(presented > 0 && notready > 0, "try_acquire: frames, and NotReady instead of waiting for the display");
+    if software && notready == 0 {
+        out("SKIP: a software GPU without a display to wait for: never NotReady");
+        t.ok(presented > 0, "try_acquire: frames");
+    } else {
+        t.ok(presented > 0 && notready > 0, "try_acquire: frames, and NotReady instead of waiting for the display");
+    }
     // (the longest call says what the scheduler did on a busy machine)
     t.ok(p99 < 3_000, "try_acquire does not wait for the display");
     // the window's size: Stale, until rebuild

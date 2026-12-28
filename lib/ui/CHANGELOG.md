@@ -38,6 +38,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Menus get their popup ids from a table (one per static array and salt, in the order first needed) instead of a 20-bit hash of the array's address: two submenus of one menu could share an id in one build and not in another, both counted as open and the later one's rows showed under the earlier row (JFDiagrammer's Weitere Shapes › Allgemein without its stencils in one Linux build, found by JD35)
 - Android: the on-screen keyboard reaches `ui.textbox_surface` (jfWord's page): the surface published its text to the host but never took the keyboard's edits back, so commits and compositions were lost (`adb input text` sends keys and hid it). The keyboard's edit now replaces only the part that differs (the caller keeps the formats around it), and a multi-line box keeps its line breaks (they were filtered out with every edit, and the keyboard's Enter was lost)
 - `textbox_surface`: a click behind a line's text lands at the line's end when the last caret stops stand at one place (it landed before the first of them). `TextSurfaceLine::hit` is public for callers with a canvas of their own under the text
+- A `gpu_view` on the CPU path of a machine with a software GPU: its first picture, for which the processor compiles the shaders, may take 30 s instead of 5; it came to nothing before
 
 ## [0.2.2] - 2026-12-02
 
