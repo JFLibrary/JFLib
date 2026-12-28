@@ -16,9 +16,10 @@ on:
 permissions:
   contents: read
 
+# a newer commit of a pull request ends the run of the one before; on main a run always finishes
 concurrency:
   group: suite-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: never
