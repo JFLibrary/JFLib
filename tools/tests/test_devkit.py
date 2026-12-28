@@ -1223,6 +1223,37 @@ class TestJobs(Temp):
         self.assertIn("apps/o/tests/c.uis: #!only knows no bsd", bad[0])
         self.assertEqual((len(units), skipped, only), (4, 0, 2))
 
+    def test_shard(self):
+        """section "shard": the parts together are every app once, an app stays whole, the work is spread, the app the
+        checks use is in the first part, and a part that is none is an error"""
+        for i in range(9):
+            self.app(f"a{i}", {f"{n}.uis": "" for n in range(i * 3)})
+        self.app("big", {f"{n}.uis": "" for n in range(60)})
+        names = [f"a{i}" for i in range(9)] + ["big", "appimagert"]
+        (self.dir / "apps" / "appimagert").mkdir()
+        with mock.patch.object(build_rs, "ROOT", self.dir):
+            for n in (1, 2, 4, 20):
+                parts = build_rs.shard_apps(names, n)
+                self.assertEqual(len(parts), n)
+                self.assertEqual(sorted(x for p in parts for x in p), sorted(names))
+                self.assertIn("appimagert", parts[0])
+                self.assertEqual(parts, build_rs.shard_apps(list(reversed(names)), n))
+            self.assertEqual([p for p in build_rs.shard_apps(names, 4) if "big" in p], [["big"]])
+        self.assertEqual((build_rs.shard_spec("1/1"), build_rs.shard_spec("3/4")), ((1, 1), (3, 4)))
+        for bad in ("0/4", "5/4", "4", "a/b", "1/0", "-1/2", ""):
+            self.assertRaises(build_rs.BuildError, build_rs.shard_spec, bad)
+
+    def test_ci_summary(self):
+        """tools/ci_summary.py: the counts, a failed script's output in a block its own backticks cannot end"""
+        from tools import ci_summary
+        rows = [dict(target="linux", app="x", script="a.uis", status="passed", exit_code=0, start=0.0, end=3.0),
+                dict(target="linux", app="x", script="b.uis", status="failed", exit_code=1, start=3.0, end=4.0, output="one\n```\nFAIL two")]
+        text = ci_summary.summary("Part", rows)
+        self.assertIn("1 of 2 scripts passed", text)
+        self.assertIn("FAIL x/b.uis (exit 1, 1 s)", text)
+        self.assertIn("````text\none\n```\nFAIL two\n````", text)
+        self.assertNotIn("FAIL x/a.uis", text)
+
     def run_pool(self, jobs, times=None):
         """apps c (in order), i (independent), d1 / d2 (one script each holding the desktop lock), s (one serial
         script in the middle of its app's order), t (independent targets) on win and linux -> [(tag, start, end)] in

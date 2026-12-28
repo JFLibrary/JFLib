@@ -27,6 +27,9 @@ The crates, their dependencies and the library's version come from the Cargo man
                                                                 and parity with asm (both not with --quick); at the end
                                                                 the times (build, scripts, the slowest scripts and apps)
   python build_rs.py test NAME [--test-jobs N]               build one app and run its tests/*.uis
+  python build_rs.py test --quick --shard K/N                the K-th of N parts of the suite (section "shard"): its own
+                                                                apps built and tested, the checks with the first part;
+                                                                .github/workflows/suite.yml runs the parts side by side
   python build_rs.py check [--quick] [--target T]            lint only: the rules, then Clippy over the library
                                                                 (section "clippy"; --quick: the rules alone)
   python build_rs.py new NAME [--kind window|console|tool|service] [--style S] [--title T]
@@ -2121,6 +2124,41 @@ def suite_checks(exes):
     ]
 
 
+# ---------------------------------------------------------------- the suite in parts (section "shard")
+# test --shard K/N: every app belongs to exactly one of N parts, so N machines share the suite (the workflow
+# suite.yml).  An app stays whole: its scripts follow one another and share build/.  The parts are of about the same
+# work: the heaviest app first, each to the part with the least so far.  An app's work is the time its scripts take
+# (SHARD_SCRIPT_S each) and its own build (SHARD_BUILD_S; SHARD_APPS names what takes much longer).  Only the balance depends on
+# these numbers.  The checks beside the scripts (suite_checks) run in the first part, which also has the app they use.
+SHARD_FIRST = ("appimagert",)
+SHARD_SCRIPT_S = 2.0
+SHARD_BUILD_S = 10.0
+SHARD_APPS = {}
+
+
+def shard_spec(text):
+    """--shard "K/N" -> (K, N), 1 <= K <= N"""
+    m = re.fullmatch(r"(\d+)/(\d+)", text)
+    k, n = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+    if not 1 <= k <= n:
+        raise BuildError(f"--shard {text}: K/N with 1 <= K <= N, such as 2/4")
+    return k, n
+
+
+def shard_apps(names, n):
+    """section "shard": the apps in n parts of about the same work, each part sorted -> [[name]]"""
+    def work(name):
+        scripts = len(list((ROOT / "apps" / name / "tests").glob("*.uis")))
+        return SHARD_APPS.get(name, SHARD_BUILD_S + SHARD_SCRIPT_S * scripts)
+    parts = [[] for _ in range(n)]
+    load = [0.0] * n
+    for name in sorted(names, key=lambda x: (x not in SHARD_FIRST, -work(x), x)):
+        i = 0 if name in SHARD_FIRST else load.index(min(load))
+        parts[i].append(name)
+        load[i] += work(name)
+    return [sorted(p) for p in parts]
+
+
 def print_failure(tag, record):
     """a failed script as the suite shows it: the line and the lines of its output that tell why (FAIL_LINES)"""
     lines = [f"FAIL {tag} (exit {record['exit_code']})"]
@@ -2128,17 +2166,22 @@ def print_failure(tag, record):
     print("\n".join(lines), flush=True)
 
 
-def run_tests(builders, out, quick, jobs=1):
+def run_tests(builders, out, quick, jobs=1, shard=None):
+    """the suite over every app; shard (K, N): over the apps of that part (section "shard")"""
     fails = []
+    names = apps()
+    if shard:
+        names = shard_apps([n for n in names if any(b.target in app_targets(n) for b in builders)], shard[1])[shard[0] - 1]
+        print(f"part {shard[0]} of {shard[1]}: {', '.join(names) or 'no app'}", flush=True)
     t0 = time.monotonic()
-    exes = {(b.target, n): exe for b, n, exe in build_apps(builders, apps())}
+    exes = {(b.target, n): exe for b, n, exe in build_apps(builders, names)}
     t_build = time.monotonic() - t0
     # the checks after the scripts start now, beside them (section "test-jobs"); with one job after them
-    checks = suite_checks(exes)
+    checks = suite_checks(exes) if not shard or shard[0] == 1 else []
     check_pool = ThreadPoolExecutor(SUITE_CHECKS_JOBS if jobs > 1 else 1)
     t1 = time.monotonic()
     check_runs = [check_pool.submit(run) for run, _ in checks] if jobs > 1 else None
-    runs = [(b.folder, b.target, name, exes[(b.target, name)]) for b in builders for name in apps()
+    runs = [(b.folder, b.target, name, exes[(b.target, name)]) for b in builders for name in names
             if exes[(b.target, name)] is not None]
     units, skipped, only = test_units(runs, jobs)
     times = load_test_times(out)
@@ -2643,6 +2686,8 @@ def main():
     ap.add_argument("--test-monitor", metavar="N",
                     help="test: the monitor the real windows open on (section test-jobs; default jfgui_SUITE_MONITOR, "
                          "else the primary one; Windows: \\\\.\\DISPLAYN)")
+    ap.add_argument("--shard", metavar="K/N",
+                    help="test --quick: only the K-th of N parts of the suite, for N machines side by side (section shard)")
     ap.add_argument("--quick", action="store_true",
                     help="test: without the crates' acceptance test and parity with asm; check: the rules alone, no Clippy")
     ap.add_argument("--bin", help="run: one of the app's further executables (apps/NAME/BINS)")
@@ -2664,6 +2709,10 @@ def main():
     ap.add_argument("--unused", action="store_true", help="i18n: list the unused rows of every app")
     a = ap.parse_args(argv)
     set_static_ui(a.static)                         # section "glibc"
+    shard = shard_spec(a.shard) if a.shard else None
+    if shard and (a.cmd != "test" or a.name or not a.quick):
+        print("--shard: a part of the whole quick suite (python build_rs.py test --quick --shard K/N)")
+        return 1
     if a.arch == "aarch64" and (a.cmd == "watch" or a.cmd == "test" and not a.name):
         print(f"{a.cmd}: not for --arch {a.arch} (docs/ARM64.md: qemu-aarch64 starts static programs only, the whole suite runs in the ARM64 VM); "
               f"one app: python build_rs.py test coretest --target linux --arch {a.arch}")
@@ -2769,7 +2818,7 @@ def main():
             mon = test_desktop_env(a.test_monitor)
             print(f"test: real windows without the keyboard, on {f'monitor {mon}' if mon else 'the primary monitor'} "
                   "(--test-monitor N, jfgui_SUITE_MONITOR)", flush=True)
-            ok = run_app_suite(builders, a.name, jobs) if a.name else run_tests(builders, out, a.quick, jobs)
+            ok = run_app_suite(builders, a.name, jobs) if a.name else run_tests(builders, out, a.quick, jobs, shard)
             print(f"test: {'ok' if ok else 'FAILED'} ({time.perf_counter() - t0:.1f} s)")
             return 0 if ok else 1
     except BuildError as e:
