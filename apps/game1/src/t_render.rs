@@ -64,8 +64,8 @@ impl Off {
         if !(read || wait) {
             return Ok(None);
         }
-        if !dev.wait(id, 10_000_000_000)? {
-            return Err(GpuError::Invalid("the GPU did not finish within 10 s"));
+        if !dev.wait(id, 60_000_000_000)? {
+            return Err(GpuError::Invalid("the GPU did not finish within 60 s"));
         }
         if !read {
             return Ok(None);

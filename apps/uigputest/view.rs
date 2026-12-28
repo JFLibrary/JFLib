@@ -299,7 +299,7 @@ fn offscreen(content: &Rc<RefCell<View3d>>) -> Option<Vec<u8>> {
     let (dev, r, s) = (dev.clone()?, r.as_mut()?, s.as_mut()?);
     let mut off = Off::new(&dev, w, h, Format::Bgra8Unorm).ok()?;
     let id = off.submit(r, s).ok()?;
-    if !dev.wait(id, 10_000_000_000).ok()? {
+    if !dev.wait(id, 60_000_000_000).ok()? {
         return None;
     }
     off.read().ok()
@@ -1454,13 +1454,13 @@ fn offscreen_bench(n: usize, read: bool) -> i32 {
             e.barrier(gpu::Access::COPY_WRITE, gpu::Access::HOST_READ);
             let Ok(cmd) = e.finish() else { return 1 };
             let Ok(id) = dev.queue().submit([cmd]) else { return 1 };
-            let _ = dev.wait(id, 10_000_000_000);
+            let _ = dev.wait(id, 60_000_000_000);
             let _ = rb.read(0, &mut raw);
             for y in 0..h as usize {
                 img[y * w as usize * 4..][..w as usize * 4].copy_from_slice(&raw[y * stride as usize..][..w as usize * 4]);
             }
         } else {
-            let _ = dev.wait(id, 10_000_000_000);
+            let _ = dev.wait(id, 60_000_000_000);
         }
         let t2 = plat::time_us();
         if k >= 60 {

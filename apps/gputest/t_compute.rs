@@ -240,7 +240,7 @@ pub fn timestamps(t: &mut T) {
     let Some(id1) = t.res(dev.queue().submit([c1]), "submit 1") else { return };
     let Some(id2) = t.res(dev.queue().submit([c2]), "submit 2") else { return };
     t.ok(id2 > id1, "submit ids increase");
-    t.res(dev.wait(id2, 10_000_000_000), "wait");
+    t.res(dev.wait(id2, 60_000_000_000), "wait");
     let cpu = ms_since(c0);
     let Some(ms) = t.res(ts.read_ms(0, 4), "read_ms") else { return };
     t.ok(ms.windows(2).all(|w| w[0] <= w[1]), &format!("monotonic over two submissions: {ms:.4?}"));

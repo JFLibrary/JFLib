@@ -100,8 +100,8 @@ impl Tiefe {
         let id = dev.queue().submit([e.finish()?])?;
         v.submitted_as(id);
         self.used = true;
-        if !dev.wait(id, 20_000_000_000)? {
-            return Err(GpuError::Invalid("the GPU did not finish within 20 s"));
+        if !dev.wait(id, 60_000_000_000)? {
+            return Err(GpuError::Invalid("the GPU did not finish within 60 s"));
         }
         let mut out = vec![0.0f32; (self.w * self.h) as usize];
         self.rb.read(0, &mut out)?;

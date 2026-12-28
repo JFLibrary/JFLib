@@ -581,7 +581,7 @@ impl Demo {
         let mut off = crate::gallery::Off::new(&dev, w, h).ok()?;
         off.bg = PAPER;
         let id = off.submit(r, s).ok()?;
-        if !dev.wait(id, 10_000_000_000).ok()? {
+        if !dev.wait(id, 60_000_000_000).ok()? {
             return None;
         }
         off.read().ok()

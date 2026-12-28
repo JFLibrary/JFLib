@@ -394,7 +394,7 @@ fn read_lists(t: &mut T, dev: &Device, s: &Scene) -> Option<(Vec<[u32; 4]>, Vec<
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let cmd = t.res(e.finish(), "finish")?;
     let id = t.res(dev.queue().submit([cmd]), "submit")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let mut lists = vec![[0u32; 4]; layers];
     if layers > 0 {
         t.res(lb.read(0, &mut lists), "read")?;

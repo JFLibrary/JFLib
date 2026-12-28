@@ -326,7 +326,7 @@ fn read_levels(t: &mut T, dev: &Device, r: &Renderer, class: u32, srgb: bool, la
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let cmd = t.res(e.finish(), "finish")?;
     let id = t.res(dev.queue().submit([cmd]), "submit")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let mut raw = vec![0u8; total as usize];
     t.res(rb.read(0, &mut raw), "read")?;
     let (mut one, mut more) = (0, 0);

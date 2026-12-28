@@ -732,8 +732,8 @@ impl Target {
         let id = dev.queue().submit([enc.finish()?])?;
         s.submitted(id);
         self.used = true;
-        if !dev.wait(id, 20_000_000_000)? {
-            return Err(GpuError::Unsupported("the GPU did not finish within 20 s"));
+        if !dev.wait(id, 60_000_000_000)? {
+            return Err(GpuError::Unsupported("the GPU did not finish within 60 s"));
         }
         Ok(())
     }

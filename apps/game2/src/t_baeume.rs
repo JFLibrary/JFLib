@@ -80,7 +80,7 @@ impl Bank {
             let id = self.dev.queue().submit([cmd])?;
             self.s.submitted(id);
             self.benutzt = true;
-            self.dev.wait(id, 20_000_000_000)?;
+            self.dev.wait(id, 60_000_000_000)?;
         }
         let mut raw = alloc::vec![0u8; self.rb.size() as usize];
         self.rb.read(0, &mut raw)?;

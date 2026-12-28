@@ -96,7 +96,7 @@ impl Bank {
         let id = self.dev.queue().submit([cmd]).map_err(fehler)?;
         self.s.submitted(id);
         self.benutzt = true;
-        self.dev.wait(id, 20_000_000_000).map_err(fehler)?;
+        self.dev.wait(id, 60_000_000_000).map_err(fehler)?;
         match zeit {
             Some(t) => { let v = t.read_ms(0, 2).map_err(fehler)?; Ok(v[1] - v[0]) }
             None => Ok(0.0),

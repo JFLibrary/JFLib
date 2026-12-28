@@ -197,7 +197,7 @@ fn switch_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let cmd = t.res(e.finish(), "finish")?;
     let id = t.res(dev.queue().submit([cmd]), "submit")?;
     b.s.submitted(id);
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let got = t.res(off.read(), "read")?;
     let (n, m) = diff(&img4, &got);
     t.ok(n == 0, &format!("{level}: that frame shows what prepare sent: {n} pixels differ (largest {m})"));

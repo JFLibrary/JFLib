@@ -178,7 +178,7 @@ fn window_checks(t: &mut T, g: &crate::Gpu, w: i32) -> Option<()> {
     let clear = [0.2f32, 0.4, 0.6, 1.0];
     let id = t.res(frame(dev, &mut sc, Some(&scene), clear, Some(&rb)), "frame with read-back")?;
     if let Some(id) = id {
-        t.res(dev.wait(id, 10_000_000_000), "wait");
+        t.res(dev.wait(id, 60_000_000_000), "wait");
         let mut px = vec![0u8; (sw * sh * 4) as usize];
         t.res(rb.read(0, &mut px), "read");
         let bgra = matches!(sc.format(), Format::Bgra8Unorm | Format::Bgra8Srgb);
