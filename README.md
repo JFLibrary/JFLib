@@ -118,7 +118,7 @@ to the original assembly version.
 
 Newer parts of the library, captured from the demo and test apps named above each picture
 (`cargo run` in `apps/NAME` starts them). The [roadmap](docs/ROADMAP.md)
-shows what is done and what is still missing; the [changelog](CHANGELOG.md) lists the
+shows where the library is going and what comes next; the [changelog](CHANGELOG.md) lists the
 changes of each version (0.1.0 is the first on crates.io).
 
 | Charts and data views (`datagallery`) | Diagram canvas (`diagramtest`) |
@@ -692,7 +692,7 @@ rust-analyzer reads the Cargo workspace in the root `Cargo.toml` directly.
 | [Third-party notices](THIRD_PARTY_NOTICES.md) | Ported third-party code, Unicode data, fonts, and artwork with their copyright holders and licenses (texts in `licenses/`) |
 | [Versions](docs/VERSIONING.md) | The library's version, the public API and its SemVer rules, deprecations, `build_rs.py api-diff` and releases |
 | [Changelog](CHANGELOG.md) | What changed in each release of the library |
-| [Roadmap](docs/ROADMAP.md) | What the library still lacks, with priorities (German) |
+| [Roadmap](docs/ROADMAP.md) | Where the library is going: goals, stages up to 1.0, the work list with its measures (German); what was done until December 2026: [ROADMAP_2026.md](docs/ROADMAP_2026.md) |
 | [Linux test plan](docs/LINUX_TESTPLAN.md) | What is checked on real Linux desktops and what is still to check on KDE, GNOME and X11 (German) |
 | [ARM64 plan](docs/ARM64.md) | The port to ARM64 on Windows and Linux: milestones, results, traps, how it is tested (German) |
 | [Intel Mac plan](docs/INTEL_MAC.md) | JFLib on Macs with an Intel processor: one program for both, what is tested and what is open (German) |

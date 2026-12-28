@@ -621,7 +621,7 @@ and addresses and marks repeated words; `spell::AutoCorrect` corrects while typi
   dictionary is read in the background).
 * The Hunspell reader follows Hunspell 1.7 (affixes, compounds, `COMPOUNDRULE`, case rules);
   it was compared with real de_DE / en_US / en_GB and twelve more dictionaries
-  (docs/ROADMAP.md 4).
+  (docs/ROADMAP_2026.md 4).
 * Tests: `apps/spelltest` (`--test engine` for the Hunspell rules, scripts for marks, menu,
   word list, typing, language; `--compare AFF DIC WORDS [--sug N]` checks a word list with any
   dictionary, e.g. to compare it with Hunspell), `plattest --test spell` (the real
@@ -5997,7 +5997,7 @@ windows (Windows, X11, Wayland), `tests/fullscreen_web.mjs` the browser's Fullsc
 ## 36. Sensors and location: `plat::sensors`
 
 The device's motion sensors and its location, on Android and in the browser; on Windows and Linux
-every sensor is `Unavailable` (see [ROADMAP.md](../../../docs/ROADMAP.md) §1 for what a native version would
+every sensor is `Unavailable` (see [ROADMAP_2026.md](../../../docs/ROADMAP_2026.md) §1 for what a native version would
 use). A guard starts what a page needs and dropping it stops it; nothing runs without one, and
 the library stops everything while the app is in the background (`UIC_SUSPEND` 2, a hidden tab,
 Android's `onStop`) and starts it again when it is back. Nothing polls: a new reading wakes the UI

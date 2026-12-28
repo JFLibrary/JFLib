@@ -61,7 +61,8 @@ Every crate under `lib/` has a `README.md` with examples and a `CHANGELOG.md` of
 
 | Document | Content |
 |---|---|
-| [ROADMAP.md](ROADMAP.md) | what the library still lacks, with priorities (German) |
+| [ROADMAP.md](ROADMAP.md) | where the library is going: goals, stages up to 1.0, the work list with its measures (German) |
+| [ROADMAP_2026.md](ROADMAP_2026.md) | the archive: the survey of October to December 2026, which comments and the changelog cite as ROADMAP §1 to §13 (German) |
 | [CRATES.md](CRATES.md) | how JFLib became crates on crates.io (German) |
 | [PLAT_INPUTS.md](PLAT_INPUTS.md) | Other programs' data in `plat`: clipboard, drag and drop, Wayland, X11, D-Bus, the agent interface; how each way is bounded, where its `unsafe` is, what tests it (`plattest --test wirefuzz`), what is open |
 | [EXTERNAL_SUITES.md](EXTERNAL_SUITES.md) | Wycheproof, x509-limbo, tlsfuzzer and TLS-Anvil against `lib/crypto`, `lib/x509` and netio's TLS: the commands, the results, every failure with its cause |
