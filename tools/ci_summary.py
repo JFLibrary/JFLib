@@ -5,7 +5,7 @@
     python tools/ci_summary.py --times REPORT...
 
 Reads what `build_rs.py test` leaves in build/test-report.json (section "test-jobs") and writes the counts, every failed
-script with the end of its output, and the slowest scripts as Markdown to $GITHUB_STEP_SUMMARY, else to the
+script with the end of its output, what the passed ones left out (SKIP), and the slowest scripts as Markdown to $GITHUB_STEP_SUMMARY, else to the
 terminal.  The checks beside the scripts (suite_checks) are not in the report: they stand in the log of the suite.
 Always exits with 0: whether the run is green says the suite itself.
 
@@ -40,6 +40,12 @@ def summary(title, rows):
         tail = "\n".join(r.get("output", "").strip().splitlines()[-OUTPUT_LINES:])
         out += ["", f"<details><summary>FAIL {r['app']}/{r['script']} (exit {r['exit_code']}, {r['end'] - r['start']:.0f} s)</summary>", "",
                 fence(tail or "(no output)"), "", "</details>"]
+    skipped = [r for r in rows if r["status"] == "passed" and r.get("skips")]
+    if skipped:
+        out += ["", f"<details><summary>{len(skipped)} of the passed scripts left something out (SKIP)</summary>", "",
+                "| script | what it says |", "| --- | --- |"]
+        out += [f"| {r['app']}/{r['script']} | {'; '.join(r['skips']).replace('|', chr(92) + '|')} |" for r in skipped]
+        out += ["", "</details>"]
     slow = sorted(rows, key=lambda r: r["start"] - r["end"])[:10]
     if slow:
         out += ["", "| slowest scripts | s |", "| --- | ---: |"]

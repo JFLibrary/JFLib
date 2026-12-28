@@ -75,11 +75,29 @@ jobs:
           rustup default "$RUST_VERSION"
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends lld \
-            weston xserver-xorg-core xserver-xorg-video-dummy dbus-x11 libvulkan1 mesa-vulkan-drivers vulkan-validationlayers \
+            weston xserver-xorg-core xserver-xorg-video-dummy dbus-x11 libvulkan1 mesa-vulkan-drivers \
             squashfs-tools desktop-file-utils appstream rpm gnupg > /dev/null
           cargo fetch --locked
+      # Khronos' validation layer from LunarG's SDK: Ubuntu 24.04's (1.3.275) does not know that the host's wait for a
+      # timeline semaphore orders two submissions, and reports hazards that are none
+      - uses: actions/cache@v4
+        id: layer
+        with:
+          path: ~/vvl
+          key: vvl-1.4.363.0
+      - name: The validation layer
+        if: steps.layer.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/sdk.tar.xz" https://sdk.lunarg.com/sdk/download/1.4.363.0/linux/vulkansdk-linux-x86_64-1.4.363.0.tar.xz
+          echo "197962f5cbf80baf2775a03336a01cee7c8745686c65aaa70d3f751ade4d7e43  $RUNNER_TEMP/sdk.tar.xz" | sha256sum -c
+          mkdir -p ~/vvl
+          tar -xf "$RUNNER_TEMP/sdk.tar.xz" -C ~/vvl --strip-components=2 1.4.363.0/x86_64/lib/libVkLayer_khronos_validation.so \
+            1.4.363.0/x86_64/share/vulkan/explicit_layer.d/VkLayer_khronos_validation.json
+          rm "$RUNNER_TEMP/sdk.tar.xz"
       - name: The suite, part ${{ matrix.part }}
-        run: tools/ci/linux_session.sh python build_rs.py test --quick --target linux --shard ${{ matrix.part }}/6
+        run: |
+          export VK_LAYER_PATH=$HOME/vvl/share/vulkan/explicit_layer.d
+          tools/ci/linux_session.sh python build_rs.py test --quick --target linux --shard ${{ matrix.part }}/6
       - name: What failed
         if: always()
         run: python tools/ci_summary.py "Linux ${{ matrix.part }} of 6"

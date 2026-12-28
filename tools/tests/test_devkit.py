@@ -1277,6 +1277,10 @@ class TestJobs(Temp):
         self.assertIn("FAIL x/b.uis (exit 1, 1 s)", text)
         self.assertIn("````text\none\n```\nFAIL two\n````", text)
         self.assertNotIn("FAIL x/a.uis", text)
+        self.assertNotIn("SKIP", text)
+        text = ci_summary.summary("Part", [dict(rows[0], skips=["SKIP: no GPU | none"]), rows[1]])
+        self.assertIn("1 of the passed scripts left something out", text)
+        self.assertIn("| x/a.uis | SKIP: no GPU \\| none |", text)
         slow = dict(target="linux", app="x", script="c.uis", status="passed", exit_code=0, start=1.0, end=62.0)
         self.assertEqual(ci_summary.times([*rows, slow, dict(slow, end=31.0)], {"linux": {"old/o.uis": 9}, "win": {"x/w.uis": 5}}),
                          {"linux": {"x/c.uis": 61}, "win": {"x/w.uis": 5}})

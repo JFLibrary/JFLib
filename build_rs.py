@@ -1859,7 +1859,7 @@ def load_test_times(out):
 def save_test_report(out, units, records, times, started):
     """<out>/test-times.json (each script's last duration, for the order of the next run) and
     <out>/test-report.json (this run: status, exit code, start and end in seconds since the scripts began, the
-    end of a failed script's output)"""
+    end of a failed script's output, the SKIP lines of any)"""
     times = dict(times)
     rows = []
     for u in units:
@@ -1872,6 +1872,9 @@ def save_test_report(out, units, records, times, started):
                          serial=u.serial, locks=sorted(u.locks)))
         if r["status"] == "failed":     # the end of what it wrote, for a look afterwards
             rows[-1]["output"] = r["output"][-6000:]
+        skips = [ln.strip() for ln in r["output"].splitlines() if re.match(r"\s*(\w+: )?SKIP\b", ln)]
+        if skips:                       # what it left out: a script that passes may have tested nothing
+            rows[-1]["skips"] = [ln[:200] for ln in dict.fromkeys(skips)][:5]
     out.mkdir(parents=True, exist_ok=True)
     for name, data in (("test-times.json", dict(sorted(times.items()))), ("test-report.json", rows)):
         tmp = out / f"{name}.{os.getpid()}.tmp"
