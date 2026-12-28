@@ -18,7 +18,7 @@
 //   modeltool --checksum-parts                   the style sample's checksum line step by step (the hash after each
 //                                                part): finds the step that differs between two targets
 //   modeltool --examples DIR [--size PX]         the built-in examples with pictures into DIR/NAME/
-//   modeltool --stilprobe DIR [--views V,..] [--light morgen,abend] [--res WxH] [--tex N] [--no-alt] [--bench]
+//   modeltool --stilprobe DIR [--views V,..] [--light morgen,abend] [--res WxH] [--tex N] [--no-alt] [--bench] [--skip-without-gpu]
 //                                                (GAME2 wave 2) the built-in style sample in game 2's picture: through
 //                                                its .glb into render3d, the figure skinned on the GPU, every part of
 //                                                render3d's look on, morning and evening; NAME_alt.png the old path

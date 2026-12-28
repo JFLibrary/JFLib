@@ -1,4 +1,4 @@
-#!args --no-system-fonts
+#!args --no-system-fonts --theme dark
 # JFDiagrammer, JD15 (RA-02, RS-31): Ansicht › Führungslinien hides the guides -- they are not
 # drawn, a move does not snap to them, no new one comes out of the ruler -- and shows them again;
 # Start › Markieren › Nach Typ auswählen selects the guides (drawn in the accent colour, no

@@ -27,8 +27,8 @@ The crates, their dependencies and the library's version come from the Cargo man
                                                                 and parity with asm (both not with --quick); at the end
                                                                 the times (build, scripts, the slowest scripts and apps)
   python build_rs.py test NAME [--test-jobs N]               build one app and run its tests/*.uis
-  python build_rs.py test --quick --shard K/N                the K-th of N parts of the suite (section "shard"): its own
-                                                                apps built and tested, the checks with the first part;
+  python build_rs.py test --quick --shard K/N                the K-th of N parts of the suite (section "shard"): its
+                                                                scripts with their apps, the checks with the first part;
                                                                 .github/workflows/suite.yml runs the parts side by side
   python build_rs.py check [--quick] [--target T]            lint only: the rules, then Clippy over the library
                                                                 (section "clippy"; --quick: the rules alone)
@@ -1817,8 +1817,9 @@ class TestUnit:
         return f"[{self.folder}] {self.app}/{self.script.name}"
 
 
-def test_units(runs, jobs):
-    """[(folder, target, app, exe)] in the suite's order -> (units, pending, only): every script of each app, its
+def test_units(runs, jobs, part=None):
+    """[(folder, target, app, exe)] in the suite's order -> (units, pending, only): every script of each app (part:
+    of those {app: {script file}} alone, section "shard"), its
     locks and the unit before it (section "test-jobs"); pending = how many scripts parity.txt holds back, only = how
     many a "#!only" line keeps off their target"""
     units, skipped, only = [], 0, 0
@@ -1827,6 +1828,8 @@ def test_units(runs, jobs):
         pending = pending_scripts(name)
         prev = None
         for script in sorted((ROOT / "apps" / name / "tests").glob("*.uis")):
+            if part is not None and script.name not in part.get(name, ()):
+                continue
             if script.name in pending:
                 skipped += 1
                 continue
@@ -2144,15 +2147,18 @@ def suite_checks(exes):
 
 
 # ---------------------------------------------------------------- the suite in parts (section "shard")
-# test --shard K/N: every app belongs to exactly one of N parts, so N machines share the suite (the workflow
-# suite.yml).  An app stays whole: its scripts follow one another and share build/.  The parts are of about the same
-# work: the heaviest app first, each to the part with the least so far.  An app's work is the time its scripts take
-# (SHARD_SCRIPT_S each) and its own build (SHARD_BUILD_S; SHARD_APPS names what takes much longer).  Only the balance depends on
-# these numbers.  The checks beside the scripts (suite_checks) run in the first part, which also has the app they use.
+# test --shard K/N: every script belongs to exactly one of N parts, so N machines share the suite (the workflow
+# suite.yml).  A part builds only the apps it has scripts of.  Scripts that follow one another stay together; those that
+# share nothing (jobs.txt "independent", "#!independent") are dealt out one by one, so an app like render3dtest
+# spreads over several parts.  The parts are of about the same work: the longest first, each to the part with the least so
+# far, a new app there counted with its build (SHARD_BUILD_S).  The seconds come from tools/suite_times.json, written
+# from the reports of a run (tools/ci_summary.py --times); a script that is not in it counts SHARD_SCRIPT_S.  Only the balance
+# depends on them.  The checks beside the scripts (suite_checks) run in the first part, which also has the app they use.
 SHARD_FIRST = ("appimagert",)
-SHARD_SCRIPT_S = 2.0
-SHARD_BUILD_S = 10.0
-SHARD_APPS = {}
+SHARD_TIMES = "tools/suite_times.json"
+SHARD_SCRIPT_S = 1.0
+SHARD_BUILD_S = {"game2": 120.0, "JFDiagrammer": 60.0, "modeltool": 60.0, "render3dtest": 30.0}
+SHARD_BUILD_DEFAULT_S = 10.0
 
 
 def shard_spec(text):
@@ -2164,18 +2170,30 @@ def shard_spec(text):
     return k, n
 
 
-def shard_apps(names, n):
-    """section "shard": the apps in n parts of about the same work, each part sorted -> [[name]]"""
-    def work(name):
-        scripts = len(list((ROOT / "apps" / name / "tests").glob("*.uis")))
-        return SHARD_APPS.get(name, SHARD_BUILD_S + SHARD_SCRIPT_S * scripts)
-    parts = [[] for _ in range(n)]
-    load = [0.0] * n
-    for name in sorted(names, key=lambda x: (x not in SHARD_FIRST, -work(x), x)):
-        i = 0 if name in SHARD_FIRST else load.index(min(load))
-        parts[i].append(name)
-        load[i] += work(name)
-    return [sorted(p) for p in parts]
+def shard_parts(names, n, targets):
+    """section "shard": the scripts of the apps in n parts of about the same work -> [{app: {script file}}]; an app
+    without scripts is in one part with none"""
+    try:
+        times = json.loads((ROOT / SHARD_TIMES).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        times = {}
+    items = []                          # (seconds, app, the scripts that stay together)
+    for name in names:
+        rules, chain, alone = app_test_rules(name), [], []
+        for script in sorted((ROOT / "apps" / name / "tests").glob("*.uis")):
+            on = [t for t in targets if script_runs_on(script, t)]
+            sec = max((times.get(t, {}).get(f"{name}/{script.name}", SHARD_SCRIPT_S) for t in on), default=0.0)
+            (alone if rules["independent"] or script_independent(script) else chain).append((sec, script.name))
+        items += [(sec, name, [f]) for sec, f in alone]
+        if chain or not alone:
+            items.append((sum(sec for sec, _ in chain), name, [f for _, f in chain]))
+    parts, load = [{} for _ in range(n)], [0.0] * n
+    for sec, name, files in sorted(items, key=lambda x: (x[1] not in SHARD_FIRST, -x[0], x[1], x[2])):
+        cost = [ld + (0.0 if name in p else SHARD_BUILD_S.get(name, SHARD_BUILD_DEFAULT_S)) for p, ld in zip(parts, load)]
+        i = 0 if name in SHARD_FIRST else cost.index(min(cost))
+        load[i] = cost[i] + sec
+        parts[i].setdefault(name, set()).update(files)
+    return parts
 
 
 def print_failure(tag, record):
@@ -2186,12 +2204,14 @@ def print_failure(tag, record):
 
 
 def run_tests(builders, out, quick, jobs=1, shard=None):
-    """the suite over every app; shard (K, N): over the apps of that part (section "shard")"""
+    """the suite over every app; shard (K, N): that part of it (section "shard")"""
     fails = []
-    names = apps()
+    names, part = apps(), None
     if shard:
-        names = shard_apps([n for n in names if any(b.target in app_targets(n) for b in builders)], shard[1])[shard[0] - 1]
-        print(f"part {shard[0]} of {shard[1]}: {', '.join(names) or 'no app'}", flush=True)
+        part = shard_parts([n for n in names if any(b.target in app_targets(n) for b in builders)], shard[1],
+                           [b.target for b in builders])[shard[0] - 1]
+        names = sorted(part)
+        print(f"part {shard[0]} of {shard[1]}: " + ", ".join(f"{n} ({len(part[n])})" for n in names), flush=True)
     t0 = time.monotonic()
     exes = {(b.target, n): exe for b, n, exe in build_apps(builders, names)}
     t_build = time.monotonic() - t0
@@ -2206,7 +2226,7 @@ def run_tests(builders, out, quick, jobs=1, shard=None):
         fails.append(name)
         print(f"FAIL {name}\n{text}", flush=True)
     script_fails = []
-    units, skipped, only = test_units(runs, jobs)
+    units, skipped, only = test_units(runs, jobs, part)
     times = load_test_times(out)
     printing = threading.Lock()
 

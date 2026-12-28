@@ -197,6 +197,10 @@ fn karten(c: &mut crate::Ctx) {
 fn gleich(c: &mut crate::Ctx) -> Result<(), String> {
     let e = |x: gpu::GpuError| format!("{x}");
     let mut w = Bank::neu()?;
+    // (24 frames to a picture, some two hundred trees in each of the woods: a processor drawing them takes over a quarter of an hour)
+    if w.dev.info().kind == gpu::AdapterKind::Cpu {
+        return Err(format!("a software GPU: these pictures take one a quarter of an hour"));
+    }
     let v = Vorrat::neu(w.r.compressed_textures());
     let b = Baeume::neu(&mut w.r, v).map_err(e)?;
     let fov = 60.0f64.to_radians();

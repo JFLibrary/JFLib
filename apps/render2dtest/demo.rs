@@ -723,6 +723,11 @@ impl Demo {
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 /// render2dtest --test window: the demo in a real window, shown without activation, no real input
 pub fn window_test(validate: bool) -> i32 {
+    // (as every test here: without a usable GPU there is nothing to look at)
+    if let Err(e) = gpu::Instance::new().and_then(|i| i.adapter().map(|_| ())) {
+        say(&format!("SKIP: {e}"));
+        return 0;
+    }
     plat::setenv("jfgui_STATE", Some("0"));
     plat::setenv("jfgui_TEST_NOACTIVATE", Some("1"));
     if validate {

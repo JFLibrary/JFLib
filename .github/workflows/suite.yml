@@ -1,8 +1,11 @@
-# The test suite on every push to main and every pull request (docs/ROADMAP.md QS1): the rules and Clippy, then
-# `build_rs.py test --quick` for Linux and Windows on x86-64, split into parts (--shard K/N) that build and test
-# their own apps side by side.  The job "suite" is the one to require for a merge: it is green only when all are.
-# Linux: a compositor without a screen (Weston, with Xwayland), a session bus and lavapipe as the GPU; Windows: the
-# runner's desktop, no Vulkan driver (the UI takes the CPU path there, gputest and its kin skip what needs one).
+# The test suite on every push to main and every pull request (docs/ROADMAP.md): the rules and Clippy, then
+# `build_rs.py test --quick` for Linux and Windows on x86-64, split into parts (--shard K/N, balanced by
+# tools/suite_times.json) that build and test side by side.  The job "suite" is the one to require for a merge: it is
+# green only when all the others are.
+# Linux: tools/ci/linux_session.sh gives the scripts a Wayland compositor, an X server with a virtual monitor and a
+# session bus; lavapipe is the GPU, with Khronos' validation layer.  Windows: the parts run on the runner's desktop
+# without a Vulkan driver (the UI takes the CPU path, the GPU tests say SKIP); the job "Windows GPU" has lavapipe for the
+# apps that show GPU pictures in windows.
 # What is not here: the crates' acceptance test and parity (`test` without --quick), the browser, Android, Apple
 # and ARM64 (workflows of their own), real graphics cards.
 name: Suite
@@ -54,55 +57,47 @@ jobs:
         run: python build_rs.py check --target ${{ matrix.target }}
 
   linux:
-    name: Linux ${{ matrix.part }} of 4
+    name: Linux ${{ matrix.part }} of 6
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - name: Rust, LLD, a compositor, the software GPU, the package tools the checks use
+      - name: Rust, LLD, the desktop's servers, the software GPU, the package tools the checks use
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update --target x86_64-unknown-linux-gnu
           rustup default "$RUST_VERSION"
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends lld weston xwayland xvfb dbus-x11 \
-            libvulkan1 mesa-vulkan-drivers squashfs-tools desktop-file-utils appstream rpm gnupg > /dev/null
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends lld \
+            weston xserver-xorg-core xserver-xorg-video-dummy dbus-x11 libvulkan1 mesa-vulkan-drivers vulkan-validationlayers \
+            squashfs-tools desktop-file-utils appstream rpm gnupg > /dev/null
           cargo fetch --locked
-          lscpu | grep -E '^(Model name|CPU\(s\))'; free -g | head -2; df -h . | tail -1
       - name: The suite, part ${{ matrix.part }}
-        run: |
-          export XDG_RUNTIME_DIR=$RUNNER_TEMP/xdg && mkdir -p -m 700 "$XDG_RUNTIME_DIR"
-          weston --backend=headless --xwayland --socket=wayland-1 --width=1920 --height=1080 > "$RUNNER_TEMP/weston.log" 2>&1 &
-          sleep 3
-          grep -E 'xserver listening' "$RUNNER_TEMP/weston.log" || cat "$RUNNER_TEMP/weston.log"
-          WAYLAND_DISPLAY=wayland-1 DISPLAY=:0 dbus-run-session -- \
-            python build_rs.py test --quick --target linux --shard ${{ matrix.part }}/4
+        run: tools/ci/linux_session.sh python build_rs.py test --quick --target linux --shard ${{ matrix.part }}/6
       - name: What failed
         if: always()
-        run: python tools/ci_summary.py "Linux ${{ matrix.part }} of 4"
+        run: python tools/ci_summary.py "Linux ${{ matrix.part }} of 6"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: suite-linux-${{ matrix.part }}
           retention-days: 7
-          path: |
-            build/test-report.json
-            build/test-times.json
+          path: build/test-report.json
 
   windows:
-    name: Windows ${{ matrix.part }} of 5
+    name: Windows ${{ matrix.part }} of 4
     runs-on: windows-2025
-    timeout-minutes: 120
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -113,28 +108,70 @@ jobs:
           rustup toolchain install $env:RUST_VERSION --profile minimal --no-self-update --target x86_64-pc-windows-msvc
           rustup default $env:RUST_VERSION
           cargo fetch --locked
-          & "C:\Program Files\LLVM\bin\lld-link.exe" --version
       - name: The suite, part ${{ matrix.part }}
-        run: python build_rs.py test --quick --target win --shard ${{ matrix.part }}/5
+        run: python build_rs.py test --quick --target win --shard ${{ matrix.part }}/4
       - name: What failed
         if: always()
-        run: python tools/ci_summary.py "Windows ${{ matrix.part }} of 5"
+        run: python tools/ci_summary.py "Windows ${{ matrix.part }} of 4"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: suite-windows-${{ matrix.part }}
           retention-days: 7
-          path: |
-            build/test-report.json
-            build/test-times.json
+          path: build/test-report.json
+
+  windows-gpu:
+    name: Windows GPU
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      APPS: uigputest gputest gallery render2dtest diagramtest svgtest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Rust
+        run: |
+          rustup toolchain install $env:RUST_VERSION --profile minimal --no-self-update --target x86_64-pc-windows-msvc
+          rustup default $env:RUST_VERSION
+          cargo fetch --locked
+      - name: Vulkan without a graphics card (Khronos' loader 1.4.363.0 from LunarG, lavapipe of Mesa 26.3.0 from mmozeiko/build-mesa)
+        run: |
+          $ErrorActionPreference = "Stop"
+          function Fetch($url, $sha, $file) {
+            Invoke-WebRequest $url -OutFile $file
+            $got = (Get-FileHash $file -Algorithm SHA256).Hash
+            if ($got -ne $sha) { throw "${url}: sha256 $got, expected $sha" }
+          }
+          $t = $env:RUNNER_TEMP
+          Fetch https://sdk.lunarg.com/sdk/download/1.4.363.0/windows/vulkan-runtime-components.zip a25a927aa8b9f0371048f1861cf88ac3b9bc9b1fb332c42d897c8ab32695769a "$t\loader.zip"
+          Fetch https://github.com/mmozeiko/build-mesa/releases/download/26.3.0/mesa-lavapipe-x64-26.3.0.7z 4b12f0e05a66ebdf42854b94065beb68fa5576f5e7591790b1208db527699ab7 "$t\lvp.7z"
+          Expand-Archive "$t\loader.zip" "$t\loader"
+          Copy-Item "$t\loader\VulkanRT-X64-1.4.363.0-Components\x64\vulkan-1.dll" C:\Windows\System32\vulkan-1.dll
+          7z x -y "-o$t\lvp" "$t\lvp.7z" | Out-Null
+          $json = (Get-ChildItem -Recurse "$t\lvp" -Filter "*.json" | Select-Object -First 1).FullName
+          New-Item -Force HKLM:\SOFTWARE\Khronos\Vulkan\Drivers | Out-Null
+          New-ItemProperty -Force -Path HKLM:\SOFTWARE\Khronos\Vulkan\Drivers -Name $json -PropertyType DWord -Value 0 | Out-Null
+          "driver: $json"
+      - name: The scripts of the apps with GPU pictures in windows
+        run: |
+          $bad = @()
+          foreach ($a in $env:APPS.Split(" ")) {
+            python build_rs.py test $a --target win
+            if ($LASTEXITCODE) { $bad += $a }
+            python tools/ci_summary.py "Windows GPU: $a"
+          }
+          build\win\gputest.exe --info | Select-Object -First 12
+          if ($bad) { "failed: $bad"; exit 1 }
 
   suite:
     name: suite
     if: always()
-    needs: [rules, linux, windows]
+    needs: [rules, linux, windows, windows-gpu]
     runs-on: ubuntu-24.04
     steps:
       - name: Every part is green
         run: |
-          echo "rules: ${{ needs.rules.result }}, Linux: ${{ needs.linux.result }}, Windows: ${{ needs.windows.result }}"
-          [ "${{ needs.rules.result }} ${{ needs.linux.result }} ${{ needs.windows.result }}" = "success success success" ]
+          echo "rules: ${{ needs.rules.result }}, Linux: ${{ needs.linux.result }}, Windows: ${{ needs.windows.result }}, Windows GPU: ${{ needs.windows-gpu.result }}"
+          [ "${{ needs.rules.result }} ${{ needs.linux.result }} ${{ needs.windows.result }} ${{ needs.windows-gpu.result }}" = "success success success success" ]

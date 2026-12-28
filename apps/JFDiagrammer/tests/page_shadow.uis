@@ -1,4 +1,4 @@
-#!args --no-system-fonts
+#!args --no-system-fonts --theme dark
 # JFDiagrammer, JD22 pages (PG-08): Datei › Optionen › Seiten › Seitenschatten anzeigen: on by
 # default (the shadow at the page's right edge), off draws the page without it at once, on again
 expect pixel 1147 500 #111315

@@ -1,4 +1,4 @@
-#!args --no-system-fonts
+#!args --no-system-fonts --theme dark
 # JFDiagrammer, JD22 pages (PG-14): Ctrl + drag at a page edge changes that page's size on that
 # side alone (its background page follows); the drawing stays in place on the screen (at the left
 # edge it moves with the origin in the file, the rulers' origin along); a drag without Ctrl does

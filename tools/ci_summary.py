@@ -2,11 +2,16 @@
 """ci_summary.py -- the last run of the suite as a page of GitHub Actions (.github/workflows/suite.yml).
 
     python tools/ci_summary.py TITLE [--report build/test-report.json]
+    python tools/ci_summary.py --times REPORT...
 
 Reads what `build_rs.py test` leaves in build/test-report.json (section "test-jobs") and writes the counts, every failed
 script with the end of its output, and the slowest scripts as Markdown to $GITHUB_STEP_SUMMARY, else to the
 terminal.  The checks beside the scripts (suite_checks) are not in the report: they stand in the log of the suite.
-Always exits with 0: whether the run is green says the suite itself."""
+Always exits with 0: whether the run is green says the suite itself.
+
+--times: the seconds each script took in these reports (test-report.json of a run's artifacts, one per part) into
+tools/suite_times.json, which balances the parts of `build_rs.py test --shard` (section "shard").  The targets the
+reports name are written anew, scripts under TIMES_FROM_S are left out, other targets stay."""
 import argparse
 import json
 import os
@@ -15,6 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_LINES = 40
+TIMES = ROOT / "tools" / "suite_times.json"
+TIMES_FROM_S = 4
 
 
 def fence(text):
@@ -40,11 +47,32 @@ def summary(title, rows):
     return "\n".join(out) + "\n"
 
 
+def times(rows, old):
+    """the rows of a run's reports and the times so far -> {target: {app/script: seconds}} (a script in several
+    reports: the longest)"""
+    new = {t: v for t, v in old.items() if t not in {r["target"] for r in rows}}
+    for r in rows:
+        sec, per = round(r["end"] - r["start"]), new.setdefault(r["target"], {})
+        key = f"{r['app']}/{r['script']}"
+        if sec >= TIMES_FROM_S:
+            per[key] = max(sec, per.get(key, 0))
+    return {t: dict(sorted(v.items())) for t, v in sorted(new.items())}
+
+
 def main():
     ap = argparse.ArgumentParser(description="the suite's last run as Markdown")
-    ap.add_argument("title")
+    ap.add_argument("title", nargs="?")
+    ap.add_argument("--times", nargs="+", metavar="REPORT")
     ap.add_argument("--report", default=str(ROOT / "build" / "test-report.json"))
     a = ap.parse_args()
+    if a.times:
+        rows = [r for f in a.times for r in json.loads(Path(f).read_text(encoding="utf-8"))]
+        old = json.loads(TIMES.read_text(encoding="utf-8")) if TIMES.exists() else {}
+        TIMES.write_text(json.dumps(times(rows, old), indent=1) + "\n", encoding="utf-8", newline="\n")
+        print(f"{TIMES.relative_to(ROOT)}: {len(rows)} scripts read")
+        return 0
+    if not a.title:
+        ap.error("TITLE or --times REPORT...")
     try:
         text = summary(a.title, json.loads(Path(a.report).read_text(encoding="utf-8")))
     except (OSError, ValueError) as e:
