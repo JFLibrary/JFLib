@@ -1243,6 +1243,16 @@ class TestJobs(Temp):
         for bad in ("0/4", "5/4", "4", "a/b", "1/0", "-1/2", ""):
             self.assertRaises(build_rs.BuildError, build_rs.shard_spec, bad)
 
+    def test_prepare(self):
+        """section "test-prepare": an app's prepare.py runs once, with the program of its first target, and a failure is named"""
+        self.app("a", {"x.uis": "", "prepare.py": "import sys\nopen('ran.txt', 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"})
+        self.app("b", {"x.uis": "", "prepare.py": "print('no sample')\nraise SystemExit(3)\n"})
+        self.app("c", {"x.uis": ""})
+        with mock.patch.object(build_rs, "ROOT", self.dir):
+            fails = build_rs.prepare_tests([(t, t, n, f"{n}.exe") for t in ("win", "linux") for n in "abc"])
+        self.assertEqual(fails, [("apps/b/tests/prepare.py", "no sample")])
+        self.assertEqual((self.dir / "ran.txt").read_text(encoding="utf-8"), "--target win --exe a.exe\n")
+
     def test_ci_summary(self):
         """tools/ci_summary.py: the counts, a failed script's output in a block its own backticks cannot end"""
         from tools import ci_summary

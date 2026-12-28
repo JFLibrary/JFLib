@@ -673,7 +673,8 @@ python build_rs.py test --quick --target win
 `check` validates the source-code rules and then runs Clippy over the library (its groups
 `correctness` and `suspicious`; `check --quick`: the rules alone). `test --quick` starts the broader test suite
 and skips the historical assembly parity checks; `test NAME` builds one app and runs only its
-scripts. `python build_rs.py api-diff` lists the changes of the public API since the last
+scripts. The workflow `suite.yml` runs `check` and `test --quick` for Linux and Windows on every push to `main` and
+every pull request, in parts side by side (`--shard K/N`). `python build_rs.py api-diff` lists the changes of the public API since the last
 release ([versions](docs/VERSIONING.md)). The full parity run also requires the separate assembly reference.
 rust-analyzer reads the Cargo workspace in the root `Cargo.toml` directly.
 

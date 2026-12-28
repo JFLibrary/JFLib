@@ -1780,6 +1780,25 @@ def test_marker_lint():
     return bad
 
 
+# ---------------------------------------------------------------- what scripts open (section "test-prepare")
+# apps/NAME/tests/prepare.py makes the files the app's scripts open and that no script writes itself (jfWord's documents).
+# `test` runs it once before the first script, with the program of the first target it was built for:
+# prepare.py --target T --exe PROGRAM.  When it fails, the suite does, and the scripts still run.
+def prepare_tests(runs):
+    """[(folder, target, app, exe)] -> [(name, output)] of the prepare.py that failed"""
+    fails, seen = [], set()
+    for _, target, name, exe in runs:
+        script = ROOT / "apps" / name / "tests" / "prepare.py"
+        if name in seen or not script.exists():
+            continue
+        seen.add(name)
+        r = subprocess.run([sys.executable, str(script), "--target", target, "--exe", str(exe)], cwd=ROOT, capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+        if r.returncode:
+            fails.append((f"apps/{name}/tests/prepare.py", (r.stdout + r.stderr).strip()))
+    return fails
+
+
 class TestUnit:
     """one script of an app on one target in the suite's pool (section "test-jobs")"""
 
@@ -2183,6 +2202,10 @@ def run_tests(builders, out, quick, jobs=1, shard=None):
     check_runs = [check_pool.submit(run) for run, _ in checks] if jobs > 1 else None
     runs = [(b.folder, b.target, name, exes[(b.target, name)]) for b in builders for name in names
             if exes[(b.target, name)] is not None]
+    for name, text in prepare_tests(runs):
+        fails.append(name)
+        print(f"FAIL {name}\n{text}", flush=True)
+    script_fails = []
     units, skipped, only = test_units(runs, jobs)
     times = load_test_times(out)
     printing = threading.Lock()
@@ -2190,6 +2213,7 @@ def run_tests(builders, out, quick, jobs=1, shard=None):
     def report(u, record):
         if record["status"] == "failed":
             with printing:
+                script_fails.append(u.tag)
                 fails.append(u.tag)
                 print_failure(u.tag, record)
 
@@ -2197,7 +2221,7 @@ def run_tests(builders, out, quick, jobs=1, shard=None):
     t_scripts = time.monotonic() - t1
     save_test_report(out, units, records, times, t1)
     total = len(units)
-    print(f"{total - len(fails)} of {total} scripts passed" + (f" ({skipped} pending)" if skipped else "")
+    print(f"{total - len(script_fails)} of {total} scripts passed" + (f" ({skipped} pending)" if skipped else "")
           + (f" ({only} skipped: #!only)" if only else ""))
     # what only runs on a device (G4c): the serial of a device or emulator in jfgui_TEST_ANDROID, its builds
     # with `app androidGallery|gputest|coretest|asynctest --target android` (jfWord: with
@@ -2270,6 +2294,9 @@ def run_app_suite(builders, name, jobs=1):
             print(f"[{b.folder}] {name}: not built for this target (apps/{name}/TARGETS)")
             continue
         runs.append((b.folder, "ios-sim" if getattr(b, "ios_sim", False) else b.target, name, exe))
+    prepared = prepare_tests(runs)
+    for script, text in prepared:
+        print(f"FAIL {script}\n{text}", flush=True)
     units, _, only = test_units(runs, jobs)
     out = builders[0].out if builders else ROOT / "build"
     times = load_test_times(out)
@@ -2287,7 +2314,7 @@ def run_app_suite(builders, name, jobs=1):
     records = run_test_units(order_test_units(units, times, jobs), jobs, report)
     save_test_report(out, units, records, times, t1)
     print(f"{len(units) - len(fails)} of {len(units)} scripts passed" + (f" ({only} skipped: #!only)" if only else ""))
-    return not fails
+    return not fails and not prepared
 
 
 # ---------------------------------------------------------------- new, api-diff, changelog, release
