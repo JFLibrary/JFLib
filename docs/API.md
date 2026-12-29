@@ -32050,7 +32050,7 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
             by number ("%2")
   local_addrs() -> this computer's addresses (port 0, link-local ones with their scope):
             Windows GetAdaptersAddresses; Linux and Android SIOCGIFCONF (IPv4),
-            /proc/net/if_inet6 (IPv6; an Android app may not read it: then IPv4 only)
+            IPv6 from /proc/net/if_inet6 (Linux) and Bionic's getifaddrs (Android)
   dns_servers() -> (Windows) the DNS servers of the adapters that are up, with their scope
             (the well-known site-local fec0:0:0:ffff::1..3 Windows lists without IPv6 DNS
             are left out); Linux: empty (netio::dns reads /etc/resolv.conf); Android: empty
