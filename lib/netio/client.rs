@@ -208,6 +208,9 @@ pub struct Client {
     /// (tests) the addresses QUIC tries instead of the name's
     #[doc(hidden)]
     pub test_quic_addrs: Option<Vec<SocketAddr>>,
+    /// (tests) a wait for QUIC's answer ends this much late
+    #[doc(hidden)]
+    pub test_quic_late_ms: u32,
     connector: Option<Connector>,
     proxy: Option<Proxy>,
     pool: Option<Arc<Pool>>,
@@ -297,6 +300,13 @@ const WRITE_PIECE: usize = 16 << 10;
 /// how long an origin that did not answer over QUIC (Client::quic) goes over TCP before QUIC is
 /// tried again
 pub const QUIC_RETRY_MS: u64 = 300_000;
+
+/// whether `granted` ms are all of a connect_ms of `connect`, but for a little setup: 50 ms, a quarter of a
+/// short one at most (pub for tests)
+#[doc(hidden)]
+pub fn test_whole_time(granted: u64, connect: u64) -> bool {
+    granted + (connect / 4).min(50) >= connect
+}
 
 /// an origin ("host:port") silent over QUIC for `us` (a client's whole connect_ms): until `until`, no
 /// attempt that gives it no more time than that
@@ -879,6 +889,7 @@ impl Client {
             quic: None,
             quic_failed: Arc::new(Mutex::new(Vec::new())),
             test_quic_addrs: None,
+            test_quic_late_ms: 0,
             connector: None,
             proxy: None,
             pool: None,
@@ -1224,6 +1235,7 @@ impl Client {
         };
         let mut options = crate::quic::Options::default();
         options.timeout_ms = self.timeout_ms.max(1);
+        options.test_late_ms = self.test_quic_late_ms;
         let mut got = None;
         // every attempt silent until its time ran out (not an error at once, not cut short), and
         // the time they had together (the name lookup may have taken some of connect_ms)
@@ -1231,6 +1243,8 @@ impl Client {
         let mut tries: Vec<&SocketAddr> = addrs.iter().take(2).collect();
         // the address that was silent for its share, for another try with the share of one nothing can be sent to
         let mut again: Option<&SocketAddr> = None;
+        // the attempts that ran out: they end when no time is lost by it any more
+        let mut over = Vec::new();
         let mut i = 0;
         while let Some(&a) = tries.get(i) {
             i += 1;
@@ -1256,8 +1270,10 @@ impl Client {
             // the end itself, down to the handshake's wait: setting up the socket and its thread
             // takes from it, not adds to it
             options.connect_by = Some(end);
-            let mut sent = None;
-            match H3Client::connect_told(a, tls, options.clone(), &mut sent, &|| {}) {
+            let mut told = crate::h3::Attempt::default();
+            let r = H3Client::connect_told(a, tls, options.clone(), &mut told, &|| {});
+            over.extend(told.over.take());
+            match r {
                 Ok(c) => {
                     got = Some(c);
                     break;
@@ -1268,16 +1284,17 @@ impl Client {
                     return Err(HttpError::Tls(format!("QUIC handshake refused: {}", reason)));
                 }
                 // (the time the server had: from the first datagram on, none when this side's
-                // setup took it all)
+                // setup took it all; to the end of the wait, which may come late)
                 Err(crate::quic::QuicError::TimedOut) => {
-                    granted += sent.map_or(0, |s| end.saturating_sub(s) / 1000);
-                    again = again.or(sent.map(|_| a));
+                    let to = told.silent_to.map_or(end, |t| t.max(end).min(until));
+                    granted += told.sent.map_or(0, |s| to.saturating_sub(s) / 1000);
+                    again = again.or(told.sent.map(|_| a));
                 }
                 // this side could send nothing there: that says nothing of the server.  Its share goes to the
                 // address that was silent for the other one, which has the whole time then and is remembered
                 // (without that every request to a name with an address of a family this side lacks would wait
                 // for a half again); not when a deadline cuts the time: that rest is TCP's
-                Err(crate::quic::QuicError::Net(_)) if sent.is_none() => {
+                Err(crate::quic::QuicError::Net(_)) if told.sent.is_none() => {
                     if until == full {
                         tries.extend(again.take());
                     }
@@ -1291,8 +1308,7 @@ impl Client {
             // nothing can be sent to is no setup), and stayed silent (not cut by the deadline or the
             // lookup).  An address this side cannot reach does not keep it from that, in either order: with a
             // silent one beside it every request would wait again
-            let connect = self.connect_ms as u64;
-            if granted > 0 && silent && until == full && granted + (connect / 4).min(50) >= connect {
+            if granted > 0 && silent && until == full && test_whole_time(granted, self.connect_ms as u64) {
                 let us = self.connect_ms as u64 * 1000;
                 let mut failed = self.quic_failed.lock();
                 // (it covers the ones of less time before it; one of more time stays beside it)

@@ -32087,9 +32087,10 @@ page's WebSocket through the JS host, net.connect checked on the URL's host and 
 Android (docs/ANDROID.md AN2) takes the Linux sockets with rt::kernel's numbers, names through
 Bionic's getaddrinfo (there is no /etc/resolv.conf), interfaces without netlink of our own (the IPv6
 addresses through Bionic's getifaddrs) and without MAC addresses.  An app whose manifest lacks
-android.permission.INTERNET gets no IPv4 or IPv6 socket: socket() answers EACCES where the kernel checks the group inet, EPERM where netd's eBPF program
-checks (Android 15 on the emulator).  Either becomes NetErrorKind::Denied with that code and a
-word on the manifest (NetError::no_internet; a lookup that fails checks for it as well).
+android.permission.INTERNET gets no IPv4 or IPv6 socket: socket() answers EACCES where the kernel
+checks the group inet, EPERM where netd's eBPF program checks (Android 15 on the emulator).
+Either becomes NetErrorKind::Denied with that code and a word on the manifest
+(NetError::no_internet; a lookup that fails checks for it as well).
 
 The app's permissions (policy.rs, net.connect / net.listen) are checked before connect,
 bind, send_to and a name lookup; Unix sockets follow the file rules (fs.write on the path).

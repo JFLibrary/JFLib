@@ -90,11 +90,15 @@ pub struct Options {
     /// (tests) a client waits this long after its thread started, before it looks at connect_by the last time
     #[doc(hidden)]
     pub test_after_start_ms: u32,
+    /// (tests) an HTTP/3 client's wait for the handshake that ran out ends this much late, as on a system that
+    /// puts timers together
+    #[doc(hidden)]
+    pub test_late_ms: u32,
 }
 
 impl Default for Options {
     fn default() -> Options {
-        Options { quic: Config::default(), timeout_ms: 30_000, connect_ms: 0, connect_by: None, early: false, retry: false, max_conns: 1024, new_tokens: true, test_after_start_ms: 0 }
+        Options { quic: Config::default(), timeout_ms: 30_000, connect_ms: 0, connect_by: None, early: false, retry: false, max_conns: 1024, new_tokens: true, test_after_start_ms: 0, test_late_ms: 0 }
     }
 }
 
