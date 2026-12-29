@@ -73,7 +73,15 @@ pub fn adapter() -> Option<(String, &'static [&'static str])> {
         let args = ADAPTERS.iter().find(|a| util::file_name(&p.replace('\\', "/")).starts_with(a.0)).map_or(&[] as &[&str], |a| a.1);
         return Some((p, args));
     }
-    ADAPTERS.iter().find(|a| plat::process::find(a.0).is_some()).map(|a| (String::from(a.0), a.1))
+    if let Some(a) = ADAPTERS.iter().find(|a| plat::process::find(a.0).is_some()) {
+        return Some((String::from(a.0), a.1));
+    }
+    // (Apple's command line tools and Xcode bring lldb-dap, but not in the PATH)
+    if cfg!(target_os = "macos") {
+        let dirs = ["/Library/Developer/CommandLineTools/usr/bin", "/Applications/Xcode.app/Contents/Developer/usr/bin"];
+        return dirs.iter().map(|d| format!("{d}/lldb-dap")).find(|p| plat::file_exists(p) == 1).map(|p| (p, &[] as &[&str]));
+    }
+    None
 }
 
 impl Dap {

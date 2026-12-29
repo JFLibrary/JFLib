@@ -1,4 +1,5 @@
 #!args --vt apps/termtest/tests/vt/full.bin
+#!only windows linux
 # ui.vt with a program on the second screen that asked for the mouse and for application cursor keys
 size 1000 640
 click button:"Abspielen"

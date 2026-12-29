@@ -12407,7 +12407,8 @@ the function keys.  The app keeps the ones st.app_key names.  The widget itself 
 / PgDn, Shift+Home / End, Ctrl+Shift+Up / Down (scroll the scrollback; a program on the second
 screen gets them), Ctrl+C with a selection, Ctrl+Shift+C and Ctrl+Insert (copy), Ctrl+Shift+V and
 Shift+Insert (paste; Ctrl+V on Windows and macOS), Ctrl+F (search, not on the second screen).  On
-macOS Command is the library's Ctrl and the Control key makes the control characters.
+macOS Command is the library's Ctrl and the Control key makes the control characters; Option types
+characters there (elsewhere Alt + a character sends ESC and the character).
 Mouse: a drag selects, a double click a word, a triple click a line, Shift+click extends;
 Ctrl+click gives VtEv::Open; a right click VtEv::Menu.  A program that asked for the mouse gets
 it instead (Shift keeps it here); on the second screen the wheel gives it arrow keys.

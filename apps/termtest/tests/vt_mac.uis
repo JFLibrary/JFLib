@@ -1,0 +1,37 @@
+#!args --vt apps/termtest/tests/vt/shell.bin
+#!only macos
+# ui.vt on macOS, where Ctrl in a script is the Command key: Command + letter stays with the app (copying, pasting,
+# searching), Option + letter types the layout's character and sends no ESC.  The Control key, which makes the control
+# characters there, has no name in scripts: check it by hand
+size 1000 640
+expect text:"Resize(120, 36)" exists
+click button:"Abspielen"
+expect text:"Zeile 100" exists
+type "ls\n"
+expect text:"l" exists
+expect text:"s" exists
+expect text:"\\r" exists
+key tab esc up shift+tab
+expect text:"\\t" exists
+expect text:"\\u{1b}" exists
+expect text:"\\u{1b}[A" exists
+expect text:"\\u{1b}[Z" exists
+# nothing for the program
+key ctrl+c ctrl+d
+expect text:"\\u{3}" missing
+expect text:"\\u{4}" missing
+key alt+x
+expect text:"\\u{1b}x" missing
+type "@"
+expect text:"@" exists
+# copying a word, pasting it
+dblclick 60,548
+key ctrl+c
+key ctrl+v
+expect text:"src/main.rs:12:5" exists
+# the search bar
+key ctrl+f
+type "zeile 5"
+expect text:"11/11" exists
+key esc
+expect_nowarn

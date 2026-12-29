@@ -1,7 +1,8 @@
 #!args --vt apps/termtest/tests/vt/shell.bin
+#!only windows linux
 # ui.vt without a program: what the keys, the text and the mouse send (the row below the screen shows
 # the last five), the widget's own keys, selecting, copying, pasting, the search bar, Ctrl+click,
-# the menu
+# the menu (macOS, where Ctrl is the Command key: vt_mac.uis)
 size 1000 640
 expect text:"Resize(120, 36)" exists
 click button:"Abspielen"

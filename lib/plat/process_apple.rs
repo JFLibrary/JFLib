@@ -35,6 +35,8 @@ unsafe extern "C" {
     fn unlockpt(fd: c_int) -> c_int;
     fn ptsname_r(fd: c_int, buf: *mut c_char, n: usize) -> c_int;
     fn ioctl(fd: c_int, req: core::ffi::c_ulong, ...) -> c_int;
+    fn tcgetattr(fd: c_int, t: *mut [u64; 9]) -> c_int;
+    fn tcsetattr(fd: c_int, how: c_int, t: *const [u64; 9]) -> c_int;
     #[cfg_attr(target_arch = "x86_64", link_name = "select$1050")]
     fn select(n: c_int, r: *mut u32, w: *mut u32, e: *mut u32, timeout: *mut c_void) -> c_int;
 }
@@ -354,6 +356,14 @@ pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, R
     let hold = Fd(unsafe { ffi::open(slave.as_ptr().cast(), O_RDWR | O_NOCTTY | ffi::O_CLOEXEC) });
     if hold.0 < 0 { return Err(ffi::errno() as u32); }
     set_size(&master, cols, rows)?;
+    let mut tio = [0u64; 9]; // struct termios: 72 bytes, c_iflag (unsigned long) first
+    // SAFETY: tcgetattr / tcsetattr(TCSANOW) on the open terminal with a buffer of termios' size.
+    unsafe {
+        if tcgetattr(hold.0, &mut tio) == 0 {
+            tio[0] |= 0x4000; // IUTF8: Backspace takes a whole character
+            tcsetattr(hold.0, 0, &tio);
+        }
+    }
     let sh = z("/bin/sh"); let dir = c.cwd.map(z);
     // (a path relative to this folder stays one: the program is looked up after the chdir, as spawn does)
     let mut words: Vec<&str> = alloc::vec!["-c", ATTACH, name, &program];

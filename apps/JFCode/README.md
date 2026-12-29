@@ -59,7 +59,8 @@ Shell. Welche Shell startet, steht in den Einstellungen (leer: `$SHELL`, unter W
 
 * Strg+Klick auf `src/main.rs:12:5` öffnet die Datei an der Stelle, auf eine Adresse den Browser.
 * Alle Tasten gehören der Shell. JFCode behält Strg+Umschalt+… und Strg+Ö (Terminal ein und aus, US-Tastatur: Strg+`), dazu die F-Tasten,
-  solange kein Programm den ganzen Bildschirm zeichnet.
+  solange kein Programm den ganzen Bildschirm zeichnet. Auf dem Mac gehören die Kürzel mit der Befehlstaste JFCode und
+  die mit der ctrl-Taste der Shell.
 * Strg+Umschalt+C und Strg+Umschalt+V kopieren und fügen ein, Strg+F sucht, Umschalt+Bild auf blättert zurück.
 
 ## Was noch fehlt
@@ -76,6 +77,7 @@ Shell. Welche Shell startet, steht in den Einstellungen (leer: `$SHELL`, unter W
 * **Sprachserver:** getestet nur mit `rust-analyzer`; die anderen sprechen dasselbe Protokoll.
 * **Systeme:** getestet unter Linux (auch als echtes X11-Fenster). Das Windows-Programm läuft unter Wine (Selbsttests und
   Terminal), auf echtem Windows ist es nicht probiert. Für macOS ist der Code nur geprüft (`cargo check`).
+  Was auf beiden noch zu prüfen ist, steht im [Testplan](TESTPLAN.md).
 
 ## Aufbau
 

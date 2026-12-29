@@ -1,6 +1,7 @@
 """native.py -- JFCode's debugger for native programs and its language server client with the real programs
 
-    python apps/JFCode/tests/native.py [PROGRAM]      PROGRAM: build/linux/JFCode (or build/win/JFCode.exe)
+    python apps/JFCode/tests/native.py [PROGRAM]      PROGRAM: build/linux/JFCode (build/win/JFCode.exe,
+                                                      build/mac/JFCode)
 
 Copies tests/projekt into a temporary folder as a Cargo package and runs test scripts on it: once with every debug
 adapter that is installed (lldb-dap, gdb 14 or later) -- F5 builds the package, stops at a breakpoint, steps, goes on to
@@ -18,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 WIN = os.name == "nt"
+MAC = sys.platform == "darwin"
 
 DEBUG = """size 1360 860
 wait 100
@@ -65,9 +67,11 @@ def run(exe, name, script, env):
 
 
 def main():
-    exe = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / ("build/win/JFCode.exe" if WIN else "build/linux/JFCode")
+    exe = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / ("build/win/JFCode.exe" if WIN else "build/mac/JFCode" if MAC else "build/linux/JFCode")
     parts = []
     lldb = next((a for a in ["lldb-dap", *(f"lldb-dap-{v}" for v in range(24, 17, -1))] if shutil.which(a)), None)
+    if MAC and not lldb:  # (Apple's tools are not in the PATH)
+        lldb = subprocess.run(["xcrun", "-f", "lldb-dap"], capture_output=True, text=True).stdout.strip() or None
     for a in [lldb, "gdb" if shutil.which("gdb") else None]:
         if a:
             parts.append((a, DEBUG, {"JFCODE_ADAPTER": a}))
