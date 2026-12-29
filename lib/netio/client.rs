@@ -1240,14 +1240,21 @@ impl Client {
         // every attempt silent until its time ran out (not an error at once, not cut short), and
         // the time they had together (the name lookup may have taken some of connect_ms)
         let (mut silent, mut granted) = (true, 0u64);
-        let mut tries: Vec<&SocketAddr> = addrs.iter().take(2).collect();
-        // the address that was silent for its share, for another try with the share of one nothing can be sent to
-        let mut again: Option<&SocketAddr> = None;
-        // the attempts that ran out: they end when no time is lost by it any more
-        let mut over = Vec::new();
-        let mut i = 0;
-        while let Some(&a) = tries.get(i) {
-            i += 1;
+        let tries: Vec<&SocketAddr> = addrs.iter().take(2).collect();
+        // the attempts that ran out, each with the end of the time counted for it.  They go on beside the next
+        // one: a server slower than its address's share is not silent
+        let mut over: Vec<(Arc<H3Client>, u64)> = Vec::new();
+        // whether this side could send nothing to an address
+        let mut nowhere = false;
+        // this side's TLS refused the server (its certificate, its name): a refusal, not QUIC missing -- no
+        // fall back to TCP, whose trust may differ
+        let refused = |e: &crate::quic::QuicError| match e {
+            crate::quic::QuicError::Closed { app: false, code, by_peer: false, reason } if (0x100..0x200).contains(code) => {
+                Some(HttpError::Tls(format!("QUIC handshake refused: {}", reason)))
+            }
+            _ => None,
+        };
+        for (i, &a) in tries.iter().enumerate() {
             // the first of two addresses gets half the time left, so a silent one leaves the
             // second its chance before the deadline; each attempt's end is fixed before its TLS
             // settings are made, so the wait keeps to it
@@ -1255,7 +1262,7 @@ impl Client {
             // two would move the end past `until`)
             let t = plat::time_us();
             let left = until.saturating_sub(t) / 1000;
-            let share = if i < tries.len() { left / 2 } else { left };
+            let share = if i + 1 < tries.len() { left / 2 } else { left };
             if share == 0 {
                 break;
             }
@@ -1271,38 +1278,58 @@ impl Client {
             // takes from it, not adds to it
             options.connect_by = Some(end);
             let mut told = crate::h3::Attempt::default();
-            let r = H3Client::connect_told(a, tls, options.clone(), &mut told, &|| {});
-            over.extend(told.over.take());
-            match r {
+            match H3Client::connect_told(a, tls, options.clone(), &mut told, &|| {}) {
                 Ok(c) => {
                     got = Some(c);
                     break;
-                }
-                // this side's TLS refused the server (its certificate, its name): a refusal, not
-                // QUIC missing -- no fall back to TCP, whose trust may differ
-                Err(crate::quic::QuicError::Closed { app: false, code, by_peer: false, reason }) if (0x100..0x200).contains(&code) => {
-                    return Err(HttpError::Tls(format!("QUIC handshake refused: {}", reason)));
                 }
                 // (the time the server had: from the first datagram on, none when this side's
                 // setup took it all; to the end of the wait, which may come late)
                 Err(crate::quic::QuicError::TimedOut) => {
                     let to = told.silent_to.map_or(end, |t| t.max(end).min(until));
                     granted += told.sent.map_or(0, |s| to.saturating_sub(s) / 1000);
-                    again = again.or(told.sent.map(|_| a));
+                    over.extend(told.over.take().map(|c| (c, to)));
                 }
-                // this side could send nothing there: that says nothing of the server.  Its share goes to the
-                // address that was silent for the other one, which has the whole time then and is remembered
-                // (without that every request to a name with an address of a family this side lacks would wait
-                // for a half again); not when a deadline cuts the time: that rest is TCP's
-                Err(crate::quic::QuicError::Net(_)) if told.sent.is_none() => {
-                    if until == full {
-                        tries.extend(again.take());
-                    }
-                }
-                Err(_) => silent = false,
+                // this side could send nothing there: that says nothing of the server
+                Err(crate::quic::QuicError::Net(_)) if told.sent.is_none() => nowhere = true,
+                Err(e) => match refused(&e) {
+                    Some(e) => return Err(e),
+                    None => silent = false,
+                },
             }
         }
-        let Some(c) = got else {
+        // The share of an address nothing can be sent to goes to the one that was silent for the other: its
+        // handshake waits on (a new one would begin anew).  It has the whole time then and is remembered when it
+        // stays silent; without that every request to a name with an address of a family this side lacks would
+        // wait for a half again.  Not when a deadline cuts the time: that rest is TCP's
+        if let (None, true, true, Some((c, to))) = (&got, nowhere, until == full, over.first()) {
+            if plat::time_us() < until {
+                if let (Err(crate::quic::QuicError::TimedOut), end) = c.wait_on(until) {
+                    granted += end.min(until).saturating_sub(*to) / 1000;
+                }
+            }
+        }
+        // what came of the attempts that ran out meanwhile: an answer slower than its share, or a refusal
+        let mut slow = None;
+        if got.is_none() {
+            for (c, _) in &over {
+                match c.outcome() {
+                    Some(Ok(())) => slow = slow.or(Some(c.clone())),
+                    None | Some(Err(crate::quic::QuicError::TimedOut)) => {}
+                    Some(Err(e)) => match refused(&e) {
+                        Some(e) => return Err(e),
+                        None => silent = false,
+                    },
+                }
+            }
+        }
+        // a handshake done after the request's time for it is no connection to share; one that was slow came
+        // within that time, only the request's own end is looked at
+        let past = |by: Option<u64>| by.is_some_and(|by| plat::time_us() >= by);
+        if got.is_some() && past(Some(until)) || slow.is_some() && past(deadline) {
+            return Ok(None);
+        }
+        let Some(c) = got.or(slow) else {
             // remembered only when the addresses something was sent to had the whole connect_ms to answer, but
             // for a little setup (50 ms, a quarter of a short one at most: a half that went to an address
             // nothing can be sent to is no setup), and stayed silent (not cut by the deadline or the
@@ -1317,10 +1344,6 @@ impl Client {
             }
             return Ok(None);
         };
-        // a handshake done after the request's time for it is no connection to share
-        if plat::time_us() >= until {
-            return Ok(None);
-        }
         let c = Leased::new(c);
         if let (Some(p), Some(k)) = (&self.pool, &key) {
             p.put_h3(k.clone(), c.0.clone(), self.quic.clone());

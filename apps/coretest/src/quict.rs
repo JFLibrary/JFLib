@@ -3477,7 +3477,7 @@ fn two_ports(server: plat::net::SocketAddr) -> Option<(plat::net::SocketAddr, Ar
     Some((at, seen, halt, th))
 }
 
-/// 40 KB by write_all (timeout_ms 500, a send buffer of 4 KB) to a peer with a window of 8 KB that reads
+/// 80 KB by write_all (timeout_ms 1500, a send buffer of 4 KB) to a peer with a window of 8 KB that reads
 /// 4 KB each 150 ms, or nothing -> its result and how long it took in ms
 fn slow_reader(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<(), netio::quic::QuicError>, u64)> {
     use core::sync::atomic::{AtomicBool, Ordering::SeqCst};

@@ -160,8 +160,8 @@ pub(crate) struct Attempt {
     /// how long its answer was waited for without a handshake done: a system may end a wait late (macOS puts
     /// timers together, tens of ms), and the server had that time as well.  None: no wait, or it came late
     pub(crate) silent_to: Option<u64>,
-    /// the connection whose handshake did not come in time: its end waits for its thread (some 25 ms, more where
-    /// waits end late), which a caller with another address to try leaves for later
+    /// the connection whose handshake did not come in time.  It goes on while its caller keeps it: a server
+    /// slower than one address's share of the time may still answer (outcome, wait_on)
     pub(crate) over: Option<Arc<H3Client>>,
 }
 
@@ -194,11 +194,28 @@ impl H3Client {
                 told.silent_to = (!st.connected).then(plat::time_us);
             }
             if let Err(e) = r {
-                told.over = Some(c);
+                told.over = (e == QuicError::TimedOut).then_some(c);
                 return Err(e);
             }
         }
         Ok(c)
+    }
+
+    /// an attempt that ran out (Attempt::over) waits on for its handshake until `by` -> how it went, until when
+    /// it was waited for in vain
+    pub(crate) fn wait_on(&self, by: u64) -> (Result<(), QuicError>, u64) {
+        let ms = by.saturating_sub(plat::time_us()) / 1000 + 1;
+        let r = self.inner.wait_connected(ms.min(u32::MAX as u64) as u32, Some(by));
+        (r, plat::time_us())
+    }
+
+    /// (an attempt that ran out) whether its handshake is done by now, or how it ended; None: neither yet
+    pub(crate) fn outcome(&self) -> Option<Result<(), QuicError>> {
+        let st = self.inner.st.lock();
+        match &st.closed {
+            Some(e) => Some(Err(e.clone())),
+            None => st.connected.then_some(Ok(())),
+        }
     }
 
     /// (tests) connect_told -> its error and whether a datagram went

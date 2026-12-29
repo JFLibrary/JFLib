@@ -30,7 +30,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Fixed
 
 - HTTP/3 of a `Client`: a server silent over QUIC is remembered also when its name has a second address nothing can be sent to (IPv6 where only IPv4 is): that address's share of `connect_ms` goes to the silent one. Every request to such a name waited half of `connect_ms` before it went over TCP
-- HTTP/3 of a `Client`: a server silent over QUIC is remembered also where the system ends waits late (macOS puts timers together, some 75 ms): that time counts as the server's, and an attempt that ran out ends after the next one, not before it
+- HTTP/3 of a `Client`: a server silent over QUIC is remembered also where the system ends waits late (macOS puts timers together, some 75 ms): that time counts as the server's. An attempt that ran out goes on beside the next address's: a server slower than its address's share of `connect_ms` is not taken for a silent one, its answer counts
 
 ## [0.2.2] - 2026-12-02
 
