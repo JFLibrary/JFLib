@@ -5,6 +5,8 @@
 # iPhone and signing with a certificate stay with the Mac at home (tools/apple.py; scripts never
 # open a window, plattest --test window does).
 #
+# A failed step does not keep the later ones from running: the job is red, and says all that is wrong.
+#
 # The job "intel" (docs/INTEL_MAC.md IM4) runs the Intel Macs' part on GitHub's last x86-64 image,
 # macos-15-intel (announced to end around autumn 2027; then the job goes and the part stays built
 # only, decision 4a): the only run on a real Intel processor (real x87, real AVX2; no usable GPU).
@@ -57,12 +59,16 @@ jobs:
           python build_rs.py app gputest --target mac
           build/mac/gputest --info || echo "gputest --info: exit $?"
       - name: coretest (the foundation's self-checks)
+        if: ${{ !cancelled() }}
         run: python build_rs.py test coretest --target mac
       - name: gallery's scripts
+        if: ${{ !cancelled() }}
         run: python build_rs.py test gallery --target mac
       - name: updatetest (checks, downloads, applying, rollback, app bundles)
+        if: ${{ !cancelled() }}
         run: python build_rs.py test updatetest --target mac
       - name: plattest without windows
+        if: ${{ !cancelled() }}
         run: |
           python build_rs.py app plattest --target mac
           for t in all cliprich spell; do
@@ -70,9 +76,18 @@ jobs:
             build/mac/plattest --test "$t"
             echo "::endgroup::"
           done
+      # what plat::capabilities() reports against the services (PLAT1): from a console, then under UIKit
+      - name: plattest in the iOS simulator
+        if: ${{ !cancelled() }}
+        run: |
+          python build_rs.py app plattest --target ios --sim
+          python tools/apple.py sim build/ios-sim/plattest --test caps
+          python tools/apple.py simapp build/ios-sim/plattest --test ios
       - name: androidGallery in the iOS simulator
+        if: ${{ !cancelled() }}
         run: python build_rs.py test androidGallery --target ios --sim
       - name: A .dmg of BackupCraft
+        if: ${{ !cancelled() }}
         run: python tools/package.py BackupCraft --formats dmg
       - uses: actions/upload-artifact@v4
         with:
@@ -102,12 +117,16 @@ jobs:
           sysctl -n machdep.cpu.brand_string machdep.cpu.features
           sysctl -n machdep.cpu.leaf7_features || true
       - name: coretest (the foundation's self-checks)
+        if: ${{ !cancelled() }}
         run: python build_rs.py test coretest --target mac --arch x86_64
       - name: gallery's scripts
+        if: ${{ !cancelled() }}
         run: python build_rs.py test gallery --target mac --arch x86_64
       - name: updatetest (checks, downloads, applying, rollback, app bundles)
+        if: ${{ !cancelled() }}
         run: python build_rs.py test updatetest --target mac --arch x86_64
       - name: plattest without windows, the processor and the crash report
+        if: ${{ !cancelled() }}
         run: |
           python build_rs.py app plattest --target mac --arch x86_64
           for t in all cliprich spell cpu; do
@@ -123,6 +142,7 @@ jobs:
           cat crash.txt
           test "$code" = 3 && grep -q " 0 failure(s)" crash.txt
       - name: portabletest (SIMD backends, x87) and its x87 dump
+        if: ${{ !cancelled() }}
         run: |
           python build_rs.py app portabletest --target mac --arch x86_64
           build/mac-x86_64/portabletest
