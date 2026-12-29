@@ -1,0 +1,6 @@
+{
+    // was F5 startet
+    "configurations": [
+        {"name": "Zähler mit Argumenten", "program": "${workspaceFolder}/zaehler.jfs", "args": ["eins", "zwei"]}
+    ]
+}

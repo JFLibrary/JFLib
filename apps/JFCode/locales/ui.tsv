@@ -1,0 +1,405 @@
+de	en
+Unbenannt-{}	Untitled-{}
+Leerzeichen entfernen	Remove blanks
+Bauen	Build
+Der Bau ist fehlgeschlagen, das Programm startet nicht	The build failed, the program does not start
+Debuggen	Debug
+Der Bau hat kein Programm ergeben (nur eine Bibliothek?)	The build made no program (only a library?)
+Hier gibt es nichts zu starten: öffne ein Skript (.jfs) oder eine Datei eines Cargo-Pakets	There is nothing to start here: open a script (.jfs) or a file of a Cargo package
+Formatieren	Format
+Das Skript hat Fehler und wird nicht formatiert	The script has errors and is not formatted
+Das ist kein gültiges JSON	This is no valid JSON
+Für {} gibt es hier keinen Formatierer	There is no formatter for {} here
+Keine Definition gefunden	No definition found
+Umbenennen	Rename
+Das ist kein Name	This is no name
+{} Stellen in dieser Datei umbenannt	{} places in this file renamed
+{}: {} Stellen	{}: {} places
+offen	open
+Das ist kein Dateiname	This is no file name
+{} ließ sich nicht in den Papierkorb legen	{} could not be moved to the trash
+{} antwortet nicht	{} does not answer
+&Neue Datei	&New file
+Ö&ffnen…	&Open…
+&Ordner öffnen…	Open &folder…
+Ordner s&chließen	&Close folder
+&Speichern	&Save
+Speichern &unter…	Save &as…
+&Alle speichern	Save a&ll
+Vom &Datenträger neu laden	Reload from &disk
+Tab sch&ließen	Close &tab
+&Geschlossenen Tab wieder öffnen	&Reopen closed tab
+&Einstellungen	S&ettings
+&Beenden	&Quit
+&Rückgängig	&Undo
+&Wiederholen	&Redo
+&Suchen	&Find
+&Ersetzen	R&eplace
+In &Dateien suchen	Find in f&iles
+In Dateien erse&tzen	Replace in file&s
+&Zeilenkommentar umschalten	Toggle line &comment
+Dokument &formatieren	F&ormat document
+&Alles auswählen	Select &all
+Zeile nach &oben	Move line u&p
+Zeile nach &unten	Move line &down
+&Befehlspalette…	&Command palette…
+Gehe zu &Datei…	Go to &file…
+&Seitenleiste	&Side bar
+&Unteres Panel	Bottom pa&nel
+&Explorer	&Explorer
+S&uche	Searc&h
+&Quellcodeverwaltung	Source &control
+&Ausführen und Debuggen	&Run and debug
+&Gliederung	Out&line
+&Probleme	&Problems
+Ausga&be	O&utput
+&Debugkonsole	&Debug console
+&Terminal	&Terminal
+Editor &teilen	Spl&it editor
+Andere Editorgruppe	Other editor group
+&Vorschau	Pre&view
+Schrift &größer	&Larger font
+Schrift &kleiner	S&maller font
+Schrift &normal	Normal f&ont
+&Hell oder dunkel	Li&ght or dark
+Alles &zuklappen	Fold &all
+Alles au&fklappen	Unfold all
+Gehe zu &Zeile…	Go to &line…
+Gehe zu &Symbol…	Go to &symbol…
+Gehe zur &Definition	Go to &definition
+&Umbenennen	Rena&me
+&Zurück	&Back
+&Vorwärts	For&ward
+&Nächster Tab	&Next tab
+Vo&riger Tab	&Previous tab
+&Sprache ändern…	Change lan&guage…
+&Debuggen starten	Start &debugging
+Ohne Debuggen &ausführen	Run &without debugging
+&Konfiguration wählen und starten…	Choose a &configuration and start…
+Debuggen &beenden	&Stop debugging
+&Neu starten	&Restart
+An&halten	&Pause
+&Prozedurschritt	Step &over
+&Einzelschritt	Step &into
+Rü&cksprung	Step o&ut
+Haltepunkt &umschalten	&Toggle breakpoint
+Bedingter Halte&punkt…	Conditional &breakpoint…
+Alle Haltepunkte &entfernen	Remove &all breakpoints
+Aufgabe ausfü&hren…	Run tas&k…
+&Letzte Aufgabe wiederholen	Repeat &last task
+Aufgabe a&bbrechen	&Cancel task
+Aus&wahl im Terminal ausführen	Run &selection in the terminal
+&Neues Terminal	&New terminal
+&Willkommen	&Welcome
+&Tastenkürzel	&Keyboard shortcuts
+Ü&ber JFCode	&About JFCode
+Explorer &aktualisieren	&Refresh explorer
+Alle Ordner zuklappen	Collapse all folders
+&Datei	&File
+&Bearbeiten	&Edit
+&Ansicht	&View
+&Gehe zu	&Go
+A&usführen	&Run
+&Hilfe	&Help
+&Zuletzt geöffnet	Open &recent
+Noch nichts geöffnet	Nothing opened yet
+Im Terminal öffnen	Open in the terminal
+Im Ordner suchen	Find in folder
+Neue Datei…	New file…
+Neuer Ordner…	New folder…
+Pfad kopieren	Copy path
+Relativen Pfad kopieren	Copy relative path
+Umbenennen…	Rename…
+In den Papierkorb	Move to trash
+Andere schließen	Close others
+Rechts davon schließen	Close to the right
+Alle schließen	Close all
+Im Explorer zeigen	Show in the explorer
+Das Programm {} gibt es nicht	The program {} does not exist
+Kein Debug-Adapter gefunden: installiere lldb (lldb-dap) oder gdb ab Version 14	No debug adapter found: install lldb (lldb-dap) or gdb 14 or later
+Der Debug-Adapter hat sich beendet (Code {})	The debug adapter ended (code {})
+Haltepunkt	Breakpoint
+Schritt	Step
+Angehalten	Paused
+Programmstart	Program start
+Das Programm ist fertig	The program has finished
+Das Programm hat sich mit Code {} beendet	The program ended with code {}
+Beendet	Ended
+Der Start ging nicht: {}	The start failed: {}
+Argumente	Arguments
+Global	Global
+Lokal	Local
+Register	Registers
+rand() gibt eine Zahl in [0, 1), rand(n) eine ganze Zahl von 0 bis n - 1, rand(a, b) eine von a bis b	rand() gives a number in [0, 1), rand(n) an integer from 0 to n - 1, rand(a, b) one from a to b
+{}: die Zeit muss eine Zahl ab 0 sein (Millisekunden)	{}: the time must be a number from 0 on (milliseconds)
+{}: das zweite Argument muss eine Funktion sein	{}: the second argument must be a function
+{}: der Schlüssel muss ein Text sein	{}: the key must be a text
+{}: der Rückruf muss eine Funktion sein: fn(err, ..)	{}: the callback must be a function: fn(err, ..)
+{} gibt es nur in JFNetworker, nicht in JFCode	{} exists only in JFNetworker, not in JFCode
+die Datei gibt es nicht, oder sie ist keine .jfs-Datei	the file does not exist, or it is no .jfs file
+{} lässt sich nicht lesen	{} cannot be read
+Die Bedingung des Haltepunkts ging nicht: {}	The breakpoint's condition failed: {}
+Hauptprogramm	Main program
+Modul	Module
+Erfasst	Captured
+{} weitere	{} more
+Startet: {}	Starting: {}
+nicht verfügbar	not available
+Auswerten geht, wenn das Programm angehalten hat	Expressions can be evaluated while the program is paused
+{} (JFScript)	{} (JFScript)
+{} (Cargo)	{} (Cargo)
+{} lässt sich nicht speichern	{} cannot be saved
+Neu geladen	Reloaded
+Einstellungen	Settings
+Vorschau: {}	Preview: {}
+Willkommen	Welcome
+Tastenkürzel	Keyboard shortcuts
+{} schließen	Close {}
+Ohne Debuggen ausführen	Run without debugging
+Editor teilen	Split editor
+Anhalten	Pause
+Prozedurschritt	Step over
+Einzelschritt	Step into
+Rücksprung	Step out
+Neu starten	Restart
+Debuggen beenden	Stop debugging
+Code-Editor mit Debugger für JFScript, Rust, Rattle und mehr	Code editor with a debugger for JFScript, Rust, Rattle and more
+Start	Start
+Befehl suchen…	Find a command…
+Datei öffnen…	Open file…
+Neue Datei	New file
+Ordner öffnen…	Open folder…
+Zuletzt geöffnet	Recent
+Sprachen	Languages
+Vorschläge zeigen	Show suggestions
+Nächste Fundstelle	Next match
+Nächster Fehler im Editor	Next problem in the editor
+Bereich zuklappen	Fold the region
+Bereich aufklappen	Unfold the region
+bereitgestellt	staged
+Keine Unterschiede	No differences
+Kein gültiges JSON: {}	No valid JSON: {}
+Baustein	Snippet
+Eine Vorbedingung in AnTT: Jeder geprüfte Aufrufer muss P beweisen. Zur Laufzeit prüft sie nichts.	A precondition in AnTT: every verified caller must prove P. Nothing checks it at run time.
+Eine Nachbedingung in AnTT: Q gilt, wenn die Funktion zurückkehrt. Der Rückgabewert heißt result.	A postcondition in AnTT: Q holds when the function returns. The return value is called result.
+Nur für Beweise: ein Import (ghost { from .. use .. };), eine Invariante eines Typs oder das Modell eines Werts.	Only for proofs: an import (ghost { from .. use .. };), an invariant of a type or the model of a value.
+Ein Zwischenziel: P wird hier bewiesen und steht danach als known.prove zur Verfügung.	A goal in between: P is proved here and available as known.prove afterwards.
+Die Funktion gerät nicht in Panik und endet, wenn kein Thread verhungert; sie macht keine Ein- und Ausgabe.	The function does not panic and terminates if no thread is starved; it does no IO.
+Die Funktion gerät nicht in Panik.	The function does not panic.
+Nimmt eine Funktion von #![total] aus.	Opts a function out of #![total].
+Die Funktion darf enden und jede Ein- und Ausgabe machen, zum Beispiel println!.	The function may exit and do any IO, such as println!.
+Der Rückgabewert der Funktion in ensures.	The function's return value in ensures.
+Die AnTT-Bibliothek der Crate aus dem Ordner specs/.	The crate's AnTT library from the folder specs/.
+Der Wert, auf den eine Referenz & zeigt.	The value a reference & points to.
+Der Wert hinter &mut vor dem Aufruf.	The value behind &mut before the call.
+Der Rust-Dialekt: Überläufe und Indizes außerhalb geraten in Panik statt einen Beweis zu verlangen.	The Rust dialect: overflows and indices out of bounds panic instead of asking for a proof.
+Fallunterscheidung in einem Beweis, wie match.	A case distinction in a proof, like match.
+Eine Definition, durch deren Namen Beweise hindurchsehen.	A definition whose name proofs see through.
+Klickt in die Mitte des Ziels.	Clicks in the middle of the target.
+Klick mit der rechten Taste, öffnet zum Beispiel ein Kontextmenü.	A click with the right button, opens a context menu for example.
+Doppelklick mit der linken Taste.	A double click with the left button.
+Bewegt den Zeiger ohne Taste, für Hover und Tooltips.	Moves the pointer without a button, for hover effects and tooltips.
+Drückt die Taste, sie bleibt gedrückt.	Presses the button, it stays down.
+Lässt die Taste los.	Releases the button.
+Zieht mit gedrückter Taste von FROM nach TO.	Drags from FROM to TO with the button held.
+Dreht das Mausrad; 120 ist eine Raste, negativ scrollt nach unten.	Turns the wheel; 120 is one notch, a negative value scrolls down.
+Die folgenden Mausbefehle kommen von Maus, Stift oder Finger.	The following mouse commands come from a mouse, a pen or a finger.
+Rohe Mausbewegung, während die App den Zeiger festhält.	Raw mouse movement while the app holds the pointer.
+Tippt mit dem Finger.	Taps with a finger.
+Hält den Finger, Vorgabe 600 ms.	Rests the finger, 600 ms by default.
+Wischt mit gleichmäßiger Geschwindigkeit.	Swipes at an even speed.
+Ein schneller Wisch, die Liste rollt weiter.	A quick swipe, the list rolls on.
+Zwei Finger, Abstand von D0 nach D1.	Two fingers, their distance from D0 to D1.
+Zwei Finger verschieben.	Moves two fingers.
+Einzelne Schritte eines Fingers.	Single steps of a finger.
+Drückt Tasten nacheinander, zum Beispiel key ctrl+s.	Presses keys one after the other, for example key ctrl+s.
+Tippt den Text in das Widget mit dem Fokus; \n drückt Enter.	Types the text into the widget with the focus; \n presses Enter.
+Gibt einem Widget den Tastaturfokus.	Gives a widget the keyboard focus.
+Führt das Kommando mit dieser Nummer aus.	Runs the command with this number.
+Sendet die Tasten N-mal in einem einzigen Durchgang.	Sends the keys N times in a single pass.
+Die Taste bleibt bis keyup gedrückt.	The key stays down until keyup.
+Lässt eine Taste von keydown los.	Releases a key of keydown.
+Fügt den fertigen Text einer Eingabemethode ein.	Inserts the finished text of an input method.
+Zeigt einen Text, der noch zusammengesetzt wird.	Shows a text that is still being composed.
+Lässt die virtuelle Uhr laufen (real: echte Zeit für eigene Threads).	Moves the virtual clock (real: real time for threads of the app).
+Wartet, bis keine Hintergrundarbeit mehr läuft.	Waits until no background work is left.
+Prüft ein Widget, eine Farbe, ein Bild oder ein Fenster.	Checks a widget, a colour, a picture or a window.
+Seit der letzten Prüfung kam eine Warnung UIWARN.	A warning UIWARN came since the last check.
+Seit der letzten Prüfung kam keine Warnung UIWARN.	No warning UIWARN came since the last check.
+Gibt dem Hauptfenster eine neue Größe in DIP.	Gives the main window a new size in DIP.
+Ändert die Anzeigeskalierung.	Changes the display scale.
+Wechselt das Design.	Switches the theme.
+Nimmt einen anderen eingebauten Style.	Uses another linked style.
+Sucht Ziele ab hier nur in diesem Fenster.	From here on, targets are searched in this window only.
+Der Anwender verschiebt das Fenster.	The user moves the window.
+Der Anwender ändert die Größe des Fensters.	The user resizes the window.
+Der Anwender aktiviert das Fenster.	The user activates the window.
+Der Anwender schließt das Fenster.	The user closes the window.
+Spielt die Bildschirme des Systems.	Plays the system's screens.
+Speichert ein Bild des Fensters (legt keine Ordner an).	Saves a picture of the window (creates no folders).
+Gibt den Widget-Baum als JSON-Zeilen aus.	Prints the widget tree as lines of JSON.
+Schreibt eine Zeile in die Ausgabe.	Writes a line to the output.
+Misst die Zeit der Durchgänge.	Measures the time of the passes.
+Beendet das Skript.	Ends the script.
+Lässt Dateien oder Text auf ein Ziel fallen.	Drops files or text on a target.
+Zieht etwas von außen über ein Ziel.	Drags something from outside over a target.
+Das Gezogene verlässt das Fenster.	What is dragged leaves the window.
+Zieht etwas aus der App hinaus.	Drags something out of the app.
+Setzt oder prüft die Zwischenablage.	Sets or checks the clipboard.
+Spielt Einstellungen und Ereignisse des Systems.	Plays settings and events of the system.
+Spielt einen Sensor.	Plays a sensor.
+Spielt den Standort.	Plays the location.
+Spielt ein Gamepad.	Plays a game pad.
+Prüft die Ausgabe über die Grafikkarte.	Tests the output through the graphics card.
+Bedient den Inspektor.	Uses the inspector.
+Handelt wie ein Screenreader.	Acts like a screen reader.
+Beantwortet eine Berechtigungsfrage.	Answers a permission question.
+Spielt einen KI-Agenten.	Plays an AI agent.
+Führt den Befehl nur auf diesen Systemen aus; ! schließt eines aus.	Runs the command on these systems only; ! excludes one.
+Die Zeile #!args muss die erste sein	The line #!args must be the first one
+Hier fehlt ein schließendes Anführungszeichen	A closing quotation mark is missing here
+Nach only SYSTEM: fehlt ein Befehl	A command is missing after only SYSTEM:
+Unbekannter Befehl {}, meinst du {}?	Unknown command {}, do you mean {}?
+Unbekannter Befehl {}	Unknown command {}
+Es fehlt etwas: {}	Something is missing: {}
+Ein Kommentar braucht eine eigene Zeile; # gehört hier zum Befehl	A comment needs a line of its own; # belongs to the command here
+startet …	starting …
+beendet	ended
+Hier lässt sich nichts umbenennen	There is nothing to rename here
+Dateiname; > Befehle, : Zeile, @ Symbol	File name; > commands, : line, @ symbol
+Sprache wählen	Choose a language
+Aufgabe wählen	Choose a task
+Konfiguration wählen	Choose a configuration
+Nichts gefunden	Nothing found
+Probleme	Problems
+Ausgabe	Output
+Debugkonsole	Debug console
+Terminal	Terminal
+Neues Terminal	New terminal
+Terminal beenden	End terminal
+Aufgabe ausführen…	Run task…
+Aufgabe abbrechen	Cancel task
+Ausgabe leeren	Clear output
+Konsole leeren	Clear console
+Panel vergrößern	Enlarge panel
+Panel verkleinern	Shrink panel
+Panel schließen	Close panel
+Kein Terminal geöffnet	No terminal open
+Keine Probleme gefunden	No problems found
+{} ist nicht installiert oder nicht im PATH	{} is not installed or not in the PATH
+{} darf nicht gestartet werden (keine Rechte)	{} must not be started (no permission)
+{} lässt sich nicht starten (Fehler {})	{} cannot be started (error {})
+Sucht … {} von {} Dateien	Searching … {} of {} files
+Keine Ergebnisse	No results
+{} Ergebnisse in {} Dateien	{} results in {} files
+Gehe zu Datei…	Go to file…
+Seitenleiste	Side bar
+Unteres Panel	Bottom panel
+Explorer	Explorer
+Quellcodeverwaltung	Source control
+Ausführen und Debuggen	Run and debug
+Gliederung	Outline
+Fehler und Warnungen	Errors and warnings
+Ausgabe zeigen	Show the output
+Angehalten: {}	Paused: {}
+Startet …	Starting …
+Läuft	Running
+Datei gelöscht	File deleted
+Auf dem Datenträger geändert	Changed on disk
+Neu laden und die eigenen Änderungen verwerfen	Reload and discard your changes
+Sprachserver für {}	Language server for {}
+Z {}, S {}	Ln {}, Col {}
+Z {}, S {} ({} ausgewählt)	Ln {}, Col {} ({} selected)
+Gehe zu Zeile…	Go to line…
+Leerzeichen: {}	Spaces: {}
+Tabs: {}	Tabs: {}
+Einrückung: Tabs oder Leerzeichen	Indentation: tabs or spaces
+Zeichenkodierung; gespeichert wird UTF-8	Encoding; files are saved as UTF-8
+Zeilenenden umschalten	Switch the line ends
+Sprache ändern…	Change language…
+Nicht speichern	Don't save
+{} hat Änderungen, die nicht gespeichert sind.	{} has changes that are not saved.
+Änderungen speichern?	Save changes?
+Alle speichern	Save all
+{} Dateien haben Änderungen, die nicht gespeichert sind.	{} files have changes that are not saved.
+Die Änderungen an {} gehen verloren.	The changes to {} will be lost.
+Verwerfen	Discard
+Änderungen verwerfen?	Discard changes?
+In den Papierkorb legen?	Move to the trash?
+Die eigenen Änderungen an dieser Datei gehen verloren.	Your changes to this file will be lost.
+Neu laden	Reload
+Neu laden?	Reload?
+Anlegen	Create
+in {}	in {}
+Neuer Ordner	New folder
+Neuer Name	New name
+Bedingter Haltepunkt	Conditional breakpoint
+Zeile {}: anhalten, wenn dieser Ausdruck wahr ist	Line {}: stop when this expression is true
+Über JFCode	About JFCode
+Version {}, JFLib {}	Version {}, JFLib {}
+Ein Code-Editor mit Debugger, gebaut mit JFLib	A code editor with a debugger, built with JFLib
+Es ist noch kein Ordner geöffnet.	No folder is open yet.
+Ordner öffnen	Open folder
+Aktualisieren	Refresh
+In allen Dateien suchen	Search in all files
+Ersetzen durch	Replace with
+{} Stellen in {} Dateien ersetzt	{} places in {} files replaced
+Nur in: src, *.rs	Only in: src, *.rs
+Groß- und Kleinschreibung	Match case
+Nur ganze Wörter	Whole words only
+Suche abbrechen	Cancel search
+Das Programm git ist nicht installiert.	The program git is not installed.
+Wird gelesen …	Reading …
+Der Ordner gehört zu keinem Git-Repository.	The folder belongs to no git repository.
+Repository anlegen	Create a repository
+Nachricht des Commits	Commit message
+Commit ({} bereitgestellt)	Commit ({} staged)
+Commit aller Änderungen	Commit all changes
+Bereitgestellt	Staged
+Bereitstellen	Stage
+Nicht mehr bereitstellen	Unstage
+Nichts zu starten	Nothing to start
+Debuggen starten	Start debugging
+Variablen	Variables
+Das Programm läuft	The program is running
+Variablen stehen hier, wenn das Programm anhält	Variables appear here when the program stops
+Überwachen	Watch
+Ausdruck hinzufügen	Add an expression
+Aufrufliste	Call stack
+Haltepunkte	Breakpoints
+Die aktive Datei hat keine Symbole.	The active file has no symbols.
+JFLib: {} bauen	JFLib: build {}
+JFLib: {} testen	JFLib: test {}
+JFLib: {} starten	JFLib: start {}
+UI-Skript mit {} ausführen	Run the UI script with {}
+Arbeitsbereich	Workspace
+Rattle: {} mit Beweisen bauen	Rattle: build {} with proofs
+Rattle: {} – nur Geändertes prüfen	Rattle: {} – check only what changed
+Rattle: {} ausführen	Rattle: run {}
+{} ausführen	Run {}
+jfs --test {}	jfs --test {}
+Abgebrochen	Cancelled
+Beendet mit Code {} nach {}	Ended with code {} after {}
+Fertig in {}	Finished in {}
+[Die Shell hat sich beendet]	[The shell has ended]
+{} gibt es schon	{} exists already
+{} lässt sich nicht anlegen	{} cannot be created
+{} lässt sich nicht umbenennen	{} cannot be renamed
+Wie das System	As the system
+Hell	Light
+Dunkel	Dark
+Design	Theme
+Schriftgröße im Editor (Punkt)	Font size in the editor (points)
+Tabweite	Tab width
+0: wie die Datei es macht	0: as the file does it
+Faltung anzeigen	Show folding
+Automatisch speichern	Save automatically
+Eine Sekunde nach der letzten Änderung	One second after the last change
+Beim Speichern formatieren	Format when saving
+Leerzeichen am Zeilenende beim Speichern entfernen	Remove blanks at line ends when saving
+Letzten Ordner beim Start öffnen	Open the last folder at the start
+Sprachserver verwenden	Use language servers
+rust-analyzer, clangd und andere, wenn sie installiert sind	rust-analyzer, clangd and others when they are installed
+Editor	Editor
+Dateien	Files
+Ansicht	View

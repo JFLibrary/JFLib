@@ -1,0 +1,71 @@
+#!args --copy apps/JFCode/tests/projekt apps/JFCode/tests/projekt/zaehler.jfs
+# files made, renamed and refused in the explorer; a name renamed everywhere (F2); formatting; the preview; all in a copy
+# of the folder in memory
+size 1200 800
+wait 200
+click treeitem:"src"
+wait 50
+click button:"Neue Datei"
+wait 200
+type "../boese.txt"
+key enter
+wait 50
+expect text:"Das ist kein Dateiname" exists
+key ctrl+a
+type "neu.jfs"
+key enter
+wait 200
+expect tab:"neu.jfs" selected
+expect treeitem:"neu.jfs" exists
+type "fn a(x) {\nreturn x*2 }\nprint(a(1))\n"
+key esc
+key shift+alt+f
+wait 50
+cmd 4
+wait 50
+expect #16777280 missing
+
+# renamed in the explorer: the tab goes with it
+click treeitem:"neu.jfs"
+wait 50
+click treeitem:"neu.jfs" r
+wait 200
+click menuitem:"Umbenennen…"
+wait 200
+type "alt"
+key enter
+wait 200
+expect tab:"alt.jfs" selected
+expect treeitem:"alt.jfs" exists
+expect treeitem:"neu.jfs" missing
+
+# F2 on a name of a script
+click tab:"zaehler.jfs"
+wait 50
+key ctrl+g
+type "7"
+key enter
+wait 50
+key right right right right
+key f2
+wait 200
+type "zaehle_mit"
+key enter
+wait 200
+key ctrl+shift+f
+wait 50
+type "zaehle_mit\n"
+wait 300
+expect text:"2 Ergebnisse in 1 Dateien" exists
+
+# README.md with its preview beside it
+key ctrl+p
+wait 50
+type "readme"
+key enter
+wait 50
+key ctrl+shift+v
+wait 200
+expect tab:"Vorschau: README.md" exists
+expect tab:"README.md" selected
+expect_nowarn

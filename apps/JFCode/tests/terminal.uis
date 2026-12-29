@@ -1,0 +1,32 @@
+#!args apps/JFCode/tests/projekt apps/JFCode/tests/projekt/src/main.rs
+#!only linux
+# the terminal's shell and a task with an error in its output; real programs, so real time passes; nothing is written
+size 1200 800
+wait 200
+key ctrl+shift+m
+cmd 104
+wait 50
+type "cd src && pwd | tail -c 12\n"
+wait real 600
+expect text:"projekt/src" exists
+# variables stay from line to line, a broken line harms nothing
+type "X=5; echo 'offen\n"
+wait real 400
+type "X=7\n"
+wait real 400
+type "echo wert $X\n"
+wait real 400
+expect text:"wert 7" exists
+
+# the folder's task "Gruß" (.jfcode/tasks.json): its error lands in the problems and in the editor
+cmd 101
+wait real 800
+expect tab:"Ausgabe" selected
+expect text:"Hallo" exists
+cmd 49
+wait 50
+expect tab:"Probleme (1)" selected
+click listitem:"ausgedacht [E0001]"
+wait 50
+expect button:"Z 13, S 6" exists
+expect_nowarn

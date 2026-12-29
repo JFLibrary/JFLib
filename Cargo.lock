@@ -18,6 +18,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "JFCode"
+version = "0.1.0"
+dependencies = [
+ "jflib-base",
+ "jflib-build",
+ "jflib-formats",
+ "jflib-gfx",
+ "jflib-img-bmp",
+ "jflib-img-core",
+ "jflib-img-gif",
+ "jflib-img-jpeg",
+ "jflib-img-png",
+ "jflib-img-webp",
+ "jflib-plat",
+ "jflib-rt",
+ "jflib-style-netlab",
+ "jflib-ui",
+ "jfscript",
+]
+
+[[package]]
 name = "JFDiagrammer"
 version = "0.1.0"
 dependencies = [

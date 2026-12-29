@@ -1,0 +1,22 @@
+//! Größer und kleiner, mit Beweis
+
+#![total]
+
+ghost { from native.List use length };
+
+/// das größere von zwei Bytes
+pub fn max(x: u8, y: u8) -> u8
+    ensures { result ≡ specs.larger x y }
+{
+    if x < y { y } else { x }
+}
+
+#[never_panics]
+pub fn mitte(a: u8, b: u8) -> u8
+    requires { a ≤ b }
+    ensures { a ≤ result × result ≤ b }
+{
+    let (l, r) = (a / 2, b / 2);
+    prove! { l + r < 256 };
+    l + r
+}
