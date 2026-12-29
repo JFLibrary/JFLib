@@ -1291,7 +1291,7 @@ const NOISY_LINES: [&str; 7] = [
     "noisy: click",
     "sound: information",
     "tray: ",
-    "taskbar: ",
+    "taskbar: progress normal", // (not NOISY_EXIT)
     "ui_open_url: https://example.org",
     "ui_open_folder: /tmp",
 ];
