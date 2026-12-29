@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Changed
+
+- A menu without icons and without rows that can be checked has no empty column at the left any more, as WinUI's MenuFlyout; it is up to 28 DIP narrower (at least 120 wide). An app whose toggles have no icon marks them with `CF_CHECKABLE` / `ST_CHECKABLE`, else the labels move when the first check mark appears
+
 ### Fixed
 
 - The caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %

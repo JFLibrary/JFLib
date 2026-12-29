@@ -2089,7 +2089,7 @@ const DESC: AppDesc = AppDesc { title: "Mein Werkzeug", flags: AF_RESIZABLE, w: 
     cmds: &CMDS, menubar: &MENUBAR, ..AppDesc::NONE };
 
 // in frame, before the widgets:
-ui.cmd_state(CMD_GRID, if self.grid { CF_CHECKED } else { 0 });
+ui.cmd_state(CMD_GRID, CF_CHECKABLE | if self.grid { CF_CHECKED } else { 0 });
 ui.menu_list(CMD_RECENT0, &self.recent); // the rows of Mi::List (Vec<String>)
 ui.menubar(None);                        // the menu bar of the AppDesc
 ```
@@ -2119,7 +2119,12 @@ it in every frame from your data, as in step 3.
 |---|---|
 | `CF_DISABLED` | grey, cannot be chosen |
 | `CF_CHECKED` | with a check mark |
+| `CF_CHECKABLE` | can have a check mark, so the menu keeps a column for it |
 | `CF_HIDDEN` | not shown |
+
+Give `CF_CHECKABLE` to every toggle, and to choices of which none may be set. A `menu_item` takes `ST_CHECKABLE` for
+the same purpose. Without it the WinUI style leaves the column out of a menu that shows no icon and no mark, and the
+labels move when the first mark appears.
 
 #### Shortcuts
 

@@ -1,0 +1,45 @@
+# menu_columns.uis -- the column for icons and check marks of a menu (WinUI's MenuFlyout): it is
+# there when a row has an icon or can be checked, else the labels start at the row's edge
+# (28 DIP further left).  Test hook 9064 (arg: 1 second row checked, 2 it can be checked, 4 first
+# row with an icon, 8 at the other point): three rows, opened by popup_open_at
+size 1000 800
+theme light
+# ---- no icon, no mark: no column
+cmd 9064 0
+expect menuitem:"Eine Zeile mit langem Text" rect 304 368 185 32
+key esc
+# ---- an icon, a check mark: one column
+cmd 9064 4
+expect menuitem:"Eine Zeile mit langem Text" rect 304 368 213 32
+key esc
+cmd 9064 1
+expect menuitem:"Zeile B" checked
+expect menuitem:"Eine Zeile mit langem Text" rect 304 368 213 32
+key esc
+# ---- a row that can be checked keeps the column while it is off; the mark moves nothing
+cmd 9064 2
+expect menuitem:"Zeile B" unchecked
+expect menuitem:"Eine Zeile mit langem Text" rect 304 368 213 32
+cmd 9064 3
+expect menuitem:"Zeile B" checked
+expect menuitem:"Eine Zeile mit langem Text" rect 304 368 213 32
+key esc
+# ---- an open menu moved to another item: its rows decide anew, in both directions
+cmd 9064 1
+expect menuitem:"Eine Zeile mit langem Text" rect 304 368 213 32
+cmd 9064 8
+expect menuitem:"Eine Zeile mit langem Text" rect 604 368 185 32
+cmd 9064 1
+expect menuitem:"Eine Zeile mit langem Text" rect 304 368 213 32
+key esc
+# ---- the same for commands and the rows of a list (cmd_state; test hook 9063, arg 2: no row
+# checked, 3: rows that can be checked, none is)
+move 300,300
+cmd 9063 2
+expect menuitem:"Zwischenereignis" rect 304 400 128 32
+key esc
+cmd 9063 3
+expect menuitem:"Zwischenereignis" unchecked
+expect menuitem:"Zwischenereignis" rect 304 400 156 32
+key esc
+expect_nowarn

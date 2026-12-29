@@ -12,8 +12,8 @@ expect text:"Zuletzt: –" exists
 # ---- the menu below the button, far beyond the window's bottom (window height 180 + 28)
 click #7761
 expect #7761 open
-expect menuitem:"Neu" rect 17 81 136 32
-expect menuitem:"Schließen" rect 17 433 136 32
+expect menuitem:"Neu" rect 17 81 120 32
+expect menuitem:"Schließen" rect 17 433 120 32
 shot build/u3/popups_menu.png desktop 0 0 400 560
 click menuitem:"Schließen"
 expect menuitem:"Neu" missing

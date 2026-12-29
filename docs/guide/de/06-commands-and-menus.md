@@ -86,7 +86,7 @@ const DESC: AppDesc = AppDesc { title: "Mein Werkzeug", flags: AF_RESIZABLE, w: 
     cmds: &CMDS, menubar: &MENUBAR, ..AppDesc::NONE };
 
 // in frame, vor den Bedienelementen:
-ui.cmd_state(CMD_GRID, if self.grid { CF_CHECKED } else { 0 });
+ui.cmd_state(CMD_GRID, CF_CHECKABLE | if self.grid { CF_CHECKED } else { 0 });
 ui.menu_list(CMD_RECENT0, &self.recent); // die Einträge von Mi::List (Vec<String>)
 ui.menubar(None);                        // die Menüleiste aus dem AppDesc
 ```
@@ -116,7 +116,12 @@ fn command(&mut self, _ui: &mut Ui, id: u32, _arg: u32) -> bool {
 |---|---|
 | `CF_DISABLED` | grau, nicht wählbar |
 | `CF_CHECKED` | mit Häkchen |
+| `CF_CHECKABLE` | kann ein Häkchen haben, deshalb hält das Menü eine Spalte dafür frei |
 | `CF_HIDDEN` | nicht zu sehen |
+
+Gib `CF_CHECKABLE` jedem Umschalter und auch einer Auswahl, bei der nichts gewählt sein darf. Ein `menu_item` nimmt
+dafür `ST_CHECKABLE`. Ohne das lässt der WinUI-Style die Spalte in einem Menü ohne Icons und Häkchen weg, und die
+Beschriftungen verrutschen, sobald das erste Häkchen erscheint.
 
 ### Tastenkürzel
 
