@@ -41,6 +41,12 @@ up r
 expect menuitem:"Ausschneiden" exists
 key esc
 expect menuitem:"Ausschneiden" missing
+# (its case does not matter, a long form works as well)
+down Right
+up R
+expect menuitem:"Ausschneiden" exists
+key esc
+expect menuitem:"Ausschneiden" missing
 move radio:"Rot"
 down m
 up m

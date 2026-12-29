@@ -23,6 +23,7 @@ appear on the user's screen; posted key messages stand in for the user): the inp
 watcher's "quit" (placement, log and carried state written), the replay of the next start, a
 failed build opening the inspector.
 """
+import atexit
 import os
 import shutil
 import subprocess
@@ -302,11 +303,16 @@ def source(name, label, extra=""):
 
 
 def add_app(name, cleanup):
-    """the temporary app apps/NAME: apps/template's manifest with the second style; cleanup(function, *args)
-    registers its removal"""
+    """the temporary app apps/NAME: apps/template's manifest with the second style; cleanup(function)
+    registers its removal, which also runs when Ctrl+C ends the tests (unittest skips the cleanups then)"""
     app = ROOT / "apps" / name
-    cleanup(member, name, False)                                                # the last cleanup, without the folder
-    cleanup(shutil.rmtree, app, True)
+
+    def remove():
+        atexit.unregister(remove)
+        shutil.rmtree(app, ignore_errors=True)
+        member(name, False)
+    cleanup(remove)
+    atexit.register(remove)
     app.mkdir()
     toml = (ROOT / "apps" / "template" / "Cargo.toml").read_text(encoding="utf-8")
     for old, new in (('"template"', f'"{name}"'), ('version = "0.1.0"', 'version = "0.0.0"'),       # (no PACKAGE)

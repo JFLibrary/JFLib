@@ -13,7 +13,7 @@
 //   theme file PATH | none        an app theme from a file (an error is printed and kept for
 //                                 `expect theme error`; the theme stays) / no app theme
 //   style NAME                    another style linked into the app (Ui::set_style)
-//   move S          down S [l|r|m]      up [S] [l|r|m]      click S [l|r|m] [shift|ctrl|alt]...
+//   move S          down [S] [l|r|m]    up [S] [l|r|m]      click S [l|r|m] [shift|ctrl|alt]...
 //   rclick S        dblclick S [shift|ctrl|alt]...
 //                   drag S1 S2 [steps] [hold MS] [shift|ctrl|alt|right|middle]...
 //                   drag ... hold MS   the button rests MS ms before the first move (like
@@ -461,9 +461,11 @@ fn parse_button(p: &[u8]) -> u32 {
 }
 
 // is_button(p): the next word is a button and no target (down / up without one: `up r`); as a
-// whole word, since list:"...", link:"...", radio:"..." and menuitem:"..." begin like one
+// whole word, since list:"...", link:"...", radio:"..." and menuitem:"..." begin like one; its
+// case does not matter, as in parse_button
 fn is_button(p: &[u8]) -> bool {
-    ["l", "r", "m", "left", "right", "middle"].iter().any(|w| word_eq(p, w).is_some())
+    let w = p.split(|&c| c == b' ' || c == b'\t').next().unwrap_or(p);
+    ["l", "r", "m", "left", "right", "middle"].iter().any(|b| w.eq_ignore_ascii_case(b.as_bytes()))
 }
 
 // chord(p) -> (modifiers, virtual key, the rest after the chord's word): "ctrl+shift+f3"; None

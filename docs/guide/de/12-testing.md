@@ -403,17 +403,18 @@ dblclick listitem:"Report"
 
 ```syntax
 move TARGET
-down TARGET [BUTTON]
+down [TARGET] [BUTTON]
 up [TARGET] [BUTTON]
 ```
 
 | Befehl | Was er tut |
 |---|---|
 | `move` | bewegt den Mauszeiger ohne Taste, für Hover-Effekte und Tooltips |
-| `down` | geht zum Ziel und drückt die Taste, die gedrückt bleibt |
+| `down` | drückt die Taste, die gedrückt bleibt, am Ziel oder dort, wo der Mauszeiger gerade ist |
 | `up` | lässt die Taste los, am Ziel oder dort, wo der Mauszeiger gerade ist |
 
-`BUTTON` ist `l`, `r` oder `m` wie bei `click`.
+`BUTTON` ist `l`, `r` oder `m` wie bei `click`. Es kann allein stehen: `down r` drückt die rechte Taste dort, wo der
+Mauszeiger gerade ist.
 
 ```uis
 move "Save"
