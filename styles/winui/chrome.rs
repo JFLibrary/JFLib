@@ -14,7 +14,7 @@
 // Contract: ASMLIB/inc/style.inc (lib/ui/style.rs).
 
 use ui::consts::*;
-use ui::keys::{IC_CANCEL, IC_CHECK_MARK, IC_CHROME_MIN};
+use ui::keys::{IC_CANCEL, IC_CHECK_MARK, IC_CHROME_CLOSE, IC_CHROME_MIN};
 use ui::{Sp, StyleChrome, Ui};
 
 use crate::WinUi;
@@ -305,7 +305,7 @@ fn caption_button(ui: &mut Ui, sp: &Sp) {
     }
     // Segoe's caption glyphs fill their em, Fluent's have a margin: maximize and restore take 10
     // of 16, dismiss 11 of 16
-    let sz = if flags & HB_CLOSE != 0 { ui.dp(29) >> 1 } else { ui.dp(16) };
+    let sz = if sp.icon == IC_CHROME_CLOSE { ui.dp(29) >> 1 } else { ui.dp(16) };
     let x = ((r[2] - sz) >> 1) + r[0];
     let y = ((r[3] - sz) >> 1) + r[1];
     ui.draw_icon(sp.icon, x, y, sz << 8);
