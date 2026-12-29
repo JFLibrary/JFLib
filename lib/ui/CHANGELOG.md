@@ -43,6 +43,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `textbox_surface`: a click behind a line's text lands at the line's end when the last caret stops stand at one place (it landed before the first of them). `TextSurfaceLine::hit` is public for callers with a canvas of their own under the text
 - Test scripts: `down` and `up` go to every target. An argument that began with l, r or m (`down list:"..."`, `listitem:`, `link:`, `radio:`, `menuitem:`) was read as the button and pressed where the pointer was, even when no such widget existed; only a whole word (`l`, `r`, `m`, or `left`, `right`, `middle`) is a button now, and an unknown target fails as it does for `click`
 - Inspector: after a hot reload the tab Darstellung stays open; the tab Farben came back in its place
+- Headless runs (`--script`, `--shot`, `--agent-json`, `--agent-mcp`, `ui::Runtime::new`) open no microphone: a `plat::audio::Capture` hears silence from `App::init` on, also when `jfgui_AUDIO_INPUT` is not set and no `ui.beep` came before (only `build_rs.py test` was safe); `jfgui_AUDIO_INPUT` still names something else, and its new value `device` the microphone after all; playing (`Stream`, `play`, `play_file`, `sound`) is unchanged
 
 ## [0.2.2] - 2026-12-02
 

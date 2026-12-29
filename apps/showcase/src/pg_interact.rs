@@ -56,7 +56,7 @@ struct Card {
 
 const CARDS: [Card; 7] = [
     Card { title: "Sketch the start page", text: "Three rough ideas are enough.", icon: IC_PENCIL },
-    Card { title: "Check the contrast", text: "Both themes, all six styles.", icon: IC_CONTRAST },
+    Card { title: "Check the contrast", text: "Both themes, all seven styles.", icon: IC_CONTRAST },
     Card { title: "Write the tests", text: "One script for every page.", icon: IC_ACCEPT },
     Card { title: "Record a tour", text: "Two minutes, with captions.", icon: IC_PLAY },
     Card { title: "Translate the menus", text: "Seven languages so far.", icon: IC_GLOBE },

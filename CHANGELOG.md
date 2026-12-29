@@ -424,6 +424,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **modeltool:** a figure made elsewhere brings its bones along: `--vorlage` writes them as `.haut` beside the packed parts, `model.skin(sk, part, {weights, group})` hangs them on the script's skeleton; `--vorlage-bild --nur` and `--gruen`; self-test `vorlage`
 - **docs:** The developer guide in German: docs/GUIDE.de.md and docs/guide/de; build_rs.py site builds it below de/ with a language menu in the top bar, a German start page and navigation, and --check compares the two languages section by section (headings, tables, code blocks, code words)
 - **web:** The browser host hands `?page=` and `?style=` on to the app as `--page` and `--style`, beside `?theme=`: links to a page of an app, as the Feature Gallery (`apps/showcase`) has them
+- **plat:** `jfgui_AUDIO_INPUT=device`: a `Capture` opens the microphone also in a headless run or a dry run, where it hears silence otherwise
 
 ### Changed
 
@@ -632,6 +633,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
 - **ui:** Test scripts: `down` and `up` go to every target. An argument that began with l, r or m (`down list:"..."`, `listitem:`, `link:`, `radio:`, `menuitem:`) was read as the button and pressed where the pointer was, even when no such widget existed; only a whole word (`l`, `r`, `m`, or `left`, `right`, `middle`) is a button now, and an unknown target fails as it does for `click`
 - **ui:** Inspector: after a hot reload the tab Darstellung stays open; the tab Farben came back in its place
+- **ui:** Headless runs (`--script`, `--shot`, `--agent-json`, `--agent-mcp`, `ui::Runtime::new`) open no microphone: a `plat::audio::Capture` hears silence from `App::init` on, also when `jfgui_AUDIO_INPUT` is not set and no `ui.beep` came before (only `build_rs.py test` was safe); `jfgui_AUDIO_INPUT` still names something else, and its new value `device` the microphone after all; playing (`Stream`, `play`, `play_file`, `sound`) is unchanged
+- **cargo-jflib:** `cargo jflib test` opens no microphone: the programs it starts get `jfgui_AUDIO_INPUT=silence` unless the variable names something else, as with `build_rs.py test`; so a script with `#!args --test X`, whose program starts no UI, hears silence too
 
 ### Security
 

@@ -201,7 +201,7 @@ The first column is the app's folder under `apps/`: `cd apps/NAME`, then `cargo 
 | --- | --- | --- |
 | [`template`](apps/template/main.rs) | A click counter as a starting point for your own GUIs | Windows, Linux, Web |
 | [`gallery`](apps/gallery/main.rs) | A widget gallery for exploring controls, layout, and styles | Windows, Linux, Web |
-| [`showcase`](apps/showcase/src/main.rs) | The Feature Gallery of [jflib.org](https://jflib.org): 32 pages from buttons to a diagram editor, each example with its code, six styles changed at run time; in English | Windows, Linux, macOS, Web |
+| [`showcase`](apps/showcase/src/main.rs) | The Feature Gallery of [jflib.org](https://jflib.org): 32 pages from buttons to a diagram editor, each example with its code, seven styles changed at run time; in English | Windows, Linux, macOS, Web |
 | [Kritzel](https://github.com/JFLibrary/Kritzel) | A drawing app with brushes, shapes, text, selections, layers, and transparency; now in its own repository and built from the crate `jflib` on crates.io | Windows, Linux, Web |
 | [JFPainter](https://github.com/JFLibrary/JFPainter) | An image editor with layers, history, effects, many image formats, and native plugins; formerly PaintCraft, now in its own repository and built from the crate `jflib` on crates.io | Windows, Linux, Web |
 | [`jfWord`](apps/jfWord/README.md) | A word processor with a ribbon, page view, text styles, tables, references, and DOCX support | Windows, Linux, Web, Android |

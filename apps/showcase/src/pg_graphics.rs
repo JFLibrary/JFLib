@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 use core::cell::RefCell;
 
 use crate::art::{self, Physics};
-use crate::kit::{field, row, Kit};
+use crate::kit::{field, row, sin, Kit};
 use gfx::{Surface, FMT_ARGB, FMT_PARGB};
 use ui::*;
 
@@ -70,6 +70,8 @@ pub struct S {
     mirror: i32,
     undo: Vec<Surface>,
     last: Option<(i32, i32)>,
+    /// the canvas's size (px)
+    shown: (i32, i32),
     // animation
     phys: Rc<Physics>,
     phys_ver: u32,
@@ -98,6 +100,7 @@ impl Default for S {
             mirror: 0,
             undo: Vec::new(),
             last: None,
+            shown: (0, 0),
             phys: Physics::new(26),
             phys_ver: 0,
             pointer: None,
@@ -124,6 +127,11 @@ impl Draw for Board {
     fn draw(&self, g: &mut Gfx, r: [i32; 4]) {
         g.dc.blit(g.sf, &self.img.borrow(), r[0], r[1]);
     }
+}
+
+// to the nearest pixel
+fn nearest(v: f64) -> i32 {
+    (v + if v < 0.0 { -0.5 } else { 0.5 }) as i32
 }
 
 // a round-capped line into a surface
@@ -180,31 +188,41 @@ impl S {
         ui.next_size(-1, -1);
         let picture: DrawRef = self.board.clone(); // its Draw::draw blits the surface
         let inp = ui.canvas(ui.id("board"), Some(picture), 0, self.ver).clone();
-        self.fit_board(inp.rect[2], inp.rect[3]);
+        self.fit_board(inp.rect[2], inp.rect[3]); // as large as the canvas
         if inp.pressed & (1 << BTN_LEFT) != 0 {
             self.remember(); // one undo step per stroke
             self.last = Some((inp.press_x, inp.press_y));
         }
         if inp.btn & (1 << BTN_LEFT) != 0 {
+            let mut drawn = false;
             for (i, p) in inp.pts.iter().enumerate() {
+                let (from, to) = (self.last.unwrap_or((p[0], p[1])), (p[0], p[1]));
+                if from == to {
+                    continue; // the end of the last piece comes again as the start of the next
+                }
                 // a pen's pressure gives the width, a mouse draws at full width
                 let force = inp.ppress.get(i).copied().filter(|&f| f > 0).unwrap_or(UI_PRESSURE_ONE);
                 let width = (ui.dp(self.size) as i64 * force as i64 / UI_PRESSURE_ONE as i64).max(1) as i32;
-                self.line(self.last.unwrap_or((p[0], p[1])), (p[0], p[1]), width);
-                self.last = Some((p[0], p[1]));
+                self.line(from, to, width);
+                self.last = Some(to);
+                drawn = true;
             }
-            if inp.pressed != 0 && inp.pts.is_empty() {
+            if inp.pressed != 0 && !drawn {
                 let at = (inp.press_x, inp.press_y);
                 self.line(at, at, ui.dp(self.size)); // a click leaves a dot
+                drawn = true;
             }
-            self.ver += 1;
-            ui.repass(); // show the new pixels in this frame
+            if drawn {
+                self.ver += 1;
+                ui.repass(); // show the new pixels in this frame
+            }
         }
         // </paint.canvas>
     }
 
     // the picture grows with the canvas and never shrinks
     fn fit_board(&mut self, w: i32, h: i32) {
+        self.shown = (w, h);
         let (ow, oh) = (self.board.img.borrow().w, self.board.img.borrow().h);
         if w <= ow && h <= oh || w <= 0 || h <= 0 {
             return;
@@ -230,17 +248,18 @@ impl S {
     // one piece of a stroke, repeated around the middle when "Mirror" is on
     fn line(&self, a: (i32, i32), b: (i32, i32), width: i32) {
         let mut img = self.board.img.borrow_mut();
-        let (cx, cy) = (img.w as f64 / 2.0, img.h as f64 / 2.0);
+        if self.mirror == 0 {
+            return stroke(&mut img, a, b, width, INKS[self.ink]);
+        }
+        // around the middle of what shows (the picture may be larger: it keeps what a wider window had)
+        let (cx, cy) = (self.shown.0 as f64 / 2.0, self.shown.1 as f64 / 2.0);
         let n = [1, 1, 3, 6][self.mirror.clamp(0, 3) as usize];
         for k in 0..n {
-            let (s, c) = deg_sincos(360.0 / n as f64 * k as f64);
+            let (c, s) = deg_sincos(360.0 / n as f64 * k as f64);
             for flip in [1.0, -1.0] {
-                if flip < 0.0 && self.mirror == 0 {
-                    continue;
-                }
                 let turn = |p: (i32, i32)| {
                     let (x, y) = ((p.0 as f64 - cx) * flip, p.1 as f64 - cy);
-                    ((cx + x * c - y * s) as i32, (cy + x * s + y * c) as i32)
+                    (nearest(cx + x * c - y * s), nearest(cy + x * s + y * c))
                 };
                 stroke(&mut img, turn(a), turn(b), width, INKS[self.ink]);
             }
@@ -500,9 +519,9 @@ fn hello(sf: &mut Surface, w: i32, h: i32) {
         for i in 0..=90 {
             let u = i as f64 / 90.0;
             let x = w as f64 * (0.2 + 0.6 * u);
-            let y = h as f64 * (0.42 + 0.08 * k as f64) + deg_sincos(u * 540.0 + k as f64 * 50.0).0 * h as f64 * 0.1 * (1.0 - u * 0.6);
+            let y = h as f64 * (0.42 + 0.08 * k as f64) + sin(u * 540.0 + k as f64 * 50.0) * h as f64 * 0.1 * (1.0 - u * 0.6);
             let p = (x as i32, y as i32);
-            stroke(sf, last.unwrap_or(p), p, 3 + (10.0 * deg_sincos(u * 180.0).0) as i32, c);
+            stroke(sf, last.unwrap_or(p), p, 3 + (10.0 * sin(u * 180.0)) as i32, c);
             last = Some(p);
         }
     }
