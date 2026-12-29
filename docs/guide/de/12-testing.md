@@ -386,9 +386,12 @@ click #120 r
 click listitem:"Report" ctrl
 ```
 
-`BUTTON` kann auch das ganze Wort sein: `left`, `right` oder `middle`. Jedes andere Wort nach dem Ziel lässt den Befehl
-mit `unknown click option` fehlschlagen, und es wird nichts angeklickt. Dasselbe gilt für `rclick`, `dblclick`, `move`,
-`down` und `up`. Zwei Zusatztasten sind zwei Wörter: `ctrl shift`, nicht `ctrl+shift`.
+`BUTTON` kann auch das ganze Wort sein: `left`, `right` oder `middle`, groß oder klein geschrieben. Eine Zusatztaste
+steht immer in Kleinbuchstaben, und zwei Zusatztasten sind zwei Wörter: `ctrl shift`, nicht `ctrl+shift`.
+
+Jedes andere Wort nach dem Ziel lässt den Befehl mit `unknown click option` fehlschlagen, und es wird nichts angeklickt.
+`rclick`, `dblclick`, `move`, `down`, `up`, `drag` und `wheel` machen es genauso und nennen in der Meldung sich selbst,
+zum Beispiel `unknown down option`.
 
 ### `rclick` und `dblclick`: Rechtsklick und Doppelklick
 

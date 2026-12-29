@@ -1749,13 +1749,13 @@ impl Ui {
             let m = mod_word(w);
             if m != 0 {
                 mods |= m;
-            } else if w.starts_with(b"right") {
+            } else if word_eq(w, "right").is_some() {
                 btn = BTN_RIGHT;
-            } else if w.starts_with(b"middle") {
+            } else if word_eq(w, "middle").is_some() {
                 btn = BTN_MIDDLE;
-            } else if w.starts_with(b"pen") || w.starts_with(b"eraser") {
+            } else if word_eq(w, "pen").is_some() || word_eq(w, "eraser").is_some() {
                 // (PN1) pen|eraser P0 P1
-                pen_type = if w.starts_with(b"pen") { PTR_PEN } else { PTR_ERASER };
+                pen_type = if word_eq(w, "pen").is_some() { PTR_PEN } else { PTR_ERASER };
                 let (a0, r) = parse_pct(next_word(w));
                 let (a1, r) = parse_pct(skip_ws(r));
                 p0 = a0;
