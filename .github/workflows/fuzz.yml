@@ -1,0 +1,95 @@
+# Coverage-guided fuzzing of the parsers of untrusted bytes, a round every night (tools/cov_fuzz.py; SEC3 in
+# docs/ROADMAP.md).  What each target has learned stays: the corpus goes into the cache, minimized, and the
+# next night goes on from it.
+#
+# This repository is public, and a finding may be a hole (SECURITY.md: reported in private).  So the log names
+# the target alone, and the input that found it is only kept encrypted, when the secret FUZZ_PASSPHRASE is set:
+#   gpg --decrypt findings.tar.gz.gpg | tar xz
+# Without it: python tools/cov_fuzz.py --only TARGET --seconds 3600 on a computer of one's own.
+name: Fuzz
+
+on:
+  schedule:
+    - cron: "37 1 * * *"
+  # a change to the fuzzer itself: every target for a few seconds, nothing stored
+  pull_request:
+    paths:
+      - tools/cov_fuzz.py
+      - tools/net_fuzz.py
+      - tools/net_fuzz/**
+      - .github/workflows/fuzz.yml
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: seconds per target
+        default: "120"
+      only:
+        description: targets, comma-separated (empty = all)
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  PYTHONUTF8: 1
+  RUST_VERSION: "1.98.1"
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.13"
+      # (RUST_VERSION, LLD and the crates: the test apps that write a first corpus)
+      - name: Rust, cargo-fuzz and LLD
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
+          rustup default "$RUST_VERSION"
+          rustup toolchain install nightly --profile minimal --no-self-update
+          rustc +nightly --version
+          cargo install --locked cargo-fuzz@0.13.2
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends lld zstd > /dev/null
+          cargo fetch --locked
+      # (a key is written once: each night saves its own and takes up the newest one before it)
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: build/cov_fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: A round
+        id: round
+        env:
+          SECONDS_EACH: ${{ github.event_name == 'pull_request' && '5' || inputs.seconds || '120' }}
+          ONLY: ${{ inputs.only }}
+          MINIMIZE: ${{ github.event_name != 'pull_request' && '--minimize' || '' }}
+        run: python tools/cov_fuzz.py --seconds "$SECONDS_EACH" --only "$ONLY" --jobs 4 --private $MINIMIZE
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && hashFiles('build/cov_fuzz/corpus/**') != '' }}
+        with:
+          path: build/cov_fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+      - name: What was found, encrypted
+        id: findings
+        if: ${{ failure() && steps.round.outcome == 'failure' && github.event_name != 'pull_request' }}
+        env:
+          PASSPHRASE: ${{ secrets.FUZZ_PASSPHRASE }}
+        run: |
+          if [ -z "$PASSPHRASE" ]; then echo "no secret FUZZ_PASSPHRASE: the inputs are not kept"; exit 0; fi
+          find build/cov_fuzz/artifacts -type f -print -quit 2>/dev/null | grep -q . || exit 0
+          tar -C build/cov_fuzz -cz artifacts | gpg --batch --quiet --symmetric --cipher-algo AES256 --passphrase-fd 3 --output findings.tar.gz.gpg 3<<<"$PASSPHRASE"
+          echo "kept=1" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() && steps.findings.outputs.kept == '1' }}
+        with:
+          name: findings
+          path: findings.tar.gz.gpg
+          retention-days: 30

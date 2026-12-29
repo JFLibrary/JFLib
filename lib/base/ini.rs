@@ -36,6 +36,7 @@ use crate::num::{f64_format, f64_parse, parse_i64};
 const FILE_MAX: u64 = 0x100_0000; // 16 MB read at most
 const LINE_MAX: usize = 0x10000; // longer lines are kept verbatim, not interpreted
 const LINES_MAX: usize = 0x40000;
+const BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
 #[cfg(windows)]
 const EOL: &[u8] = b"\r\n";
 #[cfg(not(windows))]
@@ -162,7 +163,7 @@ impl Ini {
     /// parse settings text  [ini_parse]
     pub fn parse(data: &[u8]) -> Ini {
         let mut ini = Ini::new();
-        let mut pos = if data.starts_with(&[0xEF, 0xBB, 0xBF]) { 3 } else { 0 };
+        let mut pos = if data.starts_with(BOM) { BOM.len() } else { 0 };
         let end = data.len();
         let mut cur: i32 = -1;
         while pos < end {
@@ -235,6 +236,11 @@ impl Ini {
                 out.extend_from_slice(&l.value);
             }
             out.extend_from_slice(EOL);
+        }
+        // parse skips one BOM: a first line that begins with one itself (a file with two of them) keeps it behind
+        // another, or it would read back without it, a key under another name
+        if out.starts_with(BOM) {
+            out.splice(0..0, BOM.iter().copied());
         }
         out
     }

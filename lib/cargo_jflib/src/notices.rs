@@ -1,7 +1,8 @@
 // The licences an app's build must ship: those of every package it is built from (cargo metadata,
 // the normal dependencies from the app on), each in <package>-<version>/ -- the package's
 // LICENSE*, COPYING*, NOTICE* files, its licenses/ folder and the notices of the fonts and icons
-// in its assets/ (a style's OFL-*.txt, *LICENSE*; build_rs.py's own_style_notices).
+// in its assets/ (a style's OFL-*.txt, *LICENSE*; build_rs.py's own_style_notices) -- and the list
+// of those packages, sbom.cdx.json (sbom.rs).
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
@@ -9,6 +10,7 @@ use std::path::Path;
 
 use crate::cargo::{self, Project};
 use crate::json::{self, Value};
+use crate::sbom;
 
 fn tree(from: &Path, rel: &str, out: &mut Vec<(String, Vec<u8>)>) -> Result<(), String> {
     let mut entries: Vec<_> = fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))?.flatten().collect();
@@ -34,8 +36,14 @@ fn is_notice(name: &str, in_assets: bool) -> bool {
     }
 }
 
+/// the packages a node of cargo's graph is built from: its dependencies, those of tests and build scripts left out
+pub(crate) fn normal_deps(node: &Value) -> Vec<&str> {
+    let normal = |d: &&Value| d.get("dep_kinds").map(Value::arr).unwrap_or_default().iter().any(|k| k.get("kind").is_none_or(Value::is_null));
+    node.get("deps").map(Value::arr).unwrap_or_default().iter().filter(normal).map(|d| d.s("pkg")).collect()
+}
+
 /// the notices of the packages the app is built from for `target` -> (<package>-<version>/<path>,
-/// contents), sorted
+/// contents), sorted, and sbom.cdx.json
 pub(crate) fn files(p: &Project, target: &str) -> Result<Vec<(String, Vec<u8>)>, String> {
     let out = cargo::command()
         .args(["metadata", "--format-version", "1", "--filter-platform", target])
@@ -61,14 +69,12 @@ pub(crate) fn files(p: &Project, target: &str) -> Result<Vec<(String, Vec<u8>)>,
         if !seen.insert(id) {
             continue;
         }
-        for d in nodes.get(id).and_then(|n| n.get("deps")).map(Value::arr).unwrap_or_default() {
-            let normal = d.get("dep_kinds").map(Value::arr).unwrap_or_default().iter().any(|k| k.get("kind").is_none_or(Value::is_null));
-            if normal {
-                todo.push_back(d.s("pkg"));
-            }
-        }
+        todo.extend(nodes.get(id).map(|n| normal_deps(n)).unwrap_or_default());
     }
-    let mut files = Vec::new();
+    let lock = Path::new(meta.s("workspace_root")).join("Cargo.lock");
+    let checksums = sbom::checksums(&fs::read_to_string(&lock).unwrap_or_default());
+    let list = sbom::cyclonedx(&p.package.id, target, &seen, &packages, &nodes, &checksums);
+    let mut files = vec![(sbom::FILE.to_string(), list.into_bytes())];
     for id in seen {
         let Some(pkg) = packages.get(id) else { continue };
         let Some(dir) = Path::new(pkg.s("manifest_path")).parent() else { continue };
@@ -103,7 +109,9 @@ pub(crate) fn copy(p: &Project, target: &str, dest: &Path) -> Result<usize, Stri
             fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
         }
         fs::write(&to, data).map_err(|e| format!("{}: {e}", to.display()))?;
-        folders.insert(rel.split('/').next().unwrap_or_default().to_string());
+        if let Some((folder, _)) = rel.split_once('/') {
+            folders.insert(folder.to_string());
+        }
     }
     Ok(folders.len())
 }
