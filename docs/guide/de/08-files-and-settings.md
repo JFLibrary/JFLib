@@ -31,8 +31,8 @@ Bei einer Datei auf der Platte ist `write_file` atomar. Es schreibt eine tempor�
 nach einem Absturz nie eine halbe Datei zur체ck.
 
 > **Hinweis:** Ein Dokument einer anderen App unter Android (`content://`) l채sst sich nicht durch Umbenennen ersetzen und wird
-> deshalb direkt beschrieben. Bis das Schreiben endet, lesen andere Apps vielleicht nur einen Teil. St체rzt die App dabei ab, wird
-> das Dokument vervollst채ndigt, sobald `content://` das n채chste Mal benutzt wird. Bei einem eigenen Mount entscheidet dessen
+> deshalb direkt beschrieben. Bis das Schreiben endet, lesen andere Apps vielleicht nur einen Teil. St체rzt die App dabei ab, versucht
+> JFLib das Dokument zu vervollst채ndigen, sobald die App nach dem n채chsten Start `content://` benutzt. Bei einem eigenen Mount entscheidet dessen
 > Provider.
 
 ### Die Dateifunktionen
