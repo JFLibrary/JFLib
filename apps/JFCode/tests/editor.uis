@@ -1,0 +1,73 @@
+#!args build/jfcode_neu.jfs
+# a new file: typing with completion, the findings while typing, undo, saving, the tab's mark; the question before a
+# change is lost; two groups; the language of a file
+size 1200 800
+wait 100
+expect tab:"jfcode_neu.jfs" selected
+type "let zahl = 41\nprnt(zahl)\n"
+key esc
+wait 50
+key ctrl+shift+m
+wait 50
+expect tab:"Probleme (1)" selected
+click tab:"jfcode_neu.jfs"
+key ctrl+z
+key ctrl+z
+wait 50
+expect tab:"Probleme" exists
+
+# the command palette: text that no command has, then one
+key ctrl+shift+p
+wait 50
+type "xyzxyz"
+wait 20
+expect text:"Nichts gefunden" exists
+key ctrl+a
+type ">sprache ä"
+wait 20
+expect listitem:"Sprache ändern…" selected
+key enter
+wait 50
+type "Rust"
+key enter
+wait 50
+expect button:"Rust" exists
+
+# saved, changed, asked
+key ctrl+a
+type "fn eins() {}\n"
+key ctrl+s
+wait 50
+expect button:"Rust" exists
+type "// zwei"
+key esc
+key ctrl+w
+wait 200
+expect dialog:"Änderungen speichern?" exists
+click button:"Abbrechen"
+wait 200
+expect tab:"jfcode_neu.jfs" exists
+key ctrl+w
+wait 200
+click button:"Nicht speichern"
+wait 200
+expect tab:"jfcode_neu.jfs" missing
+expect tab:"Willkommen" missing
+
+# again: what was saved is there, the change is not
+key ctrl+shift+t
+wait 50
+expect tab:"jfcode_neu.jfs" selected
+expect button:"JFScript" exists
+
+# the second group shows the same file
+cmd 53
+wait 50
+type "x"
+key esc
+wait 20
+key ctrl+w
+wait 200
+expect tab:"jfcode_neu.jfs" exists
+key ctrl+z
+expect_nowarn

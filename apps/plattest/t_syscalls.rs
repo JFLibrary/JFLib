@@ -172,6 +172,7 @@ mod probe {
         ("clone3", SYS_CLONE3),
         ("close_range", SYS_CLOSE_RANGE),
         ("openat2", SYS_OPENAT2),
+        ("pidfd_open", SYS_PIDFD_OPEN),
         ("pidfd_getfd", SYS_PIDFD_GETFD),
         ("mount_setattr", SYS_MOUNT_SETATTR),
         ("landlock_create_ruleset", SYS_LANDLOCK_CREATE_RULESET),

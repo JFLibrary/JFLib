@@ -13,11 +13,14 @@
 // exit; Tab completes commands (several candidates are listed), Ctrl+L clears.
 // The font is DejaVu Sans Mono from lib/doc_view/assets (licence: DejaVu-LICENSE.txt there),
 // embedded and set with ui.mono_font_set.
+// --vt ...: the terminal screen (ui/vt.rs), see vt.rs.
 #![no_std]
 #![no_main]
 #![deny(unsafe_code)]
 
 extern crate alloc;
+
+mod vt;
 
 use alloc::format;
 use alloc::string::String;
@@ -26,6 +29,8 @@ use alloc::vec::Vec;
 use ui::*;
 
 const DESC: AppDesc = AppDesc { title: "jfgui Konsole", flags: AF_RESIZABLE, w: 760, h: 520, min_w: 360, min_h: 240, ..AppDesc::NONE };
+
+static VT_DESC: AppDesc = AppDesc { cmds: &vt::CMDS, ..DESC };
 
 static MONO: &[u8] = include_bytes!("../../lib/doc_view/assets/DejaVuSansMono.ttf");
 
@@ -512,4 +517,14 @@ impl TermTest {
     }
 }
 
-ui::main!(ui::launch(&DESC, TermTest::new(), &style::STYLE));
+fn start() -> i32 {
+    if let Some(r) = vt::cli() {
+        return r;
+    }
+    if let Some(app) = vt::VtTest::from_args() {
+        return ui::launch(&VT_DESC, app, &style::STYLE);
+    }
+    ui::launch(&DESC, TermTest::new(), &style::STYLE)
+}
+
+ui::main!(start());

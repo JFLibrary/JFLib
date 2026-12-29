@@ -1,0 +1,1 @@
+{"tasks": [{"name": "Gruß", "program": "sh", "args": ["-c", "echo Hallo; echo 'error[E0001]: ausgedacht'; echo '  --> src/main.rs:13:9'; exit 1"], "group": "build"}]}

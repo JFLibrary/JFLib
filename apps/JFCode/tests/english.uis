@@ -1,0 +1,22 @@
+#!args --lang en --copy apps/JFCode/tests/projekt apps/JFCode/tests/projekt/zaehler.jfs
+# the English texts: menus, the debugger's words, JFScript's messages
+size 1360 860
+wait 200
+key ctrl+g
+type "9"
+key enter
+key f9
+key f5
+wait 100
+expect button:"Paused: Breakpoint" exists
+expect treeitem:"Local" open
+expect listitem:"Main program zaehler.jfs:15" exists
+shot build/jfcode_en.png
+key shift+f5
+wait 50
+expect text:"Ended" exists
+cmd 61
+wait 100
+expect text:"Font size in the editor (points)" exists
+shot build/jfcode_settings.png
+expect_nowarn

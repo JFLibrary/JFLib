@@ -11338,6 +11338,79 @@ expect #1001 text "show "
 
 Pasted lines and lines typed ahead follow one per 16 ms. Write `wait 50` before you check the later ones.
 
+### Run a real shell: `ui.vt`
+
+`ui.terminal` is a console your app fills itself. To run a program that expects a terminal (a shell, vim, top), use two
+other parts together: `Command::spawn_pty` starts it in a pseudo terminal, `ui.vt` shows its screen and collects the keys
+and the mouse for it.
+
+```rust
+// fields: screen: VtState (VtState::new(10_000) keeps 10,000 lines), pty: Option<Pty>, buf: Vec<u8>,
+// queue: Vec<u8>, started: bool; const T_SEND: u32 = 1, a timer
+
+// in frame: the screen fills its place; ids ID_VT .. ID_VT + 6
+ui.next_size(-1, -1);
+for ev in ui.vt(ID_VT, &mut self.screen, 0) {
+    if let VtEv::Resize(cols, rows) = ev {
+        match &mut self.pty {
+            Some(p) => drop(p.resize(cols, rows)),
+            // the first layout: now the size is known (later: the shell has ended)
+            None if !self.started => {
+                self.started = true;
+                self.pty = Command { program: "bash", args: &[], cwd: None, env: &[] }.spawn_pty(cols, rows).ok();
+            }
+            None => {}
+        }
+    }
+}
+self.send(ui);
+
+// in command: the program wrote something, or it ended
+UIC_WAKE => {
+    if let Some(p) = &mut self.pty {
+        if p.read(&mut self.buf) { self.screen.write(&self.buf); self.buf.clear(); }
+        if p.ended().is_some() { self.pty = None; }
+    }
+    self.send(ui);   // answers to the program's questions
+    return true;
+}
+// there may be room for the rest now
+UIC_TIMER if arg == T_SEND => {
+    self.send(ui);
+    return false;
+}
+
+// what goes to the program: keys, pasted text, the mouse, answers
+fn send(&mut self, ui: &mut Ui) {
+    self.queue.extend(self.screen.take_input());
+    if let Some(p) = &mut self.pty {
+        if let Ok(n) = p.write(&self.queue) { self.queue.drain(..n); }
+        if !self.queue.is_empty() { ui.timer(T_SEND, 20); }   // the rest later
+    } else {
+        self.queue.clear();   // nobody is there to read it
+    }
+}
+```
+
+The pseudo terminal has a small thread of its own that wakes the window when there is output, so reading needs no timer.
+Writing does: a program that is busy takes a long paste in pieces, and nothing wakes the window when there is room again.
+
+> **Note:** The screen keeps every key while it has the focus: Tab, Esc, Ctrl+W, Alt+letter. Name the shortcuts that
+> stay with your app in `VtState::app_key`; they run from your command table.
+
+| Event | When it comes |
+|---|---|
+| `VtEv::Resize` | the grid changed, also at the first layout |
+| `VtEv::Open` | Ctrl+click: the link there, or the line of text and the clicked place in it |
+| `VtEv::Menu` | a right click |
+
+The user selects with the mouse (a double click takes a word, a triple click a line), copies with Ctrl+Shift+C, pastes
+with Ctrl+Shift+V, searches with Ctrl+F and scrolls with the wheel or Shift+PgUp. A program that asked for the mouse gets
+it; Shift keeps it with the app.
+
+Windows needs version 10 1809 or later for this, Android and the browser have no processes. `apps/JFCode/src/term.rs`
+is a complete example.
+
 ## 24. Multi-colour vector symbols
 
 `ui::Symbol` draws small pictures with several colours, sharp at every size. Examples are device symbols, diagram nodes

@@ -126,3 +126,77 @@ expect #1001 text "show "
 ```
 
 Eingefügte und vorausgetippte Zeilen folgen im Abstand von 16 ms. Schreibe `wait 50`, bevor du die späteren prüfst.
+
+## Eine echte Shell starten: `ui.vt`
+
+`ui.terminal` ist eine Konsole, die deine App selbst füllt. Für ein Programm, das ein Terminal erwartet (eine Shell, vim,
+top), gehören zwei andere Teile zusammen: `Command::spawn_pty` startet es in einem Pseudoterminal, `ui.vt` zeigt seinen
+Bildschirm und sammelt Tasten und Maus dafür ein.
+
+```rust
+// Felder: screen: VtState (VtState::new(10_000) hebt 10.000 Zeilen auf), pty: Option<Pty>, buf: Vec<u8>,
+// queue: Vec<u8>, started: bool; const T_SEND: u32 = 1, ein Zeitgeber
+
+// in frame: der Bildschirm füllt seinen Platz; IDs ID_VT .. ID_VT + 6
+ui.next_size(-1, -1);
+for ev in ui.vt(ID_VT, &mut self.screen, 0) {
+    if let VtEv::Resize(cols, rows) = ev {
+        match &mut self.pty {
+            Some(p) => drop(p.resize(cols, rows)),
+            // das erste Layout: jetzt steht die Größe fest (später: die Shell ist beendet)
+            None if !self.started => {
+                self.started = true;
+                self.pty = Command { program: "bash", args: &[], cwd: None, env: &[] }.spawn_pty(cols, rows).ok();
+            }
+            None => {}
+        }
+    }
+}
+self.send(ui);
+
+// in command: das Programm hat etwas geschrieben oder ist beendet
+UIC_WAKE => {
+    if let Some(p) = &mut self.pty {
+        if p.read(&mut self.buf) { self.screen.write(&self.buf); self.buf.clear(); }
+        if p.ended().is_some() { self.pty = None; }
+    }
+    self.send(ui);   // Antworten auf Fragen des Programms
+    return true;
+}
+// vielleicht ist jetzt Platz für den Rest
+UIC_TIMER if arg == T_SEND => {
+    self.send(ui);
+    return false;
+}
+
+// was an das Programm geht: Tasten, eingefügter Text, die Maus, Antworten
+fn send(&mut self, ui: &mut Ui) {
+    self.queue.extend(self.screen.take_input());
+    if let Some(p) = &mut self.pty {
+        if let Ok(n) = p.write(&self.queue) { self.queue.drain(..n); }
+        if !self.queue.is_empty() { ui.timer(T_SEND, 20); }   // den Rest später
+    } else {
+        self.queue.clear();   // niemand liest es mehr
+    }
+}
+```
+
+Das Pseudoterminal hat einen kleinen eigenen Thread, der das Fenster bei neuer Ausgabe weckt. Zum Lesen brauchst du also
+keinen Zeitgeber, zum Schreiben schon: Ein beschäftigtes Programm nimmt einen langen eingefügten Text in Stücken, und
+nichts weckt das Fenster, wenn wieder Platz ist.
+
+> **Hinweis:** Solange der Bildschirm den Fokus hat, gehören ihm alle Tasten: Tab, Esc, Strg+W, Alt+Buchstabe. Die Kürzel,
+> die deiner App bleiben sollen, nennst du in `VtState::app_key`; sie laufen dann aus deiner Befehlstabelle.
+
+| Ereignis | Wann es kommt |
+|---|---|
+| `VtEv::Resize` | das Gitter hat sich geändert, auch beim ersten Layout |
+| `VtEv::Open` | Strg+Klick: der Link dort oder die Textzeile mit der angeklickten Stelle |
+| `VtEv::Menu` | ein Rechtsklick |
+
+Ausgewählt wird mit der Maus (ein Doppelklick nimmt ein Wort, ein Dreifachklick eine Zeile), kopiert mit
+Strg+Umschalt+C, eingefügt mit Strg+Umschalt+V, gesucht mit Strg+F, gescrollt mit dem Mausrad oder Umschalt+Bild auf.
+Ein Programm, das die Maus verlangt, bekommt sie; mit Umschalt bleibt sie bei der App.
+
+Windows braucht dafür Version 10 1809 oder neuer, Android und der Browser haben keine Prozesse. Ein vollständiges
+Beispiel ist `apps/JFCode/src/term.rs`.

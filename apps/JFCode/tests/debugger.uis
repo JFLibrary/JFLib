@@ -1,0 +1,85 @@
+#!args --copy apps/JFCode/tests/projekt apps/JFCode/tests/projekt/zaehler.jfs
+# the debugger of JFScript in the window: breakpoints with the key and the mouse, F5, the steps, the calls, the
+# variables, a watch, the console, a condition, the end; an error of a script at its line
+size 1360 860
+wait 200
+expect tab:"zaehler.jfs" selected
+
+# a breakpoint in line 9 (F9 at the caret), F5 stops there
+key ctrl+g
+type "9"
+key enter
+key f9
+key f5
+wait 100
+expect text:"Angehalten: Haltepunkt" missing
+expect button:"Angehalten: Haltepunkt" exists
+expect listitem:"zaehle zaehler.jfs:9" selected
+expect listitem:"Hauptprogramm zaehler.jfs:15" exists
+expect treeitem:"Lokal" open
+expect treeitem:"name" exists
+expect treeitem:"n" exists
+
+# a watch, the console
+click #463
+type "n * 10\n"
+expect listitem:"n * 10 = 40" exists
+click #655377
+type "stand.runde + 1\n"
+wait 50
+expect text:"2" exists
+
+# the caller's variables
+click listitem:"Hauptprogramm zaehler.jfs:15"
+wait 50
+expect listitem:"Hauptprogramm zaehler.jfs:15" selected
+expect listitem:"n * 10 = 40" missing
+
+# over the statement, into the module
+click listitem:"zaehle zaehler.jfs:9"
+wait 50
+key f10
+wait 50
+expect listitem:"zaehle zaehler.jfs:10" selected
+expect listitem:"n * 10 = 40" exists
+key shift+f11
+wait 50
+expect listitem:"Hauptprogramm zaehler.jfs:15" selected
+key f10
+wait 50
+key f11
+wait 50
+expect tab:"text.jfs" selected
+expect listitem:"rahmen text.jfs:3" selected
+
+# without the breakpoint to the end; the timer needs its 50 ms
+cmd 100
+key f5
+wait 200
+expect button:"Läuft" missing
+expect text:"Das Programm ist fertig" exists
+expect text:"3: [ Cem ] 3" exists
+expect text:"Summe 10, fertig" exists
+
+# a condition
+click tab:"zaehler.jfs"
+key ctrl+g
+type "15"
+key enter
+key shift+f9
+wait 100
+type "name == \"Cem\""
+key enter
+wait 100
+key f5
+wait 100
+expect button:"Angehalten: Haltepunkt" exists
+click #655377
+type "stand.runde\n"
+wait 50
+expect text:"3" exists
+key shift+f5
+wait 50
+expect text:"Beendet" exists
+expect button:"Angehalten: Haltepunkt" missing
+expect_nowarn

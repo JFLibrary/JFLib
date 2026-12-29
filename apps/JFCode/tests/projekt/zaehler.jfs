@@ -1,0 +1,20 @@
+// Ein Skript für den Debugger: Haltepunkte, Schritte, Variablen
+let text = import("text.jfs")
+let namen = ["Anna", "Ben", "Cem"]
+let stand = {runde: 0, summe: 0}
+
+/// zählt die Buchstaben eines Namens zur Summe
+fn zaehle(name, faktor = 1) {
+    let n = len(name) * faktor
+    stand.summe += n
+    return n
+}
+
+for name in namen {
+    stand.runde += 1
+    let n = zaehle(name)
+    print("${stand.runde}: ${text.rahmen(name)} ${n}")
+}
+
+let warten = await timer.sleep(50, "fertig")
+log("Summe ${stand.summe}, ${warten}")

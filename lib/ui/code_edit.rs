@@ -1640,7 +1640,7 @@ impl Ui {
                 VK_PRIOR if !shift => v.pop.step(-page),
                 VK_NEXT if !shift => v.pop.step(page),
                 // (Enter after a word typed out in full: the line break, not the item)
-                VK_RETURN if !shift && v.pop.typed_whole() => {
+                VK_RETURN if !shift && v.pop.typed_whole(doc) => {
                     v.pop.close();
                     return false;
                 }

@@ -78,7 +78,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           python build_rs.py app plattest --target mac
-          for t in all cliprich spell; do
+          for t in all cliprich spell pty; do
             echo "::group::plattest --test $t"
             build/mac/plattest --test "$t"
             echo "::endgroup::"
@@ -145,7 +145,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           python build_rs.py app plattest --target mac --arch x86_64
-          for t in all cliprich spell cpu; do
+          for t in all cliprich spell pty cpu; do
             echo "::group::plattest --test $t"
             build/mac-x86_64/plattest --test "$t"
             echo "::endgroup::"
