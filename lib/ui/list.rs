@@ -7,10 +7,11 @@
 //        PAD_n ...  Mouse wheel (the system's lines of 16 DIP per notch -- 48 DIP with three --
 //        smooth; a touchpad's pixels at once), overlay scroll bars (2 DIP, 6 DIP
 //        while pointed at, draggable thumb, click on the track pages), Tab focus is scrolled
-//        into view.  The styles keep their bar's room free right of the content of a view
-//        that scrolls only vertically, always, so nothing moves when the bar comes
-//        (StyleList::scrollbar_room; views that also scroll sideways, a compact navigation
-//        pane, phones and tablets keep floating bars).
+//        into view.  JFLib's styles keep their bar's room free right of the content of a view
+//        that scrolls only vertically, overflowing or not, so nothing moves when the bar comes
+//        (StyleList::scrollbar_room; a style without it, 0, has bars that float over the
+//        content).  No room: SC_NOBAR, views that also scroll sideways, a compact navigation
+//        pane, phones and tablets.
 //   scroll_end()
 //   scroll_to(id, x, y)                    jump to a position in DIP (-1 keeps that axis)
 //   scroll_pos(id) -> (x, y)               current position in DIP
