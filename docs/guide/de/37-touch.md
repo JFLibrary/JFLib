@@ -140,7 +140,7 @@ nicht aufrufen.
 Unter Android und in einem Browser mit `pointer: coarse` ist es ab dem ersten Frame true.
 
 In diesem Modus gibt es keinerlei Bildlaufleisten, auch keine von `ui.scrollbar`. Ihr Platz bleibt frei, deshalb springt
-nichts. Eine echte Maus holt sie zurück, auch über DeX oder USB, und unter Android zählt auch ihr Rad.
+nichts; auf Telefon und Tablet (`ui.mobile()`) hält eine Ansicht keinen frei. Eine echte Maus holt sie zurück, auch über DeX oder USB, und unter Android zählt auch ihr Rad.
 
 ## Fenster verschieben und ihre Größe ändern
 

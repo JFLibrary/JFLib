@@ -55,8 +55,8 @@
 // finger left, the hover goes.
 //
 // With a finger (and at the start on Android, and in a phone's browser) there are no scroll bars:
-// no pixels and no hit box in sbar_core, the room they would have stays, so nothing jumps; a mouse
-// brings them back.  ui.touch_drag() marks a rectangle whose hit box is someone else's (the handle
+// no pixels and no hit box in sbar_core, the room they would have stays, so nothing jumps (a phone or
+// a tablet has none: list.rs, scr_room); a mouse brings them back.  ui.touch_drag() marks a rectangle whose hit box is someone else's (the handle
 // inside a list row); widgets that need the finger say so themselves (HB_GRAB_*, the shape of their
 // cursor, touch_grab).
 
