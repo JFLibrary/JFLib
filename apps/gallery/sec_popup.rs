@@ -59,8 +59,10 @@ const CMD_CST_1000: u32 = 9058; // test hook: 1000 command states set and read b
 const CMD_CST_MORE: u32 = 9059; // test hook: 600 more states (over the limit: one UIWARN)
 const ID_TOOLDROP: u32 = 7980; // flat drop-down button (tool chooser)
 const ID_TOOLITEM: u32 = 7981; // its rows 7981 .. 7986
-// (JD27) test hook: list rows in submenus (arg 1: the rows flat)
+// (JD27) test hook: list rows in submenus (arg 1: the rows flat; 2: flat, none checked; 3: as 2, they can be)
 const CMD_NEST: u32 = 9063;
+const CMD_COLS: u32 = 9064; // a flyout of three rows with or without a column for icons and marks (COL_*)
+const CMD_COLS0: u32 = 9065; // its rows 9065 .. 9067
 const CMD_NEST0: u32 = 9070; // its rows 9070 .. 9081 (NEST_ROWS)
 
 /// gal_cmds: the command table of the app record
@@ -130,6 +132,13 @@ const NEST_FLAGS: [u8; 12] = [ML_CHILD, 0, ML_CHILD, ML_CHILD, ML_CHILD | ML_SEP
 const NEST_KIND: u32 = 2; // the first row of each submenu: Start, Ohne; Gesperrt is disabled
 const NEST_TRIG: u32 = 6;
 const NEST_OFF: u32 = 9;
+// test hook 9064 (arg: the sum of COL_*): three rows of a flyout at a point, opened by
+// popup_open_at (an open one moves or, at the same point, gets the new state)
+const COL_ROWS: [&str; 3] = ["Zeile A", "Zeile B", "Eine Zeile mit langem Text"];
+const COL_CHECKED: i32 = 1; // the second row is checked
+const COL_CHECKABLE: i32 = 2; // the second row can be checked
+const COL_ICON: i32 = 4; // the first row has an icon
+const COL_MOVED: i32 = 8; // at the other point
 const PM_SHAPES: [&str; 5] = ["Kreis", "Quadrat", "Dreieck", "Stern", "Sechseck"];
 const PM_WIDTH_NAMES: [&str; 3] = ["Fein", "Mittel", "Breit"]; // i18n
 
@@ -149,10 +158,13 @@ pub(crate) struct S {
     /// (JD27) test hook 9063: used once, the menu to open (0 no, 1 nested, 2 flat), the rows
     /// flat, the checked row of each submenu
     nest_used: bool,
+    cols: Option<i32>, // test hook 9064: its COL_*
+    cols_open: bool,
     nest_open: u32,
     nest_flat: bool,
     nest_kind: u32,
     nest_trig: u32,
+    nest_marks: u32, // 0: the marks, 2: none, 3: none, but CF_CHECKABLE
 }
 
 impl Default for S {
@@ -169,10 +181,13 @@ impl Default for S {
             cst_ok: 0,
             f4_count: 0,
             nest_used: false,
+            cols: None,
+            cols_open: false,
             nest_open: 0,
             nest_flat: false,
             nest_kind: NEST_KIND,
             nest_trig: NEST_TRIG,
+            nest_marks: 0,
         }
     }
 }
@@ -201,7 +216,31 @@ pub(crate) fn menubar_top(g: &mut Gal, ui: &mut Ui) {
     ui.cmd_state(CMD_ZOOM100, if p.zoom == 100 { CF_DISABLED } else { 0 });
     ui.menu_list(CMD_RECENT0, &p.recent); // (U1) the rows of m_recent (g_recent)
     nest_menu(g, ui);
+    cols_menu(g, ui);
     ui.menubar(None); // the menu bar of the app record (AD_MENUBAR)
+}
+
+// test hook 9064: the flyout of COL_ROWS
+fn cols_menu(g: &mut Gal, ui: &mut Ui) {
+    let p = &mut g.pop;
+    let Some(f) = p.cols else { return };
+    if p.cols_open {
+        p.cols_open = false;
+        let at = if f & COL_MOVED != 0 { 600 } else { 300 };
+        ui.popup_open_at(CMD_COLS, at, 300);
+    }
+    if ui.flyout_begin(CMD_COLS, FL_BELOW) {
+        for (k, s) in COL_ROWS.iter().enumerate() {
+            if k == 0 && f & COL_ICON != 0 {
+                ui.next_icon(IC_COPY);
+            }
+            if k == 1 {
+                ui.next_flags(if f & COL_CHECKED != 0 { ST_CHECKED } else { 0 } | if f & COL_CHECKABLE != 0 { ST_CHECKABLE } else { 0 });
+            }
+            ui.menu_item(CMD_COLS0 + k as u32, s);
+        }
+    }
+    ui.flyout_end();
 }
 
 // (JD27) test hook 9063: the rows of M_NEST every pass (menu_list, then their ML_* unless they
@@ -216,7 +255,13 @@ fn nest_menu(g: &mut Gal, ui: &mut Ui) {
         ui.menu_list_flags(CMD_NEST0, &NEST_FLAGS);
     }
     for k in 0..NEST_ROWS.len() as u32 {
-        let f = if k == p.nest_kind || k == p.nest_trig { CF_CHECKED } else { 0 } | if k == NEST_OFF { CF_DISABLED } else { 0 };
+        let mark = match p.nest_marks {
+            2 => 0,
+            3 => CF_CHECKABLE,
+            _ if k == p.nest_kind || k == p.nest_trig => CF_CHECKED,
+            _ => 0,
+        };
+        let f = mark | if k == NEST_OFF { CF_DISABLED } else { 0 };
         ui.cmd_state(CMD_NEST0 + k, f);
     }
     if p.nest_open != 0 {
@@ -372,8 +417,13 @@ pub(crate) fn u1_cmd(g: &mut Gal, ui: &mut Ui, id: u32, arg: u32) -> bool {
         CMD_NEST => {
             let p = &mut g.pop;
             p.nest_used = true;
-            p.nest_flat = arg == 1;
+            p.nest_flat = arg != 0;
+            p.nest_marks = arg as u32;
             p.nest_open = 1;
+        }
+        CMD_COLS => {
+            g.pop.cols = Some(arg as i32);
+            g.pop.cols_open = true;
         }
         CMD_RECENT_CLEAR => g.pop.recent.clear(),
         CMD_RECENT_ADD => {

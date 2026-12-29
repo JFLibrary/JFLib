@@ -981,7 +981,7 @@ const DESC: AppDesc = AppDesc { title: "Mein Werkzeug", flags: AF_RESIZABLE, w: 
     cmds: &CMDS, menubar: &MENUBAR, ..AppDesc::NONE };
 
 // in frame, before the widgets:
-ui.cmd_state(CMD_GRID, if self.grid { CF_CHECKED } else { 0 });
+ui.cmd_state(CMD_GRID, CF_CHECKABLE | if self.grid { CF_CHECKED } else { 0 });
 ui.menu_list(CMD_RECENT0, &self.recent); // the rows of Mi::List (Vec<String>)
 ui.menubar(None);                        // the menu bar of the AppDesc
 ```
@@ -998,8 +998,11 @@ ui.menubar(None);                        // the menu bar of the AppDesc
   the row stays the way for the finger. A pass that draws no `menubar(None)` takes the menus out
   of the system's bar again (a page without the bar). Headless runs (scripts) keep the row in
   the window, `jfgui_SYSMENU=0` too (`plat::sysmenu`).
-* `cmd_state(cmd, CF_DISABLED | CF_CHECKED | CF_HIDDEN)` is persistent; set it every frame from
-  your model. Accelerators fire only when no widget consumed the key first (`ui.key(VK_*)`).
+* `cmd_state(cmd, CF_DISABLED | CF_CHECKED | CF_CHECKABLE | CF_HIDDEN)` is persistent; set it
+  every frame from your model. Give a toggle, or one of several choices of which none may be set,
+  `CF_CHECKABLE` as well (a `menu_item`: `ST_CHECKABLE`): the menu keeps the column for the check
+  marks while none is set. Without it the WinUI style leaves the column out of a menu that shows
+  no icon and no mark, and the labels move when the first mark appears. Accelerators fire only when no widget consumed the key first (`ui.key(VK_*)`).
   `accel_text(cmd)` gives the shortcut as shown in menus ("Strg+S").
   An editor that owns the whole document history can call `capture_shortcut(vk, mods)`
   before its widgets to reserve an exact chord, including one normally owned by a textbox.

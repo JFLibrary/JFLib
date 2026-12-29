@@ -52,7 +52,7 @@ expect text:"Ein breiter Tooltip am linken Rand des Hauptfensters" rect -110 88 
 rclick #7812
 expect menuitem:"Öffnen" rect 556 376 148 32
 click menuitem:"Anordnen"
-expect menuitem:"Nach vorne" rect 394 449 158 32
+expect menuitem:"Nach vorne" rect 422 449 130 32
 shot build/popup_edges/context_out.png desktop
 click menuitem:"Nach hinten"
 expect menuitem:"Öffnen" missing
@@ -64,7 +64,7 @@ click 300,200
 expect menuitem:"Eigenschaften" missing
 # the drop-down at the right edge: its menu ends at the button's right edge (inside)
 click #7800
-expect menuitem:"Ausschneiden" rect 448 92 136 32
+expect menuitem:"Ausschneiden" rect 464 92 120 32
 key down enter
 expect text:"Zuletzt: Ausschneiden" exists
 # ---- the window in the bottom right corner of the screen: no room below / to the right
@@ -75,7 +75,7 @@ key esc
 rclick #7812
 expect menuitem:"Öffnen" rect 400 231 148 32
 click menuitem:"Anordnen"
-expect menuitem:"Nach vorne" rect 238 300 158 32
+expect menuitem:"Nach vorne" rect 266 300 130 32
 shot build/popup_edges/context_flipped.png desktop
 key esc esc
 expect menuitem:"Öffnen" missing

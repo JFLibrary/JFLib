@@ -3,7 +3,8 @@
 //   flyout_pad / flyout_box / flyout_frame     4 DIP padding, BOX_V | PAD_4; soft shadow,
 //                                              flyout fill, 1 px stroke, 8 DIP corners
 //   menu_item_h / menu_item_size / menu_item   32 DIP rows: 11 [+ 28 icon / check column (x 2
-//                                              with MIF_TWOCOL)] + label [+ 24 + accelerator]
+//                                              with MIF_TWOCOL, none with MIF_NOCOL)] + label
+//                                              [+ 24 + accelerator]
 //                                              [+ 36 chevron] + 11, at least 120 DIP
 //   menu_sep_size / menu_sep                   9 DIP, a hairline 4 DIP past both sides
 //   menubar_item_size / menubar_item           label + 24, 32 high; mnemonic underline
@@ -215,7 +216,7 @@ fn menu_item_size(ui: &mut Ui, sp: &mut Sp) -> (i32, i32) {
     }
     // natural width: 11 [+ 16 + 12] + label [+ 24 + accel] [+ 24 + 12] + 11
     let mut w = ui.dp(22);
-    if mf & MIF_LIST == 0 {
+    if mf & (MIF_LIST | MIF_NOCOL) == 0 {
         let c = ui.dp(28);
         w += c;
         if mf & MIF_TWOCOL != 0 {
@@ -286,7 +287,7 @@ fn menu_item(ui: &mut Ui, sp: &Sp) {
     }
     // label
     let mut x = ui.dp(11);
-    if mf & MIF_LIST == 0 {
+    if mf & (MIF_LIST | MIF_NOCOL) == 0 {
         let c = ui.dp(28);
         x += c;
         if mf & MIF_TWOCOL != 0 {
