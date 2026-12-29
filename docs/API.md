@@ -419,8 +419,8 @@ Command line (every app):
   --shot FILE.png     headless: render the first frame, write a PNG, exit
   --script FILE       headless: run a UI test script (auto.rs)
   --dump              headless: print the widget tree (JSON lines) after --shot
-  --agent-json, --agent-mcp   headless: an agent's session over stdin and stdout (agent.rs); what is
-                      printed otherwise goes to stderr
+  --agent-json, --agent-mcp   headless: an agent's session over stdin and stdout (agent.rs);
+                      plat::write_stdout goes to stderr until the process ends (println! does not)
   --size WxH          client size in DIP (default: the AppDesc)
   --scale PERCENT     headless scale (100 = 96 dpi)
   --theme light|dark  force a theme (default: AppDesc flags, else the system)
@@ -13139,9 +13139,10 @@ LINE_LIMIT: usize = 1_048_576
   Finish a stream; a final nonempty record need not end in a newline.
 
 - **`fn serve_stdio(mut process: impl FnMut(&[u8]) -> Option<String>) -> i32`**
-  Run an explicitly selected stdio session. Only protocol responses reach stdout: what the
-  program prints meanwhile (`plat::write_stdout`) goes to stderr, where stream failures are
-  reported too. Application startup must select this path.
+  Run an explicitly selected stdio session. stdout is for protocol responses: what the program
+  writes with `plat::write_stdout` meanwhile goes to stderr, where stream failures are reported
+  too. `println!` of a program with std and `rt::os::write_stdout` go past that and must not be
+  used in a session. Application startup must select this path.
 
 ### `agent_io/src/ipc.rs`
 
@@ -33008,8 +33009,9 @@ with std and rt::os::write_stdout go past it.
 ```
 
 - **`fn write_stdout(b: &[u8])`**
-  Write bytes to standard output, or to standard error while an agent session has standard output for
-  its protocol (--agent-json, --agent-mcp, `agent_io::serve_stdio`)
+  Write bytes to standard output, or to standard error while a protocol has standard output: during
+  `agent_io::serve_stdio`, and in an app started with --agent-json or --agent-mcp from before
+  `App::init` until the process ends
 
 ### `plat/hosted.rs`
 
@@ -37042,7 +37044,8 @@ Bounded control-channel IO primitives. Only explicitly enabled callers read stdi
 
 - **`fn read_stdin(bytes: &mut [u8]) -> Result<usize, u32>`** *(Windows)*
   Read bytes from the process standard input. Zero denotes clean EOF.
-  Diagnostics use `write_stderr`; protocol responses use `write_stdout`.
+  Diagnostics use `write_stderr`. The responses of an agent session are `agent_io::serve_stdio`'s
+  to write: `write_stdout` goes to stderr while it runs.
 
 - **`fn read_stdin(bytes: &mut [u8]) -> Result<usize, u32>`** *(Linux)*
   Read bytes from the process standard input, retrying interrupted system calls and waiting

@@ -1,7 +1,8 @@
 // Bounded control-channel IO primitives. Only explicitly enabled callers read stdin.
 
 /// Read bytes from the process standard input. Zero denotes clean EOF.
-/// Diagnostics use `write_stderr`; protocol responses use `write_stdout`.
+/// Diagnostics use `write_stderr`. The responses of an agent session are `agent_io::serve_stdio`'s
+/// to write: `write_stdout` goes to stderr while it runs.
 #[cfg(windows)]
 pub fn read_stdin(bytes: &mut [u8]) -> Result<usize, u32> {
     #[link(name = "kernel32", kind = "raw-dylib")]

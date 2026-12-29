@@ -11,8 +11,8 @@
 //   --shot FILE.png     headless: render the first frame, write a PNG, exit
 //   --script FILE       headless: run a UI test script (auto.rs)
 //   --dump              headless: print the widget tree (JSON lines) after --shot
-//   --agent-json, --agent-mcp   headless: an agent's session over stdin and stdout (agent.rs); what is
-//                       printed otherwise goes to stderr
+//   --agent-json, --agent-mcp   headless: an agent's session over stdin and stdout (agent.rs);
+//                       plat::write_stdout goes to stderr until the process ends (println! does not)
 //   --size WxH          client size in DIP (default: the AppDesc)
 //   --scale PERCENT     headless scale (100 = 96 dpi)
 //   --theme light|dark  force a theme (default: AppDesc flags, else the system)

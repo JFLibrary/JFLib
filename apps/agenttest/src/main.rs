@@ -1312,13 +1312,28 @@ impl ui::App for Noisy {
     }
 }
 
+/// a whole request into the child's stdin, 5 s at most -> it is in
+fn send(child: &mut plat::process::Child, mut request: &[u8]) -> bool {
+    let deadline = plat::time_us() + 5_000_000;
+    while !request.is_empty() && plat::time_us() < deadline {
+        match child.write_stdin(request) {
+            Ok(Some(n)) => request = &request[n..],
+            Ok(None) => plat::sleep_ms(2),
+            Err(_) => return false,
+        }
+    }
+    request.is_empty()
+}
+
 /// a session over the real pipes: this program started again as the noisy app.  Each line on its stdout is a response,
 /// what the app and the library print is on its stderr
 fn stdout_checks(checks: &mut Checks) {
     let Some(exe) = plat::current_exe() else {
         return checks.check("stdout_own_program", false);
     };
-    let command = plat::process::Command { program: &exe, args: &["--noisy", "--agent-json"], cwd: None, env: &[] };
+    // (jfgui_SOUNDS=0 of whoever runs the suite would leave the sound's line out)
+    let env = [("jfgui_SOUNDS", Some("1"))];
+    let command = plat::process::Command { program: &exe, args: &["--noisy", "--agent-json"], cwd: None, env: &env };
     let Ok(mut child) = command.spawn() else {
         return checks.check("stdout_session_starts", false);
     };
@@ -1349,16 +1364,19 @@ fn stdout_checks(checks: &mut Checks) {
         }
         String::from_utf8_lossy(&out).into_owned()
     };
-    let _ = child.write_stdin(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"state/inspect\",\"params\":{}}\n");
-    let state = read(&mut child, Some(1));
+    let mut sent = send(&mut child, b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"state/inspect\",\"params\":{}}\n");
+    let state = if sent { read(&mut child, Some(1)) } else { String::new() };
     // the revision the click needs: of the first response, wherever that line is
     let revision = state.lines().find_map(|l| json::parse(l.as_bytes()).ok())
         .and_then(|v| v.get("result")?.get("revision")?.as_u64()).unwrap_or(0);
     let click = format!(
         "{{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"actions/execute\",\"params\":{{\"action\":\"ui.click\",\"input\":{{\"id\":{NOISY_BUTTON}}},\"expectedRevision\":{revision}}}}}\n"
     );
-    let _ = child.write_stdin(click.as_bytes());
-    read(&mut child, Some(2));
+    sent = sent && send(&mut child, click.as_bytes());
+    checks.check("stdout_requests_sent", sent);
+    if sent {
+        read(&mut child, Some(2));
+    }
     child.close_stdin();
     let stdout = read(&mut child, None);
     let stderr = String::from_utf8_lossy(&err).into_owned();
