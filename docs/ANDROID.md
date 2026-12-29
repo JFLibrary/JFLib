@@ -683,7 +683,7 @@ Offen nach AN4:
 - CI: ein Job auf einem Ubuntu-Runner mit KVM, der den Emulator (x86-64, API 35) startet und `coretest`,
   `plattest` und `asynctest` im Test-APK laufen lässt. Ohne fremde Actions, mit `sdkmanager` und `emulator`.
 - Dokumentation: [API.md](API.md) (welche Module auf Android da sind), [GUIDE.md](GUIDE.md), die Tabelle der Plattformen im
-  README, CHANGELOG, `lib/jflib/docs`, die Website (Plattformen), [ROADMAP.md](ROADMAP.md) §9.
+  README, CHANGELOG, `lib/jflib/docs`, die Website (Plattformen), [ROADMAP_2026.md](ROADMAP_2026.md) §9.
 
 **Fertig, wenn:** der CI-Job grün ist und die Dokumentation Android so beschreibt, wie es ist.
 

@@ -14,6 +14,8 @@
 //                                 `expect theme error`; the theme stays) / no app theme
 //   style NAME                    another style linked into the app (Ui::set_style)
 //   move S          down [S] [l|r|m]    up [S] [l|r|m]      click S [l|r|m] [shift|ctrl|alt]...
+//                   (while a button is down the pointer stays with the window of the press: move
+//                   and up over another window reach the first one, as with drag)
 //   rclick S        dblclick S [shift|ctrl|alt]...
 //                   drag S1 S2 [steps] [hold MS] [shift|ctrl|alt|right|middle]...
 //                   drag ... hold MS   the button rests MS ms before the first move (like
@@ -264,6 +266,8 @@ pub(crate) struct S {
     sc_x: i32,
     sc_y: i32,
     sc_pdata: u32,
+    /// what is held down: the mouse's (or pen's) buttons, the fingers
+    held: [Held; 2],
     /// the id of the next raw finger event (`finger N ...`)
     finger_id: u32,
     warn_mark: u32,
@@ -293,6 +297,7 @@ impl Default for S {
             sc_x: 0,
             sc_y: 0,
             sc_pdata: 0,
+            held: Default::default(),
             finger_id: 0,
             warn_mark: 0,
             sc_scope: -1, // `window` scope: window id, -1 = any
@@ -300,6 +305,19 @@ impl Default for S {
             theme_err: None,
         }
     }
+}
+
+/// the buttons (or fingers) that are down and the window of the first press: the pointer stays
+/// with it until the last one is up
+#[derive(Clone, Copy, Default)]
+struct Held {
+    down: u32,
+    win: u32,
+    /// its app id: another window may have the index by now
+    id: u32,
+    /// where the pointer is (px of that window)
+    x: i32,
+    y: i32,
 }
 
 /// a resolved selector: a semantic record, or a point (a zero record)
@@ -460,12 +478,12 @@ fn parse_button(p: &[u8]) -> u32 {
     }
 }
 
-// is_button(p): the next word is a button and no target (down / up without one: `up r`); as a
+// button_word(p) -> BTN_* when the next word is a button (down / up: `up r`, `down "x" r`); as a
 // whole word, since list:"...", link:"...", radio:"..." and menuitem:"..." begin like one; its
 // case does not matter, as in parse_button
-fn is_button(p: &[u8]) -> bool {
+fn button_word(p: &[u8]) -> Option<u32> {
     let w = p.split(|&c| c == b' ' || c == b'\t').next().unwrap_or(p);
-    ["l", "r", "m", "left", "right", "middle"].iter().any(|b| w.eq_ignore_ascii_case(b.as_bytes()))
+    ["l", "r", "m", "left", "right", "middle"].iter().any(|b| w.eq_ignore_ascii_case(b.as_bytes())).then(|| parse_button(w))
 }
 
 // chord(p) -> (modifiers, virtual key, the rest after the chord's word): "ctrl+shift+f3"; None
@@ -848,6 +866,12 @@ impl Ui {
     // script_exec(line) -> true = quit
     fn script_exec(&mut self, app: &mut dyn App, line: &[u8]) -> bool {
         self.sc.line = line.to_vec(); // a copy of the line for messages
+        // a window of a press that closed lost the pointer for good, also when it opens again
+        for finger in [false, true] {
+            if self.held_window(finger).is_none() {
+                self.sc.held[finger as usize] = Held::default();
+            }
+        }
         let mut l = skip_ws(line);
         if l.is_empty() || l[0] == b'#' {
             return false;
@@ -1543,6 +1567,7 @@ impl Ui {
 
     // queue an event of window w without a position (focus in / out), processed by the caller
     fn push_window_event(&mut self, typ: u8, w: u32) {
+        self.hold_focus(typ, w);
         let ev = Event { typ, btn: 0, mods: self.sc.script_mods as u8, win: (w & (WIN_MAX as u32 - 1)) as u8, x: 0, y: 0, data: 0 };
         plat::evq_push(ev);
     }
@@ -1552,6 +1577,10 @@ impl Ui {
         // a finger: its id in the button (plat::finger_event), the sample is new
         let finger = matches!(typ, plat::E_MOVE | plat::E_DOWN | plat::E_UP) && (data >> plat::PD_TYPE_SHIFT) & 3 == PTR_TOUCH;
         let btn = if finger { self.sc.finger_id } else { btn };
+        if matches!(typ, plat::E_MOVE | plat::E_DOWN | plat::E_UP) {
+            self.hold(finger, typ, btn, w, x, y);
+        }
+        self.hold_focus(typ, w);
         let ev = Event {
             typ,
             btn: btn as u8,
@@ -1565,9 +1594,52 @@ impl Ui {
         self.process_events(app);
     }
 
-    // mouse_to(x, y): move the pointer (px of window sel_win)
+    // hold(finger, typ, btn, w, x, y): the pointer (or finger btn) moves, button btn goes down or
+    // up at (x, y) px of window w
+    fn hold(&mut self, finger: bool, typ: u8, btn: u32, w: u32, x: i32, y: i32) {
+        let mut h = self.sc.held[finger as usize];
+        let bit = 1 << (btn & 31);
+        if typ == plat::E_DOWN {
+            if self.held_window(finger).is_none() {
+                h = Held { down: 0, win: w, id: self.m.win.recs[w as usize & (WIN_MAX - 1)].id, x, y };
+            }
+            h.down |= bit;
+        } else if typ == plat::E_UP {
+            h.down &= !bit;
+        }
+        if h.win == w {
+            (h.x, h.y) = (x, y);
+        }
+        self.sc.held[finger as usize] = h;
+    }
+
+    // hold_focus(typ, w): a window that loses the keyboard lets the buttons go, as the system does
+    // (input_event: mbtn = 0)
+    fn hold_focus(&mut self, typ: u8, w: u32) {
+        if typ == plat::E_FOCUS_OUT && self.sc.held[0].win == w {
+            self.sc.held[0] = Held::default();
+        }
+    }
+
+    // held_window(finger): the window that has the pointer (the finger), None: nothing is down,
+    // or that window is closed or hidden by now
+    fn held_window(&self, finger: bool) -> Option<u32> {
+        let h = self.sc.held[finger as usize];
+        let there = h.win == 0 || self.uiw_drawable(h.win) && self.m.win.recs[h.win as usize & (WIN_MAX - 1)].id == h.id;
+        (h.down != 0 && there).then_some(h.win)
+    }
+
+    // the pointer of down / up / move is a finger (`pointer touch`)
+    fn pointer_is_finger(&self) -> bool {
+        (self.sc.sc_pdata >> plat::PD_TYPE_SHIFT) & 3 == PTR_TOUCH
+    }
+
+    // mouse_to(x, y): move the pointer (px of window sel_win); while a button is down it stays
+    // with the window of the press, as the system's pointer does
     fn mouse_to(&mut self, app: &mut dyn App, x: i32, y: i32) {
-        self.sc.sc_win = self.sc.sel_win;
+        let held = self.held_window(self.pointer_is_finger());
+        let (x, y) = held.map_or((x, y), |w| self.point_in(x, y, self.sc.sel_win, w));
+        self.sc.sc_win = held.unwrap_or(self.sc.sel_win);
         self.sc.sc_x = x;
         self.sc.sc_y = y;
         let d = self.sc.sc_pdata;
@@ -1584,18 +1656,35 @@ impl Ui {
 
     // down [S] [btn] / up [S] [btn]
     fn sc_button(&mut self, app: &mut dyn App, a: &[u8], typ: u8) {
+        let target = !a.is_empty() && button_word(a).is_none();
         let mut rest = a;
-        if !a.is_empty() && !is_button(a) {
+        if target {
             let (s, r) = self.resolve(a);
             if s.is_none() {
                 self.sel_fail();
                 return;
             }
-            let (x, y) = (self.sc.sel_x, self.sc.sel_y);
-            self.mouse_to(app, x, y);
             rest = skip_ws(r);
         }
-        let b = parse_button(rest);
+        let mut b = BTN_LEFT;
+        if let Some(w) = button_word(rest) {
+            b = w;
+            rest = next_word(rest);
+        }
+        if !rest.is_empty() {
+            let mut d = if typ == plat::E_DOWN { b"unknown down option ".to_vec() } else { b"unknown up option ".to_vec() };
+            d.extend_from_slice(rest);
+            self.fail(&d);
+            return;
+        }
+        if target {
+            let (x, y) = (self.sc.sel_x, self.sc.sel_y);
+            self.mouse_to(app, x, y);
+        } else if let Some(w) = self.held_window(self.pointer_is_finger()) {
+            // (`close window`, `dragover` name another window, a finger another place)
+            let h = self.sc.held[self.pointer_is_finger() as usize];
+            (self.sc.sc_win, self.sc.sc_x, self.sc.sc_y) = (w, h.x, h.y);
+        }
         let (x, y, d) = (self.sc.sc_x, self.sc.sc_y, self.sc.sc_pdata);
         self.inject(app, typ, b, x, y, d);
     }
@@ -1676,8 +1765,9 @@ impl Ui {
             self.sc.sc_pdata = plat::evq_pen_data(p0, pen_type, 0, 0); // pressure P0 at the press
         }
         self.mouse_to(app, bx, by);
-        let d = self.sc.sc_pdata;
-        self.inject(app, plat::E_DOWN, btn, bx, by, d);
+        // (sc_x, sc_y: with another button down the points are those of the window of its press)
+        let (x, y, d) = (self.sc.sc_x, self.sc.sc_y, self.sc.sc_pdata);
+        self.inject(app, plat::E_DOWN, btn, x, y, d);
         self.advance_time(app, hold);
         for i in 1..=steps {
             if pen_type != 0 {
@@ -1691,8 +1781,8 @@ impl Ui {
             self.mouse_to(app, x, y);
             self.advance_time(app, 16);
         }
-        let d = self.sc.sc_pdata;
-        self.inject(app, plat::E_UP, btn, ex, ey, d);
+        let (x, y, d) = (self.sc.sc_x, self.sc.sc_y, self.sc.sc_pdata); // at the end, the last move
+        self.inject(app, plat::E_UP, btn, x, y, d);
         self.sc.script_mods = saved_mods;
         self.sc.sc_pdata = saved_pdata; // (PN1) the pointer's data as before
     }
@@ -1932,17 +2022,19 @@ impl Ui {
 
     // point_to_window(from, to): sel_x / sel_y (px of window `from`) as px of window `to`
     fn point_to_window(&mut self, from: u32, to: u32) {
+        (self.sc.sel_x, self.sc.sel_y) = self.point_in(self.sc.sel_x, self.sc.sel_y, from, to);
+    }
+
+    // point_in(x, y, from, to) -> (x, y), px of window `from`, as px of window `to`
+    fn point_in(&self, x: i32, y: i32, from: u32, to: u32) -> (i32, i32) {
         if from == to {
-            return;
+            return (x, y);
         }
         let dpi = self.win_dpi(from);
         let (dx, dy) = self.uiw_desk_pos(from);
-        let x = dx + px2dip_at(self.sc.sel_x, dpi);
-        let y = dy + px2dip_at(self.sc.sel_y, dpi);
         let (tx, ty) = self.uiw_desk_pos(to);
         let tdpi = self.win_dpi(to);
-        self.sc.sel_x = dp_at(x - tx, tdpi);
-        self.sc.sel_y = dp_at(y - ty, tdpi);
+        (dp_at(dx + px2dip_at(x, dpi) - tx, tdpi), dp_at(dy + px2dip_at(y, dpi) - ty, tdpi))
     }
 
     // pointer mouse | pen [P [TX TY]] | eraser [P [TX TY]] | touch -- (PN1) pen data of the
@@ -2922,14 +3014,14 @@ impl Ui {
                     self.sc.sel_win = win;
                     self.mouse_to(app, a.0, a.1);
                     self.sc.script_mods = mods;
-                    let d = self.sc.sc_pdata;
-                    self.inject(app, plat::E_DOWN, btn, a.0, a.1, d);
+                    let (x, y, d) = (self.sc.sc_x, self.sc.sc_y, self.sc.sc_pdata);
+                    self.inject(app, plat::E_DOWN, btn, x, y, d);
                     for i in 1..=n as i32 {
                         let (x, y) = (a.0 + (b.0 - a.0) * i / n as i32, a.1 + (b.1 - a.1) * i / n as i32);
                         t.push(self.bench_frame(app, |ui, app| ui.mouse_to(app, x, y)));
                     }
-                    let d = self.sc.sc_pdata;
-                    self.inject(app, plat::E_UP, btn, b.0, b.1, d);
+                    let (x, y, d) = (self.sc.sc_x, self.sc.sc_y, self.sc.sc_pdata);
+                    self.inject(app, plat::E_UP, btn, x, y, d);
                     self.sc.script_mods = saved;
                 }
                 Kind::Wheel { at, dy, mods, win } => {

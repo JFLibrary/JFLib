@@ -98,6 +98,8 @@
 //                                          through AppKit's accessibility entry points (a window),
 //                                          iOS through UIAccessibility under UIKit (simapp);
 //                                          a11y-show: the demo by hand, for a screen reader
+//   plattest --test caps                   (t_caps.rs) what plat::capabilities() reports against what
+//                                          a call of each service says
 //   plattest --test share / share-ui       (t_share.rs) the system's share sheet: the contract and
 //                                          CAP_SHARE; share-ui (Windows, macOS) a real window opens
 //                                          the sheet and closes it again -> SHARE_CANCELLED
@@ -263,6 +265,7 @@ mod t_a11y_rich;
 // what that tree costs per frame
 mod t_a11y_cost;
 mod t_async;
+mod t_caps;
 mod t_atomics;
 // how parallel_for scales with the threads (big.LITTLE: how many workers)
 mod t_poolbench;
@@ -616,6 +619,7 @@ fn plattest() -> i32 {
         Some("ipad") => t_ipad::t_ipad,                // iOS on an iPad under UIKit (simapp): sizes, menu bar, pointer (AP9)
         Some("bookmarks") => t_bookmarks::t_bookmarks,  // iOS: the bookmarks of chosen files
         Some("ios") => t_ios::t_ios,                  // iOS under UIKit (simapp): screen on, text size, turning
+        Some("caps") => t_caps::t_caps,               // plat::capabilities(): every service called
         Some("share") => t_share::t_share,            // plat::share: the contract, CAP_SHARE
         Some("share-ui") => t_share::t_share_ui,      // Windows, macOS, a real window: the sheet opened and closed
         Some("scan") => t_scan::t_scan,               // plat::scan: the contract
@@ -666,6 +670,7 @@ fn t_all(t: &mut T) {
     t_ini(t);
     t_cpu(t);
     t_evq(t);
+    t_caps::t_caps(t);
 }
 
 // ---------------------------------------------------------------- helpers

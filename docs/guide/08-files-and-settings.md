@@ -468,6 +468,9 @@ let r = d.end();                                   // 0: on its way to the print
 | Android | the pages, or the app's own PDF, go to the system's `PrintManager` as a PDF at `end()` |
 | macOS, iOS, browser | not yet: `begin` returns `ERR_UNSUPPORTED`, outside the test variant |
 
+Ask before you offer it: `plat::capabilities().supports(plat::CAP_PRINT_PAGES)`. `CAP_PRINT` stands for
+`plat::print`, one page. macOS has that, iOS and the browser do not.
+
 On Android there is no dialog before the pages. It comes after `end` returned, so 0 means that the dialog has the
 job. There the user chooses a printer or "Save as PDF", paper, copies and pages, and sees a preview.
 `plat::print` does the same with one page.

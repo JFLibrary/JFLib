@@ -199,8 +199,8 @@ impl Off {
         let id = dev.queue().submit([e.finish()?])?;
         s.submitted(id);
         self.used = true;
-        if !dev.wait(id, 20_000_000_000)? {
-            return Err(GpuError::Unsupported("the GPU did not finish within 20 s"));
+        if !dev.wait(id, 60_000_000_000)? {
+            return Err(GpuError::Unsupported("the GPU did not finish within 60 s"));
         }
         let mut raw = vec![0u8; self.rb.size() as usize];
         self.rb.read(0, &mut raw)?;

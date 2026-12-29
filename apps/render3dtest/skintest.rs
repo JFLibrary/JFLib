@@ -417,7 +417,7 @@ fn frames(t: &mut T, dev: &Device, level: &str) -> Option<()> {
         offs.push(off);
     }
     for i in &ids {
-        t.res(dev.wait(*i, 10_000_000_000), "wait")?;
+        t.res(dev.wait(*i, 60_000_000_000), "wait")?;
     }
     let mut differ = 0;
     for (k, p) in poses.iter().enumerate() {

@@ -238,7 +238,9 @@ fn read_back(g: &mut Target, frame: u64, raw: &mut Vec<u8>) -> gpu::Result<Optio
     e.texture_barrier(&g.t, Layout::CopySrc, Layout::Sampled);
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let id = g.dev.queue().submit([e.finish()?])?;
-    if !g.dev.wait(id, 5_000_000_000)? {
+    // (a software GPU compiles the shaders with its first picture: some seconds on a processor with few cores)
+    let software = g.dev.info().kind == gpu::AdapterKind::Cpu;
+    if !g.dev.wait(id, if software { 30_000_000_000 } else { 5_000_000_000 })? {
         return Err(GpuError::Timeout);
     }
     raw.resize(rb.size() as usize, 0);

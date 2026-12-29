@@ -1,4 +1,5 @@
 #!args --hostile
+#!serial limits of a second, which fail beside the other scripts on a slow machine
 # codectest is a console program: --hostile runs the crafted JPEG XL / JPEG XR inputs of
 # hostile.rs (refused quickly, no panic, no gigabyte allocations) and their controls, and ignores
 # the script (build_rs.py test passes --script); a failing check exits with code 1

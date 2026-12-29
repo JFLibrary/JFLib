@@ -494,23 +494,25 @@ pub fn run(dir: &str, args: &[String]) -> i32 {
     };
     let t2 = plat::time_us();
     out(&format!("Stilprobe: gebaut in {:.1} s, glTF ({} MB, Texturen {tex}) in {:.1} s\n", (t1 - t0) as f64 / 1e6, glb.len() / 1_000_000, (t2 - t1) as f64 / 1e6));
+    // --skip-without-gpu (the suite, tests/stilprobe_bild.uis): a machine without a usable GPU is no failure, another
+    // error of the GPU is one
+    let no_gpu = |e: gpu::GpuError| {
+        let none = matches!(e, GpuError::NoLoader | GpuError::NoAdapter | GpuError::Disabled | GpuError::Unsupported(_));
+        let skip = none && args.iter().any(|a| a == "--skip-without-gpu");
+        out(&format!("{}modeltool: keine GPU: {e}\n", if skip { "SKIP " } else { "" }));
+        if skip { 0 } else { 2 }
+    };
     let inst = match gpu::Instance::with(&InstanceDesc { app_name: "modeltool", validate: false }) {
         Ok(i) => i,
-        Err(e) => {
-            out(&format!("modeltool: keine GPU: {e}\n"));
-            return 2;
-        }
+        Err(e) => return no_gpu(e),
     };
-    let Ok(adapter) = inst.adapter() else {
-        out("modeltool: keine GPU\n");
-        return 2;
+    let adapter = match inst.adapter() {
+        Ok(a) => a,
+        Err(e) => return no_gpu(e),
     };
     let dev = match adapter.create_device(&DeviceDesc::DEFAULT) {
         Ok(d) => d,
-        Err(e) => {
-            out(&format!("modeltool: GPU: {e}\n"));
-            return 2;
-        }
+        Err(e) => return no_gpu(e),
     };
     let q = Quality::of(&dev);
     let mut st = match stage(&dev, &doc, &run.model) {

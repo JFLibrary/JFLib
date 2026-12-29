@@ -27,6 +27,7 @@ pub fn t_clip(t: &mut T) {
         t.check(!clip_set_many(&[(CLIP_TEXT, b"x")]), "clip: no clipboard, set_many answers false too");
         return;
     }
+    t.check(capabilities().supports(CAP_CLIPBOARD_TEXT | CAP_CLIPBOARD_RICH | CAP_CLIPBOARD_IMAGE), "clip: capabilities() reports text, rich text and images");
     t.check(clip_has(CLIP_TEXT), "clip: text is offered");
     let got = clip_get(CLIP_TEXT);
     t.check(got.as_deref() == Some(text.as_bytes()), &format!("clip: the text comes back ({:?})", got.as_deref().map(alloc::string::String::from_utf8_lossy)));

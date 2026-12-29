@@ -20,7 +20,32 @@ def instruction(text):
     return run
 
 
-def run(invoke, rel, out, parts, zip_parts, root):
+def split(node):
+    """a simple field as the runs of a complex one, its instruction one character a run, with a stale result"""
+    code = node.get(W + 'instr')
+    cache = ET.Element(W + 'r')
+    ET.SubElement(cache, W + 't').text = 'STALE'
+    return [marker('begin'), *(instruction(c) for c in code), marker('separate'), cache, marker('end')]
+
+
+def rewritten(parts, zip_parts, rewrite):
+    """the sample document with every simple field replaced by what rewrite(field) gives -> the file's bytes"""
+    document = ET.fromstring(parts['word/document.xml'])
+    for p in document.findall(W + 'body/' + W + 'p'):
+        for node in list(p):
+            if node.tag == W + 'fldSimple':
+                index = list(p).index(node)
+                replacement = rewrite(node)
+                p.remove(node)
+                for n in reversed(replacement):
+                    p.insert(index, n)
+    data = dict(parts)
+    data['word/document.xml'] = ET.tostring(document, encoding='utf-8', xml_declaration=True)
+    return zip_parts(data)
+
+
+def write_fixtures(parts, zip_parts, root):
+    """what rich_field_remove.uis and rich_fields.uis open (prepare.py writes it before the scripts, check.py too)"""
     reordered = ET.fromstring(parts['word/document.xml'])
     body = reordered.find(W+'body')
     bibliography = body[1]
@@ -29,20 +54,14 @@ def run(invoke, rel, out, parts, zip_parts, root):
     data = dict(parts)
     data['word/document.xml'] = ET.tostring(reordered, encoding='utf-8', xml_declaration=True)
     (root/'build/jfword-fields-before.docx').write_bytes(zip_parts(data))
+    (root/'build/jfword-complex-fields.docx').write_bytes(rewritten(parts, zip_parts, split))
+
+
+def run(invoke, rel, out, parts, zip_parts, root):
+    write_fixtures(parts, zip_parts, root)
     def probe(name, rewrite, accepted=True):
-        document = ET.fromstring(parts['word/document.xml'])
-        for p in document.findall(W + 'body/' + W + 'p'):
-            for node in list(p):
-                if node.tag == W + 'fldSimple':
-                    index = list(p).index(node)
-                    replacement = rewrite(node)
-                    p.remove(node)
-                    for n in reversed(replacement):
-                        p.insert(index, n)
-        data = dict(parts)
-        data['word/document.xml'] = ET.tostring(document, encoding='utf-8', xml_declaration=True)
         path = out / f'complex-{name}.docx'
-        path.write_bytes(zip_parts(data))
+        path.write_bytes(rewritten(parts, zip_parts, rewrite))
         saved = out / f'complex-{name}-saved.docx'
         if not accepted:
             saved.write_bytes(b'UNCHANGED')
@@ -59,14 +78,6 @@ def run(invoke, rel, out, parts, zip_parts, root):
             assert 'STALE' not in ''.join(canonical.itertext())
             assert 'Lovelace' in ''.join(canonical.itertext())
         invoke('--check-docx', rel(saved))
-        if name == 'split':
-            (root / 'build/jfword-complex-fields.docx').write_bytes(path.read_bytes())
-
-    def split(node):
-        code = node.get(W + 'instr')
-        cache = ET.Element(W + 'r')
-        ET.SubElement(cache, W + 't').text = 'STALE'
-        return [marker('begin'), *(instruction(c) for c in code), marker('separate'), cache, marker('end')]
 
     probe('split', split)
     probe('no-cache', lambda n: [marker('begin'), instruction(n.get(W + 'instr')), marker('end')])

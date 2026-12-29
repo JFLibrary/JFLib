@@ -47,7 +47,7 @@ fn lesen(dev: &Device, sz: &mut Szene) -> Result<f32, String> {
     e.copy_buffer(von, 0, &rb, 0, 16);
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let id = dev.queue().submit([e.finish().map_err(g)?]).map_err(g)?;
-    dev.wait(id, 20_000_000_000).map_err(g)?;
+    dev.wait(id, 60_000_000_000).map_err(g)?;
     let mut b = [0u8; 16];
     rb.read(0, &mut b).map_err(g)?;
     Ok(f32::from_le_bytes([b[0], b[1], b[2], b[3]]))

@@ -466,6 +466,8 @@ pub(crate) struct Exts {
     pub physical_drm: bool,
     /// (GAME2 L2) VK_EXT_memory_budget (Device::memory_budget)
     pub memory_budget: bool,
+    /// the largest buffer the driver makes (maintenance4, Vulkan 1.3; u64::MAX: it does not say)
+    pub max_buffer: u64,
 }
 
 /// a GPU of the system
@@ -585,8 +587,11 @@ fn probe(sh: &Arc<InstShared>, pd: vk::PhysicalDevice) -> Adapter {
         queue_foreign: ext(b"VK_EXT_queue_family_foreign\0"),
         physical_drm: ext(b"VK_EXT_physical_device_drm\0"),
         memory_budget: ext(b"VK_EXT_memory_budget\0") && f.get_physical_device_memory_properties2.is_some(),
+        max_buffer: u64::MAX,
     };
-    // properties: base, driver, subgroups, descriptor indexing
+    // properties: base, driver, subgroups, descriptor indexing, the largest buffer
+    let mut m4: vk::PhysicalDeviceMaintenance4Properties = vk::Zero::zero();
+    m4.s_type = vk::STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_4_PROPERTIES;
     let mut dip: vk::PhysicalDeviceDescriptorIndexingProperties = vk::Zero::zero();
     dip.s_type = vk::STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES;
     let mut sub: vk::PhysicalDeviceSubgroupProperties = vk::Zero::zero();
@@ -606,6 +611,7 @@ fn probe(sh: &Arc<InstShared>, pd: vk::PhysicalDevice) -> Adapter {
     exts.dmabuf = exts.dmabuf && (v12 || ext(b"VK_KHR_image_format_list\0"));
     let has_drv = v12 || exts.driver_properties_khr;
     if api >= vk::API_VERSION_1_3 {
+        size_ctl.p_next = &mut m4 as *mut _ as *mut c_void;
         dip.p_next = &mut size_ctl as *mut _ as *mut c_void;
     }
     sub.p_next = if v12 { &mut dip as *mut _ as *mut c_void } else { core::ptr::null_mut() };
@@ -614,6 +620,9 @@ fn probe(sh: &Arc<InstShared>, pd: vk::PhysicalDevice) -> Adapter {
     // SAFETY: the chain's structures live on this stack frame.
     unsafe { (f.get_physical_device_properties2)(pd, &mut p2) };
     let props = p2.properties;
+    if m4.max_buffer_size != 0 {
+        exts.max_buffer = m4.max_buffer_size;
+    }
     let lim = props.limits;
 
     // features: Vulkan 1.0 + 1.1/1.2/1.3 structures, or the extension structures on 1.1

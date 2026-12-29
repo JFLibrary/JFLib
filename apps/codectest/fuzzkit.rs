@@ -1,4 +1,4 @@
-// fuzzkit -- fixed-seed mutation fuzzing for the test apps (U25, docs/ROADMAP.md section 13,
+// fuzzkit -- fixed-seed mutation fuzzing for the test apps (U25, docs/ROADMAP_2026.md section 13,
 // "Fuzzing der Datei-Parser"). codectest includes it, and so do jfWord and coretest through
 // #[path]. It needs nothing but alloc and plat.
 //

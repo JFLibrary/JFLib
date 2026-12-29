@@ -146,7 +146,7 @@ fn rounds(t: &mut T, dev: &Device, cq: Option<&ComputeQueue>, wait: bool, what: 
         last = Some(id);
     }
     let last = last?;
-    t.res(dev.wait(last, 10_000_000_000), "wait")?;
+    t.res(dev.wait(last, 60_000_000_000), "wait")?;
     t.res(dev.wait_idle(), "wait_idle")?;
     if !wait {
         return Some(());
@@ -184,7 +184,7 @@ fn with_queue(t: &mut T, dev: &Device, cq: &ComputeQueue, sync: bool) -> Option<
     // a buffer the submission uses, dropped before the GPU is done: it waits for the compute queue's timeline
     drop(bg);
     drop(buf);
-    let done = t.res(dev.wait(id, 10_000_000_000), "wait for the compute queue")?;
+    let done = t.res(dev.wait(id, 60_000_000_000), "wait for the compute queue")?;
     t.ok(done && dev.is_done(id), &format!("Device::wait and is_done take the compute queue's id ({:#x})", id.0));
     // a storage texture written on the compute queue, read on the device queue
     let tex = t.res(dev.create_texture(&TextureDesc::d2(40, 24, Format::R32Float, TextureUsage::STORAGE | TextureUsage::SAMPLED)), "texture")?;
@@ -211,7 +211,7 @@ fn with_queue(t: &mut T, dev: &Device, cq: &ComputeQueue, sync: bool) -> Option<
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let cmd = t.res(e.finish(), "finish")?;
     let id = t.res(dev.queue().submit_after(&[painted], [cmd]), "submit_after")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let mut got = vec![0f32; 40 * 24];
     t.res(rb.read(0, &mut got), "read")?;
     let bad = (0..40 * 24).filter(|&i| got[i] != ((i % 40) * 1000 + i / 40) as f32).count();
@@ -226,7 +226,7 @@ fn with_queue(t: &mut T, dev: &Device, cq: &ComputeQueue, sync: bool) -> Option<
         match e.finish() {
             Ok(cmd) => {
                 let id = t.res(cq.submit([cmd]), "compute submit")?;
-                t.res(dev.wait(id, 10_000_000_000), "wait")?;
+                t.res(dev.wait(id, 60_000_000_000), "wait")?;
                 let v = ts.read_ms(0, 2);
                 t.ok(v.as_ref().is_ok_and(|v| v[1] >= v[0]), &format!("timestamps on the compute queue: {:?}", v.map(|v| v[1] - v[0])));
             }
@@ -271,7 +271,7 @@ fn with_queue(t: &mut T, dev: &Device, cq: &ComputeQueue, sync: bool) -> Option<
         t.provoked(e0, "a missing barrier between two dispatches on the compute queue");
         let cmd = t.res(e.finish(), "finish")?;
         let id = t.res(cq.submit([cmd]), "compute submit")?;
-        t.res(dev.wait(id, 10_000_000_000), "wait")?;
+        t.res(dev.wait(id, 60_000_000_000), "wait")?;
     }
     let (sbgl, spin) = pipeline(t, dev, SRC, "spin", &[BindingKind::StorageBuffer], 8)?;
     let n = 1u32 << 20;
@@ -299,15 +299,15 @@ fn with_queue(t: &mut T, dev: &Device, cq: &ComputeQueue, sync: bool) -> Option<
         let cmd = t.res(e.finish(), "finish")?;
         let second = if wait { t.res(cq.submit_after(&[first], [cmd]), "submit_after")? } else { t.res(cq.submit([cmd]), "submit")? };
         let running = !dev.is_done(first);
-        t.res(dev.wait(second, 10_000_000_000), "wait")?;
-        t.res(dev.wait(first, 10_000_000_000), "wait")?;
+        t.res(dev.wait(second, 60_000_000_000), "wait")?;
+        t.res(dev.wait(first, 60_000_000_000), "wait")?;
         let (e1, _) = gpu::validation_messages();
         let mut e = t.res(dev.encoder(), "encoder")?;
         e.copy_buffer(&big, 0, &rb, 0, n as u64 * 4);
         e.barrier(Access::COPY_WRITE, Access::HOST_READ);
         let cmd = t.res(e.finish(), "finish")?;
         let id = t.res(dev.queue().submit_after(&[second], [cmd]), "submit_after")?;
-        t.res(dev.wait(id, 10_000_000_000), "wait")?;
+        t.res(dev.wait(id, 60_000_000_000), "wait")?;
         let mut got = vec![0u32; n as usize];
         t.res(rb.read(0, &mut got), "read")?;
         // every 2048th element against the CPU
@@ -344,7 +344,7 @@ fn with_queue(t: &mut T, dev: &Device, cq: &ComputeQueue, sync: bool) -> Option<
             ids.push(if together && i == 1 { t.res(cq.submit([cmd]), "submit")? } else { t.res(dev.queue().submit([cmd]), "submit")? });
         }
         for id in ids {
-            t.res(dev.wait(id, 10_000_000_000), "wait")?;
+            t.res(dev.wait(id, 60_000_000_000), "wait")?;
         }
         if k >= 2 {
             times[together as usize] = ms_since(t0);

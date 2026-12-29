@@ -180,6 +180,18 @@ pub fn t_guard(t: &mut T) {
     t.info(&format!("  ({} workers)\n", plat::thr_count()));
     t.check(good == n && kinds.load(SeqCst) == n as u32 / 2, "guard: 256 items on the workers, every other one faults");
     // ---- a stack overflow on a thread of its own
+    // (Windows: the room the thread keeps for the handler.  Without it the overflow ended the process now and then with
+    // an access violation, on processors whose register state does not fit in what Windows leaves by default)
+    #[cfg(windows)]
+    {
+        let room = Arc::new(AtomicU32::new(0));
+        let r = room.clone();
+        if let Some(th) = thread_spawn(256 * 1024, Box::new(move || r.store(plat::win_test_stack_room(), SeqCst))) {
+            th.join();
+        }
+        let (own, room) = (plat::win_test_stack_room(), room.load(SeqCst));
+        t.check(own >= 0x8000 && room >= 0x8000, &format!("guard: room for a stack overflow's handler on this thread and a new one ({own}, {room} bytes)"));
+    }
     let st = Arc::new(AtomicU64::new(0));
     {
         let st = st.clone();

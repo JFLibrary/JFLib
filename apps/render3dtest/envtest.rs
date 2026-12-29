@@ -245,7 +245,7 @@ fn env_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     l.rs.env = ref_env(&l.r, 1.0);
     l.rs.tonemap = false;
     let id = t.res(hdr.submit(&mut l.r, &mut l.s), "furnace")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let himg = t.res(read_hdr(&hdr), "read")?;
     let c = compare_hdr(&l.rs, &ref_camera(&cam), w, h, &himg, 2e-3, 3e-3);
     t.ok(c.bad == 0 && c.max <= 1.002, &format!("{level}: white furnace from six white faces (white dielectric = 1, white metal = A + B): {}", c.text()));

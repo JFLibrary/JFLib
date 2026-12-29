@@ -239,8 +239,8 @@ seal.
 
 ## Platforms
 
-Windows, Linux, macOS and iOS; the client in the browser (over a WebSocket only). On Android plat
-has no sockets yet: `Error::Unsupported`. The server needs netio's HTTP server: not in the browser.
+Windows, Linux, macOS and iOS; the client in the browser (over a WebSocket only). Not on Android
+yet: every call gives `Error::Unsupported` there. The server needs netio's HTTP server: not in the browser.
 
 ## How to get it
 

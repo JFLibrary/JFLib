@@ -1,4 +1,4 @@
-Vollständige Liste mit Prioritäten: [docs/ROADMAP.md](docs/ROADMAP.md) (§ = Abschnitt dort)
+Wie es weitergeht: [docs/ROADMAP.md](docs/ROADMAP.md). § = Abschnitt in [docs/ROADMAP_2026.md](docs/ROADMAP_2026.md)
 
 1. Nativ Multi Language Support (§5)
 2. Fonts selection build in (§4)

@@ -203,6 +203,8 @@ pub(crate) struct Shared {
     pub queue_foreign: bool,
     /// (GAME2 L2) VK_EXT_memory_budget is enabled (Device::memory_budget)
     pub memory_budget: bool,
+    /// the largest buffer the driver makes: beyond it vkCreateBuffer must not be asked (raw_buffer)
+    pub max_buffer: u64,
     /// the first timestamp tick read on the device: Timestamps::read_ms counts from it
     pub ts_base: AtomicU64,
     /// vkResetQueryPool from the host (hostQueryReset enabled)
@@ -532,6 +534,7 @@ impl Adapter {
             swapchain,
             queue_foreign,
             memory_budget,
+            max_buffer: self.exts.max_buffer,
             ts_base: AtomicU64::new(0),
             host_query_reset: v12 && e12[vk::F12_HOST_QUERY_RESET] != 0,
             maintenance4: v13 && e13[vk::F13_MAINTENANCE4] != 0,
@@ -971,6 +974,9 @@ impl Shared {
 
     /// a VkBuffer with memory of kind (bound) -> (buffer, allocation)
     pub fn raw_buffer(&self, st: &mut State, size: u64, usage: u32, kind: MemoryKind) -> Result<(vk::Handle, Alloc)> {
+        if size > self.max_buffer {
+            return Err(GpuError::OutOfMemory);
+        }
         // (G5d) every buffer is shared with the compute queue's family, if there is one
         let fams = self.sharing();
         let bi = vk::BufferCreateInfo {

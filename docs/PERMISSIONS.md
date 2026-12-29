@@ -596,7 +596,7 @@ In addition:
 - `plat::policy::denials()` returns the last 64 refusals (`kind`, `target`, `plugin`) for a
   log or a diagnostics page;
 - `plat::capabilities()` drops `CAP_FILE_READ` / `CAP_FILE_WRITE` (no file rules and no
-  `fs.user`), `CAP_PRINT` and `CAP_NATIVE_PLUGINS`. App commands and the agent schema then
+  `fs.user`), `CAP_PRINT`, `CAP_PRINT_PAGES` and `CAP_NATIVE_PLUGINS`. App commands and the agent schema then
   report the service as unavailable instead of failing later.
 
 ## Limits
@@ -644,14 +644,17 @@ In addition:
   `net.connect` rule. Putting an update in place writes the program's folder: add
   `fs.write $EXE/**`, or the update stays downloaded and `startup()` reports the missing rule.
   An AppImage replaces its `.AppImage` file instead: `fs.write $APPIMAGE/**`.
-- **Android.** The APK installs the manifest like a desktop program, but `plat` runs on the
-  host adapter of the browser there (`web.rs`, `web_files.rs`): the files are the adapter's
-  virtual files (`/config`, `/data`, `/cache`, `/tmp`, `/documents`, `/imports`), checked with
-  the Linux rules, except that `\` separates folders like `/`, as the virtual files do (in the
-  browser as well). `$TEMP` is `/tmp`, `$HOME` and `$DOCUMENTS` are `/documents`, the app's
+- **Android.** The APK installs the manifest like a desktop program. The files of the app have
+  names of their own there (`/config`, `/data`, `/cache`, `/tmp`, `/documents`, `/imports`;
+  `android_files.rs` keeps them in the app's private storage), and the rules see these names,
+  checked as on Linux, except that `\` separates folders like `/` (in the browser as well). The
+  system's folders (`/system`, `/storage`, `/proc` and the others) are their real paths
+  ([ANDROID.md](ANDROID.md), AN3). `$TEMP` is `/tmp`, `$HOME` and `$DOCUMENTS` are `/documents`, the app's
   own folders lie below `/config`, `/data` and `/cache`; `$EXE` has no value (the pattern is
-  dropped), and the other user folders do not exist. `plat` has no processes, sockets or
-  native plugins on Android, so `process`, `net.*` and `plugins` have nothing to allow;
+  dropped), and the other user folders do not exist. `net.connect`, `net.listen` and `net.mdns` count as on
+  the desktop; the APK's manifest needs `android.permission.INTERNET` for them, and without it
+  Android gives the app no socket. `plat` has no child processes and no native plugins on Android, so
+  `process` and `plugins` have nothing to allow;
   `secrets` allows the store of the Android Keystore (checked in `plat` before the Java side
   is asked), `audio.output` the AAudio streams and the system's sounds (Android itself asks
   no permission for playing sound), `audio.input` the microphone (Android's own permission
