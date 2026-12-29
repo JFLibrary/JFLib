@@ -13,6 +13,8 @@ wait 100
 expect text:"Timer: abgelaufen" exists
 click "Laden"
 expect text:"Prüfsumme: lädt …" exists
+# (it reads after 10 ms of the virtual clock, which stands still until here)
+wait 10
 sync
 expect text:"Prüfsumme: 8fd61de3" exists
 expect text:"Aufgaben aktiv: 0" exists
