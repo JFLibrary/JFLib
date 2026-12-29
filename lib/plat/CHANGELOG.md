@@ -27,7 +27,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `jfgui_AUDIO_INPUT` names what a capture hears instead of the microphone (`silence`, `tone[:HZ]`, a WAV file, `none`, `asking`, `denied`); in a dry run (`jfgui_AUDIO_DRYRUN=1`, `audio::set_dry_run`, headless scripts) it hears silence
 - `CAP_PRINT_PAGES`: this system prints jobs of several pages (`PrintDoc`); `CAP_PRINT` is `plat::print`, one page. On Windows, Linux and Android both, on macOS only the second, on iOS and in the browser none
 - `jfgui_AUDIO_INPUT=device`: a `Capture` opens the microphone also in a headless run or a dry run, where it hears silence otherwise
-- `plat::process::Command::spawn_pty(cols, rows)` -> `Pty`: a program in a terminal of its own (Linux and macOS a pseudo terminal, Windows ConPTY from version 10 1809; Android ENOTSUP): `read`, `write`, `resize`, `ended`, `foreground` (what a shell runs), `id`; a thread of its own waits for output and calls `plat::wake`, unread output is bounded, dropping it hangs up. Tested on Linux and under Wine; the macOS part is type-checked only
+- `plat::process::Command::spawn_pty(cols, rows)` -> `Pty`: a program in a terminal of its own (Linux and macOS a pseudo terminal, Windows ConPTY from version 10 1809; Android ENOTSUP): `read`, `write`, `resize`, `ended`, `foreground` (what a shell runs), `id`; a thread of its own waits for output and calls `plat::wake`, unread output is bounded, dropping it hangs up. Tested on Linux, Windows 11 and macOS 27
 
 ### Changed
 
