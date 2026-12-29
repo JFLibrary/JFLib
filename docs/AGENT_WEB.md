@@ -254,6 +254,11 @@ kontrollierte Vergleiche. Details zu Build, Lebensdauer, Grenzen und reproduzier
 Tests stehen in [WASM_COMPUTE.md](WASM_COMPUTE.md). Numerische Gleichheit wird mit dem
 portablen Corpus und denselben PaintCraft-Bildern geprüft.
 
+`?theme=light|dark`, `?page=NAME` und `?style=NAME` kommen als `--theme`, `--page` und `--style`
+bei der App an (Buchstaben, Ziffern, `_` und `-`, höchstens 32 Zeichen). `--theme` kennt jede App;
+die beiden anderen liest eine App selbst mit `plat::arg_value`, wie `showcase` es für Links auf eine
+ihrer Seiten tut: `index.html?page=charts&style=macos`.
+
 Der Host sendet höchstens einen quittierten Eingabestapel gleichzeitig. Die Ausgabe wird
 am Browser-Bildtakt angestoßen; überholte, aufeinanderfolgende Hover-Positionen dürfen sich
 ersetzen. Gedrückte Maus-/Stiftbewegungen, Druckwerte, Tasten und Texteingaben bleiben in

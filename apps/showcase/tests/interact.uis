@@ -1,0 +1,68 @@
+#!args --verify-dirty
+# menus, dialogs, drag and drop, the calculator on the small desktop, the list to reorder
+size 1280 1100
+cmd 9002 1
+# ---- menus: a menu of the bar, a check mark, the context menu, a shortcut
+cmd 9000 13
+wait 50
+click "File"
+click "Open…"
+expect text:"Last command: Open" exists
+click "View"
+click "Guides"
+expect text:"Last command: Guides" exists
+click "Right-click here" right
+click "Rename"
+expect text:"Last command: Rename" exists
+key ctrl+s
+expect text:"Last command: Save" exists
+# ---- a dialog: Esc cancels, Enter saves
+cmd 9000 14
+wait 50
+click "Close the document…"
+wait 300
+expect dialog:"Save the changes?" exists
+key esc
+wait 300
+expect text:"Answer: cancel" exists
+click "Close the document…"
+wait 300
+key enter
+wait 300
+expect text:"Answer: save" exists
+# ---- the tool window
+click "Brush window"
+wait 100
+expect window 6100 open
+click "Brush window"
+wait 100
+expect window 6100 closed
+# ---- the board: a card to another column, to another place in its own, Esc
+cmd 9000 15
+wait 50
+expect text:"To do  3" exists
+drag button:"Sketch the start page" button:"Pick the icons"
+wait 50
+expect text:"To do  2" exists
+expect text:"Done  3" exists
+shot build/showcase/board.png
+drag button:"Check the contrast" button:"Write the tests"
+wait 50
+expect text:"To do  2" exists
+expect_nowarn
+# ---- the calculator: 12 x 3 = 36, then + 4 = 40
+cmd 9000 12
+wait 50
+click "1"
+click "2"
+click "×"
+click "3"
+click "="
+expect text:"36" exists
+click "+"
+click "4"
+click "="
+expect text:"40" exists
+click "C"
+expect text:"0" exists
+expect_nowarn
