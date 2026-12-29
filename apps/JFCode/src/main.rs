@@ -103,12 +103,7 @@ fn files() -> Vec<String> {
         }
         for p in &mut v {
             let a = util::absolute(p);
-            let mut q = util::below(&root, &a).then(|| format!("{to}{}", &a[root.len()..]));
-            // a disk that ignores case finds it under another spelling than the copy has
-            if q.as_ref().is_some_and(|q| plat::file_exists(q) == 0) && plat::file_exists(&a) != 0 {
-                q = spelled(&to, &a[root.len()..]);
-            }
-            if let Some(q) = q {
+            if let Some(q) = in_copy(&root, &to, &a) {
                 *p = q;
             } else {
                 // (such a file would open on the disk, where saving is not a test any more)
@@ -118,6 +113,19 @@ fn files() -> Vec<String> {
         }
     }
     v
+}
+
+/// where the copy `to` of the folder root has the file a; a name nobody has yet stays as it is
+pub fn in_copy(root: &str, to: &str, a: &str) -> Option<String> {
+    let rel = util::below(root, a).then(|| &a[root.len()..])?;
+    let q = format!("{to}{rel}");
+    if plat::file_exists(&q) != 0 || plat::file_exists(a) == 0 {
+        return Some(q);
+    }
+    // a disk that ignores case finds it under another spelling than the copy has.  The disk says which: the copy lacks a
+    // file that could not be read, and one that differs only in case is not meant then
+    let q = format!("{to}{}", &spelled(root, rel)?[root.len()..]);
+    (plat::file_exists(&q) != 0).then_some(q)
 }
 
 /// the path below dir that is `rel` but for upper and lower case, as the folders list it

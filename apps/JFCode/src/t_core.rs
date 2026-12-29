@@ -442,6 +442,16 @@ fn search_(t: &mut T) {
     t.eq(crate::spelled("mem://gross", "/foo"), Some(String::from("mem://gross/foo")), "der Name, wie er da steht");
     t.eq(crate::spelled("mem://baum", "/C/X"), Some(String::from("mem://baum/c/x")), "der Name in anderer Schreibung");
     t.eq(crate::spelled("mem://baum", "/c/nichts"), None, "ein Name, den es nicht gibt");
+    // --copy: "zwei" is a copy of "drei" without the file that could not be read
+    for (p, b) in [("mem://drei/foo", b"1"), ("mem://drei/FOO", b"2"), ("mem://drei/Foo", b"3"), ("mem://zwei/foo", b"1"), ("mem://zwei/FOO", b"2")] {
+        plat::mkdir(util::parent(p));
+        plat::write_file(p, b);
+    }
+    let copy = |a: &str| crate::in_copy("mem://drei", "mem://zwei", a);
+    t.eq(copy("mem://drei/FOO"), Some(String::from("mem://zwei/FOO")), "die Datei in der Kopie");
+    t.eq(copy("mem://drei/Foo"), None, "nicht lesbar: keine andere statt ihrer");
+    t.eq(copy("mem://drei/neu"), Some(String::from("mem://zwei/neu")), "eine Datei, die es noch nicht gibt");
+    t.eq(copy("mem://gross/foo"), None, "außerhalb des Ordners");
 }
 
 fn git_(t: &mut T) {
