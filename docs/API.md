@@ -461,6 +461,10 @@ event carries its window (Event::win).
 - **`fn new(desc: &AppDesc, app: impl App + 'static, style: &'static dyn Style) -> Result<Self, i32>`**
   Initialize a headless surface with the normal command-line/theme configuration.
   `Err(2)` means application initialization or framebuffer allocation failed.
+  As in every headless run a `plat::audio::Capture` hears silence instead of the microphone: any
+  that opens in this process, on every thread, while the runtime lives. A program that shows a
+  runtime's frames itself and needs the microphone sets jfgui_AUDIO_INPUT to `device`
+  (`plat::setenv`) before it opens the capture.
 - **`fn step(&mut self, now_ms: u32, events: &[Event]) -> bool`**
   Apply input edges and due timers, then render if required. False means closed.
   Time is milliseconds since initialization; it must advance monotonically.
@@ -496,6 +500,10 @@ event carries its window (Event::win).
   ui_title: the window title (the AppDesc title until set_title)
 
 - **`fn run(desc: &AppDesc, app: &mut dyn App, style: &'static dyn Style) -> i32`**
+  Run the app until it ends: its window, or without one (--shot, --script, --agent-json,
+  --agent-mcp) -> the exit code. A run without a window silences every `plat::audio::Capture` from
+  its start until the process ends, because the app and its threads outlive the call
+  (jfgui_AUDIO_INPUT names something else, `device` the microphone).
 
 - **`fn run_window(desc: &AppDesc, app: &mut dyn App, style: &'static dyn Style) -> i32`**
   the real window and its loop whatever the command line says (test programs: `build_rs.py test`
@@ -35673,7 +35681,8 @@ SOUND_NOTIFY: u32 = 5
 
 - **`fn set_dry_run(on: bool)`**
   true: sound() only prints "sound: NAME" and a Capture hears silence, no microphone is opened
-  (headless runs; also jfgui_AUDIO_DRYRUN=1)
+  unless jfgui_AUDIO_INPUT is `device` (also jfgui_AUDIO_DRYRUN=1; ui.beep sets it anew each time:
+  true in a headless run, else false)
 
 - **`fn sound_name(kind: u32) -> &'static str`**
   the name of a SOUND_\* kind ("default", "information", "warning", "error", "question",
@@ -35736,10 +35745,10 @@ where it does that (the browser, Android, macOS, iOS).  Where its no shows:
   macOS, iOS    not decided yet: Ok (Asking), then CaptureState::Denied; refused before: AudioError::Denied
   Windows, Linux  AudioError::Denied; Windows, switched off while it records: CaptureState::Denied
 
-Tests never open a microphone: with jfgui_AUDIO_DRYRUN=1 (or set_dry_run) a Capture hears
-silence, and jfgui_AUDIO_INPUT names what it hears instead of the device, dry run or not:
-silence, tone or tone:HZ, a WAV file (a path or app://..., repeated), none (Unavailable), asking,
-denied.
+Tests never open a microphone: in the UI's headless runs (from App::init on) and in a dry run
+(jfgui_AUDIO_DRYRUN=1 or set_dry_run) a Capture hears silence, and jfgui_AUDIO_INPUT names what it
+hears instead, in every run: silence, tone or tone:HZ, a WAV file (a path or app://...,
+repeated), none (Unavailable), asking, denied, or device: the microphone after all.
 ```
 
 - **`enum CaptureState`**
