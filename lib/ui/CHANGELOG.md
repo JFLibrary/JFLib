@@ -42,6 +42,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Android: the on-screen keyboard reaches `ui.textbox_surface` (jfWord's page): the surface published its text to the host but never took the keyboard's edits back, so commits and compositions were lost (`adb input text` sends keys and hid it). The keyboard's edit now replaces only the part that differs (the caller keeps the formats around it), and a multi-line box keeps its line breaks (they were filtered out with every edit, and the keyboard's Enter was lost)
 - `textbox_surface`: a click behind a line's text lands at the line's end when the last caret stops stand at one place (it landed before the first of them). `TextSurfaceLine::hit` is public for callers with a canvas of their own under the text
 - A `gpu_view` on the CPU path of a machine with a software GPU: its first picture, for which the processor compiles the shaders, may take 30 s instead of 5; it came to nothing before
+- Headless runs (`--script`, `--shot`, `--agent-json`, `--agent-mcp`, `ui::Runtime::new`) open no microphone: a `plat::audio::Capture` hears silence from `App::init` on, also when `jfgui_AUDIO_INPUT` is not set and no `ui.beep` came before (only `build_rs.py test` was safe); `jfgui_AUDIO_INPUT` still names something else, and its new value `device` the microphone after all; playing (`Stream`, `play`, `play_file`, `sound`) is unchanged
 
 ## [0.2.2] - 2026-12-02
 

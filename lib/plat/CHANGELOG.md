@@ -26,6 +26,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - The permission `audio.input` (also after `ask`; `policy::audio_input_allowed()`, `audio_input_granted()`): without the line `audio::Capture::open` gives `AudioError::Denied` ("PERMDENY audio.input"); `audio.output` does not include it
 - `jfgui_AUDIO_INPUT` names what a capture hears instead of the microphone (`silence`, `tone[:HZ]`, a WAV file, `none`, `asking`, `denied`); in a dry run (`jfgui_AUDIO_DRYRUN=1`, `audio::set_dry_run`, headless scripts) it hears silence
 - `CAP_PRINT_PAGES`: this system prints jobs of several pages (`PrintDoc`); `CAP_PRINT` is `plat::print`, one page. On Windows, Linux and Android both, on macOS only the second, on iOS and in the browser none
+- `jfgui_AUDIO_INPUT=device`: a `Capture` opens the microphone also in a headless run or a dry run, where it hears silence otherwise
 
 ### Changed
 

@@ -426,6 +426,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **plat:** `CAP_PRINT_PAGES`: this system prints jobs of several pages (`PrintDoc`); `CAP_PRINT` is `plat::print`, one page. On Windows, Linux and Android both, on macOS only the second, on iOS and in the browser none. `plattest --test caps` calls every service `capabilities()` reports
 - **docs:** The developer guide in German: docs/GUIDE.de.md and docs/guide/de; build_rs.py site builds it below de/ with a language menu in the top bar, a German start page and navigation, and --check compares the two languages section by section (headings, tables, code blocks, code words)
 - **web:** The browser host hands `?page=` and `?style=` on to the app as `--page` and `--style`, beside `?theme=`: links to a page of an app, as the Feature Gallery (`apps/showcase`) has them
+- **plat:** `jfgui_AUDIO_INPUT=device`: a `Capture` opens the microphone also in a headless run or a dry run, where it hears silence otherwise
 
 ### Changed
 
@@ -637,6 +638,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
 - **plat:** `capabilities()` on macOS and iOS reported every service of Windows and Linux: it no longer reports `CAP_NATIVE_PLUGINS` there (nothing loads them), and on iOS none of `CAP_PRINT`, `CAP_SHELL_INTEGRATION` and `CAP_LOCAL_IPC` (a socket's path in the app's folder is too long there). jfWord and JFDiagrammer no longer offer printing on macOS, where it failed: their jobs have several pages
 - **plat:** Windows: a stack overflow under the crash guard of plugins could end the program with an access violation instead of `GK_STACK`, and an unguarded one without a crash report, on processors with a large register state (AVX-512, AMX): Windows had no room left on the stack to call a handler. Every thread keeps 32 KB for it now (`SetThreadStackGuarantee`)
+- **ui:** Headless runs (`--script`, `--shot`, `--agent-json`, `--agent-mcp`, `ui::Runtime::new`) open no microphone: a `plat::audio::Capture` hears silence from `App::init` on, also when `jfgui_AUDIO_INPUT` is not set and no `ui.beep` came before (only `build_rs.py test` was safe); `jfgui_AUDIO_INPUT` still names something else, and its new value `device` the microphone after all; playing (`Stream`, `play`, `play_file`, `sound`) is unchanged
+- **cargo-jflib:** `cargo jflib test` opens no microphone: the programs it starts get `jfgui_AUDIO_INPUT=silence` unless the variable names something else, as with `build_rs.py test`; so a script with `#!args --test X`, whose program starts no UI, hears silence too
 
 ### Security
 
