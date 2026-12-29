@@ -156,7 +156,9 @@ In einem Testskript ([Kapitel 12](12-testing.md)) drückst du Tasten und prüfst
 key tab
 expect "Save" focused
 key ctrl+f6
-expect window 2 keys            # das Fenster mit der Id 2 hat die Tastatur
+
+# das Fenster mit der Id 2 hat die Tastatur
+expect window 2 keys
 ```
 
 `tools/kbwalk.py` prüft die ganze Runde. Das Programm drückt ohne Fenster immer wieder eine Taste und listet auf, wohin der

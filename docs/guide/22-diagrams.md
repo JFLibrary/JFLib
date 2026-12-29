@@ -253,11 +253,17 @@ An edge with the focus shows the focus ring along its route. Enter activates it,
 ```uis
 click listitem:"R1"
 expect listitem:"R1" selected
-wait 600                       # else the next press would be a double click
-down 470,164                   # a point, not a listitem
+
+# else the next press would be a double click
+wait 600
+
+# a point, not a listitem
+down 470,164
 move 520,200
 up
-wheel 470,164 120 ctrl         # Ctrl + wheel
+
+# Ctrl + wheel
+wheel 470,164 120 ctrl
 ```
 
 | Watch out for | Why |

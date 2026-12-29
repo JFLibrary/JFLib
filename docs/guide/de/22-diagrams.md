@@ -260,11 +260,17 @@ ihr Kontextmenü.
 ```uis
 click listitem:"R1"
 expect listitem:"R1" selected
-wait 600                       # sonst wäre der nächste Druck ein Doppelklick
-down 470,164                   # ein Punkt, kein listitem
+
+# sonst wäre der nächste Druck ein Doppelklick
+wait 600
+
+# ein Punkt, kein listitem
+down 470,164
 move 520,200
 up
-wheel 470,164 120 ctrl         # Strg + Mausrad
+
+# Strg + Mausrad
+wheel 470,164 120 ctrl
 ```
 
 | Worauf du achten musst | Warum |

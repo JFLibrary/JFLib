@@ -775,7 +775,7 @@ HIGHLIGHT = {
 }
 # test scripts (docs/guide/12-testing.md): "# text" and "#!only" are comments, #120 a widget, #RRGGBB a colour
 HIGHLIGHT["uis"] = (re.compile(
-    r"(?P<c>(?:^|(?<=[ \t]))\#(?=[ \t!]|$)[^\n]*)|(?P<s>\"(?:\\.|[^\"\\\n])*\")"
+    r"(?P<c>^[ \t]*\#(?=[ \t!]|$)[^\n]*)|(?P<s>\"(?:\\.|[^\"\\\n])*\")"
     r"|(?P<a>^[ \t]*only\b[^:\n]*:)|(?P<k>(?:^[ \t]*|(?<=: ))[a-z_][a-z_0-9]*\b(?!:))"
     r"|(?P<n>\#[0-9A-Fa-f]+\b|(?<![\w.])-?\d+\b)", re.M), frozenset())
 HIGHLIGHT["syntax"] = (re.compile(r"(?P<k>^[ \t]*[a-z_][a-z_0-9]*)|(?P<s>\"[^\"\n]*\")|(?P<v>\b[A-Z][A-Z0-9_]*\b(?:\.png)?)"
@@ -1483,9 +1483,18 @@ def website_root(p):
 # ---------------------------------------------------------------- translations
 CODE_WORD = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.S)
 # the comments of a code block's language: a translation may have its own, the rest is the same
-COMMENT = {**dict.fromkeys(("rust", "rs", "js", "javascript", "mjs"), r"//[^\n]*"),
-           **dict.fromkeys(("uis", "sh", "bash", "shell", "powershell", "ps1", "toml", "ini", "text"),
+COMMENT = {**dict.fromkeys(("rust", "rs", "js", "javascript", "mjs"), r"//[^\n]*"), "uis": r"^[ \t]*#(?=[ \t]|$)[^\n]*",
+           **dict.fromkeys(("sh", "bash", "shell", "powershell", "ps1", "toml", "ini", "text"),
                            r"(?:^|(?<=[ \t]))#(?=[ \t]|$)[^\n]*")}
+
+
+UIS_COMMENT = re.compile(r'^(?![ \t]*#)(?:[^"#\n]|"(?:\\.|[^"\\\n])*"|#(?![ \t]))*[ \t]#(?=[ \t])[^\n]*', re.M)
+
+
+def uis_problems(doc):
+    """test scripts with a comment after a command: the script language has comments on lines of their own only"""
+    return [f"{doc.src}: a comment after a command of a test script (give it a line of its own): {m.group().strip()}"
+            for b in walk(doc.blocks) if b["t"] == "code" and b["lang"] == "uis" for m in UIS_COMMENT.finditer(b["text"])]
 
 
 def outline(doc):
@@ -2074,6 +2083,8 @@ def check_site(site):
             low = p.read_bytes().decode("utf-8", "replace").lower()
             fails += [f"{f}: holds the local path {n}" for n in needles if n in low]
     fails += ["generator: " + e for e in site.errors]
+    for d in site.docs.values():
+        fails += uis_problems(d)
     return fails, nref
 
 
@@ -2149,6 +2160,9 @@ class Text:
 def selftest():
     fails = [f"website_file: {page} {url}: not {want}" for page, url, want in WEBSITE_CASES
              if website_file(page, url) != want]
+    for md, want in (("```uis\n# a\nclick \"A # b\"\n  #!only linux\nclick #12 r\n```", 0), ("```uis\nkey tab # a\nkey a\n```", 1)):
+        if len(uis_problems(Text("a.md", md))) != want:
+            fails.append(f"uis_problems: {md!r}: not {want}")
     fails += [f"translation: {a!r} / {b!r}: not {same}" for a, b, same in TRANSLATION_CASES
               if (not translation_problems(Text("a.md", a), Text("b.md", b))) != same]
     for md, want in CASES:

@@ -17,7 +17,12 @@ if secret_available() && self.remember {
     }
 }
 let saved: Option<Vec<u8>> = secret_get("imap.example.org", &self.user);
-let _ = secret_delete("imap.example.org", &self.user); // when the user signs out
+```
+
+The value stays until you delete it, also after the app has ended. Do that when the user signs out:
+
+```rust
+let _ = secret_delete("imap.example.org", &self.user);
 ```
 
 | Function | What it does |

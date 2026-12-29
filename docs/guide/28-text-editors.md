@@ -77,7 +77,7 @@ self.doc = RichDoc::from_paras(vec![
 In the frame you draw a toolbar, which is optional, and the editor below it:
 
 ```rust
-ui.richtext_toolbar(ID_TOOLS, ID_ED, &mut self.doc, RTB_ALL);
+if ui.richtext_toolbar(ID_TOOLS, ID_ED, &mut self.doc, RTB_ALL) & EV_ACT != 0 { self.dirty = true; }
 ui.next_size(-1, -1);                                             // fill the place that is left
 if ui.richtext(ID_ED, &mut self.doc, 0) & EV_ACT != 0 { self.dirty = true; }
 if let Some(url) = ui.richtext_link(ID_ED) { ui.open_url(&url); } // Ctrl+click on a link
@@ -445,7 +445,8 @@ for e in ui.code_events(ID_CODE) {
         CodeEv::Rename(p) => self.ask_new_name(p),
         CodeEv::Format => {
             if let Ok(f) = script::fmt::format(&self.code.text()) {
-                self.code.replace_text(&f, "Formatieren");           // one undo step
+                // one undo step
+                if self.code.replace_text(&f, "Formatieren") { self.dirty = true; }
             }
         }
         CodeEv::Breakpoint(line) => self.toggle_breakpoint(line),

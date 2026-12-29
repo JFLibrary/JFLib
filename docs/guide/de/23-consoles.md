@@ -117,7 +117,9 @@ Jede sichtbare Zeile ist ein `K_TEXT`-Eintrag im Widget-Baum, und die Eingabezei
 
 ```uis
 expect text:"Router#" exists
-expect #1001 text "show "       # die Eingabezeile in termtest
+
+# die Eingabezeile in termtest
+expect #1001 text "show "
 ```
 
 Eingefügte und vorausgetippte Zeilen folgen im Abstand von 16 ms. Schreibe `wait 50`, bevor du die späteren prüfst.

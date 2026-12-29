@@ -540,12 +540,15 @@ a11y expect table:"Preise" role table
 a11y expect table:"Preise" grid 3 2
 a11y expect link:"Start" url "https://example.org/"
 
-a11y expand treeitem:"Dokumente"          # as a screen reader opens it
+# as a screen reader opens it
+a11y expand treeitem:"Dokumente"
 expect treeitem:"Briefe" exists
 a11y expect treeitem:"Briefe" parent treeitem:"Dokumente"
 
 click "Ansage"
-a11y expect announced "Gespeichert"       # what ui.announce said
+
+# what ui.announce said
+a11y expect announced "Gespeichert"
 ```
 
 | Command | What it does |

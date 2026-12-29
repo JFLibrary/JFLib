@@ -170,9 +170,14 @@ Ein Spiel, das sein Fenster selbst betreibt, mit eigener Swapchain, findet dasse
 In einem Lauf ohne Fenster spielt das Skript die Geräte. `ui.pointer_lock(true)` sperrt dort sofort.
 
 ```uis
-motion 30 -10                 # bewegt den festgehaltenen Mauszeiger
-key esc                       # lässt ihn los
-keydown z code 26             # Z am Platz des W (KC_W ist Usage 26), wie auf einer französischen Tastatur
+# bewegt den festgehaltenen Mauszeiger
+motion 30 -10
+
+# lässt ihn los
+key esc
+
+# Z am Platz des W (KC_W ist Usage 26), wie auf einer französischen Tastatur
+keydown z code 26
 keyup z code 26
 pad connect 0 xbox Testpad
 pad press 0 a

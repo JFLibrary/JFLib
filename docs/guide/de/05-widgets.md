@@ -655,10 +655,17 @@ Ein Testskript spielt das alles ab ([Kapitel 12](12-testing.md)). `viewtest` und
 `tests/wheel.uis`.
 
 ```uis
-wheel #101 -30 fine                 # ein Touchpad unter Windows
-wheel #101 -24 10 pixels            # ein Trackpad: 24 nach unten, 10 nach rechts
-system env jfgui_WHEEL_LINES 5      # die Einstellung: 5 Zeilen pro Raste, oder: page
-system settings other               # sagt es der App
+# ein Touchpad unter Windows
+wheel #101 -30 fine
+
+# ein Trackpad: 24 nach unten, 10 nach rechts
+wheel #101 -24 10 pixels
+
+# die Einstellung: 5 Zeilen pro Raste, oder: page
+system env jfgui_WHEEL_LINES 5
+
+# sagt es der App
+system settings other
 ```
 
 ### Den Mauszeiger festlegen

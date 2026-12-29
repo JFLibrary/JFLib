@@ -271,7 +271,9 @@ Ein Lauf ohne Fenster merkt sich den Vollbild-Zustand. In einem Skript prüfst u
 
 ```uis
 expect window main fullscreen
-system fullscreen off               # die Plattform hat umgeschaltet: UIC_FULLSCREEN
+
+# die Plattform hat umgeschaltet: UIC_FULLSCREEN
+system fullscreen off
 expect window main windowed
 ```
 

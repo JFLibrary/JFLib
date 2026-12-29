@@ -27,7 +27,12 @@ if let Some(data) = plat::read_file(path) {      // the whole file as Vec<u8>
 }
 ```
 
-`write_file` is atomic. It writes a temporary file and renames it, so a crash never leaves half a file behind.
+For a file on disk `write_file` is atomic. It writes a temporary file and renames it, so a crash never leaves half a file
+behind.
+
+> **Note:** A document of another app on Android (`content://`) cannot be replaced by a rename, so it is written in place.
+> Until the write ends, other apps may read a part of it. If the app crashes meanwhile, the document is completed when
+> `content://` is next used. For a mount of your own, its provider decides.
 
 ### The file functions
 
@@ -148,8 +153,9 @@ command `UIC_PERMISSION`. Argument 1 means allowed, so try again:
 fn command(&mut self, ui: &mut Ui, id: u32, arg: u32) -> bool {
     if id == UIC_PERMISSION && arg == 1 && self.pending_import {
         self.import(ui); // the user allowed it: the same access again
+        return true;
     }
-    true
+    false // not handled: a close request (UIC_CLOSE) closes the window
 }
 ```
 

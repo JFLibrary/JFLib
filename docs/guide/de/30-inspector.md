@@ -461,21 +461,32 @@ Auch ein [Testskript](12-testing.md) kann den Inspektor benutzen, ohne Fenster. 
 
 ```uis
 # aus apps/gallery/tests/inspect.uis
-inspect snap                         # merken, wie das Hauptfenster aussieht
+# merken, wie das Hauptfenster aussieht
+inspect snap
 inspect arm
-key f12                              # das Tastenkürzel öffnet ihn
+
+# das Tastenkürzel öffnet ihn
+key f12
 inspect expect open
 move "Standard"
 inspect expect hover button:"Standard"
 inspect pick
-click "Standard"                     # wählt aus; die App sieht den Klick nicht
+
+# wählt aus; die App sieht den Klick nicht
+click "Standard"
 inspect expect selected button:"Standard"
 inspect expect selector "button:\"Standard\""
 click button:"Kopieren"
 inspect expect copied "button:\"Standard\""
-key f12                              # wieder geschlossen
-inspect expect same                  # zeichnet Byte für Byte wie beim snap
-inspect expect idle                  # und hat seit dem Schließen nichts getan
+
+# wieder geschlossen
+key f12
+
+# zeichnet Byte für Byte wie beim snap
+inspect expect same
+
+# und hat seit dem Schließen nichts getan
+inspect expect idle
 ```
 
 Das Fenster des Inspektors hat die Id 2147422208. Damit gehen auch die Fensterbefehle, zum Beispiel
@@ -595,17 +606,31 @@ Jede dieser Prüfungen steht nach `inspect expect`:
 ```uis
 # aus apps/gallery/tests/inspect_edit.uis
 inspect on
-inspect set token bg #E0F0E0           # die aktuellen Farben (hell)
+
+# die aktuellen Farben (hell)
+inspect set token bg #E0F0E0
 expect token bg #E0F0E0
-inspect set radius 8                   # DIP oder 150%
+
+# DIP oder 150%
+inspect set radius 8
 inspect expect changes 2
 inspect expect value radius "8 DIP"
-inspect undo                           # der Radius wieder wie vorher
-inspect save build/insp/edit.theme     # das App-Theme mit den Änderungen
-inspect list                           # "Das hast du geändert" in die Zwischenablage
-inspect reset                          # alle Änderungen zurück
+
+# der Radius wieder wie vorher
+inspect undo
+
+# das App-Theme mit den Änderungen
+inspect save build/insp/edit.theme
+
+# "Das hast du geändert" in die Zwischenablage
+inspect list
+
+# alle Änderungen zurück
+inspect reset
 inspect select #140
-inspect do value 75                    # der Wert eines Schiebereglers; auch click, drag DX DY, type "s", cmd ID
+
+# der Wert eines Schiebereglers; auch click, drag DX DY, type "s", cmd ID
+inspect do value 75
 ```
 
 ### Quellen in einem Skript
@@ -641,13 +666,21 @@ schlägt fehl.
 ```uis
 # aus apps/gallery/tests/inspect_source.uis
 inspect on
-inspect select #702                           # ein Zahlenfeld: der Aufruf von number_box in der App
+
+# ein Zahlenfeld: der Aufruf von number_box in der App
+inspect select #702
 inspect expect source "apps/gallery/sec_edit.rs:"
-click button:"Quelle kopieren"                # "apps/gallery/sec_edit.rs:71" in die Zwischenablage
+
+# "apps/gallery/sec_edit.rs:71" in die Zwischenablage
+click button:"Quelle kopieren"
 inspect editor "stub-editor --line {line} {file}"
-inspect open dry                              # gebaut und geprüft, nichts gestartet
+
+# gebaut und geprüft, nichts gestartet
+inspect open dry
 inspect expect opened "stub-editor --line "
-inspect editor "whoami"                       # ein echter Start eines harmlosen Programms
+
+# ein echter Start eines harmlosen Programms
+inspect editor "whoami"
 inspect open
 ```
 

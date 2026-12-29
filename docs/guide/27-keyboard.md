@@ -153,7 +153,9 @@ In a test script ([chapter 12](12-testing.md)) you press keys and check where th
 key tab
 expect "Save" focused
 key ctrl+f6
-expect window 2 keys            # the window with the id 2 has the keyboard
+
+# the window with the id 2 has the keyboard
+expect window 2 keys
 ```
 
 `tools/kbwalk.py` checks the whole round. It presses a key again and again, without a window, and lists where the focus
