@@ -233,9 +233,12 @@ impl Runtime {
     pub(crate) fn is_finished(&self) -> bool { self.finished }
     /// Initialize a headless surface with the normal command-line/theme configuration.
     /// `Err(2)` means application initialization or framebuffer allocation failed.
+    /// Like every headless run it turns `plat::audio`'s dry run on, for the whole process: the
+    /// system's sounds are only printed, a `Capture` hears silence instead of the microphone.
     pub fn new(desc: &AppDesc, app: impl App + 'static, style: &'static dyn Style) -> Result<Self, i32> {
         let (mut ui, w, h) = prepare(desc, style);
         ui.headless = true;
+        plat::audio::set_dry_run(true); // (before App::init, which may open a Capture)
         ui.wp.rt.fb = Surface::new(ui.dp(w), ui.dp(h), FMT_XRGB);
         ui.m.touch.on = false; // (a run does not depend on the machine: `pointer touch`)
         ui.set_time(0);
@@ -1318,6 +1321,7 @@ pub fn run(desc: &AppDesc, app: &mut dyn App, style: &'static dyn Style) -> i32 
     }
     // ---- headless run (virtual clock starting at 0)
     ui.headless = true;
+    plat::audio::set_dry_run(true); // no microphone (jfgui_AUDIO_INPUT names what a Capture hears), before App::init
     ui.m.touch.on = false; // (a run does not depend on the machine: `pointer touch`)
     ui.sys_apply(plat::sys_settings_env()); // only jfgui_* overrides: shots match everywhere
     // missing characters from system fonts: only on request, so shots stay the same everywhere

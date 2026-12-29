@@ -38,10 +38,10 @@
 //   macOS, iOS    not decided yet: Ok (Asking), then CaptureState::Denied; refused before: AudioError::Denied
 //   Windows, Linux  AudioError::Denied; Windows, switched off while it records: CaptureState::Denied
 //
-// Tests never open a microphone: with jfgui_AUDIO_DRYRUN=1 (or set_dry_run) a Capture hears
-// silence, and jfgui_AUDIO_INPUT names what it hears instead of the device, dry run or not:
-// silence, tone or tone:HZ, a WAV file (a path or app://..., repeated), none (Unavailable), asking,
-// denied.
+// Tests never open a microphone: in a dry run (jfgui_AUDIO_DRYRUN=1 or set_dry_run, which the UI's
+// headless runs call before App::init) a Capture hears silence, and jfgui_AUDIO_INPUT names what it
+// hears instead of the device, dry run or not: silence, tone or tone:HZ, a WAV file (a path or
+// app://..., repeated), none (Unavailable), asking, denied.
 
 use alloc::string::String;
 use alloc::sync::Arc;

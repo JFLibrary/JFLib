@@ -627,6 +627,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** a wreck that rests under water no longer burns on
 - **game2:** the forklift's tines find into a load's opening up to 12 mm beside it, as far as the driver is told nothing (they pushed the box ahead of them without a word: 'noch 0,0 m'); right before the load he is told of whatever keeps them out
 - **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
+- **ui:** Headless runs (`--script`, `--shot`, `--agent-json`, `--agent-mcp`, `ui::Runtime::new`) open no microphone: a `plat::audio::Capture` hears silence from `App::init` on, also when `jfgui_AUDIO_INPUT` is not set and no `ui.beep` came before (only `build_rs.py test` was safe); `jfgui_AUDIO_INPUT` still names something else, `Stream`, `play` and `play_file` are unchanged
 
 ### Security
 
