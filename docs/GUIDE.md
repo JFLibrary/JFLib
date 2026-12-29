@@ -5734,10 +5734,11 @@ drop(mic);                                        // closes it
 | iOS | RemoteIO, the audio session in the category PlayAndRecord while a capture is open | Apple's voice-processing unit | the system routes it |
 
 * **Tests never open a microphone.** In a headless run, with `jfgui_AUDIO_DRYRUN=1` and in every
-  script that `build_rs.py test` starts, a capture hears silence. `jfgui_AUDIO_INPUT` names what it
-  hears instead of a device: `silence`, `tone` or `tone:HZ` (a quarter of full scale), the path of a
-  WAV file (also `app://...`; repeated), and the cases an app must handle: `none` (no microphone),
-  `asking`, `denied`.
+  script that `build_rs.py test` or `cargo jflib test` starts, a capture hears silence. (A program's
+  own test that starts no UI is no headless run: by hand it needs one of the two variables.)
+  `jfgui_AUDIO_INPUT` names what a capture hears instead of a device: `silence`, `tone` or `tone:HZ`
+  (a quarter of full scale), the path of a WAV file (also `app://...`; repeated), and the cases an
+  app must handle: `none` (no microphone), `asking`, `denied`.
 * Not there yet: choosing a microphone in the app (the system's default one is taken; Linux
   `$PULSE_SOURCE`).
 * Several people talking to each other are the next subsection; its `Chat` says when the microphone
