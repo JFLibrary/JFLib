@@ -88,7 +88,7 @@ pub fn launch(desc: &AppDesc, app: impl App + 'static, style: &'static dyn Style
         ui.run_passes(app.as_mut());
         ui.render();
         ui.present();
-        let runtime = Runtime { ui, app, finished: false };
+        let runtime = Runtime { ui, app, finished: false, _silence: None };
         if plat::web::install(alloc::boxed::Box::new(HostRuntime {
             runtime, sessions: BTreeMap::new(), session_clock: 0,
         })) { 0 } else { 2 }
@@ -228,14 +228,21 @@ pub struct Runtime {
     pub(crate) ui: Ui,
     pub(crate) app: alloc::boxed::Box<dyn App>,
     finished: bool,
+    /// (new; None: a host's, with the real microphone) the last field, so the app goes before it
+    _silence: Option<plat::audio::CaptureSilence>,
 }
 impl Runtime {
     pub(crate) fn is_finished(&self) -> bool { self.finished }
     /// Initialize a headless surface with the normal command-line/theme configuration.
     /// `Err(2)` means application initialization or framebuffer allocation failed.
+    /// As in every headless run a `plat::audio::Capture` hears silence instead of the microphone: any
+    /// that opens in this process, on every thread, while the runtime lives. A program that shows a
+    /// runtime's frames itself and needs the microphone sets jfgui_AUDIO_INPUT to `device`
+    /// (`plat::setenv`) before it opens the capture.
     pub fn new(desc: &AppDesc, app: impl App + 'static, style: &'static dyn Style) -> Result<Self, i32> {
         let (mut ui, w, h) = prepare(desc, style);
         ui.headless = true;
+        let silence = plat::audio::CaptureSilence::begin(); // (before App::init, which may open a Capture)
         ui.wp.rt.fb = Surface::new(ui.dp(w), ui.dp(h), FMT_XRGB);
         ui.m.touch.on = false; // (a run does not depend on the machine: `pointer touch`)
         ui.set_time(0);
@@ -243,7 +250,7 @@ impl Runtime {
         if ui.wp.rt.fb.px.is_empty() || !app.init(&mut ui) { return Err(2); }
         ui.run_passes(app.as_mut());
         ui.render();
-        Ok(Self { ui, app, finished: false })
+        Ok(Self { ui, app, finished: false, _silence: Some(silence) })
     }
     /// Apply input edges and due timers, then render if required. False means closed.
     /// Time is milliseconds since initialization; it must advance monotonically.
@@ -1304,6 +1311,10 @@ fn cli_theme(ui: &mut Ui) {
     }
 }
 
+/// Run the app until it ends: its window, or without one (--shot, --script, --agent-json,
+/// --agent-mcp) -> the exit code. A run without a window silences every `plat::audio::Capture` from
+/// its start until the process ends, because the app and its threads outlive the call
+/// (jfgui_AUDIO_INPUT names something else, `device` the microphone).
 pub fn run(desc: &AppDesc, app: &mut dyn App, style: &'static dyn Style) -> i32 {
     let (mut ui, w, h) = prepare(desc, style);
     let ui = &mut ui;
@@ -1318,6 +1329,8 @@ pub fn run(desc: &AppDesc, app: &mut dyn App, style: &'static dyn Style) -> i32 
     }
     // ---- headless run (virtual clock starting at 0)
     ui.headless = true;
+    // no microphone unless jfgui_AUDIO_INPUT says so: before App::init, and until the process ends (the app's threads)
+    core::mem::forget(plat::audio::CaptureSilence::begin());
     ui.m.touch.on = false; // (a run does not depend on the machine: `pointer touch`)
     ui.sys_apply(plat::sys_settings_env()); // only jfgui_* overrides: shots match everywhere
     // missing characters from system fonts: only on request, so shots stay the same everywhere

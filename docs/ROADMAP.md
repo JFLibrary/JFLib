@@ -141,7 +141,7 @@ Host bietet (13 `CAP_*`-Bits). Seit Paket 1 und 2 (2026-10-16) gibt es das Manif
   ([GUIDE §36](GUIDE.md)), Androids `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` aus einer
   Nutzeraktion gefragt, abgelehnt und zurückgenommen behandelt, `tools/android.py` verweigert ein
   Manifest ohne sie. Das Mikrofon ist für alle Systeme gebaut (2026-12-17): das Recht `audio.input` (auch mit
-  `ask`), `plat::audio::Capture` ([GUIDE §33](GUIDE.md#the-microphone)), Androids `RECORD_AUDIO`, die Fragen von
+  `ask`), `plat::audio::Capture` ([GUIDE §33](guide/33-sound.md#the-microphone)), Androids `RECORD_AUDIO`, die Fragen von
   Browser, macOS und iOS, MSIX- und Flatpak-Rechte; an einem echten Mikrofon gehört ist es noch nicht. Darauf der
   Sprachchat `lib/voice` ([VOICECHAT.md](VOICECHAT.md)): Codec, Jitterpuffer, Client und Relay, `apps/voicechat`. Es fehlt:
   die Kamera; beim Standort melden Windows und Linux „nicht verfügbar“.
