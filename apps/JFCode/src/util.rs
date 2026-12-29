@@ -4,16 +4,24 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+/// c:/a -> C:/a: a drive has one spelling here (rust-analyzer writes it small), so paths compare as texts
+fn drive(p: String) -> String {
+    match p.as_bytes() {
+        [d, b':', b'/', ..] if d.is_ascii_lowercase() => format!("{}{}", d.to_ascii_uppercase() as char, &p[1..]),
+        _ => p,
+    }
+}
+
 /// '\' -> '/', no '/' at the end (a root keeps it)
 pub fn norm(p: &str) -> String {
-    let s = p.replace('\\', "/");
+    let s = drive(p.replace('\\', "/"));
     let t = s.trim_end_matches('/');
     if t.is_empty() || t.ends_with(':') { format!("{t}/") } else { String::from(t) }
 }
 
 /// an absolute path of a name of the command line
 pub fn absolute(p: &str) -> String {
-    let p = p.replace('\\', "/");
+    let p = drive(p.replace('\\', "/"));
     if p.starts_with('/') || p.as_bytes().get(1) == Some(&b':') || p.contains("://") {
         return clean(&p);
     }

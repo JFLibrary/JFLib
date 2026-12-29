@@ -48,6 +48,8 @@ enum Ask {
     Eval(For),
     Bps(String),
     Pause,
+    /// continue and the steps
+    Resume,
     Other,
 }
 
@@ -55,7 +57,9 @@ pub struct Dap {
     proc: Proc,
     frames: Frames,
     seq: usize,
-    asked: BTreeMap<usize, Ask>,
+    asked: BTreeMap<usize, (Ask, u32)>,
+    /// the number of the stop: answers about an earlier one are for nobody
+    stop: u32,
     launch: Value,
     /// launch after the breakpoints (gdb)
     late: bool,
@@ -109,6 +113,7 @@ impl Dap {
             frames: Frames::default(),
             seq: 0,
             asked: BTreeMap::new(),
+            stop: 0,
             launch,
             late,
             bps: bps.clone(),
@@ -137,7 +142,7 @@ impl Dap {
 
     fn request(&mut self, a: Ask, cmd: &str, args: Value) {
         self.seq += 1;
-        self.asked.insert(self.seq, a);
+        self.asked.insert(self.seq, (a, self.stop));
         let f = rpc::frame(&obj([("seq", n(self.seq)), ("type", s("request")), ("command", s(cmd)), ("arguments", args)]));
         self.proc.send(&f);
     }
@@ -159,7 +164,8 @@ impl Dap {
 
     pub fn cont(&mut self) {
         let a = self.thread_args();
-        self.request(Ask::Other, "continue", a);
+        self.stop += 1;
+        self.request(Ask::Resume, "continue", a);
     }
 
     pub fn pause(&mut self) {
@@ -172,8 +178,9 @@ impl Dap {
 
     pub fn step(&mut self, st: Step) {
         let a = self.thread_args();
+        self.stop += 1;
         self.request(
-            Ask::Other,
+            Ask::Resume,
             match st {
                 Step::Into => "stepIn",
                 Step::Over => "next",
@@ -204,6 +211,10 @@ impl Dap {
             .collect();
         let a = obj([("source", obj([("name", s(util::file_name(path))), ("path", s(path))])), ("breakpoints", arr(v)), ("sourceModified", b(false))]);
         self.request(Ask::Bps(String::from(path)), "setBreakpoints", a);
+    }
+
+    fn stack(&mut self) {
+        self.request(Ask::Stack, "stackTrace", obj([("threadId", Value::i64(self.thread)), ("startFrame", n(0)), ("levels", n(64))]));
     }
 
     pub fn scopes(&mut self, v: &View) {
@@ -281,6 +292,9 @@ impl Dap {
             }
             "stopped" => {
                 self.thread = rpc::num(m, "body.threadId").unwrap_or(self.thread.max(1));
+                // (variablesReference counts anew at every stop)
+                self.stop += 1;
+                v.clear();
                 v.st = St::Paused;
                 v.reason = match rpc::text(m, "body.reason") {
                     "breakpoint" => String::from(t("Haltepunkt")),
@@ -292,9 +306,10 @@ impl Dap {
                         String::from(d)
                     }
                 };
-                self.request(Ask::Stack, "stackTrace", obj([("threadId", Value::i64(self.thread)), ("startFrame", n(0)), ("levels", n(64))]));
+                self.stack();
             }
             "continued" => {
+                self.stop += 1;
                 v.clear();
                 v.st = St::Running;
             }
@@ -322,7 +337,10 @@ impl Dap {
     }
 
     fn response(&mut self, m: &Value, v: &mut View) {
-        let Some(a) = rpc::num(m, "request_seq").and_then(|i| self.asked.remove(&(i as usize))) else { return };
+        let Some((a, stop)) = rpc::num(m, "request_seq").and_then(|i| self.asked.remove(&(i as usize))) else { return };
+        if stop != self.stop && matches!(a, Ask::Stack | Ask::Scopes | Ask::Vars(_) | Ask::Eval(For::Watch(_))) {
+            return; // the program went on meanwhile
+        }
         let ok = rpc::flag(m, "success");
         let why = || {
             let e = rpc::text(m, "body.error.format");
@@ -415,7 +433,51 @@ impl Dap {
             }
             Ask::Bps(p) if !ok => v.say(31, &format!("{}: {}", util::file_name(&p), why())),
             Ask::Pause if !ok => v.say(33, &why()),
+            // it stands where it stood (a step out of the outermost call): the same view again
+            Ask::Resume if !ok && stop == self.stop && v.st == St::Running => {
+                v.say(31, &why());
+                v.st = St::Paused;
+                v.reason = String::from(t("Angehalten"));
+                self.stack();
+            }
             _ => {}
         }
     }
+}
+
+/// the self-checks of a session without an adapter (t_core.rs): a program that ends at once stands in for it
+pub fn check(is: &mut dyn FnMut(bool, &str)) {
+    let exe = plat::current_exe().unwrap_or_default();
+    let Ok(proc) = Proc::start(&exe, &["--version"], "", &[]) else { return is(false, "ein Adapter") };
+    let mut d = Dap { proc, frames: Frames::default(), seq: 0, asked: BTreeMap::new(), stop: 0, launch: Value::Null, late: false, bps: Bps::new(), configured: true, thread: 1, err: Vec::new(), ended: false, code: None };
+    let mut dbg = super::Debug::default();
+    let v = &mut dbg.v;
+    let answer = |d: &mut Dap, v: &mut View, seq: usize, ok: bool, body: Value| d.response(&obj([("request_seq", n(seq)), ("success", b(ok)), ("message", s("geht nicht")), ("body", body)]), v);
+    let vars = |x: &str| obj([("variables", arr(alloc::vec![obj([("name", s(x)), ("value", s("1"))])]))]);
+    let stopped = obj([("event", s("stopped")), ("body", obj([("threadId", n(1)), ("reason", s("step"))]))]);
+    d.event(&stopped, v);
+    is(v.st == St::Paused, "angehalten");
+    d.expand(7);
+    let old = d.seq;
+    d.expand(8);
+    let never = d.seq;
+    answer(&mut d, v, old, true, vars("alt"));
+    is(v.vars.get(&7).is_some_and(|l| l[0].name == "alt"), "die Kinder eines Werts");
+    // the program goes on: what is answered about the stop before is for nobody
+    v.clear();
+    v.st = St::Running;
+    d.step(Step::Over);
+    answer(&mut d, v, never, true, vars("alt"));
+    is(v.vars.is_empty(), "eine späte Antwort nach einem Schritt");
+    v.vars.insert(7, Vec::new());
+    d.event(&stopped, v);
+    is(v.vars.is_empty(), "der nächste Halt beginnt ohne alte Werte");
+    // a step the adapter refuses: it still stands there, and says why
+    v.clear();
+    v.st = St::Running;
+    d.step(Step::Out);
+    let (seq, stack) = (d.seq, d.seq + 1);
+    answer(&mut d, v, seq, false, Value::Null);
+    is(v.st == St::Paused && v.console.text().contains("geht nicht"), "ein abgelehnter Schritt");
+    is(d.asked.get(&stack).is_some_and(|a| matches!(a.0, Ask::Stack)), "danach die Aufrufe noch einmal");
 }

@@ -50,6 +50,7 @@ pub fn run() -> i32 {
         ("tasks", tasks_),
         ("proto", proto),
         ("git", git_),
+        ("search", search_),
         ("files", files),
         ("debug", debug_),
         ("fuzz", fuzz),
@@ -67,6 +68,8 @@ fn util_(t: &mut T) {
     t.eq(util::clean("/a/./b/../c//d"), "/a/c/d", "clean");
     t.eq(util::clean("../x/../y"), "../y", "clean relativ");
     t.eq(util::norm("C:\\a\\b\\"), "C:/a/b", "norm");
+    t.eq((util::norm("c:\\"), util::absolute("c:\\a\\.\\b")), (String::from("C:/"), String::from("C:/a/b")), "ein Laufwerk hat eine Schreibung");
+    t.eq(util::path_of_uri("file:///c%3A/w/a%20b.rs"), "C:/w/a b.rs", "auch in einer Adresse");
     t.eq(util::parent("/a"), "/", "parent");
     t.eq(util::ext("/x/A.RS"), "rs", "ext");
     t.eq(util::ext("/x/.gitignore"), "", "ext ohne");
@@ -240,6 +243,17 @@ fn tasks_(t: &mut T) {
         t.eq(place_at(text, at), want, &format!("Stelle im Terminal: {text}"));
     }
     t.eq(&crate::util::words("bash  --rc 'a b' \"\" x").join("|"), "bash|--rc|a b||x", "Wörter einer Befehlszeile");
+    // a line without an end comes in pieces, once, and what follows it as usual
+    let (mut l, mut n, mut max, mut last) = (Lines::default(), 0, 0, String::new());
+    for _ in 0..40 {
+        l.feed(&alloc::vec![b'.'; 5000], |x| (n, max) = (n + x.len(), max.max(x.len())));
+    }
+    l.feed(b"\nb\nrest", |x| {
+        n += x.len();
+        last = String::from(x);
+    });
+    l.end(|x| last.push_str(x));
+    t.eq((n, max, last.as_str()), (200_001, 65536, "brest"), "eine Zeile ohne Ende");
 }
 
 fn proto(t: &mut T) {
@@ -255,9 +269,63 @@ fn proto(t: &mut T) {
     let mut f = Frames::default();
     t.eq(f.feed(b"Content-Type: x\r\nContent-Length: 2\r\n\r\n{}").len(), 1, "weitere Kopfzeilen");
     t.eq(rpc::text(&v, "method"), "x/ü", "text");
+    // lengths nobody can mean, and no header at all: the next frame still comes
+    for bad in ["18446744073709551615", "99999999999"] {
+        let mut f = Frames::default();
+        let got = f.feed(format!("Content-Length: {bad}\r\n\r\nContent-Length: 2\r\n\r\n{{}}").as_bytes());
+        t.eq(got.len(), 1, "eine unmögliche Länge");
+    }
+    let mut f = Frames::default();
+    f.feed(&alloc::vec![b'x'; 300_000]);
+    t.eq(f.feed(b"\r\n\r\nContent-Length: 2\r\n\r\n{}").len(), 1, "Text ohne Kopf davor");
+    for (id, path, want) in [("javascript", "/w/a.ts", "typescript"), ("javascript", "/w/a.tsx", "typescriptreact"), ("javascript", "/w/a.jsx", "javascriptreact"), ("javascript", "/w/a.mjs", "javascript"), ("cpp", "/w/a.c", "c"), ("cpp", "/w/a.hpp", "cpp"), ("rust", "/w/a.rs", "rust")] {
+        t.eq(lsp::language_id(id, path), want, "languageId");
+    }
+    lsp::check(&mut |ok, what| t.is(ok, what));
+    debug::dap::check(&mut |ok, what| t.is(ok, what));
     let d = CodeDoc::from_text("a😀b\nzwei");
     t.eq(lsp::text_pos(&d, 0, 3), TextPos { line: 0, byte: 5 }, "Stelle in UTF-16");
     t.eq(lsp::text_pos(&d, 9, 0), d.end(), "eine Zeile hinter dem Ende");
+}
+
+fn search_(t: &mut T) {
+    use crate::search::Search;
+    let l: Vec<String> = ["a", "b", "c"].iter().map(|n| format!("mem://such/{n}.txt")).collect();
+    for p in &l {
+        plat::write_file(p, b"rot blau Rot\n");
+    }
+    let mut x = Search::default();
+    x.query = String::from("rot");
+    x.start(&l, "mem://such");
+    // no time at all: a file per call, and a new text in the box changes neither the run nor the replacing
+    x.step(&[], 0);
+    x.query = String::from("blau");
+    let mut n = 1;
+    while x.running && n < 9 {
+        x.step(&[], 0);
+        n += 1;
+    }
+    t.eq((x.hits, x.found.len()), (6, 3), "die Treffer gehören zu einem Text");
+    t.is(n > 3, "eine Datei je Aufruf ohne Zeit");
+    x.replace = String::from("grün");
+    t.eq(x.replace_all(&mut []), (3, 6), "ersetzt, was gesucht wurde");
+    t.eq(plat::read_file(&l[1]), Some("grün blau grün\n".as_bytes().to_vec()), "in der Datei");
+    // files that are skipped take their time too
+    for p in &l {
+        plat::write_file(p, b"\0\0");
+    }
+    x.query = String::from("rot");
+    x.start(&l, "mem://such");
+    x.step(&[], 0);
+    t.eq((x.done_files, x.running), (1, true), "auch übersprungene Dateien enden mit der Zeit");
+
+    // Foo and foo are two files here: renaming one must not replace the other
+    plat::write_file("mem://gross/Foo", b"1");
+    plat::write_file("mem://gross/foo", b"2");
+    let mut w = crate::ws::Ws::default();
+    t.is(w.rename("mem://gross/Foo", "mem://gross/foo").is_err(), "eine andere Datei gleichen Namens");
+    t.eq(plat::read_file("mem://gross/foo"), Some(b"2".to_vec()), "sie bleibt");
+    t.is(w.rename("mem://gross/Foo", "mem://gross/FOO").is_ok() && plat::file_exists("mem://gross/FOO") == 1, "nur die Schreibung geändert");
 }
 
 fn git_(t: &mut T) {

@@ -240,7 +240,14 @@ impl Ws {
     }
 
     pub fn rename(&mut self, from: &str, to: &str) -> Result<(), String> {
-        if plat::file_exists(to) != 0 && from.to_lowercase() != to.to_lowercase() {
+        // Foo -> foo: where names ignore case that is the file itself, elsewhere foo may be another one, which the
+        // system would replace without a word: then the folder lists it under just this name
+        let same = from.to_lowercase() == to.to_lowercase() && {
+            let mut listed = false;
+            plat::dir_list(util::parent(to), &mut |n, _, _| listed |= n == util::file_name(to));
+            !listed
+        };
+        if plat::file_exists(to) != 0 && !same {
             return Err(tf("{} gibt es schon", &[util::file_name(to)]));
         }
         let ok = plat::rename(from, to);

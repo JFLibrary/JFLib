@@ -364,7 +364,7 @@ impl Code {
         let open = self.ask_open.clone();
         let (title, text, a, b) = match &self.ask {
             Some(Ask::Close(_, tabs)) => {
-                let l: alloc::vec::Vec<String> = tabs.iter().filter_map(|x| if let Tab::Doc(u) = x { self.doc(*u).filter(|d| d.dirty()).map(|d| d.name.clone()) } else { None }).collect();
+                let l: alloc::vec::Vec<String> = tabs.iter().filter_map(|x| self.doc(x.doc()?).filter(|d| d.dirty()).map(|d| d.name.clone())).collect();
                 (t("Änderungen speichern?"), tf("{} hat Änderungen, die nicht gespeichert sind.", &[&l.join(", ")]), t("Speichern"), Some(t("Nicht speichern")))
             }
             Some(Ask::Quit | Ask::Folder(_)) => {
@@ -437,8 +437,8 @@ impl Code {
         }
         ui.dialog_end();
         let open = self.fd_open.clone();
-        const EXTS: [&str; 1] = ["*=Alle Dateien"];
-        if ui.filedlg(ID_FILEDLG, self.fd_flags, &open, &mut self.fd_path, 4096, &EXTS) & EV_ACT != 0 {
+        // (no filter: every file is shown, and a name without an extension stays as it is)
+        if ui.filedlg(ID_FILEDLG, self.fd_flags, &open, &mut self.fd_path, 4096, &[]) & EV_ACT != 0 {
             ui.cmd_run(c::FILE_DONE, 0);
         }
     }

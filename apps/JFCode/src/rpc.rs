@@ -61,6 +61,9 @@ pub fn frame(v: &Value) -> Vec<u8> {
     out
 }
 
+/// bytes before the end of a header; without one it is no frame
+const HEAD_MAX: usize = 64 << 10;
+
 #[derive(Default)]
 pub struct Frames {
     buf: Vec<u8>,
@@ -71,11 +74,16 @@ impl Frames {
         self.buf.extend_from_slice(bytes);
         let mut out = Vec::new();
         loop {
-            let Some(h) = self.buf.windows(4).position(|w| w == b"\r\n\r\n") else { break };
+            let Some(h) = self.buf.windows(4).position(|w| w == b"\r\n\r\n") else {
+                if self.buf.len() > HEAD_MAX {
+                    self.buf.drain(..self.buf.len() - 3); // (the end may just begin)
+                }
+                break;
+            };
             let head = String::from_utf8_lossy(&self.buf[..h]).to_ascii_lowercase();
             let len = head.lines().find_map(|l| l.trim().strip_prefix("content-length:").and_then(|x| x.trim().parse::<usize>().ok()));
-            let Some(len) = len else {
-                // no frame (a program that writes something else first): skip it
+            let Some(len) = len.filter(|l| *l <= LIMITS.bytes) else {
+                // no frame (a program that writes something else first), or one nobody could read: skip it
                 self.buf.drain(..h + 4);
                 continue;
             };

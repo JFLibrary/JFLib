@@ -116,24 +116,36 @@ impl Proc {
 #[derive(Default)]
 pub struct Lines {
     buf: Vec<u8>,
+    /// so much of buf has no line end
+    seen: usize,
 }
+
+/// a line without an end (a progress bar) comes in pieces of this size
+const LINE_MAX: usize = 64 << 10;
 
 impl Lines {
     pub fn feed(&mut self, b: &[u8], mut f: impl FnMut(&str)) {
         self.buf.extend_from_slice(b);
-        let mut a = 0;
-        while let Some(i) = self.buf[a..].iter().position(|c| *c == b'\n') {
-            let l = String::from_utf8_lossy(&self.buf[a..a + i]);
+        let (mut a, mut from) = (0, self.seen);
+        while let Some(i) = self.buf[from..].iter().position(|c| *c == b'\n') {
+            let l = String::from_utf8_lossy(&self.buf[a..from + i]);
             f(&util::strip_ansi(l.trim_end_matches('\r')));
-            a += i + 1;
+            a = from + i + 1;
+            from = a;
+        }
+        while self.buf.len() - a > LINE_MAX {
+            f(&util::strip_ansi(&String::from_utf8_lossy(&self.buf[a..a + LINE_MAX])));
+            a += LINE_MAX;
         }
         self.buf.drain(..a);
+        self.seen = self.buf.len();
     }
 
     /// the rest without a line end
     pub fn end(&mut self, mut f: impl FnMut(&str)) {
         if !self.buf.is_empty() {
             let b = core::mem::take(&mut self.buf);
+            self.seen = 0;
             f(&util::strip_ansi(&String::from_utf8_lossy(&b)));
         }
     }

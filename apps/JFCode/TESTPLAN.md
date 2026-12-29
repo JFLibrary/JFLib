@@ -10,7 +10,7 @@ dich oder für eine Claude-Sitzung auf dem Rechner geschrieben. Ergebnisse komme
 |---|---|---|---|
 | Übersetzt | ja | ja, auch gebunden | nur `cargo check` |
 | Selbsttests, Oberfläche (`.uis`) | ja | Selbsttests unter Wine 9 | nein |
-| Pseudoterminal (`plattest --test pty`) | ja, 20 Prüfungen | unter Wine 9, ohne Größenänderung | nein |
+| Pseudoterminal (`plattest --test pty`) | ja, 21 Prüfungen | unter Wine 9, ohne Größenänderung | nein |
 | Terminal in JFCode | ja, mit vim, top, less | unter Wine 9 mit `cmd.exe` | nein |
 | Echtes Fenster, echte Tastatur | X11 (Xvfb) | nein | nein |
 | Debugger für Rust, `rust-analyzer` | lldb-dap 18, gdb 15 | nein | nein |

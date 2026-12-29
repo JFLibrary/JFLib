@@ -102,6 +102,10 @@ fn files() -> Vec<String> {
             let a = util::absolute(p);
             if util::below(&root, &a) {
                 *p = format!("{to}{}", &a[root.len()..]);
+            } else {
+                // (such a file would open on the disk, where saving is not a test any more)
+                plat::write_stderr(format!("--copy: {p} liegt nicht in {root}\n").as_bytes());
+                plat::exit(2);
             }
         }
     }

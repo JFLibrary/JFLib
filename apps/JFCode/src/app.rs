@@ -64,6 +64,16 @@ pub enum Tab {
     Keys,
 }
 
+impl Tab {
+    /// the document it shows, as text or as a preview
+    pub fn doc(&self) -> Option<u32> {
+        match self {
+            Tab::Doc(u) | Tab::Preview(u) => Some(*u),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Group {
     pub tabs: Vec<Tab>,
@@ -156,6 +166,8 @@ pub struct Code {
     back: Vec<(String, u32, TextPos)>,
     fwd: Vec<(String, u32, TextPos)>,
     pub ask: Option<Ask>,
+    /// goes on when the file dialog for a new file's name ends well
+    then: Option<Ask>,
     pub ask_open: Shared<i32>,
     pub name_for: Option<NameFor>,
     pub name: String,
@@ -231,6 +243,7 @@ impl Code {
             back: Vec::new(),
             fwd: Vec::new(),
             ask: None,
+            then: None,
             ask_open: Shared::new(0),
             name_for: None,
             name: String::new(),
@@ -435,8 +448,10 @@ impl Code {
 
     /// close tabs of a group; asks first when a change would be lost
     pub fn close(&mut self, g: usize, tabs: Vec<Tab>, sure: bool) {
-        let lost = |s: &Code, t: &Tab| matches!(t, Tab::Doc(u) if s.doc(*u).is_some_and(|d| d.dirty()) && !s.groups[1 - g].tabs.contains(t));
-        if !sure && tabs.iter().any(|t| lost(self, t)) {
+        // (a preview keeps its document, so commands may have changed it there: what counts is the document's last tab)
+        let stays = |u: u32| self.groups.iter().enumerate().any(|(i, gr)| gr.tabs.iter().any(|t| t.doc() == Some(u) && !(i == g && tabs.contains(t))));
+        let lost = tabs.iter().filter_map(Tab::doc).any(|u| self.doc(u).is_some_and(|d| d.dirty()) && !stays(u));
+        if !sure && lost {
             self.ask = Some(Ask::Close(g, tabs));
             self.ask_open.set(1);
             return;
@@ -452,7 +467,7 @@ impl Code {
             }
         }
         // documents without a tab go
-        let used = |u: u32| self.groups.iter().any(|g| g.tabs.iter().any(|t| matches!(t, Tab::Doc(x) | Tab::Preview(x) if *x == u)));
+        let used = |u: u32| self.groups.iter().any(|g| g.tabs.iter().any(|t| t.doc() == Some(u)));
         let gone: Vec<u32> = self.docs.iter().map(|d| d.uid).filter(|u| !used(*u)).collect();
         for u in gone {
             if let Some(i) = self.docs.iter().position(|d| d.uid == u) {
@@ -489,9 +504,6 @@ impl Code {
             self.pick(Pick::SaveAs(uid), FD_SAVE, &if self.ws.is_open() { util::join(&self.ws.root, &self.docs[i].name) } else { self.docs[i].name.clone() });
             return false;
         }
-        if fmt {
-            self.format(uid, true);
-        }
         let d = &mut self.docs[i];
         if trim {
             let e: Vec<TextEdit> = (0..d.code.line_count())
@@ -505,7 +517,11 @@ impl Code {
                 d.code.apply_edits(&e, t("Leerzeichen entfernen"));
             }
         }
-        match d.save() {
+        // (last: a language server answers later, about just this text; answers() saves it once more then)
+        if fmt {
+            self.format(uid, true);
+        }
+        match self.docs[i].save() {
             Ok(()) => {
                 self.servers.saved(&self.docs[i]);
                 self.git_due = Some(ui.now().wrapping_add(200));
@@ -525,6 +541,7 @@ impl Code {
     }
 
     fn pick(&mut self, what: Pick, flags: u32, path: &str) {
+        self.then = None; // (what waited for a dialog that was cancelled)
         self.fd = what;
         self.fd_flags = flags;
         self.fd_path = String::from(path);
@@ -547,9 +564,14 @@ impl Code {
                     d.set_lang(Lang::of_path(&p));
                     d.refresh();
                 }
+                let then = self.then.take();
                 if self.save(ui, uid) {
                     self.ws.refresh();
                     self.reveal_tree = true;
+                    if then.is_some() {
+                        self.ask = then;
+                        self.answered(ui, 1);
+                    }
                 }
             }
         }
@@ -881,7 +903,17 @@ impl Code {
                         d.code.set_selection(TextSel::at(at));
                     }
                 }
-                Answer::Edits(label, l) => {
+                Answer::Edits(label, l, revs) => {
+                    // the server answered about an older text: its places are wrong now, for all files or none
+                    let old = |d: &Doc| match revs.iter().find(|r| r.0 == d.path) {
+                        Some(r) => r.1 != d.code.revision(),
+                        None => d.dirty(),
+                    };
+                    if self.docs.iter().any(|d| l.iter().any(|e| e.0 == d.path) && old(d)) {
+                        self.status = tf("{}: Der Text hat sich inzwischen geändert, nichts wurde übernommen", &[label]);
+                        continue;
+                    }
+                    let again = label == t("Formatieren") && self.set.get(&settings::FORMAT);
                     let mut n = 0;
                     for (p, e) in l {
                         // a file that is not open gets a tab, so the change can be seen and undone
@@ -893,7 +925,12 @@ impl Code {
                         if let Some(d) = self.docs.iter_mut().find(|d| d.path == p) {
                             let te: Vec<TextEdit> = e.iter().map(|x| TextEdit::new(lsp::text_pos(&d.code, x.0, x.1), lsp::text_pos(&d.code, x.2, x.3), &x.4)).collect();
                             n += te.len();
+                            let saved = !d.dirty();
                             d.code.apply_edits(&te, label);
+                            // formatting while saving: the file gets it too
+                            if saved && again && d.save().is_ok() {
+                                self.servers.saved(d);
+                            }
                         }
                     }
                     self.status = tf("{}: {} Stellen", &[label, &format!("{n}")]);
@@ -1073,31 +1110,21 @@ impl Code {
         let first = k == 1;
         match a {
             Ask::Close(g, tabs) => {
-                if first {
-                    let l: Vec<u32> = tabs.iter().filter_map(|t| if let Tab::Doc(u) = t { Some(*u) } else { None }).collect();
-                    if !l.into_iter().all(|u| self.save(ui, u)) {
-                        return;
-                    }
+                let l: Vec<u32> = tabs.iter().filter_map(Tab::doc).collect();
+                if !first || self.save_before(ui, Some(&l), Ask::Close(g, tabs.clone())) {
+                    self.close(g, tabs, true);
                 }
-                self.close(g, tabs, true);
             }
             Ask::Quit => {
-                if first && !self.save_all(ui) {
-                    return;
+                if !first || self.save_before(ui, None, Ask::Quit) {
+                    self.leave();
+                    ui.quit();
                 }
-                if first && let Some(u) = self.docs.iter().find(|d| d.dirty()).map(|d| d.uid) {
-                    // a new file: its name first
-                    self.save(ui, u);
-                    return;
-                }
-                self.leave();
-                ui.quit();
             }
             Ask::Folder(r) => {
-                if first && !self.save_all(ui) {
-                    return;
+                if !first || self.save_before(ui, None, Ask::Folder(r.clone())) {
+                    self.open_folder(ui, &r);
                 }
-                self.open_folder(ui, &r);
             }
             Ask::Discard(p) if first => {
                 self.git.discard(&p);
@@ -1116,6 +1143,22 @@ impl Code {
             }
             _ => {}
         }
+    }
+
+    // the changed documents (those of l, else all) saved before something closes them -> true: none is left.  A new
+    // file asks for its name first; when it has one, then goes on (picked).  An error ends it: nothing closes
+    fn save_before(&mut self, ui: &mut Ui, l: Option<&[u32]>, then: Ask) -> bool {
+        let l: Vec<u32> = self.docs.iter().filter(|d| d.dirty() && l.is_none_or(|l| l.contains(&d.uid))).map(|d| d.uid).collect();
+        for u in l {
+            if self.save(ui, u) {
+                continue;
+            }
+            if self.doc(u).is_some_and(|d| d.path.is_empty()) {
+                self.then = Some(then);
+            }
+            return false;
+        }
+        true
     }
 
     fn leave(&mut self) {

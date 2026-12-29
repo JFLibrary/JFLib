@@ -34,12 +34,14 @@ const PAUSE_MS: u32 = 250;
 pub enum Answer {
     /// places: (path, line from 0, byte or UTF-16 column, its line's text is not known yet)
     Goto(Vec<(String, usize, usize)>),
-    /// edits per file: (path, [(line, col16, line, col16, text)])
-    Edits(&'static str, Vec<(String, Vec<Edit>)>),
+    /// edits per file: (path, [(line, col16, line, col16, text)]), and the revisions of the open files they are for
+    Edits(&'static str, Vec<(String, Vec<Edit>)>, Revs),
     None(&'static str),
 }
 
 pub type Edit = (usize, usize, usize, usize, String);
+/// (path, CodeDoc::revision) of every file the server had open when it was asked
+pub type Revs = Vec<(String, u64)>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Ask {
@@ -64,6 +66,11 @@ pub struct Client {
     frames: Frames,
     next: usize,
     asked: BTreeMap<usize, Ask>,
+    /// the texts the questions for edits were about
+    revs: BTreeMap<usize, Revs>,
+    /// what came, until Servers::poll takes it (also while a call waited for its answer)
+    diags: Vec<(String, Vec<Value>)>,
+    answers: Vec<Answer>,
     ready: bool,
     waiting: Vec<Vec<u8>>,
     docs: BTreeMap<u32, Sent>,
@@ -99,6 +106,17 @@ pub fn text_pos(d: &CodeDoc, line: usize, col16: usize) -> TextPos {
     TextPos { line, byte: util::byte_of_utf16(d.line(line), col16) }
 }
 
+/// languageId: a server may know several (TypeScript, C)
+pub fn language_id<'a>(id: &'a str, path: &str) -> &'a str {
+    match (id, util::ext(path).as_str()) {
+        ("javascript", "ts") => "typescript",
+        ("javascript", "tsx") => "typescriptreact",
+        ("javascript", "jsx") => "javascriptreact",
+        ("cpp", "c") => "c",
+        _ => id,
+    }
+}
+
 fn range(v: &Value) -> Option<(usize, usize, usize, usize)> {
     let g = |p: &str| rpc::num(v, p).map(|x| x.max(0) as usize);
     Some((g("start.line")?, g("start.character")?, g("end.line")?, g("end.character")?))
@@ -115,6 +133,9 @@ impl Client {
             frames: Frames::default(),
             next: 0,
             asked: BTreeMap::new(),
+            revs: BTreeMap::new(),
+            diags: Vec::new(),
+            answers: Vec::new(),
             ready: false,
             waiting: Vec::new(),
             docs: BTreeMap::new(),
@@ -167,6 +188,9 @@ impl Client {
         self.next += 1;
         let id = self.next;
         self.asked.insert(id, ask);
+        if matches!(ask, Ask::Rename | Ask::Format(_)) {
+            self.revs.insert(id, self.docs.values().map(|x| (x.path.clone(), x.rev)).collect());
+        }
         self.send(obj([("jsonrpc", s("2.0")), ("id", n(id)), ("method", s(method)), ("params", params)]));
         id
     }
@@ -189,7 +213,7 @@ impl Client {
             }
             _ => {
                 self.docs.insert(d.uid, Sent { rev, version: 1, path: d.path.clone() });
-                let id = self.id;
+                let id = language_id(self.id, &d.path);
                 self.notify("textDocument/didOpen", obj([("textDocument", obj([("uri", s(&uri)), ("languageId", s(id)), ("version", n(1)), ("text", s(&d.code.text()))]))]));
             }
         }
@@ -204,7 +228,7 @@ impl Client {
         let id = self.request(Ask::Sync, method, params);
         let end = plat::time_us() + WAIT_MS * 1000;
         loop {
-            self.pump(&mut Vec::new(), &mut Vec::new());
+            self.pump();
             if let Some(v) = self.got.remove(&id) {
                 return Some(v);
             }
@@ -217,8 +241,8 @@ impl Client {
         }
     }
 
-    /// what the server wrote: diagnostics (path, ..) and late answers
-    fn pump(&mut self, diags: &mut Vec<(String, Vec<Value>)>, answers: &mut Vec<Answer>) -> bool {
+    /// what the server wrote: diagnostics (path, ..) and late answers, kept for Servers::poll
+    fn pump(&mut self) -> bool {
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let any = self.proc.poll(&mut out, &mut err);
         if !err.is_empty() {
@@ -229,7 +253,7 @@ impl Client {
             }
         }
         for m in self.frames.feed(&out) {
-            self.message(m, diags, answers);
+            self.message(m);
         }
         if let Some(c) = self.proc.done()
             && self.failed.is_none()
@@ -240,7 +264,7 @@ impl Client {
         any
     }
 
-    fn message(&mut self, m: Value, diags: &mut Vec<(String, Vec<Value>)>, answers: &mut Vec<Answer>) {
+    fn message(&mut self, m: Value) {
         let method = rpc::text(&m, "method");
         if !method.is_empty() {
             if let Some(id) = m.get("id") {
@@ -251,7 +275,7 @@ impl Client {
                 return;
             }
             match method {
-                "textDocument/publishDiagnostics" => diags.push((util::path_of_uri(rpc::text(&m, "params.uri")), rpc::list(&m, "params.diagnostics").to_vec())),
+                "textDocument/publishDiagnostics" => self.diags.push((util::path_of_uri(rpc::text(&m, "params.uri")), rpc::list(&m, "params.diagnostics").to_vec())),
                 "$/progress" => {
                     let v = "params.value";
                     let title = rpc::text(&m, &format!("{v}.title"));
@@ -270,6 +294,7 @@ impl Client {
         }
         let Some(id) = rpc::num(&m, "id").map(|i| i as usize) else { return };
         let r = m.get("result").cloned().unwrap_or(Value::Null);
+        let revs = self.revs.remove(&id).unwrap_or_default();
         match self.asked.remove(&id) {
             Some(Ask::Init) => {
                 self.can = r.get("capabilities").cloned().unwrap_or(Value::Null);
@@ -294,7 +319,7 @@ impl Client {
                     Value::Array(a) => a.iter().filter_map(one).collect(),
                     v => one(v).into_iter().collect(),
                 };
-                answers.push(if v.is_empty() { Answer::None(t("Keine Definition gefunden")) } else { Answer::Goto(v) });
+                self.answers.push(if v.is_empty() { Answer::None(t("Keine Definition gefunden")) } else { Answer::Goto(v) });
             }
             Some(Ask::Rename) => {
                 let e = |l: &[Value]| -> Vec<Edit> { l.iter().filter_map(|x| range(x.get("range")?).map(|r| (r.0, r.1, r.2, r.3, String::from(rpc::text(x, "newText"))))).collect() };
@@ -308,7 +333,7 @@ impl Client {
                         v.push((util::path_of_uri(rpc::text(c, "textDocument.uri")), edits));
                     }
                 }
-                answers.push(if v.is_empty() { Answer::None(t("Hier lässt sich nichts umbenennen")) } else { Answer::Edits(t("Umbenennen"), v) });
+                self.answers.push(if v.is_empty() { Answer::None(t("Hier lässt sich nichts umbenennen")) } else { Answer::Edits(t("Umbenennen"), v, revs) });
             }
             Some(Ask::Format(uid)) => {
                 let edits: Vec<Edit> =
@@ -316,7 +341,7 @@ impl Client {
                 if let Some(d) = self.docs.get(&uid)
                     && !edits.is_empty()
                 {
-                    answers.push(Answer::Edits(t("Formatieren"), alloc::vec![(d.path.clone(), edits)]));
+                    self.answers.push(Answer::Edits(t("Formatieren"), alloc::vec![(d.path.clone(), edits)], revs));
                 }
             }
             None => {}
@@ -416,8 +441,14 @@ impl Servers {
     pub fn poll(&mut self, docs: &mut [Doc]) -> bool {
         let mut any = false;
         let mut diags = Vec::new();
-        for c in self.clients.iter_mut().filter(|c| c.failed.is_none()) {
-            any |= c.pump(&mut diags, &mut self.answers);
+        for c in &mut self.clients {
+            // (what a server said before it ended still counts)
+            if c.failed.is_none() {
+                any |= c.pump();
+            }
+            any |= !c.diags.is_empty() || !c.answers.is_empty();
+            diags.append(&mut c.diags);
+            self.answers.append(&mut c.answers);
         }
         for (p, l) in diags {
             if let Some(d) = docs.iter_mut().find(|d| d.path == p) {
@@ -562,4 +593,32 @@ impl Servers {
         c.request(Ask::Format(d.uid), "textDocument/formatting", v);
         true
     }
+}
+
+/// the self-checks of a client without a server (t_core.rs): a program that ends at once stands in for it
+pub fn check(is: &mut dyn FnMut(bool, &str)) {
+    let exe: &'static str = String::leak(plat::current_exe().unwrap_or_default());
+    let sv: &'static Server = alloc::boxed::Box::leak(alloc::boxed::Box::new(Server { program: exe, args: &["--version"], id: "rust" }));
+    let lang = Lang::by_id("rust");
+    let Ok(mut c) = Client::start(lang, sv, "") else { return is(false, "ein Client") };
+    let mut d = Doc::new(1, "a.rs", "let x = 1;\n", lang);
+    d.path = String::from(if cfg!(windows) { "C:/w/a.rs" } else { "/w/a.rs" });
+    c.ready = true;
+    c.sync_doc(&d);
+    let rev = d.code.revision();
+    let id = c.request(Ask::Format(1), "textDocument/formatting", Value::Null);
+    d.code.insert("neu");
+    // both come while a hover waits (call): neither may get lost
+    let p = |l: usize, k: usize| obj([("line", n(l)), ("character", n(k))]);
+    let r = || obj([("start", p(0, 0)), ("end", p(0, 1))]);
+    let diags = obj([("uri", s(&util::uri(&d.path))), ("diagnostics", arr(alloc::vec![obj([("range", r()), ("message", s("ach"))])]))]);
+    c.message(obj([("method", s("textDocument/publishDiagnostics")), ("params", diags)]));
+    c.message(obj([("id", n(id)), ("result", arr(alloc::vec![obj([("range", r()), ("newText", s("y"))])]))]));
+    let _ = c.call("textDocument/hover", Value::Null);
+    let mut all = Servers::default();
+    all.clients.push(c);
+    let any = all.poll(core::slice::from_mut(&mut d));
+    is(any && d.lsp.len() == 1, "Diagnosen, die während einer Frage kommen, bleiben");
+    let revs = all.answers.iter().find_map(|a| if let Answer::Edits(_, _, r) = a { Some(r.clone()) } else { None });
+    is(revs.is_some_and(|r| r == [(d.path.clone(), rev)]) && rev != d.code.revision(), "eine Formatierung nennt den Text, zu dem sie gehört");
 }

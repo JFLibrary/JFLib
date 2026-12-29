@@ -78,12 +78,19 @@ impl Search {
             return false;
         }
         let end = plat::time_us() + ms * 1000;
-        let fast = self.query.is_ascii();
-        let low = self.query.to_ascii_lowercase();
-        while let Some(p) = self.todo.pop() {
+        // (ran: the box may hold a new text already)
+        let fast = self.ran.is_ascii();
+        let low = self.ran.to_ascii_lowercase();
+        let first = self.done_files;
+        loop {
+            // after every file, also the ones that are skipped
+            if self.done_files > first && plat::time_us() >= end {
+                return true;
+            }
+            let Some(p) = self.todo.pop() else { break };
             self.done_files += 1;
             let hits = if let Some(d) = docs.iter().find(|d| d.path == p && d.is_text()) {
-                find(&d.code, &self.query, self.opts())
+                find(&d.code, &self.ran, self.opts())
             } else {
                 let Some(b) = plat::read_file(&p) else { continue };
                 if b.len() > FILE_MAX || b[..b.len().min(4096)].contains(&0) {
@@ -91,13 +98,10 @@ impl Search {
                 }
                 // most files have no match: a plain look at the bytes first
                 if fast && !contains(&b, low.as_bytes()) {
-                    if plat::time_us() > end {
-                        return true;
-                    }
                     continue;
                 }
                 let Ok(s) = String::from_utf8(b) else { continue };
-                find(&CodeDoc::from_text(&s.replace("\r\n", "\n")), &self.query, self.opts())
+                find(&CodeDoc::from_text(&s.replace("\r\n", "\n")), &self.ran, self.opts())
             };
             if !hits.is_empty() {
                 self.hits += hits.len();
@@ -107,20 +111,17 @@ impl Search {
             if self.hits > HITS_MAX {
                 self.todo.clear();
             }
-            if plat::time_us() > end {
-                return true;
-            }
         }
         self.running = false;
         true
     }
 
-    /// every match of the results replaced: open documents get an undo step, the others are written -> (files, places)
+    /// every match of the results replaced (of the text they belong to, ran): open documents get an undo step, the others are written -> (files, places)
     pub fn replace_all(&mut self, docs: &mut [Doc]) -> (usize, usize) {
         let (mut nf, mut nh) = (0, 0);
         for f in &self.found {
             if let Some(d) = docs.iter_mut().find(|d| d.path == f.path && d.is_text()) {
-                let n = d.code.replace_all(&self.query, &self.replace, self.opts());
+                let n = d.code.replace_all(&self.ran, &self.replace, self.opts());
                 nh += n;
                 nf += (n > 0) as usize;
                 continue;
@@ -129,7 +130,7 @@ impl Search {
             if !d.is_text() || d.foreign {
                 continue;
             }
-            let n = d.code.replace_all(&self.query, &self.replace, self.opts());
+            let n = d.code.replace_all(&self.ran, &self.replace, self.opts());
             if n > 0 && d.save().is_ok() {
                 nh += n;
                 nf += 1;

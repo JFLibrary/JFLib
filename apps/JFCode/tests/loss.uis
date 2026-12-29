@@ -1,0 +1,60 @@
+#!args --copy apps/JFCode/tests/projekt apps/JFCode/tests/projekt/README.md
+# nothing changed is lost without a question: a document whose last tab is a preview, a new file when the folder
+# closes, a cancelled file dialog (a copy of the folder in memory)
+size 1200 800
+wait 200
+
+# only the preview is left; a command changes the text behind it
+cmd 54
+wait 100
+expect tab:"Vorschau: README.md" exists
+click tab:"README.md"
+wait 50
+key ctrl+w
+wait 100
+expect dialog:"Änderungen speichern?" missing
+expect tab:"README.md" missing
+expect tab:"Vorschau: README.md" exists
+click tab:"Vorschau: README.md"
+wait 50
+cmd 30
+wait 50
+cmd 7
+wait 200
+expect dialog:"Änderungen speichern?" exists
+expect text:"README.md hat Änderungen, die nicht gespeichert sind." exists
+click button:"Abbrechen"
+wait 200
+expect tab:"Vorschau: README.md" exists
+# saving closes it, and the file has the change
+cmd 7
+wait 200
+click button:"Speichern"
+wait 200
+expect tab:"Vorschau: README.md" missing
+
+# a new file without a name: "Alle speichern" asks for one, and the folder stays when that is cancelled
+key ctrl+n
+wait 50
+type "noch nirgends"
+key esc
+cmd 10
+wait 200
+expect dialog:"Änderungen speichern?" exists
+click button:"Alle speichern"
+wait 300
+expect treeitem:"README.md" exists
+expect dialog:"Änderungen speichern?" missing
+expect button:"Speichern" exists
+click button:"Abbrechen"
+wait 200
+expect tab:"Unbenannt-1" exists
+expect treeitem:"README.md" exists
+# what waited for that dialog is forgotten: "Nicht speichern" closes the folder, nothing else does
+cmd 10
+wait 200
+click button:"Nicht speichern"
+wait 200
+expect tab:"Unbenannt-1" missing
+expect treeitem:"README.md" missing
+expect_nowarn
