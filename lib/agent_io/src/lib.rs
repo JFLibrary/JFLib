@@ -52,10 +52,13 @@ impl Framer {
     }
 }
 
-/// Run an explicitly selected stdio session. Only protocol responses reach stdout;
-/// stream failures are reported on stderr. Application startup must select this path.
+/// Run an explicitly selected stdio session. stdout is for protocol responses: what the program
+/// writes with `plat::write_stdout` meanwhile goes to stderr, where stream failures are reported
+/// too. `println!` of a program with std and `rt::os::write_stdout` go past that and must not be
+/// used in a session. Application startup must select this path.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn serve_stdio(mut process: impl FnMut(&[u8]) -> Option<String>) -> i32 {
+    let out = plat::ProtocolStdout::begin();
     let mut framer = Framer::default();
     let mut buffer = [0u8; 4096];
     let mut receive = |record| {
@@ -64,7 +67,7 @@ pub fn serve_stdio(mut process: impl FnMut(&[u8]) -> Option<String>) -> i32 {
             Record::Line(bytes) => process(&bytes),
             Record::TooLong => Some(String::from("{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Request exceeds 1048576 bytes\"}}\n")),
         };
-        if let Some(response) = response { plat::write_stdout(response.as_bytes()); }
+        if let Some(response) = response { out.write(response.as_bytes()); }
     };
     loop {
         match plat::read_stdin(&mut buffer) {

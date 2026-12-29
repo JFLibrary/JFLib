@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Fixed
+
+- `agent_io::serve_stdio` has standard output for its responses alone: `plat::write_stdout` goes to standard error as long as it runs
+
 ## [0.2.2] - 2026-12-02
 
 No changes in this crate. It was released with the others because all of JFLib's crates move together.

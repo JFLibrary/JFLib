@@ -153,7 +153,11 @@ pub use pid::{process_alive, process_id};
 
 use alloc::string::String;
 
-#[cfg(not(any(jfgui_glibc, feature = "std")))] pub use rt::os::exit; pub use rt::os::{write_stderr, write_stdout};
+#[cfg(not(any(jfgui_glibc, feature = "std")))] pub use rt::os::exit; pub use rt::os::write_stderr;
+mod stdout; // standard output, the program's or a protocol's
+pub use stdout::write_stdout;
+#[doc(hidden)]
+pub use stdout::ProtocolStdout;
 // a program with std (feature std): its exit and the symbol its fn main calls
 #[cfg(feature = "std")]
 mod hosted;

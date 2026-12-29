@@ -41,6 +41,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Android: a field the app draws itself (`ui.richtext`, `ui.code_editor`, a canvas with `ime_inline`) gets the on-screen keyboard as on iOS: with no text box published the host (`GalleryInputConnection`) hands the composition over as the field's preedit (`jfgui_preedit`) and the committed text as typed text; deleting past the composition and Enter are keys. Before, every edit of the keyboard was dropped there
 - `capabilities()` on macOS and iOS reported every service of Windows and Linux: it no longer reports `CAP_NATIVE_PLUGINS` there (nothing loads them), and on iOS none of `CAP_PRINT`, `CAP_SHELL_INTEGRATION` and `CAP_LOCAL_IPC` (a socket's path in the app's folder is too long there)
 - Windows: a stack overflow under the crash guard of plugins could end the program with an access violation instead of `GK_STACK`, and an unguarded one without a crash report, on processors with a large register state (AVX-512, AMX): Windows had no room left on the stack to call a handler. Every thread keeps 32 KB for it now (`SetThreadStackGuarantee`)
+- `write_stdout` is a function of this crate (it was a re-export of `rt::os::write_stdout`; path and signature are the same) and writes to standard error while a protocol has standard output: during `agent_io::serve_stdio`, and in an app started with `--agent-json` or `--agent-mcp` until the process ends
 
 ## [0.2.2] - 2026-12-02
 
