@@ -32065,8 +32065,9 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
             WSARecvMsg (Windows)
   interfaces() -> [Interface { index, name, up, loopback, multicast, addrs: [(ip, prefix)] }]
             Windows GetAdaptersAddresses (FriendlyName, OnLinkPrefixLength); Linux and
-            Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, /proc/net/if_inet6; Apple
-            getifaddrs.  Interface::on_link(ip, scope), ipv4(); in_prefix(ip, net, len)
+            Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, IPv6 from /proc/net/if_inet6
+            (Linux) and Bionic's getifaddrs (Android); Apple getifaddrs.
+            Interface::on_link(ip, scope), ipv4(); in_prefix(ip, net, len)
   MDNS_PORT, MDNS_V4, MDNS_V6, is_mdns_group(addr): mDNS's port and groups
   UnixListener::bind(path) / accept() / accept_timeout(ms); connect_unix(path, timeout_ms)
             (bind removes only a socket file nobody listens on; the drop only its own)
@@ -32084,9 +32085,9 @@ Windows', Linux's, Apple's and Android's; the browser has WebSocket instead (web
 page's WebSocket through the JS host, net.connect checked on the URL's host and port).
 
 Android (docs/ANDROID.md AN2) takes the Linux sockets with rt::kernel's numbers, names through
-Bionic's getaddrinfo (there is no /etc/resolv.conf), interfaces without netlink and without MAC
-addresses.  An app whose manifest lacks android.permission.INTERNET gets no IPv4 or IPv6 socket:
-socket() answers EACCES where the kernel checks the group inet, EPERM where netd's eBPF program
+Bionic's getaddrinfo (there is no /etc/resolv.conf), interfaces without netlink of our own (the IPv6
+addresses through Bionic's getifaddrs) and without MAC addresses.  An app whose manifest lacks
+android.permission.INTERNET gets no IPv4 or IPv6 socket: socket() answers EACCES where the kernel checks the group inet, EPERM where netd's eBPF program
 checks (Android 15 on the emulator).  Either becomes NetErrorKind::Denied with that code and a
 word on the manifest (NetError::no_internet; a lookup that fails checks for it as well).
 

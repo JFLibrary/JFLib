@@ -646,6 +646,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **ui:** Test scripts: `down` and `up` fail with a word they do not know (`down "x" foo` pressed the left button) and with a target after the button (`down r "Save"` pressed where the pointer was)
 - **netio:** HTTP/3 of a `Client`: a server silent over QUIC is remembered also when its name has a second address nothing can be sent to (IPv6 where only IPv4 is): that address's share of `connect_ms` goes to the silent one. Every request to such a name waited half of `connect_ms` before it went over TCP
 - **plat:** Android: `plat::delete` of a link to a folder failed, and that of a link to nothing; it deletes the link now, as on the other systems
+- **plat:** Android: `net::interfaces()` and `net::local_addrs()` know the IPv6 addresses in an app too (Bionic's `getifaddrs`; an app may not read `/proc/net/if_inet6`)
 
 ### Security
 
