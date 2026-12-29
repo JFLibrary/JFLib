@@ -830,12 +830,27 @@ vorher):
   („Welt ␣“ am Absatzende). Das ist ihr Verhalten: Androids eigenes `EditText` mit demselben `EditorInfo` bekommt in
   einer kleinen Referenz-App dasselbe `commitText(" ")`.
 
+**Leerzeichen am Zeilenende** (jfWord auf jeder Plattform, beim Nachtest gefunden, behoben 2026-12-17): ein
+Leerzeichen am Zeilenende hatte für die Einfügemarke keine Breite. Ein Tipp hinter die Zeile setzte sie davor
+(„neu ␣“, dann „x“ ergab „neux“), ein getipptes Leerzeichen bewegte sie erst mit dem nächsten Buchstaben. Jetzt steht
+sie hinter jedem Leerzeichen an ihrem Platz (`doc_layout`: `Line::trailing`; `trailing_spaces.uis`). Auf dem A56
+geprüft am 2026-12-29 (auf Zuruf des Nutzers, Stand origin/main 051a280df, `org.jfreund.jfword.a56test`, jede Taste
+auf der Samsung-Tastatur getippt, eine Runde je Fall; danach deinstalliert, keine Datei gespeichert, die Dateinamen in
+`/sdcard` und `Download` wie vorher):
+
+- Ein Leerzeichen am Absatzende rückt die Einfügemarke sofort um seine Breite weiter.
+- Einfügemarke an den Zeilenanfang, dann ein Tipp weit hinter „neu ␣“ und „x“: „neu x“.
+- Ein angetippter Vorschlag („hal“ → „hallo“): die Marke steht hinter dem Leerzeichen, das die Tastatur selbst
+  setzt, „welt“ schließt mit genau einem Leerzeichen an.
+- Zentriert („mitte ␣“) und rechtsbündig („mitte x ␣“, das Leerzeichen hängt in den Rand): erst ein Tipp vor das
+  Wort (die Marke steht dort), dann hinter das Zeilenende und ein Buchstabe ergibt „mitte x“ bzw. „mitte x y“.
+- Gegenprobe nach „hallo welt ␣“: Enter setzt die Marke an den Anfang der neuen Zeile, das Leerzeichen bleibt oben;
+  Löschen verbindet die Absätze wieder (Marke hinter dem Leerzeichen), ein zweites Löschen nimmt das Leerzeichen.
+- Nebenbei: jfWord hat kein Tastenkürzel für die Ausrichtung (Strg+E zentriert nicht wie in Word; danach war der
+  Tabstopp-Knopf am Lineal hervorgehoben); zentriert wurde über das Menüband.
+
 Offen nach AN5:
 
-- jfWord auf jeder Plattform, beim Nachtest gefunden, behoben 2026-12-17, auf dem Telefon noch nicht nachgesehen: ein
-  Leerzeichen am Zeilenende hatte für die Einfügemarke keine Breite. Ein Tipp hinter die Zeile setzte sie davor
-  („neu ␣“, dann „x“ ergab „neux“), ein getipptes Leerzeichen bewegte sie erst mit dem nächsten Buchstaben. Jetzt
-  steht sie hinter jedem Leerzeichen an ihrem Platz (`doc_layout`: `Line::trailing`; `trailing_spaces.uis`).
 - Den Vorschlagstext zeigen Textfelder und `ui.textbox_surface` auf Android als normalen Text (ersetzt, nicht
   unterstrichen): der Spiegel gibt Rust den Bereich des Vorschlags nicht mit.
 - Ein selbst gezeichnetes Feld gibt der Tastatur keinen Text um die Einfügemarke (die Tastatur sieht nur ihren
