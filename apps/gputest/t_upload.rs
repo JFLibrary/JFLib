@@ -290,10 +290,11 @@ fn swap_on(t: &mut T, g: &Gpu, dev: &Device, w: i32) -> Option<()> {
     };
     // (a software GPU: a machine whose display hangs on no graphics card, and frames nobody waits for)
     let software = dev.info().kind == gpu::AdapterKind::Cpu;
-    if software && plat::win_display_adapter(w).is_none() {
+    let known = plat::win_display_adapter(w).is_some() || cfg!(not(windows)); // (only Windows names it)
+    if software && !known {
         out("SKIP: a software GPU and no adapter of the window's display");
     } else {
-        t.ok(plat::win_display_adapter(w).is_some(), "the adapter of the window's display");
+        t.ok(known, "the adapter of the window's display");
     }
     let surf = t.res(Surface::native(&g.inst, nw, w), "Surface::native")?;
     t.ok(g.adapter.can_present(&surf), "the adapter can present to it");

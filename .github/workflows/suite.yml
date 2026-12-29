@@ -172,16 +172,28 @@ jobs:
           New-Item -Force HKLM:\SOFTWARE\Khronos\Vulkan\Drivers | Out-Null
           New-ItemProperty -Force -Path HKLM:\SOFTWARE\Khronos\Vulkan\Drivers -Name $json -PropertyType DWord -Value 0 | Out-Null
           "driver: $json"
+      # the UI's own output takes no software GPU unless it is named (gpu::Instance::adapters_low_power): uigputest is
+      # there to test that output, the others have a device of their own for their pictures
       - name: The scripts of the apps with GPU pictures in windows
         run: |
           $bad = @()
           foreach ($a in $env:APPS.Split(" ")) {
+            $env:jfgui_GPU_ADAPTER = if ($a -eq "uigputest") { "llvmpipe" } else { $null }
             python build_rs.py test $a --target win
             if ($LASTEXITCODE) { $bad += $a }
             python tools/ci_summary.py "Windows GPU: $a"
+            Copy-Item build\test-report.json "build\gpu-report-$a.json"
           }
+          $env:jfgui_GPU_ADAPTER = $null
           build\win\gputest.exe --info | Select-Object -First 12
           if ($bad) { "failed: $bad"; exit 1 }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-windows-gpu
+          retention-days: 7
+          path: build/gpu-report-*.json
 
   suite:
     name: suite

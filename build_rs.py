@@ -2759,7 +2759,11 @@ def main():
     ap.add_argument("--unused", action="store_true", help="i18n: list the unused rows of every app")
     a = ap.parse_args(argv)
     set_static_ui(a.static)                         # section "glibc"
-    shard = shard_spec(a.shard) if a.shard else None
+    try:
+        shard = shard_spec(a.shard) if a.shard else None
+    except BuildError as e:
+        print(e)
+        return 1
     if shard and (a.cmd != "test" or a.name or not a.quick):
         print("--shard: a part of the whole quick suite (python build_rs.py test --quick --shard K/N)")
         return 1

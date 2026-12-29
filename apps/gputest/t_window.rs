@@ -208,8 +208,11 @@ fn window_checks(t: &mut T, g: &crate::Gpu, w: i32) -> Option<()> {
                      times.len()));
         t.ok(times.len() == 200, &format!("{mode:?}: 200 frames presented"));
         if mode == PresentMode::Immediate && sc.present_mode() == mode && fifo > 4.0 {
-            // (no difference where FIFO waits for no display)
-            t.ok(mean < fifo || dev.info().kind == gpu::AdapterKind::Cpu, "IMMEDIATE faster than FIFO");
+            if dev.info().kind == gpu::AdapterKind::Cpu {
+                out("SKIP: a software GPU: IMMEDIATE against FIFO, which waits for no display");
+            } else {
+                t.ok(mean < fifo, "IMMEDIATE faster than FIFO");
+            }
         }
     }
     // minimise / restore

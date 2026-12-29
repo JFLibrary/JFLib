@@ -3,6 +3,7 @@ rich_field_remove.uis open, build/jfword-complex-fields.docx and build/jfword-fi
 program's own sample document; check.py writes the same ones and tests far more with them.
 Run: python apps/jfWord/tests/prepare.py --target win|linux|mac --exe PROGRAM"""
 import argparse
+import subprocess
 import sys
 
 import check
@@ -17,8 +18,12 @@ def main():
     out = check.ROOT/'build/jfword-prepare'
     out.mkdir(parents=True, exist_ok=True)
     sample = out/'sample.docx'
-    r = check.build_rs.run_exe(args.target, args.exe, ['--self-test', '--fixture', sample.relative_to(check.ROOT).as_posix()], timeout=60)
-    if r.returncode or 'FAIL' in r.stdout:
+    try:
+        r = check.build_rs.run_exe(args.target, args.exe, ['--self-test', '--fixture', sample.relative_to(check.ROOT).as_posix()], timeout=60)
+    except subprocess.TimeoutExpired as e:
+        print(f'jfWord --self-test --fixture: not done after {e.timeout:.0f} s')
+        return 1
+    if r.returncode or 'FAIL' in r.stdout or 'UIWARN' in r.stdout:
         print(f'jfWord --self-test --fixture: exit {r.returncode}\n{r.stdout}\n{r.stderr}')
         return 1
     fields.write_fixtures(check.inspect(sample), check.zip_parts, check.ROOT)

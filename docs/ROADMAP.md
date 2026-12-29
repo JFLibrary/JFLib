@@ -63,7 +63,7 @@ Oberfläche schreiben, sehen und prüfen, mit denselben Mitteln. Das gehört in 
 | Bereich | Stand | Größte Lücke |
 | --- | --- | --- |
 | Oberfläche | rund 100 000 Zeilen in `lib/ui`; Tabelle, Baum, Docking, Ribbon, Rich-Text, Code-Editor, Terminal, Diagramme, sieben Stile | Bearbeiten und Filtern in Tabellen, Formularprüfung, Kombinationsfeld mit Vorschlägen |
-| Windows, Linux | vollständig, x86-64 und ARM64; die Testreihe läuft für x86-64 bei jedem Push in CI, zuletzt 919 Skripte unter Linux und 918 unter Windows ohne Fehler (28.12.2026) | in CI rechnet eine Software-GPU, ein Tongerät fehlt; AMD, GNOME und echtes X11 ungeprüft |
+| Windows, Linux | vollständig, x86-64 und ARM64; die Testreihe läuft für x86-64 bei jedem Push auf `main` und jedem Pull Request in CI, zuletzt 919 Skripte unter Linux und 918 unter Windows ohne Fehler (28.12.2026) | in CI rechnet eine Software-GPU, ein Tongerät fehlt; AMD, GNOME und echtes X11 ungeprüft |
 | macOS, iOS | AppKit und UIKit, Metal Stufe Voll, notarisierte Pakete, VoiceOver von Hand geprüft | Drucken mehrerer Seiten, echtes iPad, Metal auf Intel-Macs |
 | Android | Plan AN0 bis AN5 fertig ([ANDROID.md](ANDROID.md)), Emulator und ein Galaxy A56 | API 36, Tastatur, Maus, Stift, Pads, TalkBack, AAB |
 | Browser | Chromium, Firefox, Safari; Threads, SIMD, WebGPU auf dem Desktop | Drucken, Offline-Betrieb, WebGPU in Safari |
@@ -350,7 +350,7 @@ Begründung geändert.
 
 | Wert | Heute | Ziel | bis |
 | --- | --- | --- | --- |
-| Skripte der Testreihe, die CI auf x86-64 bei jedem Push startet | alle schnellen: 919 Linux, 918 Windows | so bleiben | immer |
+| Skripte der Testreihe, die CI auf x86-64 bei jedem Push auf `main` und jedem Pull Request startet | alle schnellen: 919 Linux, 918 Windows | so bleiben | immer |
 | Brüche der API unter einer Nummer, die keine verspricht | 253 (0.2.2) | 0 | 0.3 |
 | Bildschirmleser, die ein Mensch geprüft hat | VoiceOver | dazu Narrator, NVDA, Orca, TalkBack | 0.4 |
 | Hersteller von Grafikkarten in der nächtlichen Reihe | 0 | 4 | 0.5 |
