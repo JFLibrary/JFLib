@@ -939,7 +939,8 @@ pub fn play_file(path: &str) -> Result<Voice, AudioError> {
 static DRY: AtomicBool = AtomicBool::new(false);
 
 /// true: sound() only prints "sound: NAME" and a Capture hears silence, no microphone is opened
-/// (headless runs; also jfgui_AUDIO_DRYRUN=1)
+/// unless jfgui_AUDIO_INPUT is `device` (also jfgui_AUDIO_DRYRUN=1; ui.beep sets it anew each time:
+/// true in a headless run, else false)
 pub fn set_dry_run(on: bool) {
     DRY.store(on, Ordering::Relaxed);
 }

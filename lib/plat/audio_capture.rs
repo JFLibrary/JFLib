@@ -433,6 +433,7 @@ static SILENT: AtomicU32 = AtomicU32::new(0);
 /// while one lives a Capture that opens hears silence unless jfgui_AUDIO_INPUT names more, and nothing else changes.  For
 /// the UI's headless runs: set_dry_run would print the system's sounds too, and each ui.beep sets that anew
 #[doc(hidden)]
+#[must_use = "the silence ends when this is dropped"]
 pub struct CaptureSilence(());
 
 impl CaptureSilence {

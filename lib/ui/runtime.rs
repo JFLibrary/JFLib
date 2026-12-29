@@ -236,7 +236,9 @@ impl Runtime {
     /// Initialize a headless surface with the normal command-line/theme configuration.
     /// `Err(2)` means application initialization or framebuffer allocation failed.
     /// As in every headless run a `plat::audio::Capture` hears silence instead of the microphone: any
-    /// that opens in this process while the runtime lives (jfgui_AUDIO_INPUT names something else).
+    /// that opens in this process, on every thread, while the runtime lives. A program that shows a
+    /// runtime's frames itself and needs the microphone sets jfgui_AUDIO_INPUT to `device`
+    /// (`plat::setenv`) before it opens the capture.
     pub fn new(desc: &AppDesc, app: impl App + 'static, style: &'static dyn Style) -> Result<Self, i32> {
         let (mut ui, w, h) = prepare(desc, style);
         ui.headless = true;
@@ -1309,6 +1311,10 @@ fn cli_theme(ui: &mut Ui) {
     }
 }
 
+/// Run the app until it ends: its window, or without one (--shot, --script, --agent-json,
+/// --agent-mcp) -> the exit code. A run without a window silences every `plat::audio::Capture` from
+/// its start until the process ends, because the app and its threads outlive the call
+/// (jfgui_AUDIO_INPUT names something else, `device` the microphone).
 pub fn run(desc: &AppDesc, app: &mut dyn App, style: &'static dyn Style) -> i32 {
     let (mut ui, w, h) = prepare(desc, style);
     let ui = &mut ui;
