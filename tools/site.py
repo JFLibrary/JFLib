@@ -129,7 +129,7 @@ DOCS = [
     ("apps/androidGallery/README.md", "Android Gallery", "Apps", "de", "APKs, Android prerequisites, input, and port status"),
     ("styles/jfoffice/README.md", "jfOffice style", "Apps", "de", "The style of the office apps"),
     ("CHANGELOG.md", "Changelog", "Project", "en", "What changed in each release of the library"),
-    ("docs/ROADMAP.md", "Roadmap", "Project", "de", "What the library still lacks, with priorities"),
+    ("docs/ROADMAP.md", "Roadmap", "Project", "de", "Where the library is going: goals, stages up to 1.0, the work list with its measures"),
     ("THIRD_PARTY_NOTICES.md", "Third-party notices", "Project", "en",
      "Ported code, Unicode data, fonts, and artwork with their copyright holders and licenses"),
 ]
