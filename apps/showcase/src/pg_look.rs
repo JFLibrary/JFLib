@@ -36,11 +36,11 @@ impl Default for S {
 
 impl S {
     pub fn styles(&mut self, ui: &mut Ui, kit: &mut Kit, sh: &mut Shared2) {
-        let cols = (kit.width / 170).clamp(2, 6) as usize;
-        kit.example(ui, "look.style", "Six linked styles", "A style draws every widget and brings its fonts and icons. Switching takes one call.", |ui| {
+        let cols = (kit.width / 170).clamp(2, 7) as usize;
+        kit.example(ui, "look.style", "Seven linked styles", "A style draws every widget and brings its fonts and icons. Switching takes one call.", |ui| {
             // <look.style>
             // once: ui.styles_add(&[&style_winui::STYLE, &style_macos::STYLE, ...]);
-            ui.gridbox_begin(0, &[-1; 6][..cols], 0, 8);
+            ui.gridbox_begin(0, &[-1; 7][..cols], 0, 8);
             for (name, label) in STYLES {
                 ui.next_flags(if ui.style_name() == name { ST_CHECKED } else { 0 });
                 ui.next_size(-1, 0);
