@@ -17,3 +17,5 @@ rsonly csd_titlebar_rtl.uis # The system title bar settings, `system env` and `e
 rsonly gpu_output.uis # The GPU output and the script command `gpu` have no assembly counterpart.
 rsonly gpu_layers.uis # The GPU output and the script command `gpu` have no assembly counterpart.
 rsonly gpu_layers_rtl.uis # The GPU output and the script command `gpu` have no assembly counterpart.
+rsonly press_targets.uis # `down` / `up` with a target whose kind begins with l, r or m have no assembly counterpart.
+rsonly press_window.uis # A pointer that stays with the window of the press has no assembly counterpart.

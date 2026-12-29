@@ -31,8 +31,8 @@ For a file on disk `write_file` is atomic. It writes a temporary file and rename
 behind.
 
 > **Note:** A document of another app on Android (`content://`) cannot be replaced by a rename, so it is written in place.
-> Until the write ends, other apps may read a part of it. If the app crashes meanwhile, the document is completed when
-> `content://` is next used. For a mount of your own, its provider decides.
+> Until the write ends, other apps may read a part of it. If the app crashes meanwhile, JFLib tries to
+> complete the document when the app uses `content://` after its next start. For a mount of your own, its provider decides.
 
 ### The file functions
 

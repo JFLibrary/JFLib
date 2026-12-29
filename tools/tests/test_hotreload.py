@@ -10,18 +10,20 @@ app: it answers "quit", ends with 3 like a diverged replay, or never ends) and a
 the restart after a build, the old program kept running after a failed build (build.txt), a
 fresh start after a divergence, a program that does not end killed, the file set and the poller.
 
-ReplayTest writes apps/hrtest<pid> (removed afterwards), builds it with the watcher's build step
+ReplayTest writes apps/hrtest<pid>, a member of the workspace while it runs (the root Cargo.toml and
+Cargo.lock name it; all of it removed afterwards), builds it with the watcher's build step
 and starts it in the session like the watcher, headless under --script: a run records (clicks, a
-page, typed text, the window's size and scale, the style, the inspector with a selection); after a
-change of the source the next start replays it and the scripts expect the state back; a change
-that moves the widgets diverges (exit 3) and the app starts afresh; a failed build keeps the old
-program, and its inspector shows the error.
+page, typed text, the window's size and scale, the style, the inspector with a selection and its
+last tab); after a change of the source the next start replays it and the scripts expect the state
+back; a change that moves the widgets diverges (exit 3) and the app starts afresh; a failed build
+keeps the old program, and its inspector shows the error.
 
 WindowTest (Windows) runs the window loop on a desktop of its own (CreateDesktop: its windows never
 appear on the user's screen; posted key messages stand in for the user): the input recorded, the
 watcher's "quit" (placement, log and carried state written), the replay of the next start, a
 failed build opening the inspector.
 """
+import atexit
 import os
 import shutil
 import subprocess
@@ -33,7 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools import hotreload  # noqa: E402
+from tools import hotreload, scaffold  # noqa: E402
 
 TARGETS = ["win", "linux"]
 
@@ -283,6 +285,46 @@ impl App for T {
 ui::main!(ui::run(&DESC, &mut T::default(), &style::STYLE));
 '''
 
+
+def member(name, add):
+    """apps/NAME a member of the workspace, or none any more: the root Cargo.toml, then Cargo.lock (the
+    build runs with --locked)"""
+    f = ROOT / "Cargo.toml"
+    raw = f.read_bytes().decode("utf-8")
+    text = raw.replace("\r\n", "\n")
+    text = scaffold.register_app(text, [f"apps/{name}"]) if add else text.replace(f'\n    "apps/{name}",', "")
+    f.write_bytes((text.replace("\n", "\r\n") if "\r\n" in raw else text).encode("utf-8"))
+    subprocess.run(["cargo", "metadata", "--offline", "--format-version", "1"], cwd=ROOT, stdout=subprocess.DEVNULL, check=True)
+
+
+def source(name, label, extra=""):
+    """apps/NAME/main.rs with this label and widget"""
+    (ROOT / "apps" / name / "main.rs").write_text(APP.replace("@LABEL@", label).replace("@EXTRA@", extra), encoding="utf-8")
+
+
+def add_app(name, cleanup):
+    """the temporary app apps/NAME: apps/template's manifest with the second style; cleanup(function)
+    registers its removal, which also runs when Ctrl+C ends the tests (unittest skips the cleanups then)"""
+    app = ROOT / "apps" / name
+
+    def remove():
+        atexit.unregister(remove)
+        shutil.rmtree(app, ignore_errors=True)
+        member(name, False)
+    cleanup(remove)
+    atexit.register(remove)
+    app.mkdir()
+    toml = (ROOT / "apps" / "template" / "Cargo.toml").read_text(encoding="utf-8")
+    for old, new in (('"template"', f'"{name}"'), ('version = "0.1.0"', 'version = "0.0.0"'),       # (no PACKAGE)
+                     ("ui.workspace = true\n", "ui.workspace = true\nstyle_kde.workspace = true\n")):
+        assert old in toml, f"apps/template/Cargo.toml: no {old}"
+        toml = toml.replace(old, new)
+    (app / "Cargo.toml").write_text(toml, encoding="utf-8")
+    shutil.copyfile(ROOT / "apps" / "template" / "build.rs", app / "build.rs")
+    source(name, "")
+    member(name, True)
+
+
 # the first run: what the next starts must bring back
 S1 = """size 600 400
 click "Mehr"
@@ -297,7 +339,7 @@ scale 150
 style kde
 inspect on
 inspect select #30
-inspect tab frame
+inspect tab look
 inspect expect selected #30
 """
 
@@ -310,6 +352,9 @@ expect style kde
 inspect expect open
 inspect expect selected #30
 inspect expect selector "textbox:\\"hallo\\""
+window 2147422208
+expect tab:"Darstellung" selected
+window any
 shot {dir}/b.png
 click "Eins"
 expect text:"Zahl: 3" exists
@@ -341,15 +386,10 @@ class ReplayTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.name = f"hrtest{os.getpid()}"
-        cls.app = ROOT / "apps" / cls.name
-        cls.app.mkdir()
-
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(cls.app, ignore_errors=True)
+        add_app(cls.name, cls.addClassCleanup)
 
     def source(self, label, extra=""):
-        (self.app / "main.rs").write_text(APP.replace("@LABEL@", label).replace("@EXTRA@", extra), encoding="utf-8")
+        source(self.name, label, extra)
 
     def run_app(self, s, script, text, change=False):
         """a start of the session under --script (change: through the watcher's build and
@@ -547,10 +587,8 @@ class WindowTest(unittest.TestCase):
 
     def test_window(self):
         name = f"hrwin{os.getpid()}"
-        app = ROOT / "apps" / name
-        app.mkdir()
-        self.addCleanup(shutil.rmtree, app, True)
-        (app / "main.rs").write_text(APP.replace("@LABEL@", "Fenster").replace("@EXTRA@", ""), encoding="utf-8")
+        add_app(name, self.addCleanup)
+        source(name, "Fenster")
         desk = HiddenDesktop()
         self.addCleanup(desk.close)
         s = hotreload.Session(name, "win", say=lambda m: None,

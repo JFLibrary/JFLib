@@ -406,20 +406,18 @@ dblclick listitem:"Report"
 
 ```syntax
 move TARGET
-down TARGET [BUTTON]
+down [TARGET] [BUTTON]
 up [TARGET] [BUTTON]
 ```
 
 | Befehl | Was er tut |
 |---|---|
 | `move` | bewegt den Mauszeiger ohne Taste, für Hover-Effekte und Tooltips |
-| `down` | geht zum Ziel und drückt die Taste, die gedrückt bleibt |
+| `down` | drückt die Taste, die gedrückt bleibt, am Ziel oder dort, wo der Mauszeiger gerade ist |
 | `up` | lässt die Taste los, am Ziel oder dort, wo der Mauszeiger gerade ist |
 
-`BUTTON` ist `l`, `r` oder `m` wie bei `click`.
-
-> **Hinweis:** `down` und `up` lesen ein Argument, das mit `l`, `r` oder `m` beginnt, als Taste. Ziele wie
-> `listitem:"Report"` oder `radio:"Large"` brauchen hier deshalb eine andere Form: nur die Beschriftung, die Id oder eine Position.
+`BUTTON` ist `l`, `r` oder `m` wie bei `click`, oder das ganze Wort `left`, `right` oder `middle`. Es kann allein stehen:
+`down r` drückt die rechte Taste dort, wo der Mauszeiger gerade ist.
 
 ```uis
 move "Save"
@@ -429,6 +427,10 @@ down slider:"Volume"
 move 300,80
 up
 ```
+
+Solange eine Taste gedrückt ist, bleibt der Mauszeiger bei dem Fenster, in dem sie gedrückt wurde, wie auf dem Desktop.
+`move` und `up` über einem anderen Fenster erreichen deshalb das erste, und im anderen Fenster reagiert nichts, bis die
+Taste losgelassen ist.
 
 ### `drag`: mit gedrückter Taste ziehen
 
