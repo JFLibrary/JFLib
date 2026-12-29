@@ -70,7 +70,7 @@ jobs:
           - { os: ubuntu-latest, toolchain: stable }
           - { os: ubuntu-24.04-arm, toolchain: stable }
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: valgrind, binutils
         run: |
           sudo apt-get update -qq
@@ -85,7 +85,7 @@ jobs:
         run: python3 tools/ct_check.py --opt ${{ matrix.level }}
       # what a report needs to be read elsewhere: memcheck's logs and the probes they came from
       # (addr2line or llvm-symbolizer on another machine, any architecture)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: ct_check-${{ matrix.machine.os }}-${{ matrix.machine.toolchain }}-${{ matrix.level }}
@@ -107,7 +107,7 @@ jobs:
       matrix:
         level: [z, s, o3, release, dev]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: WABT
         run: |
           sudo apt-get update -qq

@@ -1,0 +1,63 @@
+# cargo-deny (https://embarkstudios.github.io/cargo-deny): what may come in from crates.io.
+#   cargo deny --locked check
+# .github/workflows/crates.yml runs it on every pull request and on Mondays (an advisory comes without a
+# change here).  Every foreign crate is pinned exactly in the root Cargo.toml and Cargo.lock.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+# also crates nobody maintains any more, wherever they come in, and versions taken back
+unmaintained = "all"
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+# of crates from outside.  A licence that is not here is a decision, and a text for the packages' notices
+# (cargo jflib: notices.rs)
+allow = ["MIT", "Apache-2.0", "Unicode-3.0", "Zlib"]
+confidence-threshold = 0.93
+# JFLib's own crates that hold translated code, data or fonts of others: what each one names in its Cargo.toml
+exceptions = [
+    { crate = "jflib-cidmap", allow = ["BSD-3-Clause"] },
+    { crate = "jflib-compress", allow = ["Unlicense"] },
+    { crate = "jflib-doc-view", allow = ["Bitstream-Vera"] },
+    { crate = "jflib-formats", allow = ["BSD-3-Clause"] },
+    { crate = "jflib-fx", allow = ["SunPro"] },
+    { crate = "jflib-img-av1", allow = ["BSD-2-Clause"] },
+    { crate = "jflib-img-jpeg", allow = ["BSD-3-Clause", "IJG", "Unlicense"] },
+    { crate = "jflib-img-jxl", allow = ["BSD-3-Clause"] },
+    { crate = "jflib-img-jxl-enc", allow = ["BSD-3-Clause"] },
+    { crate = "jflib-img-jxr", allow = ["BSD-2-Clause"] },
+    { crate = "jflib-img-tiff", allow = ["libtiff"] },
+    { crate = "jflib-img-webp", allow = ["BSD-3-Clause"] },
+    { crate = "jflib-netpkt", allow = ["MPL-2.0"] },
+    { crate = "jflib-pdf", allow = ["BSD-3-Clause", "OFL-1.1"] },
+    { crate = "jflib-style-assets", allow = ["OFL-1.1"] },
+    { crate = "jflib-style-classic", allow = ["Bitstream-Vera"] },
+    { crate = "jflib-style-kde", allow = ["Bitstream-Vera"] },
+    { crate = "jflib-style-netlab", allow = ["OFL-1.1"] },
+    { crate = "jflib-text", allow = ["FTL"] },
+]
+
+[licenses.private]
+# the apps, tests and tools of this repository, which nobody publishes (publish = false)
+ignore = true
+
+[bans]
+multiple-versions = "deny"
+# a version "*" of a foreign crate; the workspace's own path dependencies have none
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
+
+[sources.allow-org]
+# jfscript, for modeltool, gamecad and editortest (its commit is in Cargo.lock)
+github = ["JFLibrary"]
