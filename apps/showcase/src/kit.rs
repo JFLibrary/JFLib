@@ -151,6 +151,11 @@ pub fn field(ui: &mut Ui, w: i32, label: &str, f: impl FnOnce(&mut Ui)) {
     ui.box_end();
 }
 
+/// the sine of an angle in degrees (ui::deg_sincos gives the cosine first)
+pub fn sin(deg: f64) -> f64 {
+    deg_sincos(deg).1
+}
+
 /// xorshift32: the demo data come out the same in every run and on every platform
 pub struct Rng(pub u32);
 

@@ -1,0 +1,65 @@
+#!args --verify-dirty
+# the canvas draws where the pointer is: strokes to the right, down and up to the left leave their
+# pixels under their way and none elsewhere; mirrored strokes; at 150 %; after the window shrank
+size 1280 820
+cmd 9002 1
+theme light
+cmd 9000 26
+wait 50
+expect heading:"Canvas" exists
+click "Clear"
+expect pixel 500 400 #FFFFFF
+# ---- to the right
+drag 400,400 700,400
+expect pixel 402 400 #00A2E8
+expect pixel 550 400 #00A2E8
+expect pixel 698 400 #00A2E8
+expect pixel 550 420 #FFFFFF
+expect pixel 780 400 #FFFFFF
+# ---- down
+drag 900,300 900,560
+expect pixel 900 302 #00A2E8
+expect pixel 900 430 #00A2E8
+expect pixel 900 558 #00A2E8
+expect pixel 920 430 #FFFFFF
+# ---- up and to the left
+drag 600,700 400,500
+expect pixel 598 698 #00A2E8
+expect pixel 500 600 #00A2E8
+expect pixel 402 502 #00A2E8
+expect pixel 600 500 #FFFFFF
+# ---- a click leaves a dot, one undo takes it back
+click 1100,600
+expect pixel 1100 600 #00A2E8
+click "Undo"
+expect pixel 1100 600 #FFFFFF
+expect pixel 500 600 #00A2E8
+# ---- undo takes one stroke back, the others stay
+click "Undo"
+expect pixel 500 600 #FFFFFF
+expect pixel 550 400 #00A2E8
+# ---- mirrored: the canvas goes from 268 to 1256, its middle is 762
+click "Clear"
+click tab:"2"
+drag 400,400 500,400
+expect pixel 450 400 #00A2E8
+expect pixel 1074 400 #00A2E8
+expect pixel 762 400 #FFFFFF
+# ---- a smaller window: the picture stays, the middle is that of the canvas that shows
+size 1180 820
+wait 50
+expect pixel 450 400 #00A2E8
+click "Clear"
+drag 400,400 440,400
+expect pixel 420 400 #00A2E8
+expect pixel 1004 400 #00A2E8
+click tab:"Off"
+# ---- 150 %
+scale 150
+wait 50
+click "Clear"
+drag 400,400 600,400
+expect pixel 402 400 #00A2E8
+expect pixel 598 400 #00A2E8
+expect pixel 500 430 #FFFFFF
+expect_nowarn

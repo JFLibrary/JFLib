@@ -8,7 +8,7 @@
 //
 // The texts are English, on every system: it is the gallery of an English website.  (`gallery`
 // is the older one: every control on one page, German, the subject of most of the library's
-// tests.)  Six styles are linked and change at run time.
+// tests.)  Seven styles are linked and change at run time.
 //
 //   pages.rs      the table of the pages: navigation, tiles, search, `--page`
 //   kit.rs        the example card, whose code is cut from the page's own source
@@ -84,13 +84,14 @@ const CMD_CODE: u32 = 9001;
 const CMD_STILL: u32 = 9002;
 
 /// the linked styles: the name of the crate's STYLE, how it is shown
-pub const STYLES: [(&str, &str); 6] = [
+pub const STYLES: [(&str, &str); 7] = [
     ("winui", "WinUI"),
     ("macos", "macOS"),
     ("kde", "KDE"),
     ("classic", "Classic"),
     ("jfoffice", "jfOffice"),
     ("backupcraft", "BackupCraft"),
+    ("netlab", "NetLab"),
 ];
 
 /// accent colours to choose from (0: the style's own)
@@ -405,10 +406,10 @@ impl Gallery {
 
 /// the drop-down with the linked styles
 pub fn style_box(ui: &mut Ui, id: u32) {
-    let names: [&str; 6] = STYLES.map(|s| s.1);
+    let names = STYLES.map(|s| s.1);
     let mut k = STYLES.iter().position(|s| s.0 == ui.style_name()).unwrap_or(0) as i32;
     if ui.combobox(id, &mut k, &names) & EV_ACT != 0 {
-        ui.set_style(STYLES[k.clamp(0, 5) as usize].0);
+        ui.set_style(STYLES[k as usize % STYLES.len()].0);
     }
     ui.tooltip("Style: how every widget looks");
 }
@@ -429,7 +430,7 @@ pub fn accent_row(ui: &mut Ui, sh: &mut Shared2, id: u32) {
 
 impl App for Gallery {
     fn init(&mut self, ui: &mut Ui) -> bool {
-        ui.styles_add(&[&style_winui::STYLE, &style_macos::STYLE, &style_kde::STYLE, &style_classic::STYLE, &style_jfoffice::STYLE, &style_backupcraft::STYLE]);
+        ui.styles_add(&[&style_winui::STYLE, &style_macos::STYLE, &style_kde::STYLE, &style_classic::STYLE, &style_jfoffice::STYLE, &style_backupcraft::STYLE, &style_netlab::STYLE]);
         ui.set_decimal_sep('.' as u32);
         if let Some(i) = plat::arg_value("--page").and_then(|s| pages::by_slug(&s)) {
             self.page = i;

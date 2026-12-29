@@ -48,6 +48,12 @@ expect style jfoffice
 click button:"macOS"
 wait 50
 expect style macos
+click button:"BackupCraft"
+wait 50
+expect style backupcraft
+click button:"NetLab"
+wait 50
+expect style netlab
 click button:"WinUI"
 wait 50
 expect style winui

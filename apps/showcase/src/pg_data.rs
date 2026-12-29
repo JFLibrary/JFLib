@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 use core::cell::RefCell;
 
 use crate::art::{BLUE, GREEN, ORANGE};
-use crate::kit::{row, Kit, Rng};
+use crate::kit::{row, sin, Kit, Rng};
 use datetime::Civil;
 use gfx::dash::{DASH_DASH, DASH_SOLID, LCAP_ARROW_FILLED, LCAP_FLAT};
 use ui::*;
@@ -575,7 +575,7 @@ impl Lab {
         let t = self.now();
         self.k += 1;
         let bad = self.faults.iter().any(|f| t >= f.0 && t < f.1);
-        let slow = deg_sincos(t * 4.0).0;
+        let slow = sin(t * 4.0);
         let mut n = || self.rng.unit();
         let mut p50 = 0.034 + 0.006 * slow + 0.006 * n();
         let mut p95 = p50 * 2.1 + 0.02 * n();
@@ -605,7 +605,7 @@ impl Lab {
         for j in 0..100_000u32 {
             let t = j as f64 / 1000.0;
             let spike = if j % 7300 < 5 { 26.0 } else { 0.0 };
-            self.raw.push(t, 50.0 + 18.0 * deg_sincos(t * 25.0).0 + 9.0 * deg_sincos(t * 173.0).0 + 7.0 * (r.unit() - 0.5) + spike);
+            self.raw.push(t, 50.0 + 18.0 * sin(t * 25.0) + 9.0 * sin(t * 173.0) + 7.0 * (r.unit() - 0.5) + spike);
         }
     }
 }
