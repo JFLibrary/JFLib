@@ -75,8 +75,8 @@ Shell. Welche Shell startet, steht in den Einstellungen (leer: `$SHELL`, unter W
 * **Vervollständigung vom Sprachserver:** Der Editor wartet höchstens 180 ms auf die Antwort, sonst zeigt er die Wörter
   der Datei.
 * **Sprachserver:** getestet nur mit `rust-analyzer`; die anderen sprechen dasselbe Protokoll.
-* **Systeme:** getestet unter Linux (auch als echtes X11-Fenster). Das Windows-Programm läuft unter Wine (Selbsttests und
-  Terminal), auf echtem Windows ist es nicht probiert. Für macOS ist der Code nur geprüft (`cargo check`).
+* **Systeme:** getestet unter Linux (auch als echtes X11-Fenster), Windows 11 und macOS 27 (Apple Silicon), dort mit
+  Skripten und noch ohne echte Tastatur; der Debugger für native Programme lief bisher nur unter Linux.
   Was auf beiden noch zu prüfen ist, steht im [Testplan](TESTPLAN.md).
 
 ## Aufbau

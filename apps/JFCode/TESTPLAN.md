@@ -8,12 +8,13 @@ dich oder für eine Claude-Sitzung auf dem Rechner geschrieben. Ergebnisse komme
 
 | | Linux | Windows | macOS |
 |---|---|---|---|
-| Übersetzt | ja | ja, auch gebunden | nur `cargo check` |
-| Selbsttests, Oberfläche (`.uis`) | ja | Selbsttests unter Wine 9 | nein |
-| Pseudoterminal (`plattest --test pty`) | ja, 21 Prüfungen | unter Wine 9, ohne Größenänderung | nein |
-| Terminal in JFCode | ja, mit vim, top, less | unter Wine 9 mit `cmd.exe` | nein |
-| Echtes Fenster, echte Tastatur | X11 (Xvfb) | nein | nein |
-| Debugger für Rust, `rust-analyzer` | lldb-dap 18, gdb 15 | nein | nein |
+| Übersetzt | ja | ja | ja (Apple Silicon) |
+| Selbsttests, Oberfläche (`.uis`) | ja | ja | ja |
+| Pseudoterminal (`plattest --test pty`) | ja | ja | ja |
+| Terminal in JFCode, mit Skripten | ja, mit vim, top, less | ja, `cmd.exe`, PowerShell 5.1, vim | ja, zsh, vim |
+| Echtes Fenster | X11 (Xvfb) | öffnet und schließt | öffnet und schließt |
+| Echte Tastatur und Maus | nein | nein | nein |
+| Debugger für Rust, `rust-analyzer` | lldb-dap 18, gdb 15 | nein (Abschnitt 6) | nein (Abschnitt 6) |
 
 Einen Teil davon prüft GitHub:
 
@@ -121,8 +122,45 @@ Compiler geprüft.
 
 Hier eintragen: Datum, System mit Version, was geprüft ist, was scheiterte (Befehl, Erwartung, Befund).
 
-* Windows: offen
-* macOS: offen
+### Windows 11 Pro (10.0.26300), 2026-12-29
+
+Gelaufen: `plattest` 55 von 55, `termtest` 14 von 14, `JFCode` 10 von 10. Dazu das Terminal in JFCode mit Skripten statt
+Tastatur (`cmd.exe`, PowerShell 5.1): Umlaute und Sonderzeichen, Strg+C, Verlauf, Tab, vim mit Größenänderung und dem alten
+Inhalt danach, `dir /s`, `exit`; beim Schließen mit laufendem `ping` bleibt kein Prozess zurück. Die Ausgabe der Shell steht
+im Terminal, auch wenn die von JFCode umgeleitet ist. Wie schnell viel Ausgabe durchläuft, sagt der Lauf nicht: Der Rechner
+war ausgelastet, und dieselbe Ausgabe stockte auch in einem Pseudoterminal ohne JFCode.
+
+* **Behoben:** Strg+C tat nichts, wenn JFCode selbst mit „Strg+C ignorieren“ gestartet war (von Skripten und manchen
+  Startern); Windows vererbt das. `spawn_tty` nimmt es zurück, `pty.uis` prüft es.
+* **Behoben:** `git status` und `git diff` von JFCode schrieben nebenbei den Index. Endete JFCode mittendrin, blieb
+  `.git/index.lock` liegen und kein git-Befehl ging mehr; auch im Betrieb störten sich beide. Jetzt mit
+  `--no-optional-locks`, `check.uis` prüft es.
+* **Offen, Debugger:** Das `lldb-dap` von LLVM braucht `python311.dll`, auf dem Rechner ist nur Python 3.13; auch mit
+  einem geliehenen Python 3.11 stürzt es ab (`0xC0000409`), ebenso ohne JFCode. JFCode meldet nur „Der Debug-Adapter hat
+  sich beendet (Code -1073741515)“; dass eine DLL fehlt, sagt es nicht.
+* **Offen, `rust-analyzer`:** nicht installiert (`rustup component add rust-analyzer`).
+* **Kleinigkeit:** Startet der Sprachserver nicht, steht hinter seinem Namen in der Statusleiste ein leeres Kästchen: `✕`
+  fehlt in der Schrift (`src/shell.rs`).
+
+### macOS 27.2.1, Mac mini M2, 2026-12-29
+
+Gelaufen: `plattest` 54 von 55, `termtest` 13 von 13 (mit `vt_mac.uis`), `JFCode` 10 von 10. Dazu das Terminal in JFCode mit
+Skripten: zsh als Login-Shell, Sonderzeichen, Rücktaste nach `ä`, vim mit Größenänderung, `ls -lR`, Klick mit Befehlstaste auf
+`src/main.rs:12:9`; beim Schließen mit laufendem `yes` bleibt kein Prozess zurück.
+
+* **Behoben:** Ein Terminal zu schließen, in dem gerade etwas schreibt, hielt JFCode für immer an: Die Shell wartet am Ende,
+  bis ihre Ausgabe gelesen ist, und `Drop for Tty` wartete auf die Shell. `pty.uis` prüft es.
+* **Behoben:** `termtest` wurde für den Mac gar nicht gebaut (`TARGETS`), `vt_mac.uis` lief also nie.
+* **Offen, Debugger:** JFCode findet `lldb-dap` aus Xcode, aber der Entwicklermodus des Macs ist aus und `lldb` darf über
+  SSH nichts anhalten. Einmal `sudo DevToolsSecurity -enable`, dann `native.py`.
+* **Offen, `rust-analyzer` und `vt_ref.py`:** nicht installiert (`rustup component add rust-analyzer`; `tmux`).
+* **Schon vorher, nicht aus diesem Zweig:** `plattest/taskbar.uis` erwartet auf jedem System außer Windows das Verhalten von
+  Linux und scheitert deshalb auf dem Mac.
+
+### Noch von Hand, beide Systeme
+
+Echte Tasten auf der deutschen Tastatur (AltGr, Option), auf dem Mac die ctrl-Taste (sie hat in Skripten keinen Namen), Maus
+mit Auswahl und Rad, Ziehen am Fensterrand, Start aus dem Explorer und aus dem Finder, 150 % und Retina.
 
 ## 7. Für eine Claude-Sitzung auf dem Rechner
 
