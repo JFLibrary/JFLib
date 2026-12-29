@@ -1582,7 +1582,7 @@ impl Ui {
         self.inject(app, plat::E_UP, btn, x, y, d);
     }
 
-    // down S [btn] / up [S] [btn]
+    // down [S] [btn] / up [S] [btn]
     fn sc_button(&mut self, app: &mut dyn App, a: &[u8], typ: u8) {
         let mut rest = a;
         if !a.is_empty() && !is_button(a) {

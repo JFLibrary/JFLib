@@ -412,7 +412,8 @@ up [TARGET] [BUTTON]
 | `down` | presses the button, which stays down, at the target or where the pointer is now |
 | `up` | releases the button, at the target or where the pointer is now |
 
-`BUTTON` is `l`, `r` or `m` as for `click`. It can stand alone: `down r` presses the right button where the pointer is now.
+`BUTTON` is `l`, `r` or `m` as for `click`, or the whole word `left`, `right` or `middle`. It can stand alone: `down r`
+presses the right button where the pointer is now.
 
 ```uis
 move "Save"

@@ -416,8 +416,8 @@ up [TARGET] [BUTTON]
 | `down` | drückt die Taste, die gedrückt bleibt, am Ziel oder dort, wo der Mauszeiger gerade ist |
 | `up` | lässt die Taste los, am Ziel oder dort, wo der Mauszeiger gerade ist |
 
-`BUTTON` ist `l`, `r` oder `m` wie bei `click`. Es kann allein stehen: `down r` drückt die rechte Taste dort, wo der
-Mauszeiger gerade ist.
+`BUTTON` ist `l`, `r` oder `m` wie bei `click`, oder das ganze Wort `left`, `right` oder `middle`. Es kann allein stehen:
+`down r` drückt die rechte Taste dort, wo der Mauszeiger gerade ist.
 
 ```uis
 move "Save"
