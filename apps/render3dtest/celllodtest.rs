@@ -333,21 +333,28 @@ fn uploads(t: &mut T, dev: &Device, level: &str, pack: &Pack) -> Option<()> {
         };
         t.ok(Patience::default().turns as u64 * Patience::default().turn_ns >= 120_000_000_000, &format!("{level}: a renderer waits two minutes and more for a busy graphics card"));
         for (turns, geht) in [(1, false), (100_000, true)] {
-            // (a machine full of other work may hold this thread in the submission until a card in software is through with it, 18 s were
-            // seen: then there is nothing left to wait for, and it tries again)
+            // (one turn is only too short while the copies are under way.  A card in software destroys an image view under the lock its queue holds
+            // while it copies: a submission that got rid of the array before came back only as the copies ended, 18 s were seen, at times just before
+            // they counted as done, and trim found nothing to wait for.  So what was let go of goes first.  A machine full of other work may still
+            // hold this thread for that long: when the copies were done before trim began or by the time it was through, it tries again.  On the last
+            // try an Ok counts only if they were done before it began: a trim that waits longer than its patience has them done every time)
             for versuch in 1..=3 {
                 t.res(r.reserve_textures(512, true, 64), "reserve_textures")?;
+                t.res(dev.queue().flush(), "flush")?;
+                t.res(dev.wait_idle(), "wait_idle")?;
                 r.set_patience(Patience { turn_ns: 100_000, turns });
                 let arbeit = viel(t)?;
                 let vorbei = dev.is_done(arbeit);
                 let aus = r.trim();
+                let dabei = !vorbei && aus.is_ok() && dev.is_done(arbeit);
                 t.res(dev.wait(arbeit, 60_000_000_000), "wait")?;
                 t.res(dev.wait_idle(), "wait_idle")?;
-                if !geht && vorbei && versuch < 3 {
+                if !geht && (vorbei || dabei) && versuch < 3 {
                     continue;
                 }
-                let gut = if geht || vorbei { aus.is_ok() } else { matches!(aus, Err(GpuError::Timeout)) };
-                let war = if vorbei { " (done before it began)" } else { "" };
+                // (with nothing to wait for one turn may still be too short for what trim itself submits)
+                let gut = if geht { aus.is_ok() } else { matches!(aus, Err(GpuError::Timeout)) || vorbei && aus.is_ok() };
+                let war = if vorbei { " (done before it began)" } else if dabei && !geht { " (done by the time it was through)" } else { "" };
                 t.ok(gut, &format!("{level}: trim beside other work{war}, {turns} turns of a tenth of a millisecond: {aus:?}"));
                 break;
             }
