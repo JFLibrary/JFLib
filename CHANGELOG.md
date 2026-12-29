@@ -629,6 +629,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **gpu:** A buffer larger than the driver makes (VkPhysicalDeviceMaintenance4Properties::maxBufferSize) is OutOfMemory at once; vkCreateBuffer was asked for it, which Vulkan forbids
 - **ui:** A `gpu_view` on the CPU path of a machine with a software GPU: its first picture, for which the processor compiles the shaders, may take 30 s instead of 5; it came to nothing before
 - **docs:** Statements that no longer held: README (sound on macOS, HTTP/2 and HTTP/3, the browser tests in Safari, the apps' targets), SECURITY.md (DNSSEC is there to switch on; HTTP/2, QUIC, HTTP/3 and the readers of files in scope; what is fuzzed and how), PERMISSIONS.md, TRANSPORT.md and the READMEs of netio, netchan and plat (Android has sockets, files, `plat::sync`), those of render2d and render3d, and what RENDER3D.md, ANIM.md and PHYSICS.md call not built (fog, water, holes in the terrain, skinning on the GPU, fields of heights, anisotropic filtering, compressed textures)
+- **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
 
 ### Security
 
