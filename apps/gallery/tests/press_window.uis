@@ -76,6 +76,8 @@ scale 150 window 7600
 down #7601
 move 990,400
 expect #7601 value 100
+move 145,400
+expect #7601 value 51
 up radio:"Rot"
 expect radio:"Rot" nohover
 scale 100 window 7600
@@ -88,3 +90,20 @@ expect radio:"Blau" hover
 up
 click radio:"Blau"
 expect radio:"Blau" checked
+# ... also when it opens again before the pointer moves
+click "Werkzeugfenster"
+down #7604
+close window 7600
+focus "Werkzeugfenster"
+key space
+expect window 7600 open
+move radio:"Rot"
+expect radio:"Rot" hover
+up
+# ---- the window of the press loses the keyboard: the buttons are up, as in the system
+down #7604
+system focus out
+expect #7604 unpressed
+system focus in
+move radio:"Rot"
+expect radio:"Rot" hover

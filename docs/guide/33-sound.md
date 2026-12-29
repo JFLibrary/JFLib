@@ -477,9 +477,10 @@ never taken by itself.
 
 ### Test without a microphone
 
-Tests should never open a microphone. A capture hears silence with `jfgui_AUDIO_DRYRUN=1` and in every script that
-`build_rs.py test` starts. The variable `jfgui_AUDIO_INPUT` decides what it hears instead of a device. Set it
-yourself when you start a script in another way.
+Tests should never open a microphone. So a capture hears silence in every headless run, with
+`jfgui_AUDIO_DRYRUN=1`, and in every script that `build_rs.py test` or `cargo jflib test` starts. The variable
+`jfgui_AUDIO_INPUT` decides what it hears instead of a device. Set it yourself when you start a program's own test by
+hand that starts no UI: that is no headless run.
 
 | Value | What the capture hears |
 |---|---|
@@ -489,12 +490,13 @@ yourself when you start a script in another way.
 | `none` | there is no microphone |
 | `asking` | the system is still asking the user |
 | `denied` | the user said no |
+| `device` | the microphone after all, also in a headless run: for an app that an agent runs with `--agent-mcp`, for example |
 
 The library's own tests:
 
 | Test | What it checks |
 |---|---|
-| `audiotest --test capture` | with fake inputs: the tone at three rates, the ring, pause, the meter, the states |
+| `audiotest --test capture` | with fake inputs: the tone at three rates, the ring, pause, the meter, the states. On Linux also that headless runs hear silence. |
 | `tests/audio_capture_web.mjs` | Chromium's fake device through the real host: the question granted and refused, the tone, the closed track. `--engines=firefox` is written but has not run yet. |
 | `tests/audio_input_pieces.mjs` | the page's side of the samples, without a browser |
 | `plattest --test policy`, `plattest --test permask` | the permission refused and asked for |

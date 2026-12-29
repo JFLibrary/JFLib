@@ -485,9 +485,10 @@ Ausgangs wird nie von selbst genommen.
 
 ### Ohne Mikrofon testen
 
-Tests sollen nie ein Mikrofon öffnen. Mit `jfgui_AUDIO_DRYRUN=1` und in jedem Skript, das `build_rs.py test` startet,
-hört eine Aufnahme Stille. Die Variable `jfgui_AUDIO_INPUT` bestimmt, was sie statt eines Geräts hört. Setz sie
-selbst, wenn du ein Skript auf andere Weise startest.
+Tests sollen nie ein Mikrofon öffnen. Darum hört eine Aufnahme Stille: in jedem Lauf ohne Fenster, mit
+`jfgui_AUDIO_DRYRUN=1` und in jedem Skript, das `build_rs.py test` oder `cargo jflib test` startet. Die Variable
+`jfgui_AUDIO_INPUT` bestimmt, was sie statt eines Geräts hört. Setz sie selbst, wenn du den eigenen Test eines
+Programms von Hand startest und er keine Oberfläche startet: Das ist kein solcher Lauf.
 
 | Wert | Was die Aufnahme hört |
 |---|---|
@@ -497,12 +498,13 @@ selbst, wenn du ein Skript auf andere Weise startest.
 | `none` | es gibt kein Mikrofon |
 | `asking` | das System fragt den Benutzer noch |
 | `denied` | der Benutzer hat abgelehnt |
+| `device` | doch das Mikrofon, auch in einem Lauf ohne Fenster: zum Beispiel für eine App, die ein Agent mit `--agent-mcp` startet |
 
 Die Tests der Bibliothek:
 
 | Test | Was er prüft |
 |---|---|
-| `audiotest --test capture` | mit unechten Eingängen: den Ton bei drei Raten, den Ring, die Pause, den Pegel, die Zustände |
+| `audiotest --test capture` | mit unechten Eingängen: den Ton bei drei Raten, den Ring, die Pause, den Pegel, die Zustände. Unter Linux auch, dass Läufe ohne Fenster Stille hören. |
 | `tests/audio_capture_web.mjs` | das unechte Gerät von Chromium durch den echten Host: die Frage bejaht und abgelehnt, den Ton, den geschlossenen Track. `--engines=firefox` ist geschrieben, lief aber noch nie. |
 | `tests/audio_input_pieces.mjs` | den Teil der Seite an den Samples, ohne Browser |
 | `plattest --test policy`, `plattest --test permask` | die Berechtigung abgelehnt und erfragt |

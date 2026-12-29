@@ -1,8 +1,9 @@
 // capture -- audiotest --test capture: plat::audio::Capture without a microphone.  Every case names
 // its fake input (jfgui_AUDIO_INPUT, or the dry run's silence), so no device is ever opened: what
 // is tested is all that lies between the platform and the app -- the ring, the conversion to the
-// app's rate, pause, the meter, the states, the refusals.  (Linux) --test capture-server is the app's
-// side of tests/pulse_capture.py, a PulseAudio server made up for the test.
+// app's rate, pause, the meter, the states, the refusals, and that the UI's headless runs hear silence
+// by themselves.  (Linux) --test capture-server is the app's side of tests/pulse_capture.py, a
+// PulseAudio server made up for the test.
 
 use alloc::format;
 use alloc::vec;
@@ -57,6 +58,8 @@ pub fn run(t: &mut T) {
     ring(t);
     wav(t);
     refusals(t);
+    #[cfg(target_os = "linux")]
+    headless(t);
 }
 
 /// the tone arrives at the rate asked for, on every channel, at its level
@@ -158,6 +161,69 @@ fn wav(t: &mut T) {
     t.check(a > 0.05 && b > 0.05, &format!("capture: app://klang.wav repeated (880 Hz: {a:.3}, {b:.3})"));
     t.check(open("app://none.wav", 16_000, 1).err() == Some(AudioError::Io), "capture: a missing file");
     t.check(open("app://klang.oga", 16_000, 1).err() == Some(AudioError::Format), "capture: a file that is no WAV");
+}
+
+/// the UI's headless runs hear silence before anything else asked for a dry run (no jfgui_AUDIO_*, no ui.beep), and
+/// jfgui_AUDIO_INPUT still names more, the device too; nothing but the microphone changes: a Stream and sound() go to
+/// the real output (sound() in a dry run says true and prints a line, which --agent-json's stdout cannot have).  On
+/// Linux only: $PULSE_SERVER names a server that is not there, so a run that wants the device gets Unavailable and no
+/// microphone is opened
+#[cfg(target_os = "linux")]
+fn headless(t: &mut T) {
+    use alloc::rc::Rc;
+    use alloc::string::String;
+    use core::cell::RefCell;
+
+    fn mic() -> String {
+        Capture::open(&CaptureConfig::new(48_000, 1)).map_or_else(|e| format!("{e:?}"), |c| c.device())
+    }
+    /// opens a capture and a stream in App::init and plays a system sound: what each of them got; then a capture again
+    /// after what ui.beep of a window in the same process does
+    #[derive(Clone, Default)]
+    struct Opens(Rc<RefCell<(String, Option<AudioError>, bool, String)>>);
+    impl ui::App for Opens {
+        fn init(&mut self, _ui: &mut ui::Ui) -> bool {
+            let got = (mic(), audio::Stream::open(&audio::Config::new(48_000, 2)).err(), audio::sound(audio::SOUND_INFO));
+            audio::set_dry_run(false);
+            *self.0.borrow_mut() = (got.0, got.1, got.2, mic());
+            true
+        }
+        fn frame(&mut self, _ui: &mut ui::Ui) {}
+    }
+
+    let names = ["PULSE_SERVER", "jfgui_AUDIO_DRYRUN", "jfgui_AUDIO_INPUT"];
+    let saved = names.map(plat::env);
+    plat::setenv(names[0], Some("unix:/nonexistent/pulse"));
+    plat::setenv(names[1], None);
+    for (input, want) in [(None, "silence"), (Some("tone"), "tone"), (Some("device"), "Unavailable")] {
+        plat::setenv(names[2], input);
+        let check = |t: &mut T, what: &str, run: &dyn Fn(Opens) -> bool| {
+            audio::set_dry_run(false);
+            let app = Opens::default();
+            let ran = run(app.clone());
+            let (heard, stream, sound, later) = app.0.take();
+            t.check(ran && heard == want, &format!("capture: {what}, jfgui_AUDIO_INPUT {input:?}: hears {heard:?}"));
+            t.check(stream == Some(AudioError::Unavailable) && !sound, &format!("capture: {what}: a Stream and sound() still ask for the output ({stream:?}, {sound})"));
+            t.check(later == want, &format!("capture: {what}: ... also after a window's ui.beep ({later:?})"));
+        };
+        check(t, "ui::Runtime::new", &|app| ui::Runtime::new(&crate::DESC, app, &style::STYLE).is_ok());
+        if input.is_none() {
+            let after = mic();
+            t.check(after == "Unavailable", &format!("capture: the runtime is gone: the device again ({after:?})"));
+        }
+        // (this program's own --script, which has comments only; without one ui::run would open a window.  Its silence
+        // stays: the first turn, without an input, comes before it)
+        if plat::arg_value("--script").is_some() {
+            check(t, "ui::run --script", &|mut app| ui::run(&crate::DESC, &mut app, &style::STYLE) == 0);
+        }
+    }
+    if plat::arg_value("--script").is_none() {
+        t.skip("capture: ui::run --script (this run has no --script)");
+    }
+    audio::set_dry_run(true);
+    for (name, value) in names.iter().zip(saved) {
+        plat::setenv(name, value.as_deref());
+    }
 }
 
 /// (Linux) what linux_capture.rs does with the server of tests/pulse_capture.py, and with no other
