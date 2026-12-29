@@ -56,7 +56,7 @@ impl Capabilities {
             (CAP_PRINT, "Printing is not available on this host."),
             (CAP_SYSTEM_FONTS, "Installed system fonts are not accessible on this host."),
             (CAP_NATIVE_PLUGINS, "Native DLL/SO plugins cannot run on this platform."),
-            (CAP_LOCAL_IPC, "Local IPC requires a native host or an explicitly connected browser bridge."),
+            (CAP_LOCAL_IPC, "Local IPC is not available on this host; a browser needs an explicitly connected bridge."),
             (CAP_WINDOWING, "No window surface is available."),
             (CAP_THREADS, "This host uses sequential execution instead of operating-system threads."),
             (CAP_SHELL_INTEGRATION, "Operating-system installation is unavailable on this host."),
@@ -78,11 +78,11 @@ const NATIVE: u64 = CAP_FILE_READ
     | CAP_CLIPBOARD_RICH
     | CAP_CLIPBOARD_IMAGE
     | CAP_SYSTEM_FONTS
-    | CAP_LOCAL_IPC
     | CAP_WINDOWING
     | CAP_THREADS
-    // iOS: no printing yet, and nothing an app could install (its file types are in the bundle's Info.plist)
-    | if cfg!(target_os = "ios") { 0 } else { CAP_PRINT | CAP_SHELL_INTEGRATION }
+    // iOS: no printing yet, nothing an app could install (its file types are in the bundle's Info.plist), and the
+    // path of a socket in the app's own folder is longer than sun_path (control_ipc_apple.rs)
+    | if cfg!(target_os = "ios") { 0 } else { CAP_PRINT | CAP_SHELL_INTEGRATION | CAP_LOCAL_IPC }
     // macOS and iOS: no loader for plugins (web_lib.rs), no jobs of several pages (apple_disp.rs)
     | if cfg!(target_vendor = "apple") { 0 } else { CAP_NATIVE_PLUGINS | CAP_PRINT_PAGES };
 

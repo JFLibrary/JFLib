@@ -627,11 +627,11 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** parked helicopters and planes stand still on the training area: 26 of them hopped by half a millimetre to nearly three on their springs for ever (a tail wheel that carries little lost the ground while its spring still pushed; the tyres' friction threw a light airframe from side to side)
 - **game2:** a wreck that rests under water no longer burns on
 - **game2:** the forklift's tines find into a load's opening up to 12 mm beside it, as far as the driver is told nothing (they pushed the box ahead of them without a word: 'noch 0,0 m'); right before the load he is told of whatever keeps them out
-- **gpu:** A buffer larger than the driver makes (VkPhysicalDeviceMaintenance4Properties::maxBufferSize) is OutOfMemory at once; vkCreateBuffer was asked for it, which Vulkan forbids
+- **gpu:** A buffer larger than the driver makes (VkPhysicalDeviceMaintenance4Properties::maxBufferSize, which drivers name from Vulkan 1.3 on) is OutOfMemory at once; vkCreateBuffer was asked for it, which Vulkan forbids
 - **ui:** A `gpu_view` on the CPU path of a machine with a software GPU: its first picture, for which the processor compiles the shaders, may take 30 s instead of 5; it came to nothing before
 - **docs:** Statements that no longer held: README (sound on macOS, HTTP/2 and HTTP/3, the browser tests in Safari, the apps' targets), SECURITY.md (DNSSEC is there to switch on; HTTP/2, QUIC, HTTP/3 and the readers of files in scope; what is fuzzed and how), PERMISSIONS.md, TRANSPORT.md and the READMEs of netio, netchan and plat (Android has sockets, files, `plat::sync`), those of render2d and render3d, and what RENDER3D.md, ANIM.md and PHYSICS.md call not built (fog, water, holes in the terrain, skinning on the GPU, fields of heights, anisotropic filtering, compressed textures)
 - **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
-- **plat:** `capabilities()` on macOS and iOS reported every service of Windows and Linux: it no longer reports `CAP_NATIVE_PLUGINS` there (nothing loads them), and on iOS neither `CAP_PRINT` nor `CAP_SHELL_INTEGRATION`. jfWord and JFDiagrammer no longer offer printing on macOS, where it failed: their jobs have several pages
+- **plat:** `capabilities()` on macOS and iOS reported every service of Windows and Linux: it no longer reports `CAP_NATIVE_PLUGINS` there (nothing loads them), and on iOS none of `CAP_PRINT`, `CAP_SHELL_INTEGRATION` and `CAP_LOCAL_IPC` (a socket's path in the app's folder is too long there). jfWord and JFDiagrammer no longer offer printing on macOS, where it failed: their jobs have several pages
 - **plat:** Windows: a stack overflow under the crash guard of plugins could end the program with an access violation instead of `GK_STACK`, and an unguarded one without a crash report, on processors with a large register state (AVX-512, AMX): Windows had no room left on the stack to call a handler. Every thread keeps 32 KB for it now (`SetThreadStackGuarantee`)
 
 ### Security
@@ -1712,7 +1712,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 The first version on crates.io. It takes in the internal 0.1.0 of 2026-10-20, never published:
 the Rust rewrite of jfguiLib, published as JFLib on 2026-10-14, and the roadmap work since then
-([docs/ROADMAP.md](docs/ROADMAP.md)). Its public API is recorded in `docs/api/0.1.0.txt`.
+([docs/ROADMAP_2026.md](docs/ROADMAP_2026.md)). Its public API is recorded in `docs/api/0.1.0.txt`.
 
 ### Added
 
