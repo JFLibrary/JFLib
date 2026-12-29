@@ -1316,6 +1316,9 @@ pub fn run(desc: &AppDesc, app: &mut dyn App, style: &'static dyn Style) -> i32 
     if shot.is_none() && script.is_none() && agent_mode.is_none() {
         return window_main(ui, app, w, h);
     }
+    if agent_mode.is_some() {
+        plat::stdout_for_protocol(); // (before App::init, which may already notify)
+    }
     // ---- headless run (virtual clock starting at 0)
     ui.headless = true;
     ui.m.touch.on = false; // (a run does not depend on the machine: `pointer touch`)

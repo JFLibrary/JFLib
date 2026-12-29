@@ -7,6 +7,11 @@ chunks, isolated application state and both supported MCP protocol eras. A headl
 runtime probe verifies one exit callback, immediate control revocation, and refusal of
 both reactivation and semantic mutations after shutdown.
 
+`src/stdio.rs` checks stdout of whole sessions (Windows, Linux, macOS): the program starts itself as
+a headless app that sounds, notifies, sets its symbol and its progress and opens links
+(`agenttest --noisy ARGS...`). With `--agent-json` and `--agent-mcp` every line on stdout must be the
+protocol's and the dry runs' lines stand on stderr; with `--script` and `--shot` they stand on stdout.
+
 Run from `RustLib`:
 
 ```powershell
@@ -18,10 +23,11 @@ wsl.exe -d Ubuntu-24.04 --cd <repo> -e ./build/agent-core/linux/agenttest
 `python build_rs.py test agenttest` runs the same checks in the suite (`tests/checks.uis`, which
 the program ignores; a failing check exits with code 1).
 
-The default test uses an in-memory counter host and opens no GUI window, pipe, socket or
-standard-input control endpoint. All output is an ordinary test summary; the tested
-protocol adapter itself has no standard-stream access. Stream-framing checks include
-split UTF-8, CRLF, EOF, oversize records and recovery after a rejected record.
+Apart from these sessions with itself, over the pipes of its child processes, the default test
+uses an in-memory counter host and opens no GUI window, pipe, socket or standard-input control
+endpoint. All output is an ordinary test summary; the tested protocol adapter itself has no
+standard-stream access. Stream-framing checks include split UTF-8, CRLF, EOF, oversize records
+and recovery after a rejected record.
 
 Explicit integration modes `--ipc-server`, `--agent-json` and `--agent-mcp` are used by
 the cross-process tests. The temporary IPC server exits after 20 seconds; `--long-title`

@@ -6,6 +6,10 @@
 
 extern crate alloc;
 
+// (the systems with processes)
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+mod stdio;
+
 use agent_core::{
     json::{self, Limits},
     schema::{self, Property, Schema},
@@ -1282,6 +1286,10 @@ fn runtime_lifecycle_checks(checks: &mut Checks) {
 
 fn main() -> i32 {
     let args = plat::args();
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    if args.iter().any(|arg| arg == "--noisy") {
+        return stdio::noisy();
+    }
     if args.iter().any(|arg| arg == "--ipc-server") {
         let mut dispatcher = Dispatcher::new();
         dispatcher.set_enabled(true);
@@ -1338,6 +1346,8 @@ fn main() -> i32 {
     framing_checks(&mut checks);
     rpc_checks(&mut checks);
     runtime_lifecycle_checks(&mut checks);
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    stdio::stdio_checks(&mut checks);
     plat::write_stdout(
         format!(
             "agenttest: {} checks, {} failures\n",

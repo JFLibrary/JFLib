@@ -424,6 +424,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **modeltool:** a figure made elsewhere brings its bones along: `--vorlage` writes them as `.haut` beside the packed parts, `model.skin(sk, part, {weights, group})` hangs them on the script's skeleton; `--vorlage-bild --nur` and `--gruen`; self-test `vorlage`
 - **docs:** The developer guide in German: docs/GUIDE.de.md and docs/guide/de; build_rs.py site builds it below de/ with a language menu in the top bar, a German start page and navigation, and --check compares the two languages section by section (headings, tables, code blocks, code words)
 - **web:** The browser host hands `?page=` and `?style=` on to the app as `--page` and `--style`, beside `?theme=`: links to a page of an app, as the Feature Gallery (`apps/showcase`) has them
+- **plat:** `stdout_for_protocol()`: stdout belongs to a protocol from now on, `write_stdout` writes to stderr until the process ends and `write_protocol(bytes)` alone reaches stdout; `agent_io::serve_stdio` and the UI's `--agent-json` / `--agent-mcp` call it
+- **Tests:** agenttest starts itself as a headless app that sounds, notifies and opens links (`--noisy`): with `--agent-json` and `--agent-mcp` every line on stdout is the protocol's, with `--script` and `--shot` the dry runs' lines are there
 
 ### Changed
 
@@ -630,6 +632,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** a wreck that rests under water no longer burns on
 - **game2:** the forklift's tines find into a load's opening up to 12 mm beside it, as far as the driver is told nothing (they pushed the box ahead of them without a word: 'noch 0,0 m'); right before the load he is told of whatever keeps them out
 - **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
+- **agent:** Sessions with `--agent-json` / `--agent-mcp`: only the protocol's responses reach stdout. The lines of the dry runs (`sound: NAME`, `tray: ...`, `taskbar: ...`, `ui_open_url: ...`, `ui_open_folder: ...`, `ui_default_browser_request`, `plat_open_url: ...`), those of `--log-events` and whatever else the app writes with `plat::write_stdout` go to stderr, from before `App::init` until the process ends; they stood between the responses. `--script` and `--shot` print them to stdout as before
 
 ### Security
 

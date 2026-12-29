@@ -47,7 +47,11 @@ Die allgemeine UI-Runtime unterstützt:
 Anwendungen können `Ui::set_agent_enabled` auch an eine eigene Einstellung binden. Die
 Deaktivierung beendet den Listener und verbundene Sitzungen. `Ui::agent_enabled` und
 `Ui::agent_connected` stehen für eine sichtbare Anzeige bereit; jfWord zeigt diese im
-Fensterkopf. Protokollantworten gehen über stdout, Diagnosen über stderr.
+Fensterkopf. Protokollantworten gehen über stdout, Diagnosen über stderr. In den Sitzungen über
+stdin/stdout gilt das für alles, was mit `plat::write_stdout` geschrieben wird, auch für die Zeilen
+der Trockenläufe (`sound: …`, `tray: …`, `ui_open_url: …`): Sie gehen von vor `App::init` bis zum
+Ende des Prozesses nach stderr (`plat::stdout_for_protocol`); mit `--script` und `--shot` bleiben
+sie auf stdout.
 
 Unter Windows verwendet der Transport eine lokale Named Pipe mit einer geschützten DACL
 für den Benutzer-SID des Prozesses und weist entfernte Clients ab. Unter Linux verwendet

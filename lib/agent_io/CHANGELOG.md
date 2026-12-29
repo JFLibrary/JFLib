@@ -8,6 +8,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Fixed
+
+- `serve_stdio`: only the protocol's responses reach stdout, as its documentation says: from the call until the
+  process ends, what the program writes with `plat::write_stdout` goes to stderr
+  (`plat::stdout_for_protocol`). An app's dry runs (`sound: NAME`, `tray: ...`) wrote between the responses
+
 ## [0.2.2] - 2026-12-02
 
 No changes in this crate. It was released with the others because all of JFLib's crates move together.
