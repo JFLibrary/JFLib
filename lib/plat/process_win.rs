@@ -34,6 +34,7 @@ unsafe extern "system" {
     fn SetNamedPipeHandleState(h: isize, mode: *const u32, max: *const u32, timeout: *const u32) -> i32;
     fn QueryInformationJobObject(job: isize, class: u32, info: *mut u32, size: u32, returned: usize) -> i32;
     fn GetStdHandle(which: u32) -> isize;
+    fn SetConsoleCtrlHandler(handler: usize, add: i32) -> i32;
     fn GetEnvironmentStringsW() -> *mut u16;
     fn FreeEnvironmentStringsW(env: *mut u16) -> i32;
     fn GetSystemDirectoryW(buf: *mut u16, size: u32) -> u32;
@@ -415,6 +416,10 @@ pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, R
     // become the program's: STARTF_USESTDHANDLES with none given, then it takes the console's
     // SAFETY: GetStdHandle(STD_INPUT_HANDLE ..= STD_ERROR_HANDLE) reads three values.
     if (10u32..13).any(|n| !matches!(unsafe { GetStdHandle(n.wrapping_neg()) }, 0 | -1)) { sx.info.rest[14] = 0x100; }
+    // a process started with Ctrl+C ignored (by a script, in a process group of its own) passes that on,
+    // and nothing in the terminal could be interrupted: this one takes it again
+    // SAFETY: no handler, only the flag of this process that its children inherit.
+    unsafe { SetConsoleCtrlHandler(0, 0); }
     let mut pi = [0isize; 3];
     // SAFETY: PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE takes the handle itself; live UTF-16 strings, no inherited handles; the
     // child starts suspended (CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT).

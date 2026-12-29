@@ -81,6 +81,20 @@ fn std_handles(_: Option<[isize; 3]>) -> [isize; 3] {
     [0; 3]
 }
 
+// this process ignores Ctrl+C, as one started with & in a script does: a program inherits that
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn ignore_ctrl_c(on: bool) {
+    #[link(name = "kernel32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn SetConsoleCtrlHandler(handler: usize, add: i32) -> i32;
+    }
+    // SAFETY: no handler of our own, only the flag of this process.
+    unsafe { SetConsoleCtrlHandler(0, on as i32) };
+}
+#[cfg(not(windows))]
+fn ignore_ctrl_c(_: bool) {}
+
 fn windows(t: &mut T) {
     // with this process's own handles (redirected here), then without any, as an app started from
     // the desktop: the output is the console's both times
@@ -114,7 +128,10 @@ fn windows_shells(wine: bool) -> Vec<(bool, String)> {
     check(code == Some(7), &format!("pty: the exit code ({code:?})"));
     drop(p);
 
-    let (mut out, Some(mut p)) = (Vec::new(), start(&["/d", "/q", if wine { "/c" } else { "/k" }, if wine { "cmd /d /q /k prompt $G <CON >CON 2>&1" } else { "prompt $G" }])) else {
+    ignore_ctrl_c(true);
+    let shell = start(&["/d", "/q", if wine { "/c" } else { "/k" }, if wine { "cmd /d /q /k prompt $G <CON >CON 2>&1" } else { "prompt $G" }]);
+    ignore_ctrl_c(false);
+    let (mut out, Some(mut p)) = (Vec::new(), shell) else {
         check(false, "pty: an interactive cmd.exe starts");
         return r;
     };
@@ -123,6 +140,12 @@ fn windows_shells(wine: bool) -> Vec<(bool, String)> {
     let _ = p.write(b"set /a 1200+34\r");
     check(until(&mut p, &mut out, 10_000, |s, _| s.contains("1234")), "pty: typed keys reach the shell");
     check(wine || p.resize(90, 20).is_ok() && p.size() == (90, 20), "pty: a new size");
+    if !wine {
+        let _ = p.write(b"ping -n 60 127.0.0.1\r");
+        let runs = until(&mut p, &mut out, 10_000, |s, p| p.foreground().is_some() && s.contains("127.0.0.1: "));
+        let _ = p.write(&[3]);
+        check(runs && until(&mut p, &mut out, 10_000, |_, p| p.foreground().is_none()), "pty: Ctrl+C ends that program, also when this process ignores it");
+    }
     let _ = p.write(b"cmd /d /q /k prompt $L\r");
     check(until(&mut p, &mut out, 10_000, |_, p| p.foreground().is_some()), "pty: the program a shell started is in the foreground");
     let (pid, t0) = (p.id(), time_us());
@@ -218,6 +241,17 @@ fn unix(t: &mut T) {
     t.check(ms < 1000, "pty: hanging up takes less than a second");
     let gone = (0..100).any(|_| { sleep_ms(10); !runs(pid) && !runs(job) });
     t.check(job != 0 && gone, "pty: ... and ends the shell and what ran in the foreground");
+
+    // ... also while it writes and nobody reads (macOS: a shell that ends waits for the reader of its output)
+    let mut slow = 0;
+    for _ in 0..5 {
+        let Some(p) = start(&["-c", "exec yes x"]) else { return };
+        sleep_ms(100);
+        let t0 = time_us();
+        drop(p);
+        slow = slow.max((time_us() - t0) / 1000);
+    }
+    t.check(slow < 1000, "pty: ... also while a program writes what nobody reads");
 
     // more output than anybody reads: the program waits, nothing is lost
     let Some(mut p) = start(&["-c", "head -c 3000000 /dev/zero | tr '\\0' x; echo ENDE"]) else {

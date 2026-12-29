@@ -482,6 +482,8 @@ impl Drop for Tty {
         // (hangup ran, or the reading thread did not start)
         // SAFETY: the group of the program, which is not reaped yet.
         unsafe { kill(-self.pid, SIGKILL); }
+        // the terminal goes first: a shell that ends waits until its output was read, and nobody reads now
+        self.master = Fd(-1);
         reap(self.pid);
     }
 }
