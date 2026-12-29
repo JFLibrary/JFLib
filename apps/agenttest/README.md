@@ -18,10 +18,12 @@ wsl.exe -d Ubuntu-24.04 --cd <repo> -e ./build/agent-core/linux/agenttest
 `python build_rs.py test agenttest` runs the same checks in the suite (`tests/checks.uis`, which
 the program ignores; a failing check exits with code 1).
 
-The default test uses an in-memory counter host and opens no GUI window, pipe, socket or
+The default test uses an in-memory counter host and opens no GUI window, socket or
 standard-input control endpoint. All output is an ordinary test summary; the tested
 protocol adapter itself has no standard-stream access. Stream-framing checks include
-split UTF-8, CRLF, EOF, oversize records and recovery after a rejected record.
+split UTF-8, CRLF, EOF, oversize records and recovery after a rejected record. One check
+starts the program again as an app that prints wherever it can (`--noisy --agent-json`) and
+reads its pipes: stdout has the responses and nothing else, the rest is on stderr.
 
 Explicit integration modes `--ipc-server`, `--agent-json` and `--agent-mcp` are used by
 the cross-process tests. The temporary IPC server exits after 20 seconds; `--long-title`

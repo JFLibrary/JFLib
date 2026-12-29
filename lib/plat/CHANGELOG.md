@@ -43,6 +43,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Windows: a stack overflow under the crash guard of plugins could end the program with an access violation instead of `GK_STACK`, and an unguarded one without a crash report, on processors with a large register state (AVX-512, AMX): Windows had no room left on the stack to call a handler. Every thread keeps 32 KB for it now (`SetThreadStackGuarantee`)
 - Android: `plat::delete` of a link to a folder failed, and that of a link to nothing; it deletes the link now, as on the other systems
 - Android: `net::interfaces()` and `net::local_addrs()` know the IPv6 addresses in an app too (Bionic's `getifaddrs`; an app may not read `/proc/net/if_inet6`)
+- `write_stdout` is a function of this crate (it was a re-export of `rt::os::write_stdout`; path and signature are the same) and writes to standard error while a protocol has standard output: during `agent_io::serve_stdio`, and in an app started with `--agent-json` or `--agent-mcp` until the process ends
 
 ## [0.2.2] - 2026-12-02
 
