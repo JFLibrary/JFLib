@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 
 use gfx::gradient::{grad_span, Grad, GF_DITHER, GR_NONE, GT_LINEAR};
 use gfx::{Dc, Surface, FMT_PARGB, FMT_XRGB, RULE_EVENODD, RULE_NONZERO};
+use crate::kit::sin;
 use ui::*;
 
 pub const INDIGO: u32 = 0xFF3F_48CC;
@@ -22,7 +23,7 @@ fn fx(v: f64) -> i32 {
 fn star(g: &mut Gfx, cx: f64, cy: f64, r: f64, turn: f64) {
     g.text.path.begin(g.dc);
     for i in 0..10 {
-        let (s, c) = deg_sincos(turn - 90.0 + i as f64 * 36.0);
+        let (c, s) = deg_sincos(turn - 90.0 + i as f64 * 36.0);
         let k = if i % 2 == 0 { r } else { r * 0.42 };
         let (x, y) = (fx(cx + c * k), fx(cy + s * k));
         if i == 0 {
@@ -58,14 +59,14 @@ impl Draw for Shapes {
         if !self.calm.get() {
             // the logo's three, each on a slow path of its own
             let u = h * 0.19;
-            let bob = |p: f64| deg_sincos(t * 24.0 + p).0 * h * 0.025;
+            let bob = |p: f64| sin(t * 24.0 + p) * h * 0.025;
             let sq = [x + w - u * 5.4, y + h * 0.2 + bob(0.0)];
             g.dc.set_color(BLUE);
             g.shapes().fill_rrect(sq[0] as i32, sq[1] as i32, (u * 1.75) as i32, (u * 1.75) as i32, (u * 0.35) as i32);
             g.dc.set_color(GREEN);
             g.shapes().fill_circle_fx(fx(x + w - u * 2.1), fx(y + h * 0.37 + bob(120.0)), fx(u * 0.9));
             g.dc.set_color(ORANGE);
-            star(g, x + w - u * 3.3, y + h * 0.73 + bob(240.0), u * 1.05, deg_sincos(t * 18.0).0 * 8.0);
+            star(g, x + w - u * 3.3, y + h * 0.73 + bob(240.0), u * 1.05, sin(t * 18.0) * 8.0);
         }
         // round corners: what lies between the rectangle and the rounded one takes the page's colour
         let (page, rad) = self.page.get();
@@ -148,7 +149,7 @@ pub fn landscape(w: i32, h: i32) -> Surface {
         for k in 0..=n {
             let u = k as f64 / n as f64;
             let p = i as f64 * 70.0 + 20.0;
-            let s = |q: f64, ph: f64| deg_sincos(u * 180.0 * q + ph).0;
+            let s = |q: f64, ph: f64| sin(u * 180.0 * q + ph);
             let y = base - amp * (0.55 * s(f[0], p) + 0.3 * s(f[1], p * 2.0) + 0.15 * s(f[2], p * 3.0));
             path.line_fx(fx(u * wf), fx(y * hf));
         }
@@ -288,7 +289,7 @@ impl Draw for Physics {
                 0 => {
                     g.text.path.begin(g.dc);
                     for i in 0..4 {
-                        let (s, co) = deg_sincos(b.turn + 45.0 + i as f64 * 90.0);
+                        let (co, s) = deg_sincos(b.turn + 45.0 + i as f64 * 90.0);
                         let (px, py) = (fx(x + co * b.r * 1.15), fx(y + s * b.r * 1.15));
                         if i == 0 { g.text.path.move_fx(px, py) } else { g.text.path.line_fx(px, py) }
                     }

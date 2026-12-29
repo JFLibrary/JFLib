@@ -123,7 +123,7 @@ impl S {
     fn look(&mut self, ui: &mut Ui, kit: &Kit, sh: &mut Shared2) {
         ui.box_begin(0, BOX_V | BOX_CARD | pad(16), 14);
         ui.box_begin(0, BOX_V, 2);
-        ui.heading(2, TS_BODY_STRONG, "One app, six styles");
+        ui.heading(2, TS_BODY_STRONG, "One app, seven styles");
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, "The whole gallery changes while it runs. The app's code stays the same.");
         ui.box_end();
         ui.box_begin(0, BOX_H | BOX_XCENTER | BOX_WRAP, 16);
@@ -131,7 +131,7 @@ impl S {
         let mut k = STYLES.iter().position(|s| s.0 == ui.style_name()).unwrap_or(0) as i32;
         if kit.width >= 640 {
             if ui.segmented(ID_STYLE, &mut k, &names) & EV_ACT != 0 {
-                ui.set_style(STYLES[k.clamp(0, 5) as usize].0);
+                ui.set_style(STYLES[k as usize % STYLES.len()].0);
             }
         } else {
             ui.next_size(150, 0);
