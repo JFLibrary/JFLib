@@ -428,6 +428,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **web:** The browser host hands `?page=` and `?style=` on to the app as `--page` and `--style`, beside `?theme=`: links to a page of an app, as the Feature Gallery (`apps/showcase`) has them
 - **plat:** `jfgui_AUDIO_INPUT=device`: a `Capture` opens the microphone also in a headless run or a dry run, where it hears silence otherwise
 - **docs:** The docs say above the text that they may be ahead of the last release, as long as the changelog has unreleased entries
+- **Tests:** agenttest: who has standard output is checked with `--agent-mcp` too, for what an app prints after the last request (UIC_EXIT), and with `--script` and `--shot`, which keep printing to stdout
 
 ### Changed
 
