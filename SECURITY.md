@@ -79,8 +79,8 @@ another library. They have **not had an external audit**. What has been done ins
 Limits that are documented in the crates: revocation only by stapled OCSP responses (a TLS client
 fetches no OCSP and no CRLs itself; without a staple it takes a certificate unless the certificate
 must be stapled or the program requires one); DNSSEC is validated only where the program switches it on
-(`dns::Config::dnssec`), by default answers are taken as the resolver gives them; no TLS 1.2 session
-resumption; TLS 1.3 0-RTT data can be replayed within its freshness window to servers that do not
+(`dns::Config::dnssec`), by default answers are taken as the resolver gives them; DANE needs it, TLSA records
+count only when DNSSEC finds them secure; no TLS 1.2 session resumption; TLS 1.3 0-RTT data can be replayed within its freshness window to servers that do not
 share their replay check, which is why a server takes it only when it sets
 `ServerConfig::early_data` and gets it apart from the rest (`read_early`). Each crate's README says
 what it does and does not do.

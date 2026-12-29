@@ -42,7 +42,7 @@
 //
 // What the Hunspell reader supports and ignores: aff.rs (format), check.rs (affix and compound
 // rules), suggest.rs (suggestions).  The checks follow Hunspell 1.7 (compared on de_DE_frami,
-// en_US, en_GB: docs/ROADMAP.md 4), with one difference on purpose: an UPPER word with a break
+// en_US, en_GB: docs/ROADMAP_2026.md 4), with one difference on purpose: an UPPER word with a break
 // point ("CD-ROM", "E-MAIL-ADRESSE") is correct when its pieces are (Hunspell splits the Title
 // case form it made and rejects "Cd-rom").  Not supported: COMPOUNDSYLLABLE, COMPOUNDROOT,
 // COMPOUNDMORESUFFIXES, COMPLEXPREFIXES (two prefixes), a prefix together with two suffixes,
@@ -54,7 +54,7 @@
 // a search for suggestions 64 million, its n-gram step 32 million (suggest.rs); the word list
 // keeps every lookup short, also for words whose hashes collide (dic.rs), and the .aff loads
 // in one pass over its rules (aff.rs).  Real dictionaries use a sixth of that or less (20 of
-// them measured, docs/ROADMAP.md section 13, U11); a crafted one takes at most about 0.15 s for
+// them measured, docs/ROADMAP_2026.md section 13, U11); a crafted one takes at most about 0.15 s for
 // a check and 1.6 s for a suggestion instead of seconds and minutes.
 //
 // Personal word list: one word per line (a first line with a number is skipped), UTF-8.  A

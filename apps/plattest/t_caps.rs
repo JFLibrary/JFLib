@@ -104,15 +104,27 @@ fn local_ipc() -> Answer {
 }
 
 fn shell() -> Answer {
-    // Linux: the file, not the portal of the user's desktop (autostart.rs)
+    // Linux: the file, not the portal of the user's desktop (autostart.rs), in a folder of its own
+    let old = env("XDG_CONFIG_HOME");
     if cfg!(target_os = "linux") {
+        let dir = format!("{}/plattest_caps_{}", temp_dir().unwrap_or_else(|| String::from("/tmp")).trim_end_matches('/'), time_us());
+        setenv("XDG_CONFIG_HOME", Some(&dir));
         setenv("jfgui_AUTOSTART", Some("file"));
     }
     let r = autostart_set(false, &[]);
     if cfg!(target_os = "linux") {
         setenv("jfgui_AUTOSTART", None);
+        setenv("XDG_CONFIG_HOME", old.as_deref());
     }
     works(!matches!(r, Err(AutostartError::Unavailable)))
+}
+
+/// the program runs under UIKit's host (tools/apple.py simapp), not from a console: only there iOS has a share sheet
+fn ios_host() -> bool {
+    #[cfg(target_os = "ios")]
+    return ios_pad_view().is_some();
+    #[cfg(not(target_os = "ios"))]
+    false
 }
 
 pub fn t_caps(t: &mut T) {
@@ -136,8 +148,7 @@ pub fn t_caps(t: &mut T) {
         (CAP_WINDOWING, "windows", Listed(true)),
         (CAP_THREADS, "threads", threads()),
         (CAP_SHELL_INTEGRATION, "starting at login", shell()),
-        // (iOS: under UIKit's host only, --test ios)
-        (CAP_SHARE, "the share sheet", Listed(cfg!(any(windows, target_os = "macos")) || android)),
+        (CAP_SHARE, "the share sheet", Listed(cfg!(any(windows, target_os = "macos")) || android || ios_host())),
     ];
     let mut seen = 0;
     for (cap, name, answer) in rows {
