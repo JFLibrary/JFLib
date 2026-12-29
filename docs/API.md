@@ -419,6 +419,8 @@ Command line (every app):
   --shot FILE.png     headless: render the first frame, write a PNG, exit
   --script FILE       headless: run a UI test script (auto.rs)
   --dump              headless: print the widget tree (JSON lines) after --shot
+  --agent-json, --agent-mcp   headless: an agent's session over stdin and stdout (agent.rs); what is
+                      printed otherwise goes to stderr
   --size WxH          client size in DIP (default: the AppDesc)
   --scale PERCENT     headless scale (100 = 96 dpi)
   --theme light|dark  force a theme (default: AppDesc flags, else the system)
@@ -13137,10 +13139,9 @@ LINE_LIMIT: usize = 1_048_576
   Finish a stream; a final nonempty record need not end in a newline.
 
 - **`fn serve_stdio(mut process: impl FnMut(&[u8]) -> Option<String>) -> i32`**
-  Run an explicitly selected stdio session. Only protocol responses reach stdout: from here
-  until the process ends `plat::write_stdout` writes to stderr (`plat::stdout_for_protocol`; a
-  host that may print earlier calls it itself). Stream failures are reported on stderr.
-  Application startup must select this path.
+  Run an explicitly selected stdio session. Only protocol responses reach stdout: what the
+  program prints meanwhile (`plat::write_stdout`) goes to stderr, where stream failures are
+  reported too. Application startup must select this path.
 
 ### `agent_io/src/ipc.rs`
 
@@ -31494,8 +31495,7 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
 
   process: entry point (calls the app's jfgui_main), args(), arg_value(name), exit(code),
            std_start() (feature std: the start of a program with std, from its fn main),
-           write_stdout / write_stderr, stdout_for_protocol() (stdout belongs to a protocol,
-           the rest goes to stderr; stdout.rs), time_us(), boot_time_us() (the machine's sleep
+           write_stdout / write_stderr, time_us(), boot_time_us() (the machine's sleep
            counted; on Android time_us where the kernel has no CLOCK_BOOTTIME, sleep not
            counted then; in the browser the page's clock: from the page's time origin, no
            promise about sleep), sleep_ms(ms), date()
@@ -32996,31 +32996,20 @@ Android libc's kill; the browser has no processes.
 Source: [`lib/plat/stdout.rs`](../lib/plat/stdout.rs)
 
 ```text
-stdout -- the program's standard output, and whom it belongs to
+stdout -- standard output, and who has it: the program, or a protocol spoken over it
 
-  write_stdout(bytes)       the program's output, the dry runs' lines too ("sound: NAME",
-                            "tray: ...", "ui_open_url: ..."): stdout, or stderr after
-  stdout_for_protocol()     stdout belongs to a protocol from now on, until the process ends
-  write_protocol(bytes)     the protocol's own messages: always stdout
+  write_stdout(bytes)      text to standard output; to standard error while a protocol has it
+  ProtocolStdout::begin()  (agent_io::serve_stdio, the UI's --agent-json / --agent-mcp) while one lives
+                           standard output belongs to the protocol, whose lines only ::write writes
 
-A program that speaks a protocol over stdout (agent_io::serve_stdio; the UI's --agent-json and
---agent-mcp) must write nothing else there: the other side reads every line as a message.  The
-switch lies below everything that prints, so that a new print cannot break a session.  It has no
-way back: the other side reads until the process ends, and an app still prints when it exits.
-(feature std) std's println! writes past it.
+Whatever prints goes through write_stdout -- the dry runs of a run without a window ("sound: ...",
+"tray: ..."), the app itself -- so no line of theirs gets between two responses.  println! of a program
+with std and rt::os::write_stdout go past it.
 ```
 
 - **`fn write_stdout(b: &[u8])`**
-  Write to the program's standard output; to stderr once stdout belongs to a protocol
-  (`stdout_for_protocol`).
-
-- **`fn stdout_for_protocol()`**
-  stdout belongs to a protocol from now on, until the process ends: `write_stdout` writes to
-  stderr, only `write_protocol` still reaches stdout.  `agent_io::serve_stdio` calls it; call it
-  yourself before anything that may print earlier.  (std's `println!` writes past it.)
-
-- **`fn write_protocol(b: &[u8])`**
-  Write a protocol's message to stdout, whether or not `stdout_for_protocol` was called.
+  Write bytes to standard output, or to standard error while an agent session has standard output for
+  its protocol (--agent-json, --agent-mcp, `agent_io::serve_stdio`)
 
 ### `plat/hosted.rs`
 
@@ -37053,7 +37042,7 @@ Bounded control-channel IO primitives. Only explicitly enabled callers read stdi
 
 - **`fn read_stdin(bytes: &mut [u8]) -> Result<usize, u32>`** *(Windows)*
   Read bytes from the process standard input. Zero denotes clean EOF.
-  Diagnostics use `write_stderr`; protocol responses use `write_protocol`.
+  Diagnostics use `write_stderr`; protocol responses use `write_stdout`.
 
 - **`fn read_stdin(bytes: &mut [u8]) -> Result<usize, u32>`** *(Linux)*
   Read bytes from the process standard input, retrying interrupted system calls and waiting

@@ -27,7 +27,6 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `jfgui_AUDIO_INPUT` names what a capture hears instead of the microphone (`silence`, `tone[:HZ]`, a WAV file, `none`, `asking`, `denied`); in a dry run (`jfgui_AUDIO_DRYRUN=1`, `audio::set_dry_run`, headless scripts) it hears silence
 - `CAP_PRINT_PAGES`: this system prints jobs of several pages (`PrintDoc`); `CAP_PRINT` is `plat::print`, one page. On Windows, Linux and Android both, on macOS only the second, on iOS and in the browser none
 - `jfgui_AUDIO_INPUT=device`: a `Capture` opens the microphone also in a headless run or a dry run, where it hears silence otherwise
-- `stdout_for_protocol()`: stdout belongs to a protocol from now on, `write_stdout` writes to stderr until the process ends and `write_protocol(bytes)` alone reaches stdout; `agent_io::serve_stdio` and the UI's `--agent-json` / `--agent-mcp` call it
 
 ### Changed
 
@@ -42,6 +41,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Android: a field the app draws itself (`ui.richtext`, `ui.code_editor`, a canvas with `ime_inline`) gets the on-screen keyboard as on iOS: with no text box published the host (`GalleryInputConnection`) hands the composition over as the field's preedit (`jfgui_preedit`) and the committed text as typed text; deleting past the composition and Enter are keys. Before, every edit of the keyboard was dropped there
 - `capabilities()` on macOS and iOS reported every service of Windows and Linux: it no longer reports `CAP_NATIVE_PLUGINS` there (nothing loads them), and on iOS none of `CAP_PRINT`, `CAP_SHELL_INTEGRATION` and `CAP_LOCAL_IPC` (a socket's path in the app's folder is too long there)
 - Windows: a stack overflow under the crash guard of plugins could end the program with an access violation instead of `GK_STACK`, and an unguarded one without a crash report, on processors with a large register state (AVX-512, AMX): Windows had no room left on the stack to call a handler. Every thread keeps 32 KB for it now (`SetThreadStackGuarantee`)
+- `agent_io::serve_stdio` has standard output for its responses alone: `plat::write_stdout` goes to standard error as long as it runs
 
 ## [0.2.2] - 2026-12-02
 

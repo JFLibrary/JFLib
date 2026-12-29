@@ -427,8 +427,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **docs:** The developer guide in German: docs/GUIDE.de.md and docs/guide/de; build_rs.py site builds it below de/ with a language menu in the top bar, a German start page and navigation, and --check compares the two languages section by section (headings, tables, code blocks, code words)
 - **web:** The browser host hands `?page=` and `?style=` on to the app as `--page` and `--style`, beside `?theme=`: links to a page of an app, as the Feature Gallery (`apps/showcase`) has them
 - **plat:** `jfgui_AUDIO_INPUT=device`: a `Capture` opens the microphone also in a headless run or a dry run, where it hears silence otherwise
-- **plat:** `stdout_for_protocol()`: stdout belongs to a protocol from now on, `write_stdout` writes to stderr until the process ends and `write_protocol(bytes)` alone reaches stdout; `agent_io::serve_stdio` and the UI's `--agent-json` / `--agent-mcp` call it
-- **Tests:** agenttest starts itself as a headless app that sounds, notifies and opens links (`--noisy`): with `--agent-json` and `--agent-mcp` every line on stdout is the protocol's, with `--script` and `--shot` the dry runs' lines are there
+- **Tests:** agenttest: who has standard output is checked with `--agent-mcp` too, for what an app prints after the last request (UIC_EXIT), and with `--script` and `--shot`, which keep printing to stdout
 
 ### Changed
 
@@ -646,7 +645,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **ui:** Inspector: after a hot reload the tab Darstellung stays open; the tab Farben came back in its place
 - **ui:** Test scripts: while a button is down, `move`, `up` and a further `down` stay with the window of the press, as the system's pointer does and as `drag` has it. Over another window they went to that one before, and the widget pressed first stayed pressed. When the window of the press closes, the pointer is free
 - **ui:** Test scripts: `down` and `up` fail with a word they do not know (`down "x" foo` pressed the left button) and with a target after the button (`down r "Save"` pressed where the pointer was)
-- **agent:** Sessions with `--agent-json` / `--agent-mcp`: only the protocol's responses reach stdout. The lines of the dry runs (`sound: NAME`, `tray: ...`, `taskbar: ...`, `ui_open_url: ...`, `ui_open_folder: ...`, `ui_default_browser_request`, `plat_open_url: ...`), those of `--log-events` and whatever else the app writes with `plat::write_stdout` go to stderr, from before `App::init` until the process ends; they stood between the responses. `--script` and `--shot` print them to stdout as before
+- **ui:** A session with `--agent-json` or `--agent-mcp` has nothing but responses on standard output: what a headless run prints instead of doing it (`sound: ...`, `tray: ...`, `taskbar: ...`, `ui_open_url: ...`) and what the app writes with `plat::write_stdout` goes to standard error, from before `App::init` on; it stood between the JSON lines before
+- **agent_io:** `agent_io::serve_stdio` has standard output for its responses alone: `plat::write_stdout` goes to standard error as long as it runs
 
 ### Security
 

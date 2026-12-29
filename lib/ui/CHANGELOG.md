@@ -47,7 +47,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Inspector: after a hot reload the tab Darstellung stays open; the tab Farben came back in its place
 - Test scripts: while a button is down, `move`, `up` and a further `down` stay with the window of the press, as the system's pointer does and as `drag` has it. Over another window they went to that one before, and the widget pressed first stayed pressed. When the window of the press closes, the pointer is free
 - Test scripts: `down` and `up` fail with a word they do not know (`down "x" foo` pressed the left button) and with a target after the button (`down r "Save"` pressed where the pointer was)
-- Sessions with `--agent-json` / `--agent-mcp`: only the protocol's responses reach stdout. The lines of the dry runs (`sound: NAME`, `tray: ...`, `taskbar: ...`, `ui_open_url: ...`, `ui_open_folder: ...`, `ui_default_browser_request`, `plat_open_url: ...`), those of `--log-events` and whatever else the app writes with `plat::write_stdout` go to stderr, from before `App::init` until the process ends; they stood between the responses. `--script` and `--shot` print them to stdout as before
+- A session with `--agent-json` or `--agent-mcp` has nothing but responses on standard output: what a headless run prints instead of doing it (`sound: ...`, `tray: ...`, `taskbar: ...`, `ui_open_url: ...`) and what the app writes with `plat::write_stdout` goes to standard error, from before `App::init` on; it stood between the JSON lines before
 
 ## [0.2.2] - 2026-12-02
 

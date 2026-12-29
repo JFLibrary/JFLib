@@ -11,6 +11,8 @@
 //   --shot FILE.png     headless: render the first frame, write a PNG, exit
 //   --script FILE       headless: run a UI test script (auto.rs)
 //   --dump              headless: print the widget tree (JSON lines) after --shot
+//   --agent-json, --agent-mcp   headless: an agent's session over stdin and stdout (agent.rs); what is
+//                       printed otherwise goes to stderr
 //   --size WxH          client size in DIP (default: the AppDesc)
 //   --scale PERCENT     headless scale (100 = 96 dpi)
 //   --theme light|dark  force a theme (default: AppDesc flags, else the system)
@@ -1328,7 +1330,8 @@ pub fn run(desc: &AppDesc, app: &mut dyn App, style: &'static dyn Style) -> i32 
         return window_main(ui, app, w, h);
     }
     if agent_mode.is_some() {
-        plat::stdout_for_protocol(); // (before App::init, which may already notify)
+        // standard output is the protocol's: from before App::init on, and until the process ends (the app's threads)
+        core::mem::forget(plat::ProtocolStdout::begin());
     }
     // ---- headless run (virtual clock starting at 0)
     ui.headless = true;

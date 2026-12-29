@@ -22,10 +22,7 @@ writing a transport of their own.
 `serve_stdio` reads requests line by line from standard input, hands each one to a closure, which
 normally calls `RpcSession::handle` of agent_core, and writes only the protocol's responses to
 standard output; problems with the streams go to standard error. It returns when the input ends
-(0) or cannot be read (1), with the exit code to use. From the call until the process ends, whatever
-the program writes with `plat::write_stdout` goes to standard error too, so that no other line gets
-between the responses; a program that may print before it serves calls `plat::stdout_for_protocol`
-first. The standard library's `println!` does not pass through there: leave it out of a session.
+(0) or cannot be read (1), with the exit code to use.
 
 ```rust
 use jflib::agent_core::{Dispatcher, Protocol, RpcSession};

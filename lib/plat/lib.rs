@@ -2,8 +2,7 @@
 //
 //   process: entry point (calls the app's jfgui_main), args(), arg_value(name), exit(code),
 //            std_start() (feature std: the start of a program with std, from its fn main),
-//            write_stdout / write_stderr, stdout_for_protocol() (stdout belongs to a protocol,
-//            the rest goes to stderr; stdout.rs), time_us(), boot_time_us() (the machine's sleep
+//            write_stdout / write_stderr, time_us(), boot_time_us() (the machine's sleep
 //            counted; on Android time_us where the kernel has no CLOCK_BOOTTIME, sleep not
 //            counted then; in the browser the page's clock: from the page's time origin, no
 //            promise about sleep), sleep_ms(ms), date()
@@ -155,9 +154,10 @@ pub use pid::{process_alive, process_id};
 use alloc::string::String;
 
 #[cfg(not(any(jfgui_glibc, feature = "std")))] pub use rt::os::exit; pub use rt::os::write_stderr;
-// the program's output, or the protocol's that stdout belongs to
-mod stdout;
-pub use stdout::{stdout_for_protocol, write_protocol, write_stdout};
+mod stdout; // standard output, the program's or a protocol's
+pub use stdout::write_stdout;
+#[doc(hidden)]
+pub use stdout::ProtocolStdout;
 // a program with std (feature std): its exit and the symbol its fn main calls
 #[cfg(feature = "std")]
 mod hosted;
