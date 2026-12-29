@@ -382,6 +382,10 @@ click #120 r
 click listitem:"Report" ctrl
 ```
 
+`BUTTON` can also be the whole word: `left`, `right` or `middle`. Any other word after the target makes the
+command fail with `unknown click option`, and nothing is clicked. The same is true for `rclick`, `dblclick`, `move`,
+`down` and `up`. Two modifiers are two words: `ctrl shift`, not `ctrl+shift`.
+
 ### `rclick` and `dblclick`: right click and double click
 
 ```syntax

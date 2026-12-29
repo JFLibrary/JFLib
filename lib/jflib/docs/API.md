@@ -4520,6 +4520,7 @@ Script syntax (one command per line, '#' starts a comment; coordinates in DIP):
                   (while a button is down the pointer stays with the window of the press: move
                   and up over another window reach the first one, as with drag)
   rclick S        dblclick S [shift|ctrl|alt]...
+                  (a word that none of these commands knows fails it: click S ctrl+shift)
                   drag S1 S2 [steps] [hold MS] [shift|ctrl|alt|right|middle]...
                   drag ... hold MS   the button rests MS ms before the first move (like
                   `wait`: timers and animations run), the hold a dock tab asks for (its drag
