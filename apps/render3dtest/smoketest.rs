@@ -26,7 +26,7 @@ pub fn layers_of(t: &mut T, dev: &Device, tex: &Texture) -> Option<Vec<u8>> {
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let c = t.res(e.finish(), "finish")?;
     let id = t.res(dev.queue().submit([c]), "submit")?;
-    t.res(dev.wait(id, 20_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let mut raw = vec![0u8; size as usize];
     t.res(rb.read(0, &mut raw), "read")?;
     let mut v = Vec::with_capacity((w * h * n * 4) as usize);

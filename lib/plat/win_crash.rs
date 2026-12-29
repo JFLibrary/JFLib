@@ -33,8 +33,11 @@ unsafe extern "system" {
     fn AddVectoredExceptionHandler(first: u32, h: Handler) -> usize;
     fn SetUnhandledExceptionFilter(f: Handler) -> usize;
     fn GetModuleHandleW(name: *const u16) -> isize;
+    fn SetThreadStackGuarantee(bytes: *mut u32) -> i32;
 }
 
+/// what a thread keeps of its stack for the handlers of a stack overflow (stack_reserve)
+const STACK_ROOM: u32 = 0x8000;
 const CHAIN_MAX: usize = 12; // return addresses in the "called from" line of a foreign crash
 const MODULES_MAX: usize = 2048; // entries of the loader's module list looked at, at most
 
@@ -46,8 +49,27 @@ static HANDLER_TID: AtomicUsize = AtomicUsize::new(0); // the thread in handler 
 #[cfg(target_arch = "x86_64")] const CTX_REGS: [usize; 17] =
     [0x78, 0x90, 0x80, 0x88, 0xA8, 0xB0, 0xA0, 0x98, 0xB8, 0xC0, 0xC8, 0xD0, 0xD8, 0xE0, 0xE8, 0xF0, 0xF8];
 
+/// Keep room on this thread's stack for a stack overflow's handlers.  Windows lays the thread's whole register state
+/// on what is left of the stack before it calls the first one: with AVX-512 or AMX that state is several times what it
+/// was, the few pages left by default do not hold it, and the process ends with an access violation that no handler
+/// sees.  Only ever raises the room (cheap when it is there already); a stack too small for it stays as it is.
+pub(crate) fn stack_reserve() {
+    let mut n = STACK_ROOM;
+    // SAFETY: a plain setting of the calling thread, the size in and out.
+    unsafe { SetThreadStackGuarantee(&mut n) };
+}
+
+/// (test aid) the bytes this thread keeps for the handlers of a stack overflow
+pub fn win_test_stack_room() -> u32 {
+    let mut n = 0; // 0: ask
+    // SAFETY: as above.
+    unsafe { SetThreadStackGuarantee(&mut n) };
+    n
+}
+
 /// our image's range, the handlers (process start)
 pub(crate) fn crash_init() {
+    stack_reserve(); // the main thread; the others: thread_spawn, guard_thread
     // SAFETY: our own module handle; the PE headers are mapped with the image.
     unsafe {
         let base = GetModuleHandleW(core::ptr::null()) as usize;

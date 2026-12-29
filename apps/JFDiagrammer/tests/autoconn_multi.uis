@@ -1,4 +1,4 @@
-#!args --no-system-fonts
+#!args --no-system-fonts --theme dark
 # JFDiagrammer, JD21: Platzieren aus der Seitenleiste (SL-03) -- while a master is dragged over
 # the canvas, the connector it would split glows (CN-08), so does a container it would join; tiles
 # marked with Ctrl+click (all drawn checked) are dropped together by a drag of one of them or a

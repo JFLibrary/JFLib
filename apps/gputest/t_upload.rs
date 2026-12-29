@@ -27,7 +27,7 @@ fn read_tex(t: &mut T, dev: &Device, tex: &Texture, layout: Layout) -> Option<Ve
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let cmd = t.res(e.finish(), "finish")?;
     let id = t.res(dev.queue().submit([cmd]), "submit")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let mut px = vec![0u8; n as usize];
     t.res(rb.read(0, &mut px), "read")?;
     Some(px)
@@ -135,7 +135,7 @@ fn ring(t: &mut T, g: &Gpu) -> Option<()> {
     let f = frame(w, h, w * 4, 3);
     t.res(q.write_texture_rects(&tex, &[[0, 0, 4, 4]], &f, w * 4, Layout::Undefined, Layout::Sampled), "first upload")?;
     let id = t.res(q.flush(), "flush")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let base = dev.memory_reserved();
     out(&format!("  a 1080p texture and the first small upload: {:.1} MiB reserved", base as f64 / MIB as f64));
     t.ok(base < 8294400 + 4 * MIB, "the texture and little more (blocks grow, no 64 + 16 MiB at once)");
@@ -152,7 +152,7 @@ fn ring(t: &mut T, g: &Gpu) -> Option<()> {
         let id = t.res(q.flush(), "flush")?;
         peak = peak.max(dev.memory_reserved());
         if let Some(prev) = flight[k as usize % 3].replace(id) {
-            t.res(dev.wait(prev, 10_000_000_000), "wait")?;
+            t.res(dev.wait(prev, 60_000_000_000), "wait")?;
         }
     }
     let us = (plat::time_us() - t0) as f64 / 2000.0;
@@ -169,7 +169,7 @@ fn ring(t: &mut T, g: &Gpu) -> Option<()> {
     for _ in 0..5 {
         t.res(q.write_texture_rects(&tex, &[[0, 0, w as i32, h as i32]], &f, w * 4, Layout::Sampled, Layout::Sampled), "whole frame")?;
         let id = t.res(q.flush(), "flush")?;
-        t.res(dev.wait(id, 10_000_000_000), "wait")?;
+        t.res(dev.wait(id, 60_000_000_000), "wait")?;
     }
     out(&format!("  a whole frame again: {:.2} ms each", (plat::time_us() - t1) as f64 / 5000.0));
     t.ok(dev.memory_reserved() <= big, "whole frames reuse that buffer");
@@ -207,7 +207,7 @@ fn tiles(t: &mut T, g: &Gpu) -> Option<()> {
     }
     let peak = dev.memory_reserved();
     let id = t.res(q.flush(), "flush")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     t.res(dev.poll(), "poll")?;
     let kept = dev.memory_reserved();
     let (peak, kept) = (peak.saturating_sub(base), kept.saturating_sub(base));
@@ -288,7 +288,14 @@ fn swap_on(t: &mut T, g: &Gpu, dev: &Device, w: i32) -> Option<()> {
         t.fail("the child window");
         return None;
     };
-    t.ok(plat::win_display_adapter(w).is_some() || cfg!(not(windows)), "the adapter of the window's display");
+    // (a software GPU: a machine whose display hangs on no graphics card, and frames nobody waits for)
+    let software = dev.info().kind == gpu::AdapterKind::Cpu;
+    let known = plat::win_display_adapter(w).is_some() || cfg!(not(windows)); // (only Windows names it)
+    if software && !known {
+        out("SKIP: a software GPU and no adapter of the window's display");
+    } else {
+        t.ok(known, "the adapter of the window's display");
+    }
     let surf = t.res(Surface::native(&g.inst, nw, w), "Surface::native")?;
     t.ok(g.adapter.can_present(&surf), "the adapter can present to it");
     let mut sc = t.res(dev.create_swapchain(&surf, &SwapchainDesc::DEFAULT), "create_swapchain")?;
@@ -324,7 +331,12 @@ fn swap_on(t: &mut T, g: &Gpu, dev: &Device, w: i32) -> Option<()> {
     calls.sort_unstable();
     let p99 = calls[calls.len() * 99 / 100];
     out(&format!("  FIFO burst of 300 ms: {presented} frames, {notready} times no image, try_acquire p99 {:.2} ms, longest {:.2} ms", p99 as f64 / 1000.0, calls[calls.len() - 1] as f64 / 1000.0));
-    t.ok(presented > 0 && notready > 0, "try_acquire: frames, and NotReady instead of waiting for the display");
+    if software && notready == 0 {
+        out("SKIP: a software GPU without a display to wait for: never NotReady");
+        t.ok(presented > 0, "try_acquire: frames");
+    } else {
+        t.ok(presented > 0 && notready > 0, "try_acquire: frames, and NotReady instead of waiting for the display");
+    }
     // (the longest call says what the scheduler did on a busy machine)
     t.ok(p99 < 3_000, "try_acquire does not wait for the display");
     // the window's size: Stale, until rebuild

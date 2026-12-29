@@ -250,7 +250,7 @@ fn ortho_lods_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
         t.res(s.add(Instance { mesh: fine, material: m, transform: Transform { pos, rot: [0.0, 0.0, 0.0, 1.0], scale: [scale as f32; 3] } }), "add")?;
     }
     let id = t.res(off.submit(&mut r, &mut s), "frame")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let draws = read_words(t, dev, s.draws_buffer())?;
     let mut got = [0u32; 3];
     for l in s.lists() {

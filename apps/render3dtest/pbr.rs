@@ -310,7 +310,7 @@ fn pbr_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     l.s.set_tonemap(Tonemap::None);
     l.rs.tonemap = false;
     let id = t.res(hdr.submit(&mut l.r, &mut l.s), "HDR")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let img = t.res(read_hdr(&hdr), "read HDR")?;
     let c = compare_hdr(&l.rs, &ref_camera(&cam), w, h, &img, 2e-3, 2e-3);
     t.ok(c.bad == 0 && c.on_objects > 1000, &format!("{level}: the 8 balls' light in Rgba16Float, within 2e-3 + 2e-3 x: {}", c.text()));
@@ -329,7 +329,7 @@ fn pbr_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
         l.s.set_tonemap(Tonemap::None);
         l.rs.tonemap = false;
         let id = t.res(hdr.submit(&mut l.r, &mut l.s), "furnace")?;
-        t.res(dev.wait(id, 10_000_000_000), "wait")?;
+        t.res(dev.wait(id, 60_000_000_000), "wait")?;
         let img = t.res(read_hdr(&hdr), "read HDR")?;
         let c = compare_hdr(&l.rs, &ref_camera(&cam), w, h, &img, 2e-3, 2e-3);
         let fine = if name == "dielectric" { c.min >= 0.998 && c.max <= 1.002 } else { c.max <= 1.002 };

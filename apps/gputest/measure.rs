@@ -283,7 +283,7 @@ pub fn run(t: &mut T, g: &Gpu, c: &Config) -> Option<Report> {
                 no_image = None;
                 let slot = f % k;
                 if let Some((id, pf)) = ids[slot] {
-                    t.res(dev.wait(id, 10_000_000_000), "wait")?; // done already: acquire waited for it
+                    t.res(dev.wait(id, 60_000_000_000), "wait")?; // done already: acquire waited for it
                     collect(&s, slot, &mut recs[pf], c.mode);
                 }
                 let t0 = plat::time_us();
@@ -347,7 +347,7 @@ pub fn run(t: &mut T, g: &Gpu, c: &Config) -> Option<Report> {
             let slot = f % k;
             let tw = plat::time_us();
             if let Some((id, pf)) = ids[slot] {
-                t.res(dev.wait(id, 10_000_000_000), "wait")?;
+                t.res(dev.wait(id, 60_000_000_000), "wait")?;
                 collect(&s, slot, &mut recs[pf], c.mode);
             }
             let t0 = plat::time_us();

@@ -1,6 +1,6 @@
 # GLTF -- glTF-2.0-Import
 
-`lib/gltf` (Crate `jflib-gltf`, in der Fassade `jflib::gltf`) liest glTF 2.0 als `.gltf` (JSON mit Dateien daneben oder Data-URIs) und als `.glb` in ein Datenmodell, das keine GPU braucht: Meshes aus Dreiecken mit Positionen, Normalen und einem UV-Satz, Materialien mit den fünf Texturen von pbrMetallicRoughness, dekodierte Bilder, Sampler, Knoten mit ihren Weltmatrizen in `f64`, die Instanzen einer Szene, (G5c) die Lichter von `KHR_lights_punctual`, (G7i) Skins, Animationen und Morph-Ziele und (GAME2 Welle 2a) die Gelenke und Gewichte der Ecken (`JOINTS_n`, `WEIGHTS_n`). [`render3d::gltf`](RENDER3D.md) legt ein solches Dokument auf die GPU; ein CAD- oder Spielwerkzeug liest dasselbe ohne Gerät. Entstanden in G5b ([Roadmap](ROADMAP.md)).
+`lib/gltf` (Crate `jflib-gltf`, in der Fassade `jflib::gltf`) liest glTF 2.0 als `.gltf` (JSON mit Dateien daneben oder Data-URIs) und als `.glb` in ein Datenmodell, das keine GPU braucht: Meshes aus Dreiecken mit Positionen, Normalen und einem UV-Satz, Materialien mit den fünf Texturen von pbrMetallicRoughness, dekodierte Bilder, Sampler, Knoten mit ihren Weltmatrizen in `f64`, die Instanzen einer Szene, (G5c) die Lichter von `KHR_lights_punctual`, (G7i) Skins, Animationen und Morph-Ziele und (GAME2 Welle 2a) die Gelenke und Gewichte der Ecken (`JOINTS_n`, `WEIGHTS_n`). [`render3d::gltf`](RENDER3D.md) legt ein solches Dokument auf die GPU; ein CAD- oder Spielwerkzeug liest dasselbe ohne Gerät. Entstanden in G5b ([ROADMAP_2026.md](ROADMAP_2026.md) §8).
 
 | Teil | Wo |
 | --- | --- |

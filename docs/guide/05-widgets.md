@@ -329,7 +329,7 @@ gives the same result everywhere. They also make suggestions at once. With `ui.s
 sees the waiting menu, and `sync` waits for the worker (`apps/spelltest/tests/async.uis`).
 
 The reader follows Hunspell 1.7: affixes, compounds, `COMPOUNDRULE` and case rules. It was compared with the real
-de_DE, en_US and en_GB dictionaries and twelve more ([ROADMAP.md](../ROADMAP.md), 4).
+de_DE, en_US and en_GB dictionaries and twelve more ([ROADMAP_2026.md](../ROADMAP_2026.md), 4).
 
 | Test | Checks |
 |---|---|

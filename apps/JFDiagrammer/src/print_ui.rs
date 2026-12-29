@@ -168,13 +168,15 @@ pub(crate) fn page(app: &mut Diagrammer, ui: &mut Ui) {
     ui.text(TS_TITLE, t("Drucken"));
     ui.spacer(12);
     let has = app.opened.is_some();
+    // (macOS, iOS and the browser print no jobs of several pages, and the app's PERMISSIONS may forbid it)
+    let can = plat::capabilities().supports(plat::CAP_PRINT_PAGES);
     ui.box_begin(ID, BOX_H, 32);
     // ---- the settings
     ui.next_size(300, 0);
     ui.box_begin(0, BOX_V, 8);
     ui.box_begin(0, BOX_H | BOX_XCENTER, 16);
     ui.next_size(96, 66);
-    let go = ui.ribbon_button(ID + 1, t("Drucken"), JD_PRINT_L, ST_LARGE | if has { 0 } else { ST_DISABLED }) & EV_ACT != 0;
+    let go = ui.ribbon_button(ID + 1, t("Drucken"), JD_PRINT_L, ST_LARGE | if has && can { 0 } else { ST_DISABLED }) & EV_ACT != 0;
     ui.tooltip(t("Die gewählten Seiten drucken (Strg+P)"));
     ui.box_begin(0, BOX_V, 4);
     ui.text(TS_BODY, t("Exemplare"));
@@ -187,7 +189,11 @@ pub(crate) fn page(app: &mut Diagrammer, ui: &mut Ui) {
     ui.next_size(-1, 0);
     ui.combobox(ID + 3, &mut printer, &[t("Systemdrucker")]);
     ui.next_size(300, 0);
-    ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, t("Drucker, Papierfach und Seitenbereich wählen Sie im Druckdialog des Systems."));
+    ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, if can {
+        t("Drucker, Papierfach und Seitenbereich wählen Sie im Druckdialog des Systems.")
+    } else {
+        t("Drucken ist auf diesem System oder ohne Berechtigung nicht möglich.")
+    });
     ui.spacer(4);
     ui.text(TS_BODY_STRONG, t("Einstellungen"));
     let old = app.print.setup.clone();

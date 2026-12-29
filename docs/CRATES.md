@@ -685,7 +685,7 @@ Pull Requests, montags und von Hand. `check`: `cargo check` der Fassade für die
 versprochenen `rust-version` (1.98) und mit dem neuesten stable, dazu die Crates außerhalb der Fassade (`modrt`,
 `modplat`, `installer`, `appimagert`). `tools`: die Tests von `jflib-build` und `cargo-jflib` unter Linux und Windows.
 `docs`: `crates_accept.py --targets docs` mit Nightly wie docs.rs. Kein Job für die neuesten Versionen der Crates von
-außen, sie sind genau festgelegt. Die Apps baut CI nicht (`build_rs.py test` auf den Entwicklerrechnern).
+außen, sie sind genau festgelegt. Die Apps baute CI damals nicht; seit 2026-12-28 baut und testet sie `suite.yml` unter Linux und Windows.
 
 ## Reihenfolge
 

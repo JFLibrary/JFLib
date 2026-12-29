@@ -476,7 +476,8 @@ manager's frame is gone, under Wayland xdg-decoration runs in its client-side mo
 ### Browser and agents
 
 `--target web` builds the same GUI into `build/web/NAME/`. Some services depend on the host. Ask
-`plat::capabilities()` for them and use asynchronous web requests.
+`plat::capabilities()` for them: it reports what this system can do, for example no native plugins on macOS and iOS
+and no printing on iOS and in the browser. Use asynchronous web requests.
 
 > **Warning:** Never report a write to the VFS (the virtual file system) as durable before its completion arrives.
 
