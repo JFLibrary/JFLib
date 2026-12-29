@@ -52,9 +52,10 @@ impl Framer {
     }
 }
 
-/// Run an explicitly selected stdio session. Only protocol responses reach stdout: what the
-/// program prints meanwhile (`plat::write_stdout`) goes to stderr, where stream failures are
-/// reported too. Application startup must select this path.
+/// Run an explicitly selected stdio session. stdout is for protocol responses: what the program
+/// writes with `plat::write_stdout` meanwhile goes to stderr, where stream failures are reported
+/// too. `println!` of a program with std and `rt::os::write_stdout` go past that and must not be
+/// used in a session. Application startup must select this path.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn serve_stdio(mut process: impl FnMut(&[u8]) -> Option<String>) -> i32 {
     let out = plat::ProtocolStdout::begin();

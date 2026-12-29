@@ -1333,8 +1333,24 @@ impl NoisyRun {
     fn start(args: &[&str]) -> Option<NoisyRun> {
         let exe = plat::current_exe()?;
         let args: Vec<&str> = ["--noisy"].iter().chain(args).copied().collect();
-        let child = plat::process::Command { program: &exe, args: &args, cwd: None, env: &[] }.spawn().ok()?;
+        // (jfgui_SOUNDS=0 of whoever runs the suite would leave the sound's line out)
+        let env = [("jfgui_SOUNDS", Some("1"))];
+        let child = plat::process::Command { program: &exe, args: &args, cwd: None, env: &env }.spawn().ok()?;
         Some(NoisyRun { child, out: Vec::new(), err: Vec::new(), deadline: plat::time_us() + 20_000_000 })
+    }
+
+    /// a whole request into the child's stdin, 5 s at most -> it is in
+    fn send(&mut self, request: &str) -> bool {
+        let mut request = request.as_bytes();
+        let deadline = plat::time_us() + 5_000_000;
+        while !request.is_empty() && plat::time_us() < deadline {
+            match self.child.write_stdin(request) {
+                Ok(Some(n)) => request = &request[n..],
+                Ok(None) => plat::sleep_ms(2),
+                Err(_) => return false,
+            }
+        }
+        request.is_empty()
     }
 
     /// both pipes read until stdout has that many whole lines, or (None) until both have ended -> stdout so far
@@ -1417,12 +1433,16 @@ fn stdout_session(checks: &mut Checks, protocol: Protocol) {
     let Some(mut run) = NoisyRun::start(&[option]) else {
         return checks.check(&format!("stdout_{name}_starts"), false);
     };
-    let _ = run.child.write_stdin(noisy_request(protocol, 1, "ui.state", Value::object([]), None).as_bytes());
+    let mut sent = run.send(&noisy_request(protocol, 1, "ui.state", Value::object([]), None));
+    let state = if sent { run.read(Some(1)) } else { String::new() };
     // the revision the click needs: of the first response, wherever that line is
-    let revision = run.read(Some(1)).lines().find_map(|l| noisy_response(protocol, l)).map(|r| r.1);
+    let revision = state.lines().find_map(|l| noisy_response(protocol, l)).map(|r| r.1);
     let button = Value::object([("id", Value::u64(NOISY_BUTTON as u64))]);
-    let _ = run.child.write_stdin(noisy_request(protocol, 2, "ui.click", button, revision).as_bytes());
-    run.read(Some(2));
+    sent = sent && run.send(&noisy_request(protocol, 2, "ui.click", button, revision));
+    checks.check(&format!("stdout_{name}_requests_sent"), sent);
+    if sent {
+        run.read(Some(2));
+    }
     let (stdout, stderr) = run.end();
     let ids: Vec<Option<u64>> = stdout.lines().map(|l| Some(noisy_response(protocol, l)?.0)).collect();
     checks.check(&format!("stdout_{name}_only_responses"), ids == [Some(1), Some(2)]);
