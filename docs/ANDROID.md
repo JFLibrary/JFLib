@@ -882,15 +882,17 @@ Seit dem 29.12.2026 ist `targetSdk` 36 (`TARGET_API` in `tools/android.py` und `
 
 Geprüft mit `apps/androidGallery/tests/android_back.py`:
 
-- **Emulator (x86-64, API 35):** 31 von 31. Taste und Geste führen von einer Seite zur Startseite und von dort aus der
-  App; die gehaltene Geste zeigt auf der Startseite die Vorschau des Systems, zurückgenommen bleibt die App, wie sie
-  war; die offene Tastatur schließt zuerst; eine neu angelegte Activity hat ihren Callback wieder. 800 dp und 600 dp
-  hoch und quer und ein Streifen von 320 dp: Das Fenster füllt die Anzeige, Prozess und Seite bleiben.
-- **Ohne die Zeile im Manifest** (derselbe Emulator, Gruppen `key`, `keyboard`, `anew`): Zurück wirkt genauso.
-- **Mit Ziel 36 dort weiter grün:** `GalleryInstrumentation` 78, `GalleryA11yInstrumentation` 31,
-  `GalleryOwnImeInstrumentation` 10, `GalleryPresentInstrumentation`, `android_system.py`, `android_files.py`,
-  `android_touch.py` 44, `coretest` im App-Prozess 8313 von 8313.
-- **Offen: Android 16 selbst** (API 36). Erst dort gelten die Regeln des Ziels 36 für die Ausrichtung.
+- **Emulator mit Android 16 (x86-64, API 36) und mit Android 15 (API 35): je 31 von 31.** Taste und Geste führen von
+  einer Seite zur Startseite und von dort aus der App; die gehaltene Geste zeigt auf der Startseite die Vorschau des
+  Systems, zurückgenommen bleibt die App, wie sie war; die offene Tastatur schließt zuerst; eine neu angelegte Activity
+  hat ihren Callback wieder. 800 dp und 600 dp hoch und quer und ein Streifen von 320 dp: Das Fenster füllt die
+  Anzeige, Prozess und Seite bleiben. Den Wunsch nach Querformat bei 800 dp beachtet Android 15 noch, Android 16 nicht
+  mehr; das Fenster füllt die Anzeige in beiden Fällen.
+- **Ohne die Zeile im Manifest** (Android 15, Gruppen `key`, `keyboard`, `anew`): Zurück wirkt genauso.
+- **Mit Ziel 36 auf beiden weiter grün:** `GalleryInstrumentation` 78, `GalleryA11yInstrumentation` 31,
+  `GalleryOwnImeInstrumentation` 10, `GalleryPresentInstrumentation`, `android_system.py` 60, `android_files.py`,
+  `android_touch.py` 44; `coretest` im App-Prozess 8313 von 8313. Auf Android 16 auch `android_sensors.py` 54.
+- **Nicht geprüft:** ein echtes Gerät (das A56 hat Android 16) und ein echtes Tablet.
 
 Aufgefallen: Nach dem Schließen der Tastatur gibt das Textfeld beim nächsten Zurück nur den Fokus ab (Esc), erst das
 übernächste verlässt die Seite. Das war schon vorher so.
@@ -967,7 +969,7 @@ Fassade). AN4 braucht AN3 für die Schriften des Systems.
 | Logik im App-Prozess | Test-APK auf Emulator und A56 | A56 nur auf Zuruf und unbedient |
 | Netz ins Internet | A56 im WLAN, Emulator | nur mit Zustimmung, nur öffentliche Prüfserver wie in `tls_web_check.py` |
 | Oberfläche | Skripte der `androidGallery`, `GalleryInstrumentation` | keine echte Eingabe, solange der Nutzer das Telefon bedient |
-| Zurück und freie Größe | Emulator: `android_back.py` (Taste, Geste, Tastatur, neue Activity, Tabletgrößen) | auf einem Telefon mit `--no-resize` |
+| Zurück und freie Größe | Emulator mit API 35 und 36: `android_back.py` (Taste, Geste, Tastatur, neue Activity, Tabletgrößen) | auf einem Telefon mit `--no-resize` |
 | Drucken | Emulator und A56 per Skript (`android_system.py`: Dialog, Zurück, „Als PDF speichern“; das A56 mit `--package --only print --save-pdf`) | „Als PDF speichern“, kein echter Drucker nötig; der Speicherdialog ist auf Samsung „Eigene Dateien“ |
 | CI | Ubuntu-Runner mit KVM und Emulator: `.github/workflows/android.yml` (von Hand gestartet) startet `tools/android_ci.py` (lokal genauso, AN5) | kein echtes Gerät, keine Oberfläche, nur x86-64 |
 | `jfWord` | `apps/jfWord/tests/android.py` (Selbsttest, Skripte; Bau mit `jfgui_ANDROID_CONSOLE=1`), das APK von Hand | der Dateiwähler und der Druckdialog nur von Hand |
