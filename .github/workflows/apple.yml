@@ -82,7 +82,9 @@ jobs:
         run: |
           python build_rs.py app plattest --target ios --sim
           python tools/apple.py sim build/ios-sim/plattest --test caps
-          python tools/apple.py simapp build/ios-sim/plattest --test ios
+          # (simctl launch gives no exit code: a crash or a hang shows only in the missing last line)
+          python tools/apple.py simapp build/ios-sim/plattest --test ios | tee ios.txt
+          grep -Eq '^ios: [0-9]+ checks, 0 failed' ios.txt
       - name: androidGallery in the iOS simulator
         if: ${{ !cancelled() }}
         run: python build_rs.py test androidGallery --target ios --sim

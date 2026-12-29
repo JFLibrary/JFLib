@@ -105,7 +105,7 @@ fn local_ipc() -> Answer {
 
 fn shell() -> Answer {
     // Linux: the file, not the portal of the user's desktop (autostart.rs), in a folder of its own
-    let old = env("XDG_CONFIG_HOME");
+    let old = (env("XDG_CONFIG_HOME"), env("jfgui_AUTOSTART"));
     if cfg!(target_os = "linux") {
         let dir = format!("{}/plattest_caps_{}", temp_dir().unwrap_or_else(|| String::from("/tmp")).trim_end_matches('/'), time_us());
         setenv("XDG_CONFIG_HOME", Some(&dir));
@@ -113,8 +113,8 @@ fn shell() -> Answer {
     }
     let r = autostart_set(false, &[]);
     if cfg!(target_os = "linux") {
-        setenv("jfgui_AUTOSTART", None);
-        setenv("XDG_CONFIG_HOME", old.as_deref());
+        setenv("XDG_CONFIG_HOME", old.0.as_deref());
+        setenv("jfgui_AUTOSTART", old.1.as_deref());
     }
     works(!matches!(r, Err(AutostartError::Unavailable)))
 }
