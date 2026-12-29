@@ -261,7 +261,7 @@ ihr Kontextmenü.
 click listitem:"R1"
 expect listitem:"R1" selected
 wait 600                       # sonst wäre der nächste Druck ein Doppelklick
-down 470,164                   # ein Punkt, kein listitem
+down listitem:"R1"
 move 520,200
 up
 wheel 470,164 120 ctrl         # Strg + Mausrad
@@ -269,7 +269,6 @@ wheel 470,164 120 ctrl         # Strg + Mausrad
 
 | Worauf du achten musst | Warum |
 |---|---|
-| `down` und `up` bekommen einen Punkt | Einen ersten Buchstaben `l`, `r` oder `m` lesen sie als Taste, darum geht `listitem:` dort nicht. |
 | `wait 600` zwischen Klick und Ziehen desselben Knotens | Ein zweiter Druck innerhalb der Doppelklickzeit aktiviert den Knoten. |
 | Leertaste oder Strg gedrückt halten | Halte sie mit `keydown space` und `keyup space`. Eine App kann auch `DiagramState::test_keys` (1 Leertaste, 2 Strg) über einen Befehl setzen, wie diagramtest mit `cmd 900 1`. |
 

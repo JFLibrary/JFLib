@@ -5067,9 +5067,6 @@ up [TARGET] [BUTTON]
 
 `BUTTON` is `l`, `r` or `m` as for `click`.
 
-> **Note:** `down` and `up` read an argument that starts with `l`, `r` or `m` as the button. Targets such as
-> `listitem:"Report"` or `radio:"Large"` therefore need another form here: the label alone, the id or a position.
-
 ```uis
 move "Save"
 expect "Save" hover
@@ -11047,7 +11044,7 @@ An edge with the focus shows the focus ring along its route. Enter activates it,
 click listitem:"R1"
 expect listitem:"R1" selected
 wait 600                       # else the next press would be a double click
-down 470,164                   # a point, not a listitem
+down listitem:"R1"
 move 520,200
 up
 wheel 470,164 120 ctrl         # Ctrl + wheel
@@ -11055,7 +11052,6 @@ wheel 470,164 120 ctrl         # Ctrl + wheel
 
 | Watch out for | Why |
 |---|---|
-| `down` and `up` take a point | They read a first letter `l`, `r` or `m` as the button, so `listitem:` does not work there. |
 | `wait 600` between a click and a drag of the same node | A second press within the double-click time activates the node. |
 | Space or Ctrl held down | Hold them with `keydown space` and `keyup space`. An app can also set `DiagramState::test_keys` (1 Space, 2 Ctrl) from a command, as diagramtest does with `cmd 900 1`. |
 

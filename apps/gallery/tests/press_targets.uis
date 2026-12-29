@@ -1,0 +1,51 @@
+# down and up with a target whose kind begins with a button's letter (radio:, listitem:, menuitem:):
+# they go to the target; only a whole word (l, r, m) is a button, pressed where the pointer is
+size 1000 3000
+theme light
+expect radio:"Grün" checked
+# ---- radio: pressed at the target, not at the pointer's place
+move 700,300
+down radio:"Blau"
+expect radio:"Blau" hover
+expect radio:"Blau" pressed
+expect radio:"Blau" unchecked
+up radio:"Blau"
+expect radio:"Blau" checked
+expect radio:"Blau" unpressed
+# released at another target: nothing is chosen
+down radio:"Rot"
+expect radio:"Rot" pressed
+up radio:"Grün"
+expect radio:"Grün" hover
+expect radio:"Blau" checked
+# ---- listitem, with the button after the target
+expect listitem:"Eintrag 3" selected
+move 700,300
+down listitem:"Eintrag 5" l
+up listitem:"Eintrag 5" l
+expect listitem:"Eintrag 5" selected
+expect listitem:"Eintrag 3" unselected
+# ---- menuitem: the row under the target runs, the menu closes
+click "Ansicht"
+expect menuitem:"Raster" checked
+down menuitem:"Raster"
+up menuitem:"Raster"
+expect menuitem:"Raster" missing
+click "Ansicht"
+expect menuitem:"Raster" unchecked
+key esc
+# ---- the button alone: at the pointer
+move #7718
+down r
+up r
+expect menuitem:"Ausschneiden" exists
+key esc
+expect menuitem:"Ausschneiden" missing
+move radio:"Rot"
+down m
+up m
+expect radio:"Rot" unchecked
+down l
+expect radio:"Rot" pressed
+up l
+expect radio:"Rot" checked

@@ -460,6 +460,12 @@ fn parse_button(p: &[u8]) -> u32 {
     }
 }
 
+// is_button(p): the next word is a button and no target (down / up without one: `up r`); as a
+// whole word, since list:"...", link:"...", radio:"..." and menuitem:"..." begin like one
+fn is_button(p: &[u8]) -> bool {
+    ["l", "r", "m", "left", "right", "middle"].iter().any(|w| word_eq(p, w).is_some())
+}
+
 // chord(p) -> (modifiers, virtual key, the rest after the chord's word): "ctrl+shift+f3"; None
 // = an unknown key
 fn chord(p: &[u8]) -> Option<(u32, u32, &[u8])> {
@@ -1577,8 +1583,7 @@ impl Ui {
     // down S [btn] / up [S] [btn]
     fn sc_button(&mut self, app: &mut dyn App, a: &[u8], typ: u8) {
         let mut rest = a;
-        let c = a.first().map(|c| c | 32);
-        if !a.is_empty() && !matches!(c, Some(b'l' | b'r' | b'm')) {
+        if !a.is_empty() && !is_button(a) {
             let (s, r) = self.resolve(a);
             if s.is_none() {
                 self.sel_fail();

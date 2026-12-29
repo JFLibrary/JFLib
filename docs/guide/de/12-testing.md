@@ -409,9 +409,6 @@ up [TARGET] [BUTTON]
 
 `BUTTON` ist `l`, `r` oder `m` wie bei `click`.
 
-> **Hinweis:** `down` und `up` lesen ein Argument, das mit `l`, `r` oder `m` beginnt, als Taste. Ziele wie
-> `listitem:"Report"` oder `radio:"Large"` brauchen hier deshalb eine andere Form: nur die Beschriftung, die Id oder eine Position.
-
 ```uis
 move "Save"
 expect "Save" hover

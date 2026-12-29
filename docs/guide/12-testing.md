@@ -405,9 +405,6 @@ up [TARGET] [BUTTON]
 
 `BUTTON` is `l`, `r` or `m` as for `click`.
 
-> **Note:** `down` and `up` read an argument that starts with `l`, `r` or `m` as the button. Targets such as
-> `listitem:"Report"` or `radio:"Large"` therefore need another form here: the label alone, the id or a position.
-
 ```uis
 move "Save"
 expect "Save" hover
