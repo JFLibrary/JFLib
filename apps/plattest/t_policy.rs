@@ -258,7 +258,7 @@ fn installed(t: &mut T) {
     }
     let caps = plat::capabilities();
     t.check(caps.supports(plat::CAP_FILE_READ | plat::CAP_FILE_WRITE), "policy: capabilities keep the files");
-    t.check(!caps.supports(plat::CAP_PRINT) && !caps.supports(plat::CAP_NATIVE_PLUGINS), "policy: capabilities drop print and plugins");
+    t.check(caps.available & (plat::CAP_PRINT | plat::CAP_PRINT_PAGES | plat::CAP_NATIVE_PLUGINS) == 0, "policy: capabilities drop print and plugins");
 
     // the network
     let at = |p: u16| SocketAddr::new(IpAddr::LOCALHOST_V4, p);

@@ -596,7 +596,7 @@ In addition:
 - `plat::policy::denials()` returns the last 64 refusals (`kind`, `target`, `plugin`) for a
   log or a diagnostics page;
 - `plat::capabilities()` drops `CAP_FILE_READ` / `CAP_FILE_WRITE` (no file rules and no
-  `fs.user`), `CAP_PRINT` and `CAP_NATIVE_PLUGINS`. App commands and the agent schema then
+  `fs.user`), `CAP_PRINT`, `CAP_PRINT_PAGES` and `CAP_NATIVE_PLUGINS`. App commands and the agent schema then
   report the service as unavailable instead of failing later.
 
 ## Limits

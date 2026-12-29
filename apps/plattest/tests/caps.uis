@@ -1,0 +1,3 @@
+#!args --test caps
+# (Rust only) plattest --test caps: every service plat::capabilities() reports is called and works, every other one
+# refuses (PLAT1); what needs a window or the user's clipboard is compared with the list in t_caps.rs.

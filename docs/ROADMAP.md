@@ -121,7 +121,7 @@ Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 - Jeder Push auf `main` und jeder Pull Request baut und testet auf Windows und Linux (steht), ein roter Test verhindert den
   Merge (QS1); Android und Apple laufen jede Nacht (QS2).
 - README, SECURITY und die Plattform-Tabellen stimmen (berichtigt am 29.12.2026, vor der Veröffentlichung noch einmal
-  durchsehen), `capabilities()` sagt auf jedem System die Wahrheit (PLAT1).
+  durchsehen); `capabilities()` meldet nur, was da ist, und `plattest --test caps` ruft jeden Dienst auf.
 - Die zwölf fehlenden Ziele laufen durch den Fuzzer (SEC3), die Lieferkette ist geprüft (SEC4).
 - Wer beitragen will, findet CONTRIBUTING und Vorlagen (DOK5).
 
@@ -164,16 +164,15 @@ Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 
 ## Als Nächstes
 
-In dieser Reihenfolge. Die Arbeit an Android (4 und 5) läuft schon und geht neben 1 bis 3 weiter.
+In dieser Reihenfolge. Die Arbeit an Android (3 und 4) läuft schon und geht neben 1 und 2 weiter.
 
-1. **PLAT1**: `capabilities()` auf Apple berichtigen; jfWord bietet dort Drucken an, was laut Code scheitert.
-2. **SEC3** und **SEC4**: Fuzz-Ziele nachtragen, Lieferkette absichern.
-3. **REL1**: 0.3.0.
-4. **AND1**: API 36. Google Play nimmt seit dem 31.08.2026 weder neue Apps noch Updates mit API 35 an.
-5. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
-6. **ENG1**: Spiel 1 veröffentlichen.
-7. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
-8. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
+1. **SEC3** und **SEC4**: Fuzz-Ziele nachtragen, Lieferkette absichern.
+2. **REL1**: 0.3.0.
+3. **AND1**: API 36. Google Play nimmt seit dem 31.08.2026 weder neue Apps noch Updates mit API 35 an.
+4. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
+5. **ENG1**: Spiel 1 veröffentlichen.
+6. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
+7. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
 
 ## Arbeitsliste
 
@@ -232,7 +231,6 @@ jemand sah.
 
 | Nr. | Was | Fertig, wenn | Etappe |
 | --- | --- | --- | --- |
-| PLAT1 | `plat::capabilities()` auf Apple berichtigen: es meldet dort dieselben 13 Dienste wie unter Windows und Linux, auch Drucken auf iOS und Plugins | ein Test auf jedem Ziel ruft jeden gemeldeten Dienst auf | 0.3 |
 | PLAT2 | Paritätstabelle aus dem Code erzeugen, für README und Website | `build_rs.py check` meldet eine veraltete Tabelle | 0.4 |
 | PLAT3 | Standort und Bewegungssensoren unter Windows (WinRT), Linux (GeoClue, iio-sensor-proxy) und macOS | dieselbe API wie auf dem Telefon | 0.5 |
 | PLAT4 | Kamera, auf allen Systemen mit Recht und Rückfrage; heute gibt es keine API. Danach ein Video-Bild als Widget | eine App liest einen QR-Code auf Telefon und Rechner | nach 1.0, früher mit einer App, die es braucht |
@@ -260,7 +258,7 @@ Der Plan AN0 bis AN5 ist fertig. Offen ist, was darüber hinausgeht:
 
 | Nr. | Was | Fertig, wenn | Etappe |
 | --- | --- | --- | --- |
-| APL1 | Drucken: mehrere Seiten auf macOS, überhaupt auf iOS | jfWord druckt auf beiden | 0.4 |
+| APL1 | Drucken: mehrere Seiten auf macOS, überhaupt auf iOS. Bis dahin meldet `capabilities()` es dort nicht, und jfWord und JFDiagrammer bieten es nicht an | jfWord druckt auf beiden, `CAP_PRINT_PAGES` ist gemeldet | 0.4 |
 | APL2 | Ausgabe der UI über die GPU ist auf Apple aus; Ansichten werden deshalb zurückgelesen | neu gemessen und entschieden, Zeitstempel in Metal da | 0.4 |
 | APL3 | Echtes iPad (Stift, Stage Manager, Trackpad), mehrere Fenster, Ziehen zwischen Apps | Prüfliste in [APPLE.md](APPLE.md) abgehakt | 0.5 |
 | APL4 | Intel-Macs: Metal auf echter Hardware, solange es GitHubs Intel-Runner gibt | geprüft oder als „ohne Gewähr“ gekennzeichnet | 0.5 |

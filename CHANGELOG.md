@@ -423,6 +423,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** `Renderer::meshes_fit(vertices, indices16, indices32)`: a mesh of that size finds room without a pool growing (a streamed world asks first and waits instead)
 - **modeltool:** a figure made elsewhere brings its bones along: `--vorlage` writes them as `.haut` beside the packed parts, `model.skin(sk, part, {weights, group})` hangs them on the script's skeleton; `--vorlage-bild --nur` and `--gruen`; self-test `vorlage`
 - **build:** The suite in parts for several machines: `build_rs.py test --quick --shard K/N` builds and tests the K-th of N parts of about the same work (tools/suite_times.json); the workflow suite.yml runs the rules, Clippy and every part for Linux and Windows on each push to main and each pull request, tools/ci_summary.py shows the failed scripts on the run's page, tools/ci/linux_session.sh gives a machine without a screen the desktop the scripts with real windows need. `apps/NAME/tests/prepare.py` makes files an app's scripts open, once before them (jfWord: rich_fields.uis and rich_field_remove.uis no longer need a run of check.py before)
+- **plat:** `CAP_PRINT_PAGES`: this system prints jobs of several pages (`PrintDoc`); `CAP_PRINT` is `plat::print`, one page. On Windows, Linux and Android both, on macOS only the second, on iOS and in the browser none. `plattest --test caps` calls every service `capabilities()` reports
 
 ### Changed
 
@@ -630,6 +631,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **ui:** A `gpu_view` on the CPU path of a machine with a software GPU: its first picture, for which the processor compiles the shaders, may take 30 s instead of 5; it came to nothing before
 - **docs:** Statements that no longer held: README (sound on macOS, HTTP/2 and HTTP/3, the browser tests in Safari, the apps' targets), SECURITY.md (DNSSEC is there to switch on; HTTP/2, QUIC, HTTP/3 and the readers of files in scope; what is fuzzed and how), PERMISSIONS.md, TRANSPORT.md and the READMEs of netio, netchan and plat (Android has sockets, files, `plat::sync`), those of render2d and render3d, and what RENDER3D.md, ANIM.md and PHYSICS.md call not built (fog, water, holes in the terrain, skinning on the GPU, fields of heights, anisotropic filtering, compressed textures)
 - **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
+- **plat:** `capabilities()` on macOS and iOS reported every service of Windows and Linux: it no longer reports `CAP_NATIVE_PLUGINS` there (nothing loads them), and on iOS neither `CAP_PRINT` nor `CAP_SHELL_INTEGRATION`. jfWord and JFDiagrammer no longer offer printing on macOS, where it failed: their jobs have several pages
+- **plat:** Windows: a stack overflow under the crash guard of plugins could end the program with an access violation instead of `GK_STACK`, and an unguarded one without a crash report, on processors with a large register state (AVX-512, AMX): Windows had no room left on the stack to call a handler. Every thread keeps 32 KB for it now (`SetThreadStackGuarantee`)
 
 ### Security
 

@@ -301,7 +301,8 @@ New reusable crates use `src/lib.rs`; existing app/library/style trees need no m
 The common [agent and browser guide](AGENT_WEB.md) explains opt-in `--agent`, headless
 JSON/MCP, `App::actions` and capability checks. `--target web` builds the same GUI into
 `build/web/NAME/`. Use `plat::capabilities()` and asynchronous web requests for services that
-depend on the host; never report a VFS write as durable before its completion arrives.
+depend on the host (it reports what this system can do: no native plugins on macOS and iOS, no
+printing on iOS and in the browser); never report a VFS write as durable before its completion arrives.
 
 **Build and run**, an app of your own:
 
@@ -1800,7 +1801,9 @@ let r = d.end();                                   // 0: on its way to the print
   before the pages, the PDF goes to the system's `PrintManager` at `end()`, whose dialog (a
   printer or "Save as PDF", paper, copies, pages, a preview) comes after `end` returned (0: the
   dialog has the job; `plat::print` the same with one page). macOS, iOS and the browser have no
-  jobs of several pages yet: `begin` answers `ERR_UNSUPPORTED` (outside the test variant).
+  jobs of several pages yet: `begin` answers `ERR_UNSUPPORTED` (outside the test variant). Ask
+  before you offer it: `plat::capabilities().supports(plat::CAP_PRINT_PAGES)`; `CAP_PRINT` is
+  `plat::print`, one page (macOS has that, iOS and the browser do not).
 * Render each page for `page()` at the printer's resolution or a fixed one (300 dpi: `job.dpi_x
   = 300.0` with `PJS_DPI`, an image of `page.w / 72 * 300` pixels); `PJS_FIT` scales each image
   into the printable area. `d.abort()` drops the job, `end()` without a page is `ERR_DIMS`.

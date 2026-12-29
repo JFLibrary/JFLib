@@ -761,7 +761,7 @@ pub fn cap_mask() -> u64 {
         m &= !(crate::CAP_FILE_WRITE | crate::CAP_PERSISTENT_STORAGE);
     }
     if p.print.is_none() {
-        m &= !crate::CAP_PRINT;
+        m &= !(crate::CAP_PRINT | crate::CAP_PRINT_PAGES);
     }
     if p.plugins.is_empty() {
         m &= !crate::CAP_NATIVE_PLUGINS;

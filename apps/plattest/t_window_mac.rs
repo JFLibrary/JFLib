@@ -380,6 +380,12 @@ pub fn t_window(t: &mut T) {
     if r != ERR_CANCEL {
         t.info(&format!("  (print answered {r})\n"));
     }
+    // capabilities() says what the dialogs do (PLAT1): one page, and several as soon as PrintDoc opens a panel
+    t.check(capabilities().supports(CAP_PRINT) == (r == ERR_CANCEL), "caps: CAP_PRINT says whether print opens the panel");
+    print_dialog_autoclose(500);
+    let r = PrintDoc::begin(&job, 3).err();
+    t.check(capabilities().supports(CAP_PRINT_PAGES) == (r != Some(ERR_UNSUPPORTED)),
+            &format!("caps: CAP_PRINT_PAGES says whether a job of several pages opens one ({r:?})"));
 
     // ---- monitors, settings, process level
     let mons = monitors();
