@@ -120,7 +120,8 @@ Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 - 0.3.0 ist veröffentlicht, mit einer Anleitung für den Umstieg von 0.2 (REL1, REL2).
 - Jeder Push auf `main` und jeder Pull Request baut und testet auf Windows und Linux (steht), ein roter Test verhindert den
   Merge (QS1); Android und Apple laufen jede Nacht (QS2).
-- README, SECURITY und die Plattform-Tabellen stimmen (DOK1), `capabilities()` sagt auf jedem System die Wahrheit (PLAT1).
+- README, SECURITY und die Plattform-Tabellen stimmen (berichtigt am 29.12.2026, vor der Veröffentlichung noch einmal
+  durchsehen), `capabilities()` sagt auf jedem System die Wahrheit (PLAT1).
 - Die zwölf fehlenden Ziele laufen durch den Fuzzer (SEC3), die Lieferkette ist geprüft (SEC4).
 - Wer beitragen will, findet CONTRIBUTING und Vorlagen (DOK5).
 
@@ -163,17 +164,16 @@ Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 
 ## Als Nächstes
 
-In dieser Reihenfolge. Die Arbeit an Android (5 und 6) läuft schon und geht neben 1 bis 4 weiter.
+In dieser Reihenfolge. Die Arbeit an Android (4 und 5) läuft schon und geht neben 1 bis 3 weiter.
 
-1. **DOK1**: falsche Aussagen in README, SECURITY und Plattform-Dokus berichtigen.
-2. **PLAT1**: `capabilities()` auf Apple berichtigen; jfWord bietet dort Drucken an, was laut Code scheitert.
-3. **SEC3** und **SEC4**: Fuzz-Ziele nachtragen, Lieferkette absichern.
-4. **REL1**: 0.3.0.
-5. **AND1**: API 36. Google Play nimmt seit dem 31.08.2026 weder neue Apps noch Updates mit API 35 an.
-6. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
-7. **ENG1**: Spiel 1 veröffentlichen.
-8. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
-9. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
+1. **PLAT1**: `capabilities()` auf Apple berichtigen; jfWord bietet dort Drucken an, was laut Code scheitert.
+2. **SEC3** und **SEC4**: Fuzz-Ziele nachtragen, Lieferkette absichern.
+3. **REL1**: 0.3.0.
+4. **AND1**: API 36. Google Play nimmt seit dem 31.08.2026 weder neue Apps noch Updates mit API 35 an.
+5. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
+6. **ENG1**: Spiel 1 veröffentlichen.
+7. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
+8. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
 
 ## Arbeitsliste
 
@@ -292,7 +292,6 @@ Der unmittelbare Modus bleibt. Ein zweites, deklaratives Modell daneben würde D
 
 | Nr. | Was | Fertig, wenn | Etappe |
 | --- | --- | --- | --- |
-| DOK1 | Falsches berichtigen. README: „no sound yet“ auf macOS, Safari ungeprüft. SECURITY.md: „no DNSSEC validation“ (es gibt sie zum Einschalten), HTTP/2, QUIC und HTTP/3 fehlen. TRANSPORT.md und PERMISSIONS.md: Android ohne Sockets. RENDER3D, ANIM, PHYSICS: „nicht gebaut“ bei Nebel, Wasser, Skinning auf der GPU und Höhenfeldern | die genannten Stellen stimmen | 0.3 |
 | DOK2 | Tutorial: von `cargo jflib new` über Zustand, Layout, Dialog, Datei und Test zum Paket, in etwa sieben kurzen Kapiteln | drei fremde Leute kommen ohne Hilfe durch | 0.5 |
 | DOK3 | Englisch für alles, was Nutzer lesen: Engine, GPU, Plattformen. Pläne und Messprotokolle dürfen deutsch bleiben, getrennt in einem Ordner `docs/plan/` | die Website zeigt keine Seite mit „German“ unter Reference | 0.5 |
 | DOK4 | `examples/` mit kleinen, eigenständigen Programmen: Tabelle mit Datenbank, HTTP-Client, Tray-App, PDF-Betrachter, 3D-Ansicht, `std` mit tokio | CI baut jedes gegen die veröffentlichte Version | 0.5 |

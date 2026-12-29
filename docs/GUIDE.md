@@ -2832,14 +2832,17 @@ finish.
 The building blocks of network programs -- servers, agents, command-line clients -- are library
 crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)):
 
-* `netio::Server::start(&addr, ServerConfig, handler)` -- an HTTP/1.1 server with a worker pool,
-  keep-alive and limits; `start_with(.., Some(wrap))` puts TLS (or anything else) under it and
+* `netio::Server::start(&addr, ServerConfig, handler)` -- an HTTP/1.1 and HTTP/2 server with a worker
+  pool, keep-alive and limits (HTTP/2 where TLS agrees on it: "h2" first in the ALPN list of its
+  configuration); `netio::h3::H3Server::start` serves HTTP/3 with the same handler;
+  `start_with(.., Some(wrap))` puts TLS (or anything else) under it and
   passes the identity it proved (a client certificate) to the handler. A slow client holds a
   worker only so long: the head within `read_ms`, a body at `server::MIN_BODY_RATE` (1 KiB a
   second) on average after a first `read_ms`; over TLS, records without data end a read after
   the stream's read timeout too.
 * `netio::Client` / `client::Session` -- requests with timeouts and size limits, kept-alive
-  sessions; `with_connector(netio::trust::connector(..))` for https to a server with its own CA
+  sessions, HTTP/2 over a connector that offers it (`trust::system_connector_h2`), HTTP/3 with
+  `Client::quic` (`trust::system_quic`); `with_connector(netio::trust::connector(..))` for https to a server with its own CA
   (a CA file, a pinned fingerprint, or trust on first use). Bodies in gzip and br are asked for
   and decoded by default (`decode`; also zstd and deflate, `max_body` after decoding); the rest
   is switched on: `with_redirects(n)` (never from https to http; credentials stay with their

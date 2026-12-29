@@ -94301,8 +94301,8 @@ packets and bytes a second per connection, connections per server and per addres
 answers a second, the reliable channel's message size, queue and pace.  Over UDP NewReno (cc.rs)
 counts what is in flight and paces the reliable channel to the network; send it only advises.
 
-Why a crate of its own and not netio: netio is not built for the browser and Android (plat had
-no sockets there), and the client side must run in the browser; the WebSocket client type
+Why a crate of its own and not netio: netio is not built for the browser (plat has no sockets
+there), and the client side must run in the browser; the WebSocket client type
 needs netio on the desktop (names on Linux go through netio::dns) and plat's JS host in the
 browser, which only a crate above both can choose per target.  Not lib/game either (G7b builds
 it at the same time; the transport has no game in it).
@@ -94331,8 +94331,8 @@ it at the same time; the transport has no game in it).
 
 - **`enum Error`**
   why a call failed
-  - `Unsupported` -- not on this target: UDP in the browser; everything on Android for now (plat has no sockets
-    there yet, docs/ANDROID.md)
+  - `Unsupported` -- not on this target: UDP in the browser; everything on Android for now (plat and netio have
+    their sockets there, this crate does not use them yet)
   - `Net(plat::net::NetError)` -- the network; NetErrorKind::Denied: the app's permissions (net.connect / net.listen)
   - `Url(String)` -- not a ws:// or wss:// URL (or "/path" in the browser)
   - `Size` -- an empty payload, or one over the limit of the connection

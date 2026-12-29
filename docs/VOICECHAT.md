@@ -366,7 +366,7 @@ Lautsprechern, die niemand gemessen hat.
   dieser Fassung niemand mit Ohren verglichen; wie gut die Echounterdrückung der Systeme ist, auch nicht.
 - **Ein echtes Netz** zwischen Rechnern; simulierte Netze und localhost.
 - **Browser und Android**: `lib/voice` wird dafür gebaut, seine Tests laufen dort nicht. Im Browser braucht es einen Server mit
-  `wss://`. Auf Android hat `netchan` noch keinen Client ([TRANSPORT.md](TRANSPORT.md)), die App bringt ihre Verbindung also selbst mit.
+  `wss://`. Auf Android hat `netchan` noch keinen Client ([TRANSPORT.md](TRANSPORT.md)), die App bringt ihre Verbindung also selbst mit, etwa über `netio`.
 
 ## Was nicht gebaut ist
 

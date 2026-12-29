@@ -628,6 +628,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** the forklift's tines find into a load's opening up to 12 mm beside it, as far as the driver is told nothing (they pushed the box ahead of them without a word: 'noch 0,0 m'); right before the load he is told of whatever keeps them out
 - **gpu:** A buffer larger than the driver makes (VkPhysicalDeviceMaintenance4Properties::maxBufferSize) is OutOfMemory at once; vkCreateBuffer was asked for it, which Vulkan forbids
 - **ui:** A `gpu_view` on the CPU path of a machine with a software GPU: its first picture, for which the processor compiles the shaders, may take 30 s instead of 5; it came to nothing before
+- **docs:** Statements that no longer held: README (sound on macOS, HTTP/2 and HTTP/3, the browser tests in Safari, the apps' targets), SECURITY.md (DNSSEC is there to switch on; HTTP/2, QUIC, HTTP/3 and the readers of files in scope; what is fuzzed and how), PERMISSIONS.md, TRANSPORT.md and the READMEs of netio, netchan and plat (Android has sockets, files, `plat::sync`), those of render2d and render3d, and what RENDER3D.md, ANIM.md and PHYSICS.md call not built (fog, water, holes in the terrain, skinning on the GPU, fields of heights, anisotropic filtering, compressed textures)
 
 ### Security
 
