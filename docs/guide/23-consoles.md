@@ -114,9 +114,12 @@ line is built on `textbox_surface`, so input methods, clipboard and selection wo
 Every visible line is a `K_TEXT` record in the widget tree, and the input line is the text box `ID_CON + 1`:
 
 ```uis
+# the privileged level of termtest
+type "enable\n"
 expect text:"Router#" exists
 
-# the input line in termtest
+# the input line
+type "show "
 expect #1001 text "show "
 ```
 

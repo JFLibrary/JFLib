@@ -116,9 +116,12 @@ einem Textfeld.
 Jede sichtbare Zeile ist ein `K_TEXT`-Eintrag im Widget-Baum, und die Eingabezeile ist das Textfeld `ID_CON + 1`:
 
 ```uis
+# die privilegierte Ebene von termtest
+type "enable\n"
 expect text:"Router#" exists
 
-# die Eingabezeile in termtest
+# die Eingabezeile
+type "show "
 expect #1001 text "show "
 ```
 

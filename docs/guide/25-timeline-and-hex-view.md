@@ -74,13 +74,13 @@ The hex view shows bytes as hex and ASCII side by side. The app and the user sha
 ```rust
 // state: hex: HexState; fields: (offset, length, id) of the decoded layers
 let marks: Vec<HexMark> = fields.iter().map(|f| HexMark { start: f.0, len: f.1, color: 0, key: f.2 }).collect();
+// once, when a field was chosen elsewhere: select its bytes, the view scrolls to them
+if let Some((off, len)) = self.chosen.take() { self.hex.sel = Some((off, len)); }
 ui.next_size(-1, 240); // without next_size it fills its parent
 let ev = ui.hex_view(ID_HEX, &mut self.hex, &self.pdu, &marks);
 if let Some(key) = ev.clicked_key {
     self.select_field(key); // a byte was clicked: the smallest mark holding it
 }
-// the other way round, once when a field was chosen elsewhere: select its bytes, the view scrolls to them
-if let Some((off, len)) = self.chosen.take() { self.hex.sel = Some((off, len)); }
 ```
 
 A row looks like this:

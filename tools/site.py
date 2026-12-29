@@ -1486,6 +1486,7 @@ def website_root(p):
 
 # ---------------------------------------------------------------- translations
 CODE_WORD = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.S)
+SHELLS = ("sh", "bash", "shell", "powershell", "ps1")
 # the comments of a code block's language: a translation may have its own, the rest is the same
 COMMENT = {**dict.fromkeys(("rust", "rs", "js", "javascript", "mjs"), r"//[^\n]*|/\*[\s\S]*?\*/"), "uis": r"^[ \t]*#(?=[ \t]|$)[^\n]*",
            **dict.fromkeys(("sh", "bash", "shell", "powershell", "ps1", "toml", "ini", "text"),
@@ -1512,7 +1513,8 @@ def outline(doc):
             out[-1][2].append((len(b["head"]), len(b["rows"])))
         elif b["t"] == "code":
             rx = COMMENT.get(b["lang"])
-            text = re.sub(r'("(?:\\.|[^"\\\n])*")|' + rx, lambda m: m.group(1) or "", b["text"], flags=re.M) if rx else b["text"]
+            strings = r'"(?:\\.|[^"\\\n])*"' + (r"|'[^'\n]*'" if b["lang"] in SHELLS else "")     # no comments in them
+            text = re.sub("(" + strings + ")|" + rx, lambda m: m.group(1) or "", b["text"], flags=re.M) if rx else b["text"]
             out[-1][3].append((b["lang"], [ln.rstrip() for ln in text.split("\n") if ln.strip()]))
         for t in texts(b):
             out[-1][4].update(" ".join(m.group(2).split()) for m in CODE_WORD.finditer(t))
@@ -2154,6 +2156,8 @@ TRANSLATION_CASES = [
     ("# A\n\n```text\na\n```", "# B\n\n```text\nb\n```", False),
     ('# A\n\n```rust\nf("https://a.b/c"); // one\n```', '# B\n\n```rust\nf("https://a.b/c"); // eins\n```', True),
     ('# A\n\n```rust\nf("https://a.b/c");\n```', '# B\n\n```rust\nf("https://a.b/d");\n```', False),
+    ("# A\n\n```sh\necho 'a # old'\n```", "# B\n\n```sh\necho 'a # new'\n```", False),
+    ("# A\n\n```sh\necho a # old\n```", "# B\n\n```sh\necho a # alt\n```", True),
     ("# A\n\n```rs\nf();\n```", "# B\n\n```rs\ng();\n```", False),
     ("# A\n\n`x`", "# B\n\n`y`", False),
     ("# A\n\n## C", "# B", False),

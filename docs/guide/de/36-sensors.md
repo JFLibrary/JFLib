@@ -9,16 +9,20 @@ iOS und im Browser. Unter Windows, Linux und macOS ist jeder Sensor `Unavailable
 Diese Seite startet drei Sensoren und zeigt, wie das Gerät gehalten wird:
 
 ```rust
-use plat::sensors::{self, SENSOR_GRAVITY, SENSOR_MAGNET, SENSOR_ROTATION, SensorState};
+use plat::sensors::{self, SENSOR_GRAVITY, SENSOR_MAGNET, SENSOR_ROTATION};
 
 // beim Öffnen der Seite (wird der Guard freigegeben, stoppen sie)
 self.watch = Some(sensors::watch(SENSOR_GRAVITY | SENSOR_MAGNET | SENSOR_ROTATION));
 
 // App::frame: die neuesten Werte
-if sensors::state(SENSOR_GRAVITY) == SensorState::Unavailable { ui.text(TS_BODY, "Kein Lagesensor"); }
 if let Some(a) = sensors::attitude() {
-    let heading = a.heading.map_or(String::from("Kein Kompass"), |h| format!("{h:.0}"));
+    let heading = match a.heading {
+        Some(h) if a.absolute => format!("{h:.0}"),       // ab Norden
+        _ => String::from("Kein Kompass"),
+    };
     ui.text(TS_BODY, &format!("{:.1} {:.1} {heading}", a.pitch, a.roll));
+} else {
+    ui.text(TS_BODY, "Keine Lage");                       // kein Sensor oder noch kein Messwert
 }
 
 // App::command: UIC_SENSOR mit den Bits SENSOR_*, UIC_LOCATION mit dem Zustand: ein neuer Frame
@@ -57,7 +61,7 @@ das Gerät flach mit dem Bildschirm nach oben, ist die Schwerkraft z = +9,81.
 | Feld | Bedeutung |
 |---|---|
 | `pitch`, `roll`, `side` | die Neigung in Grad |
-| `heading` | 0 bis 360 Grad, im Uhrzeigersinn ab Norden. Liegt das Gerät flach, zeigt die Oberkante dorthin, steht es aufrecht, die Rückseite. |
+| `heading` | 0 bis 360 Grad, im Uhrzeigersinn ab Norden, oder ab der Richtung beim Start, wenn `absolute` falsch ist. Liegt das Gerät flach, zeigt die Oberkante dorthin, steht es aufrecht, die Rückseite. |
 | `absolute` | ob die Richtung wirklich bei Norden beginnt |
 | `up` | die Richtung weg von der Erde, in den Achsen des Geräts |
 

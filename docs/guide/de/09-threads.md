@@ -20,6 +20,7 @@ Handler für `UIC_WAKE` noch einen gemeinsamen Platz für das Ergebnis.
 
 > **Achtung:** Ein blockierender Aufruf im Block blockiert das Fenster. Nimm die Funktionen von `plat::aio`, oder gib den
 > Aufruf an `spawn_blocking` und warte mit `.await` darauf. Beide arbeiten in einem eigenen Thread-Pool.
+> Nur im Browser ohne Shared Memory gibt es keine Threads, dort blockiert ein langer Aufruf das Fenster trotzdem.
 
 ### Beispiel: eine Datei mit Fortschritt kopieren
 

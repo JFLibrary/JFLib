@@ -9,16 +9,20 @@ and macOS every sensor is `Unavailable`.
 This page starts two sensors and shows how the device is held:
 
 ```rust
-use plat::sensors::{self, SENSOR_GRAVITY, SENSOR_MAGNET, SENSOR_ROTATION, SensorState};
+use plat::sensors::{self, SENSOR_GRAVITY, SENSOR_MAGNET, SENSOR_ROTATION};
 
 // on opening the page (dropping the guard stops them)
 self.watch = Some(sensors::watch(SENSOR_GRAVITY | SENSOR_MAGNET | SENSOR_ROTATION));
 
 // App::frame: the latest values
-if sensors::state(SENSOR_GRAVITY) == SensorState::Unavailable { ui.text(TS_BODY, "Kein Lagesensor"); }
 if let Some(a) = sensors::attitude() {
-    let heading = a.heading.map_or(String::from("Kein Kompass"), |h| format!("{h:.0}"));
+    let heading = match a.heading {
+        Some(h) if a.absolute => format!("{h:.0}"),       // from north
+        _ => String::from("Kein Kompass"),
+    };
     ui.text(TS_BODY, &format!("{:.1} {:.1} {heading}", a.pitch, a.roll));
+} else {
+    ui.text(TS_BODY, "Keine Lage");                       // no sensor, or no reading yet
 }
 
 // App::command: UIC_SENSOR with the SENSOR_* bits, UIC_LOCATION with the state: a new frame
@@ -57,7 +61,7 @@ lies flat with the screen up, gravity is z = +9.81.
 | Field | Meaning |
 |---|---|
 | `pitch`, `roll`, `side` | the tilt in degrees |
-| `heading` | 0 to 360 degrees, clockwise from north. It is where the top points when the device lies flat, and where the back points when it is upright. |
+| `heading` | 0 to 360 degrees, clockwise from north, or from where the device pointed at the start when `absolute` is false. It is where the top points when the device lies flat, and where the back points when it is upright. |
 | `absolute` | whether the heading really starts at north |
 | `up` | the direction away from the earth, in the device's axes |
 
