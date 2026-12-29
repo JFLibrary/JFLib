@@ -38,10 +38,10 @@
 //   macOS, iOS    not decided yet: Ok (Asking), then CaptureState::Denied; refused before: AudioError::Denied
 //   Windows, Linux  AudioError::Denied; Windows, switched off while it records: CaptureState::Denied
 //
-// Tests never open a microphone: with jfgui_AUDIO_DRYRUN=1 (or set_dry_run) a Capture hears
-// silence, and jfgui_AUDIO_INPUT names what it hears instead of the device, dry run or not:
-// silence, tone or tone:HZ, a WAV file (a path or app://..., repeated), none (Unavailable), asking,
-// denied.
+// Tests never open a microphone: in the UI's headless runs (from App::init on) and in a dry run
+// (jfgui_AUDIO_DRYRUN=1 or set_dry_run) a Capture hears silence, and jfgui_AUDIO_INPUT names what it
+// hears instead, in every run: silence, tone or tone:HZ, a WAV file (a path or app://...,
+// repeated), none (Unavailable), asking, denied, or device: the microphone after all.
 
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -428,9 +428,33 @@ pub(crate) mod none {
 
 // ---------------------------------------------------------------- instead of a microphone (tests)
 
+static SILENT: AtomicU32 = AtomicU32::new(0);
+
+/// while one lives a Capture that opens hears silence unless jfgui_AUDIO_INPUT names more, and nothing else changes.  For
+/// the UI's headless runs: set_dry_run would print the system's sounds too, and each ui.beep sets that anew
+#[doc(hidden)]
+#[must_use = "the silence ends when this is dropped"]
+pub struct CaptureSilence(());
+
+impl CaptureSilence {
+    pub fn begin() -> CaptureSilence {
+        SILENT.fetch_add(1, Ordering::Relaxed);
+        CaptureSilence(())
+    }
+}
+
+impl Drop for CaptureSilence {
+    fn drop(&mut self) {
+        SILENT.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 // what a Capture hears instead of the device (None: the device)
 fn fake_input() -> Option<String> {
-    crate::env("jfgui_AUDIO_INPUT").filter(|v| !v.is_empty()).or_else(|| super::dry_run().then(|| String::from("silence")))
+    match crate::env("jfgui_AUDIO_INPUT").filter(|v| !v.is_empty()) {
+        Some(v) => (v != "device").then_some(v),
+        None => (SILENT.load(Ordering::Relaxed) > 0 || super::dry_run()).then(|| String::from("silence")),
+    }
 }
 
 const FAKE_RATE: u32 = 48_000; // (a WAV file: its own), converted like a device's

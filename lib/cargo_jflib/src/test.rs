@@ -7,7 +7,11 @@
 // (target_os of --target, else of this machine; others: skipped), e.g. scripts of native plugins.
 // One line of a script is restricted in the script itself: "only windows linux: COMMAND" (ui's
 // script runner, with the names target_os gives here: windows linux macos ios android wasm32).
+// No script opens a microphone: the program gets jfgui_AUDIO_INPUT=silence unless the variable names
+// something else (plat::audio::Capture).  The UI's headless runs hear silence by themselves, a test
+// of the program's own ("#!args --test X", which starts no UI) only so.
 
+use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
@@ -62,7 +66,8 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
             }
         }
         let rel = rel_dir.join(s.file_name().unwrap_or_default()).to_string_lossy().replace('\\', "/");
-        let out = Command::new(&exe).args(&extra).args(["--script", &rel]).current_dir(&p.package.dir).output()
+        let out = Command::new(&exe).args(&extra).args(["--script", &rel]).current_dir(&p.package.dir)
+            .envs(audio_input(std::env::var_os(AUDIO_INPUT))).output()
             .map_err(|e| format!("{}: {e}", exe.display()))?;
         if out.status.success() {
             println!("ok   {rel}");
@@ -78,6 +83,14 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
     let ran = scripts.len() - skipped;
     println!("{} of {ran} scripts passed{}", ran - failed, if skipped > 0 { format!(" ({skipped} skipped: #!only)") } else { String::new() });
     if failed > 0 { Err(format!("{failed} scripts failed")) } else { Ok(()) }
+}
+
+const AUDIO_INPUT: &str = "jfgui_AUDIO_INPUT";
+
+/// what the scripts' programs hear instead of the microphone: silence, unless the caller's variable names more (an
+/// empty one would be the device)
+fn audio_input(set: Option<OsString>) -> Option<(&'static str, &'static str)> {
+    set.is_none_or(|v| v.is_empty()).then_some((AUDIO_INPUT, "silence"))
 }
 
 /// Cargo's arguments for --features and --no-default-features
@@ -131,6 +144,13 @@ mod tests {
         assert!(runs_on("#!args --x\n#!only windows linux\n", "linux") && !runs_on("#!args --x\n#!only windows linux\n", "macos"));
         assert_eq!((target_os(Some("aarch64-apple-darwin")), target_os(Some("x86_64-pc-windows-msvc")), target_os(Some("aarch64-linux-android"))),
                    ("macos", "windows", "android"));
+    }
+
+    #[test]
+    fn no_microphone() {
+        assert_eq!(audio_input(None), Some(("jfgui_AUDIO_INPUT", "silence")));
+        assert_eq!(audio_input(Some("".into())), Some(("jfgui_AUDIO_INPUT", "silence")));
+        assert_eq!(audio_input(Some("tone:1000".into())), None);
     }
 
     #[test]
