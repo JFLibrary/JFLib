@@ -2369,11 +2369,12 @@ fn netio_part(t: &mut T) {
         c
     };
     let url = netio::Url::parse(&format!("https://localhost:{}/proto", port));
-    let timed = |c: &netio::client::Client| {
+    let timed_at = |c: &netio::client::Client, url: &Option<netio::Url>| {
         let t0 = plat::time_us();
         let r = url.as_ref().ok_or(HttpError::Bad).and_then(|u| c.get(u, &netio::http::Headers::new()));
         (r.map(|r| r.status), (plat::time_us() - t0) / 1000)
     };
+    let timed = |c: &netio::client::Client| timed_at(c, &url);
     // the datagrams the silent port took (the QUIC attempts), counted and gone
     let drain = |m: &plat::net::UdpSocket| {
         let mut b = alloc::vec![0u8; 2048];
@@ -2414,9 +2415,26 @@ fn netio_part(t: &mut T) {
     for (what, ok) in rounds("an origin silent over QUIC", 8, round, |c| c.iter().all(|c| c.1)) {
         t.check(&what, ok);
     }
-    let (r3, ms3) = timed(&make(5000, 300));
+    // the silent address beside one this side can send nothing to (as a name's IPv6 address where only IPv4 is), in
+    // either order: the silent one has all of connect_ms, so the next request does not wait again
+    for (what, silent_first) in [("behind", true), ("before", false)] {
+        let (quiet, nowhere) = (SocketAddr::new(IpAddr::LOCALHOST_V4, port), SocketAddr::new(IpAddr::V4([255, 255, 255, 255]), port));
+        let round = || {
+            let mut c = make(400, 0);
+            c.test_quic_addrs = Some(if silent_first { alloc::vec![quiet, nowhere] } else { alloc::vec![nowhere, quiet] });
+            let (r1, ms1) = timed(&c);
+            let tried1 = drain(&mute) > 0;
+            let (r2, _) = timed(&c);
+            (r1.ok(), ms1, tried1, r2.ok(), drain(&mute) > 0)
+        };
+        let held = |r: &(Option<u16>, u64, bool, Option<u16>, bool)| r.0 == Some(200) && r.1 >= 350 && r.2 && r.3 == Some(200) && !r.4;
+        let r = rounds("a silent address and one nothing can be sent to", 8, round, held);
+        t.check(&format!("h3 netio: an address nothing can be sent to {what} a silent one: the first request waits connect_ms, the next goes over TCP at once ({r:?})"), held(&r));
+    }
+    // (at one address: with a second that this system has no family for, the rest of the deadline is TCP's)
+    let (r3, ms3) = timed_at(&make(5000, 300), &netio::Url::parse(&format!("https://127.0.0.1:{port}/proto")));
     let timed_out = matches!(&r3, Err(HttpError::Net(e)) if e.kind == plat::net::NetErrorKind::TimedOut);
-    t.check("h3 netio: ... a deadline of 300 ms ends the QUIC wait (connect_ms 5000): TimedOut after it", timed_out && (250..1500).contains(&ms3));
+    t.check(&format!("h3 netio: ... a deadline of 300 ms ends the QUIC wait (connect_ms 5000): TimedOut after it ({r3:?}, {ms3} ms)"), timed_out && (250..1500).contains(&ms3));
     drop(mute);
     tcp_srv.stop();
     // a QUIC handshake this side's TLS refuses (another CA for QUIC than for TCP): an error, no
@@ -2448,10 +2466,14 @@ fn netio_part(t: &mut T) {
         let after = seen.load(core::sync::atomic::Ordering::SeqCst);
         t.check(&format!("h3 netio: a QUIC handshake our TLS refuses is an error, not a fall back to TCP (a listener there: reachable {reachable}, {before} then {after} connections)"), matches!(r, Err(HttpError::Tls(_))) && reachable && before == 1 && after == 1);
     }
-    // stop(): the server holds no connection after it (the clients' handles get its end)
+    // stop(): the server holds no connection after it (the clients' handles get its end).  One made now: those
+    // of the checks above may be over, idle for too long on a slow computer
+    let tls = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let last = netio::h3::H3Client::connect(&addr, tls, netio::quic::Options::default());
     let before = srv.connections();
     srv.stop();
-    t.check("h3 netio: stop() leaves no connection in the server's table", before > 0 && srv.connections() == 0);
+    t.check(&format!("h3 netio: stop() leaves no connection in the server's table ({before} before it, {} after)", srv.connections()), last.is_ok() && before > 0 && srv.connections() == 0);
+    drop(last);
     // a raw QUIC server stopped while a handle it gave out lives: its port is free again
     {
         use plat::net::{IpAddr, SocketAddr};

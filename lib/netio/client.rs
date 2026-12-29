@@ -205,6 +205,9 @@ pub struct Client {
     pub quic: Option<QuicTls>,
     /// origins that did not answer over QUIC lately, shared by clones
     quic_failed: Arc<Mutex<Vec<QuicFailed>>>,
+    /// (tests) the addresses QUIC tries instead of the name's
+    #[doc(hidden)]
+    pub test_quic_addrs: Option<Vec<SocketAddr>>,
     connector: Option<Connector>,
     proxy: Option<Proxy>,
     pool: Option<Arc<Pool>>,
@@ -875,6 +878,7 @@ impl Client {
             h2c: false,
             quic: None,
             quic_failed: Arc::new(Mutex::new(Vec::new())),
+            test_quic_addrs: None,
             connector: None,
             proxy: None,
             pool: None,
@@ -1211,15 +1215,25 @@ impl Client {
         }
         // the crate's resolver, as TCP's (plat's alone knows only literals and loopback names
         // on Linux)
-        let Ok(addrs) = crate::dns::resolve(&url.host, url.port) else { return Ok(None) };
+        let addrs = match &self.test_quic_addrs {
+            Some(a) => a.clone(),
+            None => match crate::dns::resolve(&url.host, url.port) {
+                Ok(a) => a,
+                Err(_) => return Ok(None),
+            },
+        };
         let mut options = crate::quic::Options::default();
         options.timeout_ms = self.timeout_ms.max(1);
         let mut got = None;
         // every attempt silent until its time ran out (not an error at once, not cut short), and
         // the time they had together (the name lookup may have taken some of connect_ms)
         let (mut silent, mut granted) = (true, 0u64);
-        let tries: Vec<&SocketAddr> = addrs.iter().take(2).collect();
-        for (i, a) in tries.iter().enumerate() {
+        let mut tries: Vec<&SocketAddr> = addrs.iter().take(2).collect();
+        // the address that was silent for its share, for another try with the share of one nothing can be sent to
+        let mut again: Option<&SocketAddr> = None;
+        let mut i = 0;
+        while let Some(&a) = tries.get(i) {
+            i += 1;
             // the first of two addresses gets half the time left, so a silent one leaves the
             // second its chance before the deadline; each attempt's end is fixed before its TLS
             // settings are made, so the wait keeps to it
@@ -1227,7 +1241,7 @@ impl Client {
             // two would move the end past `until`)
             let t = plat::time_us();
             let left = until.saturating_sub(t) / 1000;
-            let share = if i + 1 < tries.len() { left / 2 } else { left };
+            let share = if i < tries.len() { left / 2 } else { left };
             if share == 0 {
                 break;
             }
@@ -1255,10 +1269,19 @@ impl Client {
                 }
                 // (the time the server had: from the first datagram on, none when this side's
                 // setup took it all)
-                Err(crate::quic::QuicError::TimedOut) => granted += sent.map_or(0, |s| end.saturating_sub(s) / 1000),
-                // this side could send nothing there: that says nothing of the server (nor does it have the
-                // time another address was silent for)
-                Err(crate::quic::QuicError::Net(_)) if sent.is_none() => {}
+                Err(crate::quic::QuicError::TimedOut) => {
+                    granted += sent.map_or(0, |s| end.saturating_sub(s) / 1000);
+                    again = again.or(sent.map(|_| a));
+                }
+                // this side could send nothing there: that says nothing of the server.  Its share goes to the
+                // address that was silent for the other one, which has the whole time then and is remembered
+                // (without that every request to a name with an address of a family this side lacks would wait
+                // for a half again); not when a deadline cuts the time: that rest is TCP's
+                Err(crate::quic::QuicError::Net(_)) if sent.is_none() => {
+                    if until == full {
+                        tries.extend(again.take());
+                    }
+                }
                 Err(_) => silent = false,
             }
         }
@@ -1266,8 +1289,8 @@ impl Client {
             // remembered only when the addresses something was sent to had the whole connect_ms to answer, but
             // for a little setup (50 ms, a quarter of a short one at most: a half that went to an address
             // nothing can be sent to is no setup), and stayed silent (not cut by the deadline or the
-            // lookup).  An address this side cannot reach does not keep it from that: with a silent one
-            // beside it every request would wait for all of connect_ms again
+            // lookup).  An address this side cannot reach does not keep it from that, in either order: with a
+            // silent one beside it every request would wait again
             let connect = self.connect_ms as u64;
             if granted > 0 && silent && until == full && granted + (connect / 4).min(50) >= connect {
                 let us = self.connect_ms as u64 * 1000;
