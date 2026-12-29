@@ -154,9 +154,9 @@ expect #10 value 0
 # ---- sliders take their own axis, the other one rolls the page
 expect #130 value 40
 flick #130 60 0 300
-expect #130 value 50..70
+expect #130 value 50..75
 flick #130 0 -100 400
-expect #130 value 50..70
+expect #130 value 50..75
 wait 2000
 expect #10 value 100..1000
 swipe 195,100 195,700 300 hold

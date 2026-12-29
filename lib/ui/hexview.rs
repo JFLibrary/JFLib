@@ -200,10 +200,11 @@ impl Ui {
         let vev = self.scr_open(id, SC_V | SCR_F_LIST, HB_FOCUS);
         let (_, vr) = self.scr_view();
         let pad = self.dp(8);
+        let room = self.scr_room(SC_V);
         let wide = Cells { od, cols: 16, adv };
         let cols = if st.cols > 0 {
             st.cols as i32
-        } else if wide.px(wide.total()) <= vr[2] - pad * 2 {
+        } else if wide.px(wide.total()) <= vr[2] - pad * 2 - room {
             16
         } else {
             8

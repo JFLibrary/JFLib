@@ -628,6 +628,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** a wreck that rests under water no longer burns on
 - **game2:** the forklift's tines find into a load's opening up to 12 mm beside it, as far as the driver is told nothing (they pushed the box ahead of them without a word: 'noch 0,0 m'); right before the load he is told of whatever keeps them out
 - **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
+- **styles:** WinUI, macOS, KDE, Classic, jfOffice and BackupCraft: views and lists that scroll only vertically keep the room of the scroll bar (12, 14, 14, 16, 14 and 12 DIP) free beside their content, overflowing or not, as netlab does; the bar lay over the content's right edge (the rows of a navigation pane, lists, cards). Phones and tablets, where no bar is drawn, and a compact navigation pane, whose icons stay in its middle, keep the whole width, with netlab too. Grids and the hex view lay out their columns before that room, their last column ran under the bar
 
 ### Security
 

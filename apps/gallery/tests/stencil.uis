@@ -83,10 +83,10 @@ expect button:"Rechteck" rect 4 258 40 40
 expect button:"Kreis" exists
 shot build/stencil/icons.png
 click radio:"Nur Namen"
-expect button:"Rechteck" rect 4 258 252 28
+expect button:"Rechteck" rect 4 258 240 28
 shot build/stencil/names.png
 click radio:"Symbole und Details"
-expect button:"Rechteck" rect 4 258 252 44
+expect button:"Rechteck" rect 4 258 240 44
 shot build/stencil/details.png
 click radio:"Symbole und Namen"
 # ---- the title's menu: the view, close

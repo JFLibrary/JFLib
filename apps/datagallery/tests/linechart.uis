@@ -8,7 +8,7 @@
 # and leave it while it is off; the span; the empty chart; the signal in 100 000 and in 500
 # points.  The generator is stopped (`cmd 9202 0`) and stepped (`cmd 9201 N`), so every
 # value is fixed.  Shots light / dark at 100 and 150 %
-size 1440 960
+size 1452 960
 theme light
 wait 50
 click "Metriken"
@@ -50,9 +50,9 @@ expect text:"Link getrennt: 1:10 – 1:22" exists
 expect text:"Zeiger: p95 bei 1:15,5" exists
 # the data rate is on a clock in nanoseconds (LX_NANOS): the same axis, the card's x in
 # minutes and seconds (and to the left of the crosshair: no room at the window's edge)
-move 1282,720
-expect text:"1:45" rect 1124 704 23 16
-expect text:"Gesendet: 25,5 MB/s" exists
+move 1294,720
+expect text:"1:46,5" rect 1136 704 32 16
+expect text:"Gesendet: 27,3 MB/s" exists
 move 700,150
 expect text:"Zeiger: –" exists
 expect text:"1:15,5" missing

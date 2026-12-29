@@ -1,0 +1,22 @@
+# a view that scrolls only vertically keeps the room of the style's scroll bar free right of its
+# content, overflowing or not (StyleList::scrollbar_room): the bar never lies over the content.
+# The page is the scroll view #90, 980 DIP wide; the paragraph of the preview fills its card up to
+# 24 + 16 DIP of padding before the bar: it ends at 980 - bar - 40 (WinUI 12, Classic 16, KDE and
+# macOS 14)
+size 980 760
+theme light
+wait 500
+expect #90 rect 0 0 980 760
+expect style winui
+expect "Ein Absatz Fließtext: Farben, Ecken, Abstände und Schrift kommen aus dem Theme über dem Stil." rect 464 * 464 *
+style classic
+expect "Ein Absatz Fließtext: Farben, Ecken, Abstände und Schrift kommen aus dem Theme über dem Stil." rect 464 * 460 *
+style kde
+expect "Ein Absatz Fließtext: Farben, Ecken, Abstände und Schrift kommen aus dem Theme über dem Stil." rect 464 * 462 *
+style macos
+expect "Ein Absatz Fließtext: Farben, Ecken, Abstände und Schrift kommen aus dem Theme über dem Stil." rect 464 * 462 *
+# a phone draws no bar: the whole width
+system env jfgui_FORM phone
+wait 50
+expect "Ein Absatz Fließtext: Farben, Ecken, Abstände und Schrift kommen aus dem Theme über dem Stil." rect 464 * 476 *
+expect_nowarn

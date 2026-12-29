@@ -103,7 +103,9 @@ impl Ui {
         sp.place(r);
         sh.nav_pane(self, &sp);
         self.next_size(-1, -1);
-        self.scroll_begin(part(id, 1), SC_V | pad(4));
+        // (compact: the bar floats, its room would push the icons out of the pane's middle)
+        let float = if nav.compact { crate::list::SCR_F_FLOAT } else { 0 };
+        self.scroll_begin(part(id, 1), SC_V | pad(4) | float);
         self.m.shell.nav.push(NavFrame { compact: nav.compact, scrolled: true });
     }
 

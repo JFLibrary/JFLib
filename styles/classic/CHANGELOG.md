@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Fixed
+
+- Views and lists that scroll only vertically keep the room of the scroll bar (16 DIP) free beside their content, overflowing or not (`StyleList::scrollbar_room`), as in netlab: the bar no longer lies over the content's right edge
+
 ## [0.2.2] - 2026-12-02
 
 ### Added
