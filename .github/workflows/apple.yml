@@ -1,6 +1,18 @@
+# JFLib on macOS and iOS (docs/APPLE.md AP8b) on GitHub's arm64 Mac runners, started by hand until it
+# runs stable: the foundation's self-checks, the headless scripts of gallery and updatetest (the
+# updater, also replacing an app bundle) on macOS, plattest's windowless tests, androidGallery's
+# scripts in the iOS simulator, and a .dmg of BackupCraft as an artifact.  Windows of AppKit, the
+# iPhone and signing with a certificate stay with the Mac at home (tools/apple.py; scripts never
+# open a window, plattest --test window does).
+#
+# A failed step does not keep the later ones from running: the job is red, and says all that is wrong.
+#
+# The job "intel" (docs/INTEL_MAC.md IM4) runs the Intel Macs' part on GitHub's last x86-64 image,
+# macos-15-intel (announced to end around autumn 2027; then the job goes and the part stays built
+# only, decision 4a): the only run on a real Intel processor (real x87, real AVX2; no usable GPU).
+# Its x87 dump (artifact) compares with one of Windows x86-64: apps/portabletest/tests/x87_diff.py.
 name: Apple
 
-# (temporary, on a branch only: what makes coretest's checks fail on these machines)
 on:
   workflow_dispatch:
 
@@ -11,60 +23,149 @@ concurrency:
   group: apple-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CARGO_TERM_COLOR: always
+  PYTHONUTF8: 1
+  # one simulator booted for every script (tools/apple.py sim)
+  jfgui_SIM_KEEP: "1"
+
 jobs:
-  probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-15-intel]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+  mac:
+    name: macOS and the iOS simulator
+    runs-on: macos-15
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
-    env:
-      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - name: Sleeps and waits
+      # x86_64-apple-darwin: the .dmg at the end is universal (tools/package.py, docs/INTEL_MAC.md decision 1a)
+      - name: Rust and Xcode
         run: |
-          cat > waits.py <<'P'
-          import time, threading
-          def m(f, n=15):
-              r = []
-              for _ in range(n):
-                  t = time.perf_counter(); f(); r.append((time.perf_counter() - t) * 1000)
-              r.sort(); return f"min {r[0]:.1f} median {r[len(r)//2]:.1f} max {r[-1]:.1f}"
-          c = threading.Condition()
-          def w(s):
-              with c: c.wait(s)
-          for ms in (1, 5, 20, 60, 100, 200): print(f"sleep {ms} ms: {m(lambda: time.sleep(ms/1000))} | cond: {m(lambda: w(ms/1000))}")
-          P
-          echo "== as it is"; python3 waits.py
-          echo "== taskpolicy, latency and throughput tier 0"; taskpolicy -t 0 -l 0 python3 waits.py || true
-          echo "== as root"; sudo python3 waits.py
-          echo "== as root, tier 0"; sudo taskpolicy -t 0 -l 0 python3 waits.py || true
-          sysctl hw.ncpu hw.memsize kern.timer.coalescing_enabled || true
-          launchctl procinfo $$ 2>/dev/null | grep -iE "spawn type|jetsam|role|policy" || sudo launchctl procinfo $$ | grep -iE "spawn type|role|policy" || true
-          uptime
-      - name: Build
-        run: |
-          rustup toolchain install stable --profile minimal --no-self-update
+          rustup toolchain install stable --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim --no-self-update
           rustup default stable
-          python build_rs.py app coretest --target ${{ matrix.os == 'macos-15' && 'mac' || 'mac --arch x86_64' }}
-          ls build/mac*/coretest
-      - name: The checks, each part alone
+          rustc --version
+          xcodebuild -version
+          xcrun simctl list devices available | grep -m 3 iPhone || true
+      # what the gallery's gpu scripts find here (2026-11-14: a virtual GPU, "Apple Paravirtual device" of family Apple4
+      # at level Basis, and a screen too small for their windows, so they SKIP; docs/APPLE.md AP8b); information only,
+      # never a failure (system_profiler SPDisplaysDataType says nothing on these runners)
+      - name: The screen and the GPU
         run: |
-          B=$(ls build/mac*/coretest | head -1)
-          for p in h2 h3 quic ssh cas; do
-            echo "== $p as it is"; ( time $B --only $p ) > out.txt 2>&1 || true; grep -E "FAIL|missed a time|checks passed|^real" out.txt | cut -c1-260 | sort | uniq -c
-            echo "== $p, tier 0"; ( time taskpolicy -t 0 -l 0 $B --only $p ) > out.txt 2>&1 || true; grep -E "FAIL|checks passed|^real" out.txt | cut -c1-260 | sort | uniq -c
+          osascript -l JavaScript -e 'ObjC.import("AppKit"); var s = $.NSScreen.mainScreen; s.isNil() ? "no screen" : "screen " + s.frame.size.width + "x" + s.frame.size.height + ", visible " + s.visibleFrame.size.width + "x" + s.visibleFrame.size.height + ", scale " + s.backingScaleFactor' || true
+          python build_rs.py app gputest --target mac
+          build/mac/gputest --info || echo "gputest --info: exit $?"
+      - name: coretest (the foundation's self-checks)
+        if: ${{ !cancelled() }}
+        run: python build_rs.py test coretest --target mac
+      # macOS 15 lets what the runner starts send nothing to the local network, and nobody can allow it here
+      # (actions/runner-images#10924): coretest skips those checks above, root may (Apple's TN3179)
+      - name: coretest's mDNS checks on the real link, as root
+        if: ${{ !cancelled() }}
+        run: |
+          sudo build/mac/coretest --only mdns | tee mdns.txt
+          if grep -q "SKIP mdns: live" mdns.txt; then echo "the checks on the link did not run"; exit 1; fi
+      - name: gallery's scripts
+        if: ${{ !cancelled() }}
+        run: python build_rs.py test gallery --target mac
+      - name: updatetest (checks, downloads, applying, rollback, app bundles)
+        if: ${{ !cancelled() }}
+        run: python build_rs.py test updatetest --target mac
+      - name: plattest without windows
+        if: ${{ !cancelled() }}
+        run: |
+          python build_rs.py app plattest --target mac
+          for t in all cliprich spell; do
+            echo "::group::plattest --test $t"
+            build/mac/plattest --test "$t"
+            echo "::endgroup::"
           done
-      - name: mDNS as root
+      # what plat::capabilities() reports against the services (PLAT1): from a console, then under UIKit
+      - name: plattest in the iOS simulator
+        if: ${{ !cancelled() }}
         run: |
-          B=$(ls build/mac*/coretest | head -1)
-          $B --only mdns 2>&1 | grep -E "FAIL|SKIP|checks passed" | cut -c1-200 | head -8 || true
-          echo "== as root"; sudo $B --only mdns 2>&1 | grep -E "FAIL|SKIP|checks passed" | cut -c1-200 || true
+          python build_rs.py app plattest --target ios --sim
+          python tools/apple.py sim build/ios-sim/plattest --test caps
+          # (simctl launch gives no exit code: a crash or a hang shows only in the missing last line)
+          python tools/apple.py simapp build/ios-sim/plattest --test ios | tee ios.txt
+          grep -Eq '^ios: [0-9]+ checks, 0 failed' ios.txt
+      - name: androidGallery in the iOS simulator
+        if: ${{ !cancelled() }}
+        run: python build_rs.py test androidGallery --target ios --sim
+      - name: A .dmg of BackupCraft
+        if: ${{ !cancelled() }}
+        run: python tools/package.py BackupCraft --formats dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BackupCraft-dmg
+          path: build/dist/*.dmg
+          retention-days: 7
+
+  intel:
+    name: Intel Macs (x86-64)
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Rust, Xcode and the processor
+        run: |
+          rustup toolchain install stable --profile minimal --target x86_64-apple-darwin --no-self-update
+          rustup default stable
+          rustc --version
+          xcodebuild -version
+          uname -m
+          sysctl -n machdep.cpu.brand_string machdep.cpu.features
+          sysctl -n machdep.cpu.leaf7_features || true
+      - name: coretest (the foundation's self-checks)
+        if: ${{ !cancelled() }}
+        run: python build_rs.py test coretest --target mac --arch x86_64
+      # macOS 15 lets what the runner starts send nothing to the local network, and nobody can allow it here
+      # (actions/runner-images#10924): coretest skips those checks above, root may (Apple's TN3179)
+      - name: coretest's mDNS checks on the real link, as root
+        if: ${{ !cancelled() }}
+        run: |
+          sudo build/mac-x86_64/coretest --only mdns | tee mdns.txt
+          if grep -q "SKIP mdns: live" mdns.txt; then echo "the checks on the link did not run"; exit 1; fi
+      - name: gallery's scripts
+        if: ${{ !cancelled() }}
+        run: python build_rs.py test gallery --target mac --arch x86_64
+      - name: updatetest (checks, downloads, applying, rollback, app bundles)
+        if: ${{ !cancelled() }}
+        run: python build_rs.py test updatetest --target mac --arch x86_64
+      - name: plattest without windows, the processor and the crash report
+        if: ${{ !cancelled() }}
+        run: |
+          python build_rs.py app plattest --target mac --arch x86_64
+          for t in all cliprich spell cpu; do
+            echo "::group::plattest --test $t"
+            build/mac-x86_64/plattest --test "$t"
+            echo "::endgroup::"
+          done
+          # the crash test ends with exit code 3 (the report's); its checks run in the hook
+          set +e
+          build/mac-x86_64/plattest --test crash > crash.txt 2>&1
+          code=$?
+          set -e
+          cat crash.txt
+          test "$code" = 3 && grep -q " 0 failure(s)" crash.txt
+      - name: portabletest (SIMD backends, x87) and its x87 dump
+        if: ${{ !cancelled() }}
+        run: |
+          python build_rs.py app portabletest --target mac --arch x86_64
+          build/mac-x86_64/portabletest
+          build/mac-x86_64/portabletest --simd sse2
+          build/mac-x86_64/portabletest --math-dump > math-intel.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x87-dump-intel
+          path: math-intel.txt
+          retention-days: 30
