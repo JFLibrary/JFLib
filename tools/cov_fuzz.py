@@ -166,6 +166,11 @@ def run_one(name, seconds, seeds_dir):
     return name, p.returncode, cov[-1] if cov else None, int(execs[-1]) if execs else 0, findings(name), text[-3000:]
 
 
+def has_corpus(name):
+    corpus = OUT / "corpus" / name
+    return corpus.is_dir() and any(corpus.iterdir())
+
+
 def findings(name):
     """the inputs libFuzzer left for a target; one that was in its corpus (code that changed since) leaves it: the
     corpus is stored where others may read it"""
@@ -214,7 +219,7 @@ def main():
     names = names[int(part[1]) - 1::int(part[2])]
     if not sys.platform.startswith("linux"):
         # (the test apps that write the first corpus are built for Linux)
-        out = [n for n in names if n in FILES and n not in FILE_GLOBS and not (OUT / "corpus" / n).is_dir()]
+        out = [n for n in names if n in FILES and n not in FILE_GLOBS and not has_corpus(n)]
         if out:
             print("cov_fuzz: left out, their first corpus is written on Linux (copy build/cov_fuzz/corpus from there): " + ", ".join(out))
             names = [n for n in names if n not in out]
@@ -229,7 +234,7 @@ def main():
     dump = OUT / "seeds"
     shutil.rmtree(dump, ignore_errors=True)
     subprocess.run([str(exe), "--dump-seeds", str(seeds_dir), str(dump)], check=True)
-    empty = [n for n in names if not (OUT / "corpus" / n).is_dir() or not any((OUT / "corpus" / n).iterdir())]
+    empty = [n for n in names if not has_corpus(n)]
     file_seeds([n for n in empty if n in FILES], dump)
     for n in empty:
         shutil.copytree(dump / n, OUT / "corpus" / n, dirs_exist_ok=True)

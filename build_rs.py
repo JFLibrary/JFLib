@@ -852,16 +852,35 @@ def workflow_lint(folder=None):
             if not ln.strip() or block is not None and indent > block:
                 continue
             block = len(re.match(r"\s*(?:-\s+)*", ln)[0]) if re.search(r":\s+[|>][-+\d]*\s*(#.*)?$", ln) else None
-            # (a step may stand in braces: - { uses: owner/name@COMMIT } # v1.2.3)
-            m = re.match(r"(?:\s*(?:-\s+)?|[^#]*[{,]\s*)(?:uses|'uses'|\"uses\")\s*:\s*(['\"]?)([^'\"\s#,}]+)\1[^#]*(#.*)?$", ln)
-            if not m or m[2].startswith("./"):
-                continue
-            if not re.search(r"@[0-9a-f]{40}$|@sha256:[0-9a-f]{64}$", m[2]):
-                bad.append(f"{f.name}:{i}: {m[2]}: an action stands at its full commit (git ls-remote --tags), as "
-                           "owner/name@COMMIT # v1.2.3")
-            elif not re.match(r"#\s*v?\d", m[3] or ""):
-                bad.append(f"{f.name}:{i}: {m[2]}: the version of this commit as a comment (# v1.2.3)")
+            for action, comment in line_actions(ln):
+                if action.startswith("./"):
+                    continue
+                if not re.search(r"@[0-9a-f]{40}$|@sha256:[0-9a-f]{64}$", action):
+                    bad.append(f"{f.name}:{i}: {action}: an action stands at its full commit (git ls-remote --tags), as "
+                               "owner/name@COMMIT # v1.2.3")
+                elif not re.match(r"#\s*v?\d", comment):
+                    bad.append(f"{f.name}:{i}: {action}: the version of this commit as a comment (# v1.2.3)")
     return bad
+
+
+def line_actions(ln):
+    """the values of the keys "uses" in a line of a workflow -> [(value, the comment behind the line)]"""
+    value = r"\s*:?\s*(['\"]?)([^'\"\s#,{}\[\]]+)\1"
+    m = re.match(r"\s*(?:-\s+)*(?:uses|'uses'|\"uses\")(?=\s*:)" + value + r"[\s,}\]]*(#.*)?$", ln)
+    if m:
+        return [(m[2], m[3] or "")]
+    if not re.match(r"\s*(?:-\s+)*(?:[\w-]+\s*:\s+)?[{\[]", ln):
+        return []
+    # in braces, - { uses: owner/name@COMMIT } # v1.2.3: its parts are strings, the comment, brackets and commas, words
+    found, comment, before = [], "", ""
+    for m in re.finditer(r"'(?:[^']|'')*'|\"(?:[^\"\\]|\\.)*\"|(?<=\s)#.*|[{}\[\],]|[^\s{}\[\],'\"]+", ln):
+        if m[0][0] == "#":
+            comment = m[0]
+        elif before in ("{", ",") and re.fullmatch(r"uses:|'uses'|\"uses\"", m[0]):
+            v = re.match(value, ln[m.end():])
+            found += [v[2]] if v else []
+        before = m[0]
+    return [(v, comment) for v in found]
 
 
 def lint():
