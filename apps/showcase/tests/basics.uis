@@ -12,6 +12,9 @@ expect #201 missing
 key enter
 wait 50
 expect heading:"Drag and drop" exists
+# ... and leaves the whole navigation again
+expect #102 text ""
+expect #201 exists
 click #102
 key ctrl+a
 type "nothing like this"

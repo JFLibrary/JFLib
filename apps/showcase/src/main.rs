@@ -374,6 +374,7 @@ impl Gallery {
         if i != self.page {
             self.page = i;
             self.reveal = 4;
+            self.query.clear(); // the search did its work: all the pages again
             ui.popup_close();
             ui.repass();
         }
