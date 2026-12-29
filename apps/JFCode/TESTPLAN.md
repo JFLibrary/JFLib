@@ -15,9 +15,15 @@ dich oder für eine Claude-Sitzung auf dem Rechner geschrieben. Ergebnisse komme
 | Echtes Fenster, echte Tastatur | X11 (Xvfb) | nein | nein |
 | Debugger für Rust, `rust-analyzer` | lldb-dap 18, gdb 15 | nein | nein |
 
-Die CI des Pull Requests prüft einen Teil davon selbst: `plattest --test pty` auf Windows Server 2025 (`suite.yml`) und auf
-GitHubs Macs (`apple.yml`), dazu die `.uis`-Skripte von JFCode und `termtest` auf Windows. **Sieh zuerst dort nach**: Was
-rot ist, kommt vor allem anderen.
+Einen Teil davon prüft GitHub:
+
+* **Windows** (`suite.yml`, läuft mit jedem Push des Pull Requests): `plattest --test pty` und die `.uis`-Skripte von
+  JFCode und `termtest` auf Windows Server 2025.
+* **macOS** (`apple.yml`, startet nur von Hand): `plattest --test pty` auf einem Mac mit Apple Silicon und einem mit Intel.
+  Auf GitHub unter „Actions“, „Apple“, „Run workflow“ diesen Zweig wählen, oder
+  `gh workflow run apple.yml --ref claude/vibrant-fermat-6p4yw5`.
+
+**Sieh zuerst dort nach**: Was rot ist, kommt vor allem anderen.
 
 ## 2. Einrichten
 
