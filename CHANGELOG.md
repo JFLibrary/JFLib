@@ -648,6 +648,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **netio:** HTTP/3 of a `Client`: a server silent over QUIC is remembered also where the system ends waits late (macOS puts timers together, some 75 ms): that time counts as the server's. An attempt that ran out goes on beside the next address's: a server slower than its address's share of `connect_ms` is not taken for a silent one, its answer counts
 - **plat:** Android: `plat::delete` of a link to a folder failed, and that of a link to nothing; it deletes the link now, as on the other systems
 - **plat:** Android: `net::interfaces()` and `net::local_addrs()` know the IPv6 addresses in an app too (Bionic's `getifaddrs`; an app may not read `/proc/net/if_inet6`)
+- **ui:** Test scripts: `click`, `rclick` and `move` fail with a word they do not know, as `down`, `up` and `dblclick` do: `click "x" foo` pressed the left button, `rclick` and `move` ignored the rest of the line. A modifier is a whole word: `click "x" ctrl+shift` held Ctrl only and fails now, also in `dblclick`, `drag`, `wheel` and `bench` (write `ctrl shift`); so are `right`, `middle`, `pen` and `eraser` of `drag`, where `right+shift` lost Shift
 
 ### Security
 
