@@ -81,6 +81,11 @@ const ROW_H: i32 = 22; // tree rows (DIP)
 const KEY_W: i32 = 140; // property names (DIP)
 const LABEL_CUT: usize = 48; // characters of a label in the tree and the tag
 
+// the tabs by their script names (inspect tab NAME); look: "Darstellung", the last one, in
+// development builds only (inspect_edit.rs)
+const TAB_NAMES: [&str; 4] = ["widgets", "frame", "colors", "look"];
+const TABS: usize = if super::inspect_edit::EDIT { TAB_NAMES.len() } else { TAB_NAMES.len() - 1 };
+
 // overlay colours: the same on every theme (the overlay must stand out on all of them)
 const C_HOVER: u32 = 0xFFFF_8C00;
 const C_HOVER_FILL: u32 = 0x1CFF_8C00;
@@ -1289,13 +1294,11 @@ impl Ui {
             self.run_passes(app);
         } else if let Some(r) = word_eq(a, "tab") {
             let r = skip_ws(r);
-            // look: "Darstellung" (development builds, inspect_edit.rs)
-            let n = if super::inspect_edit::EDIT { 4 } else { 3 };
-            let t = ["widgets", "frame", "colors", "look"][..n].iter().position(|n| word_eq(r, n).is_some());
-            match t {
+            let names = &TAB_NAMES[..TABS];
+            match names.iter().position(|n| word_eq(r, n).is_some()) {
                 Some(t) => self.m.ins.tab = t as i32,
                 None => {
-                    self.fail(if n == 4 { &b"inspect tab widgets|frame|colors|look"[..] } else { b"inspect tab widgets|frame|colors" });
+                    self.fail(format!("inspect tab {}", names.join("|")).as_bytes());
                     return;
                 }
             }
@@ -1471,7 +1474,7 @@ impl Ui {
                 self.ins_select(&nodes, i);
             }
         }
-        self.m.ins.tab = tab.clamp(0, 2);
+        self.m.ins.tab = tab.clamp(0, TABS as i32 - 1);
         self.invalidate();
         self.run_passes(app);
     }

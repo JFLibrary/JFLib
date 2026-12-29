@@ -630,6 +630,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** the forklift's tines find into a load's opening up to 12 mm beside it, as far as the driver is told nothing (they pushed the box ahead of them without a word: 'noch 0,0 m'); right before the load he is told of whatever keeps them out
 - **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
 - **ui:** Test scripts: `down` and `up` go to every target. An argument that began with l, r or m (`down list:"..."`, `listitem:`, `link:`, `radio:`, `menuitem:`) was read as the button and pressed where the pointer was, even when no such widget existed; only the whole word (`l`, `r`, `m`) is a button now, and an unknown target fails as it does for `click`
+- **ui:** Inspector: after a hot reload the tab Darstellung stays open; the tab Farben came back in its place
 
 ### Security
 

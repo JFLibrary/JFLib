@@ -42,6 +42,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Android: the on-screen keyboard reaches `ui.textbox_surface` (jfWord's page): the surface published its text to the host but never took the keyboard's edits back, so commits and compositions were lost (`adb input text` sends keys and hid it). The keyboard's edit now replaces only the part that differs (the caller keeps the formats around it), and a multi-line box keeps its line breaks (they were filtered out with every edit, and the keyboard's Enter was lost)
 - `textbox_surface`: a click behind a line's text lands at the line's end when the last caret stops stand at one place (it landed before the first of them). `TextSurfaceLine::hit` is public for callers with a canvas of their own under the text
 - Test scripts: `down` and `up` go to every target. An argument that began with l, r or m (`down list:"..."`, `listitem:`, `link:`, `radio:`, `menuitem:`) was read as the button and pressed where the pointer was, even when no such widget existed; only the whole word (`l`, `r`, `m`) is a button now, and an unknown target fails as it does for `click`
+- Inspector: after a hot reload the tab Darstellung stays open; the tab Farben came back in its place
 
 ## [0.2.2] - 2026-12-02
 
