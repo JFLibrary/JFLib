@@ -96,6 +96,22 @@ fn number(v: f64) -> String {
     }
 }
 
+// the power of ten of v's first digit
+fn exp10(v: f64) -> i32 {
+    format!("{v:e}").split_once('e').and_then(|(_, e)| e.parse().ok()).unwrap_or(0)
+}
+
+// a + b to the 15th digit of the larger one: 100.1 - 100 is 0.1 and 0.1 + 0.2 - 0.3 is 0, what an
+// f64 has below that is the rounding of its binary digits
+fn sum(a: f64, b: f64) -> f64 {
+    let r = a + b;
+    if r == 0.0 || !r.is_finite() {
+        return r;
+    }
+    let digits = exp10(r) - exp10(a.abs().max(b.abs())) + 14;
+    if digits < 0 { 0.0 } else { format!("{r:.*e}", digits as usize).parse().unwrap_or(r) }
+}
+
 impl Calc {
     fn value(&self) -> f64 {
         self.val.unwrap_or_else(|| self.text.parse().unwrap_or(0.0))
@@ -110,8 +126,8 @@ impl Calc {
     fn settle(&mut self) {
         let v = self.value();
         let r = match self.op {
-            Some('+') => self.acc + v,
-            Some('−') => self.acc - v,
+            Some('+') => sum(self.acc, v),
+            Some('−') => sum(self.acc, -v),
             Some('×') => self.acc * v,
             Some('÷') => self.acc / v,
             _ => v,

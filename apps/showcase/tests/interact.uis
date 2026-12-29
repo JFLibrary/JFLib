@@ -88,6 +88,24 @@ expect text:"2" exists
 click "5"
 click "="
 expect text:"7" exists
+# no noise of the binary digits where two numbers cancel: 100.1 - 100 = 0.1, then - 0.1 = 0
+click "C"
+click "1"
+click "0"
+click "0"
+click "."
+click "1"
+click "−"
+click "1"
+click "0"
+click "0"
+click "="
+expect text:"0.1" exists
+click "−"
+click "."
+click "1"
+click "="
+expect text:"0" exists
 # 15 digits, then a power of ten; Del leaves a result alone
 click "C"
 click "9"
