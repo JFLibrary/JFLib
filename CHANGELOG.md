@@ -422,6 +422,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** (L3) `CompactVertices`, `CompactGrid`, `Renderer::add_compact_mesh`: a mesh's vertices in 16 bytes instead of 32 on the GPU, for the caller who asks; `center_uvs` moves repeating uv near 0 (docs/RENDER3D.md)
 - **render3d:** `Renderer::meshes_fit(vertices, indices16, indices32)`: a mesh of that size finds room without a pool growing (a streamed world asks first and waits instead)
 - **modeltool:** a figure made elsewhere brings its bones along: `--vorlage` writes them as `.haut` beside the packed parts, `model.skin(sk, part, {weights, group})` hangs them on the script's skeleton; `--vorlage-bild --nur` and `--gruen`; self-test `vorlage`
+- **web:** The browser host hands `?page=` and `?style=` on to the app as `--page` and `--style`, beside `?theme=`: links to a page of an app, as the Feature Gallery (`apps/showcase`) has them
 
 ### Changed
 
