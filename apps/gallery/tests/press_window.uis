@@ -40,6 +40,37 @@ up r
 key esc
 move radio:"Rot"
 expect radio:"Rot" hover
+# a drag while another button is down: all of it in the window of the first press (the point 40,270
+# of the tool window lies over Option A)
+expect "Option A" checked
+move radio:"Rot"
+down r
+window 7600
+drag 40,270 40,270 1
+window any
+expect "Option A" unchecked
+up r
+key esc
+click "Option A"
+expect "Option A" checked
+# a finger, or a command of another window, in between: the button is let go where the pointer is
+click #7601
+expect #7601 value 51
+down #7604
+finger down radio:"Blau"
+finger up
+expect #7604 pressed
+up
+expect #7601 value 20
+click #7601
+expect #7601 value 51
+down #7604
+window main
+dragover 640 330 text
+dragleave
+window any
+up
+expect #7601 value 20
 # ---- another scale: the points are those of the window they name
 scale 150 window 7600
 down #7601

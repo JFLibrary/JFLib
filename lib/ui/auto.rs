@@ -315,6 +315,9 @@ struct Held {
     win: u32,
     /// its app id: another window may have the index by now
     id: u32,
+    /// where the pointer is (px of that window)
+    x: i32,
+    y: i32,
 }
 
 /// a resolved selector: a semantic record, or a point (a zero record)
@@ -1567,8 +1570,8 @@ impl Ui {
         // a finger: its id in the button (plat::finger_event), the sample is new
         let finger = matches!(typ, plat::E_MOVE | plat::E_DOWN | plat::E_UP) && (data >> plat::PD_TYPE_SHIFT) & 3 == PTR_TOUCH;
         let btn = if finger { self.sc.finger_id } else { btn };
-        if matches!(typ, plat::E_DOWN | plat::E_UP) {
-            self.hold(finger, typ == plat::E_DOWN, btn, w);
+        if matches!(typ, plat::E_MOVE | plat::E_DOWN | plat::E_UP) {
+            self.hold(finger, typ, btn, w, x, y);
         }
         let ev = Event {
             typ,
@@ -1583,14 +1586,22 @@ impl Ui {
         self.process_events(app);
     }
 
-    // hold(finger, down, btn, w): button (or finger) btn went down or up in window w
-    fn hold(&mut self, finger: bool, down: bool, btn: u32, w: u32) {
+    // hold(finger, typ, btn, w, x, y): the pointer (or finger btn) moves, button btn goes down or
+    // up at (x, y) px of window w
+    fn hold(&mut self, finger: bool, typ: u8, btn: u32, w: u32, x: i32, y: i32) {
         let mut h = self.sc.held[finger as usize];
-        if down && self.held_window(finger).is_none() {
-            h = Held { down: 0, win: w, id: self.m.win.recs[w as usize & (WIN_MAX - 1)].id };
-        }
         let bit = 1 << (btn & 31);
-        h.down = if down { h.down | bit } else { h.down & !bit };
+        if typ == plat::E_DOWN {
+            if self.held_window(finger).is_none() {
+                h = Held { down: 0, win: w, id: self.m.win.recs[w as usize & (WIN_MAX - 1)].id, x, y };
+            }
+            h.down |= bit;
+        } else if typ == plat::E_UP {
+            h.down &= !bit;
+        }
+        if h.win == w {
+            (h.x, h.y) = (x, y);
+        }
         self.sc.held[finger as usize] = h;
     }
 
@@ -1654,7 +1665,9 @@ impl Ui {
             let (x, y) = (self.sc.sel_x, self.sc.sel_y);
             self.mouse_to(app, x, y);
         } else if let Some(w) = self.held_window(self.pointer_is_finger()) {
-            self.sc.sc_win = w; // (`close window`, `dragover` name another one)
+            // (`close window`, `dragover` name another window, a finger another place)
+            let h = self.sc.held[self.pointer_is_finger() as usize];
+            (self.sc.sc_win, self.sc.sc_x, self.sc.sc_y) = (w, h.x, h.y);
         }
         let (x, y, d) = (self.sc.sc_x, self.sc.sc_y, self.sc.sc_pdata);
         self.inject(app, typ, b, x, y, d);
@@ -1736,8 +1749,9 @@ impl Ui {
             self.sc.sc_pdata = plat::evq_pen_data(p0, pen_type, 0, 0); // pressure P0 at the press
         }
         self.mouse_to(app, bx, by);
-        let d = self.sc.sc_pdata;
-        self.inject(app, plat::E_DOWN, btn, bx, by, d);
+        // (sc_x, sc_y: with another button down the points are those of the window of its press)
+        let (x, y, d) = (self.sc.sc_x, self.sc.sc_y, self.sc.sc_pdata);
+        self.inject(app, plat::E_DOWN, btn, x, y, d);
         self.advance_time(app, hold);
         for i in 1..=steps {
             if pen_type != 0 {
@@ -1751,8 +1765,8 @@ impl Ui {
             self.mouse_to(app, x, y);
             self.advance_time(app, 16);
         }
-        let d = self.sc.sc_pdata;
-        self.inject(app, plat::E_UP, btn, ex, ey, d);
+        let (x, y, d) = (self.sc.sc_x, self.sc.sc_y, self.sc.sc_pdata); // at the end, the last move
+        self.inject(app, plat::E_UP, btn, x, y, d);
         self.sc.script_mods = saved_mods;
         self.sc.sc_pdata = saved_pdata; // (PN1) the pointer's data as before
     }
@@ -2984,14 +2998,14 @@ impl Ui {
                     self.sc.sel_win = win;
                     self.mouse_to(app, a.0, a.1);
                     self.sc.script_mods = mods;
-                    let d = self.sc.sc_pdata;
-                    self.inject(app, plat::E_DOWN, btn, a.0, a.1, d);
+                    let (x, y, d) = (self.sc.sc_x, self.sc.sc_y, self.sc.sc_pdata);
+                    self.inject(app, plat::E_DOWN, btn, x, y, d);
                     for i in 1..=n as i32 {
                         let (x, y) = (a.0 + (b.0 - a.0) * i / n as i32, a.1 + (b.1 - a.1) * i / n as i32);
                         t.push(self.bench_frame(app, |ui, app| ui.mouse_to(app, x, y)));
                     }
-                    let d = self.sc.sc_pdata;
-                    self.inject(app, plat::E_UP, btn, b.0, b.1, d);
+                    let (x, y, d) = (self.sc.sc_x, self.sc.sc_y, self.sc.sc_pdata);
+                    self.inject(app, plat::E_UP, btn, x, y, d);
                     self.sc.script_mods = saved;
                 }
                 Kind::Wheel { at, dy, mods, win } => {
