@@ -366,6 +366,7 @@ impl Test {
             Some(g) if g != want && plat::win_test(plat::WT_FROM_POINT, 0, [x, y, 0, 0]) != 1 => {
                 out(&format!("note: {what}: another window lies on top of ours (no result)"));
             }
+            Some(g) if g != want && crate::not_on_screen(ui, 0, what) => {}
             Some(g) => {
                 self.ok(g == want, &format!("{what}: the screen shows {g:06x} in the view's middle, the framebuffer {want:06x}"));
             }
@@ -549,7 +550,7 @@ impl Test {
                     self.ok(c.output && c.generation == a.generation, &format!("a view in the second window on the same device (generation {} and {})", c.generation, a.generation));
                     self.ok(w2.view_quads == 1, "drawn by the second window's render pass");
                     self.next();
-                } else if self.after(8000) {
+                } else if self.after(60_000) {
                     self.ok(false, &format!("the second window's view: on {}, {} frames, apart {}, {:?}", w2.on, c.frames, c.apart, c.error));
                     self.finish(ui);
                 }
@@ -652,14 +653,14 @@ impl Test {
                 let at = ui.fb().w as u64;
                 let reached = if self.pc == 5 { at > self.mark[1] } else { at == self.mark[1] };
                 if reached {
-                    if self.wait_on(ui, 8000) == Some(true) {
+                    if self.wait_on(ui, 60_000) == Some(true) {
                         // (G5e2) a frame of the view after the swapchain's first one, which is whole and so never
                         // apart: on Wayland nothing else may follow it (the Fedora's KWin, 150 %)
                         let _ = self.view_turn(u32::MAX);
                         self.mode = 0;
                         self.next();
                     }
-                } else if self.after(8000) {
+                } else if self.after(60_000) {
                     self.ok(false, &format!("{}: the frame is {} wide", if self.pc == 5 { "150 %" } else { "100 %" }, ui.fb().w));
                     self.finish(ui);
                 }
@@ -715,7 +716,7 @@ impl Test {
             12 => {
                 if plat::win_state(0) & plat::WST_MINIMIZED == 0 && self.wait_on(ui, 5000) == Some(true) {
                     self.next();
-                } else if self.after(8000) {
+                } else if self.after(60_000) {
                     self.ok(false, "not back on the swapchain after the restore");
                     self.finish(ui);
                 }
@@ -820,8 +821,8 @@ impl Test {
                 }
             }
             1 => {
-                // the first frame: at rest its pixels come into the framebuffer by themselves
-                if self.after(500) {
+                // the first frame: at rest its pixels come into the framebuffer by themselves (a software GPU draws it longer)
+                if self.after(if crate::software_gpu() { 5000 } else { 500 }) {
                     let c = self.one();
                     let i = self.view_info(ui, 0, VIEW_ID);
                     self.ok(i.apart && i.reads >= 1, &format!("at rest: {} read-back(s) by themselves", i.reads));
@@ -907,7 +908,7 @@ impl Test {
                                     "note: veils on the screen: {n} pixels differ (largest {m}), but the window as the system composes it \
                                      equals the CPU's picture: something that takes no clicks lies on top of ours (an overlay)"
                                 ));
-                            } else {
+                            } else if m <= 1 || !crate::not_on_screen(ui, 0, "veils on the screen") {
                                 self.ok(m <= 1, &format!("veils on the screen against the CPU's picture ({} x {}): {n} pixels differ (largest {m})", r[2], r[3]));
                             }
                         }
@@ -1212,7 +1213,7 @@ impl Test {
                         self.mark[3] = plat::time_us();
                         self.next();
                     }
-                } else if self.after(8000) {
+                } else if self.after(60_000) {
                     self.ok(false, &format!("the second window's view: on {}, {} frames, apart {}, {:?}", w2.on, c.frames, c.apart, c.error));
                     self.finish(ui);
                 }

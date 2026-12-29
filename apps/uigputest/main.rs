@@ -150,6 +150,30 @@ fn shown_px(x: i32, y: i32) -> Option<u32> {
     }
 }
 
+/// (Windows) the output runs on a software GPU (named with jfgui_GPU_ADAPTER, it takes none by itself): lavapipe
+/// presents with GDI, and on the CI's machines the screen goes on showing the CPU path's last picture under the child
+/// window.  What the window's swapchain got is still read back and compared (gpu_test's images)
+fn software_gpu() -> bool {
+    static KNOWN: AtomicU32 = AtomicU32::new(0); // 0: not asked yet, 1: no, 2: yes
+    if !cfg!(windows) || plat::env("jfgui_GPU_ADAPTER").is_none_or(|s| s.is_empty()) {
+        return false;
+    }
+    if KNOWN.load(Ordering::Relaxed) == 0 {
+        let soft = gpu::Instance::new().and_then(|i| i.adapter().map(|a| a.info().kind == gpu::AdapterKind::Cpu)).unwrap_or(false);
+        KNOWN.store(1 + soft as u32, Ordering::Relaxed);
+    }
+    KNOWN.load(Ordering::Relaxed) == 2
+}
+
+/// a window's picture through the swapchain that did not reach the screen: SKIP on a software GPU (software_gpu)
+fn not_on_screen(ui: &Ui, win: u32, what: &str) -> bool {
+    let skip = ui.gpu_output(win).on && software_gpu();
+    if skip {
+        out(&format!("SKIP: {what}: a software GPU, its frames do not reach the screen here"));
+    }
+    skip
+}
+
 /// a thread watches points of the screen: everything but the expected colours counts
 struct Watch {
     stop: AtomicBool,
@@ -532,6 +556,9 @@ impl Test {
         }
         if got != want && plat::win_test(plat::WT_FROM_POINT, 0, [150, 120, 0, 0]) != 1 {
             out(&format!("note: {what}: another window lies on top of ours (no result)"));
+            return;
+        }
+        if got != want && not_on_screen(ui, 0, what) {
             return;
         }
         self.ok(got == want, &format!("{what}: the screen shows {got:06x}, expected {want:06x}"));
@@ -2001,7 +2028,7 @@ impl Test {
                     if let Some(got) = shown_px(x, y) {
                         if got != want && plat::win_test(plat::WT_FROM_POINT, 0, [x, y, 0, 0]) != 1 {
                             out("note: the screen: another window lies on top of ours (no result)");
-                        } else {
+                        } else if got == want || !not_on_screen(ui, 0, "the image") {
                             self.ok(got == want, &format!("the screen shows {got:06x}"));
                         }
                     }

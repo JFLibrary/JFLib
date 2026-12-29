@@ -172,8 +172,15 @@ jobs:
           New-Item -Force HKLM:\SOFTWARE\Khronos\Vulkan\Drivers | Out-Null
           New-ItemProperty -Force -Path HKLM:\SOFTWARE\Khronos\Vulkan\Drivers -Name $json -PropertyType DWord -Value 0 | Out-Null
           "driver: $json"
+      # the runner's desktop is 1024 x 768: too small for uigputest's window at 150 %
+      - name: A larger desktop
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "Set-DisplayResolution: $_" }
+          Add-Type -AssemblyName System.Windows.Forms
+          "desktop: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)"
       # the UI's own output takes no software GPU unless it is named (gpu::Instance::adapters_low_power): uigputest is
-      # there to test that output, the others have a device of their own for their pictures
+      # there to test that output, the others have a device of their own for their pictures.  uigputest --test hwnd at
+      # the end prints what the screen shows of a swapchain's frames here
       - name: The scripts of the apps with GPU pictures in windows
         run: |
           $bad = @()
@@ -186,6 +193,7 @@ jobs:
           }
           $env:jfgui_GPU_ADAPTER = $null
           build\win\gputest.exe --info | Select-Object -First 12
+          build\win\uigputest.exe --test hwnd | Out-Host
           if ($bad) { "failed: $bad"; exit 1 }
           exit 0
       - uses: actions/upload-artifact@v4
