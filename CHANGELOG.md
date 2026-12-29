@@ -633,6 +633,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
 - **ui:** Headless runs (`--script`, `--shot`, `--agent-json`, `--agent-mcp`, `ui::Runtime::new`) open no microphone: a `plat::audio::Capture` hears silence from `App::init` on, also when `jfgui_AUDIO_INPUT` is not set and no `ui.beep` came before (only `build_rs.py test` was safe); `jfgui_AUDIO_INPUT` still names something else, and its new value `device` the microphone after all; playing (`Stream`, `play`, `play_file`, `sound`) is unchanged
 - **cargo-jflib:** `cargo jflib test` opens no microphone: the programs it starts get `jfgui_AUDIO_INPUT=silence` unless the variable names something else, as with `build_rs.py test`; so a script with `#!args --test X`, whose program starts no UI, hears silence too
+- **ui:** A session with `--agent-json` or `--agent-mcp` has nothing but responses on standard output: what a headless run prints instead of doing it (`sound: ...`, `tray: ...`, `taskbar: ...`, `ui_open_url: ...`) and what the app writes with `plat::write_stdout` goes to standard error, from before `App::init` on; it stood between the JSON lines before
+- **agent_io:** `agent_io::serve_stdio` has standard output for its responses alone: `plat::write_stdout` goes to standard error as long as it runs
 
 ### Security
 
