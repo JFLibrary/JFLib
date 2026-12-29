@@ -326,6 +326,8 @@ pub const ST_ON_ACCENT: u32 = 512;
 pub const ST_MENU: u32 = 1024;
 /// Rounded identity/action button; supporting styles use a circular or pill surface.
 pub const ST_ROUND: u32 = 2048;
+/// menu_item: the row can have a check mark (as CF_CHECKABLE for commands)
+pub const ST_CHECKABLE: u32 = 4096;
 
 // ------------------------------------------------------------------ built-in commands (App::command ids)
 pub const UIC_CLOSE: u32 = 0x7FFF_0001; // window close requested: return true to keep the window
@@ -560,6 +562,9 @@ pub const FL_OVER: u32 = 32;
 pub const CF_DISABLED: u32 = 1;
 pub const CF_CHECKED: u32 = 2;
 pub const CF_HIDDEN: u32 = 4;
+/// the command can have a check mark (a toggle, one of several choices): its menu keeps the column
+/// for the marks also while none is set, so the labels stay where they are
+pub const CF_CHECKABLE: u32 = 8;
 pub const FD_OPEN: u32 = 0;
 pub const FD_SAVE: u32 = 1;
 pub const FD_FOLDER: u32 = 2;
@@ -747,7 +752,8 @@ pub const MIF_OPEN: u32 = 8;
 pub const MIF_SELECTED: u32 = 16;
 pub const MIF_LIST: u32 = 32;
 pub const MIF_TWOCOL: u32 = 64;
-pub const MIF_NOCOL: u32 = 128; // no row of the flyout has an icon or a check mark: a style may leave the column out
+pub const MIF_NOCOL: u32 = 128; // no row of the flyout has an icon or can have a check mark: a style may leave the column out
+pub const MIF_CHECKABLE: u32 = 256; // the row can have a check mark (CF_CHECKABLE, ST_CHECKABLE)
 // (JD27) the rows of a Mi::List (Ui::menu_list_flags: one byte per row)
 pub const ML_CHILD: u8 = 1; // in the submenu of the nearest row before it without ML_CHILD (Visio's FlyoutChild)
 pub const ML_SEP: u8 = 2; // a separator line above the row (Visio's BeginGroup)

@@ -21,15 +21,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD43) `SEF_POINTS` (shape_edit): a shape whose connection points alone take glue (Visio's GlueType 8); a dynamic end dragged into it shows and takes its nearest connection point instead of the whole shape
 - (JD50) Stencil panel: `SD_DIRTY` (a "*" after the title), a pencil before the title of an `SD_EDITABLE` stencil (`StencilLabels::editing`, `changed` as the description), `StencilPanel::other_kinds` with `StencilEvent::DroppedData` (other drags onto an editable stencil), `StencilEvent::TileKey` (Del, F2, Ctrl+C/X/V/A, Ctrl+Left/Right on a tile); `drag_begin(id, data)` (an internal drag started by a widget with gestures of its own); `SeState::cancel_gesture`
 - The permission page names `audio.input`: "Das Mikrofon benutzen" / "Use the microphone", in all the library's languages
+- `CF_CHECKABLE` (`cmd_state`) and `ST_CHECKABLE` (`menu_item`): a menu row that can have a check mark; its menu keeps the column for the marks also while none is set. The lists of the rich-text editor's toolbar use it
+- `MIF_NOCOL`: menu rows carry it while no row of their flyout has an icon or can be checked, so a style may leave the column for them out (`jflib-style-winui` does); `MIF_CHECKABLE`
 
 ### Changed
 
 - (JD20) `ui.shape_edit`: `SeModel::order` -- the top-level shapes' keys in reading order: Tab and Shift+Tab go through them in that order and `shape_edit_sems` gives screen readers their records so (empty: the order of `shapes`, as before), a group's subshapes right after it; a record's value is its place in that order; `SeModel::reading()`. `shape_edit_sems`' label callback returns the name and a description (`(String, String)`; the description becomes the record's `desc`)
 - (JD22) `RulerEv` has the variants `Origin`, `OriginCancel` and `OriginReset`: code that matches it exhaustively needs arms for them
-- Menu rows carry `MIF_NOCOL` while no row of their flyout has an icon or a check mark, so a style may leave the column for them out (`jflib-style-winui` does)
 
 ### Fixed
 
+- `popup_open_at` on an open popup: the columns for icons and check marks follow the rows of the new place; they kept those of the menu before
 - `number_box_f`, `slider_f` and `prop_slider_f` with a minimum that is no multiple of the step snap to the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); they counted from the minimum, so a typed 120 became 121, and 10 became 10.01 with a minimum of 0.01 -- with the keyboard as in scripts. Ranges whose minimum is a multiple of the step, or that are whole steps long (0.5 .. 10.5 by 1), are as before
 - `font_picker` and `font_dialog`: a typed size keeps its decimal (10.5 became 11); the arrow keys go by whole points from there
 - Windows: the frame DWM draws around a window (the caption of a window with the system's frame, Windows 11's border) stayed light in the dark theme. The OS windows ask DWM for frames as dark as the theme now (`plat::set_frame_dark`; the border's colour stays the system's, and where DWM has no dark frames nothing changes) and switch with it (`theme_set`, the system's setting, high contrast). A theme known before the main window is made (`AF_DARK` / `AF_LIGHT`, `--theme`, the system's setting with high contrast and `jfgui_THEME`, which are read before the window on Windows now) gives it its frame before it is shown; one `App::init` chooses (a saved theme) comes after the window is shown, so its first frame can still be light.

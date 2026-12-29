@@ -31,7 +31,8 @@
 //                                       the last widget opens `menu`
 //   context_target() -> id              the widget whose context menu is open
 //   menu_item(id, label) -> EV          row inside a flyout (next_icon, next_flags
-//                                       ST_DISABLED / ST_CHECKED); activation closes popups
+//                                       ST_DISABLED / ST_CHECKED / ST_CHECKABLE); activation
+//                                       closes popups
 //   menu_item_keys(id, label, keys) -> EV   the same with the text of its keys at the row's
 //                                       end, for keys the app's own widgets handle (IDE1)
 //   key_text(vk, mods) -> "Strg+Umschalt+S"   a key as the accelerator texts write it
@@ -81,7 +82,7 @@ const PPF_POINT: u32 = 4; // anchored to a fixed point
 const PPF_QUIET: u32 = 8; // focusid without the focus visual
 const PPF_TWOCOL: u32 = 16; // a checked row with an icon: check column + icon column (U1)
 const PPF_SCROLLED: u32 = 32; // (U3) a scrolling combo list was scrolled to its selection
-const PPF_COL: u32 = 64; // a row with an icon or a check mark: the flyout has a column for them
+const PPF_COL: u32 = 64; // a row with an icon or that can be checked: the flyout has a column for them
 
 const FLN_MAX: usize = 8; // flyouts inside each other (fixed: nesting; deeper: limit_hit)
 const CST_LIMIT: usize = 1536; // at most this many commands with a state
@@ -389,6 +390,11 @@ fn mnem_find(mn: &[u8], vk: u32) -> i32 {
     mn.iter().position(|&m| m != 0 && m as u32 == vk).map_or(-1, |i| i as i32)
 }
 
+// check_flags(CF_*): the MIF_* of a row with that command state: checked, can be checked
+fn check_flags(cf: u32) -> u32 {
+    (if cf & CF_CHECKED != 0 { MIF_CHECKED } else { 0 }) | if cf & CF_CHECKABLE != 0 { MIF_CHECKABLE } else { 0 }
+}
+
 // is_alnum_vk(vk): VK '0'..'9' / 'A'..'Z'
 fn is_alnum_vk(vk: u32) -> bool {
     vk.wrapping_sub(0x30) <= 9 || vk.wrapping_sub(0x41) <= 25
@@ -662,6 +668,11 @@ impl Ui {
         let i = self.pp_find(id);
         if i >= 0 {
             let e = &mut self.wp.popup.pp[i as usize];
+            if (e.flags & PPF_POINT == 0 || e.anchor != [x, y, 0, 0]) && e.flags & (PPF_COL | PPF_TWOCOL) != 0 {
+                // moved: often another item's menu, its rows decide about the columns anew
+                e.flags &= !(PPF_COL | PPF_TWOCOL);
+                self.repass = true;
+            }
             e.flags |= PPF_POINT;
             e.anchor = [x, y, 0, 0];
         }
@@ -1263,17 +1274,19 @@ impl Ui {
     fn mitem(&mut self, id: u32, label: &str, icon: u32, accel: Option<&str>, mflags: u32) -> u32 {
         let mut mf = mflags;
         // (U1) WinUI: a flyout with a checked row that has an icon shows a check column and
-        // an icon column (MIF_TWOCOL); one without any icon or check has no column at all
-        // (MIF_NOCOL, for the styles that follow it).  The flags live in the flyout's popup
-        // entry; a row that needs more than the pass had so far asks for another one
+        // an icon column (MIF_TWOCOL); one without any icon and any row that can be checked has
+        // no column at all (MIF_NOCOL, for the styles that follow it).  The flags live in the
+        // flyout's popup entry; a row that needs more than the pass had so far asks for another
+        // one.  A row that is not marked as checkable counts from its first check mark on
         let lv = self.wp.popup.fl_level.wrapping_sub(1);
         if (lv as i32) >= 0 && mf & MIF_LIST == 0 && lv < self.wp.popup.pp_n {
             let e = &mut self.wp.popup.pp[lv as usize];
-            if mf & MIF_CHECKED != 0 && icon != 0 && e.flags & PPF_TWOCOL == 0 {
+            let check = mf & (MIF_CHECKED | MIF_CHECKABLE) != 0;
+            if check && icon != 0 && e.flags & PPF_TWOCOL == 0 {
                 e.flags |= PPF_TWOCOL;
                 self.repass = true;
             }
-            if (mf & MIF_CHECKED != 0 || icon != 0) && e.flags & PPF_COL == 0 {
+            if (check || icon != 0) && e.flags & PPF_COL == 0 {
                 e.flags |= PPF_COL;
                 self.repass = true;
             }
@@ -1330,9 +1343,7 @@ impl Ui {
         if cf & CF_DISABLED != 0 {
             mf |= MIF_DISABLED;
         }
-        if cf & CF_CHECKED != 0 {
-            mf |= MIF_CHECKED;
-        }
+        mf |= check_flags(cf);
         let (label, icon) = match c {
             Some(c) => (c.label, c.icon),
             None => ("?", 0),
@@ -1346,7 +1357,7 @@ impl Ui {
     }
 
     /// ui_menu_item(id, label) -> EV_*: menu row inside a flyout (next_icon; next_flags
-    /// ST_DISABLED / ST_CHECKED); activation closes every popup
+    /// ST_DISABLED / ST_CHECKED / ST_CHECKABLE); activation closes every popup
     #[cfg_attr(jfgui_dev, track_caller)]
     pub fn menu_item(&mut self, id: u32, label: &str) -> u32 {
         let _src = self.src_scope();
@@ -1357,6 +1368,9 @@ impl Ui {
         }
         if f & ST_CHECKED != 0 {
             mf |= MIF_CHECKED;
+        }
+        if f & ST_CHECKABLE != 0 {
+            mf |= MIF_CHECKABLE;
         }
         let icon = self.take_icon();
         let ev = self.mitem(id, label, icon, None, mf);
@@ -1378,6 +1392,9 @@ impl Ui {
         }
         if f & ST_CHECKED != 0 {
             mf |= MIF_CHECKED;
+        }
+        if f & ST_CHECKABLE != 0 {
+            mf |= MIF_CHECKABLE;
         }
         let icon = self.take_icon();
         let ev = self.mitem(id, label, icon, if keys.is_empty() { None } else { Some(keys) }, mf);
@@ -1590,7 +1607,7 @@ impl Ui {
                         let s = items.get(r.k).map_or("", |s| s.as_str());
                         // the row's state like a command's (cmd_state(base + k, CF_*))
                         let cf = self.cmd_flags(id);
-                        let mut mf = if cf & CF_CHECKED != 0 { MIF_CHECKED } else { 0 } | if cf & CF_DISABLED != 0 { MIF_DISABLED } else { 0 };
+                        let mut mf = check_flags(cf) | if cf & CF_DISABLED != 0 { MIF_DISABLED } else { 0 };
                         if r.kids.is_empty() {
                             let ev = self.mitem(id, s, 0, None, mf);
                             if ev & EV_ACT != 0 {
@@ -1780,7 +1797,7 @@ impl Ui {
                 self.menu_sep();
             }
             let cf = self.cmd_flags(*id);
-            let mf = if cf & CF_CHECKED != 0 { MIF_CHECKED } else { 0 } | if cf & CF_DISABLED != 0 { MIF_DISABLED } else { 0 };
+            let mf = check_flags(cf) | if cf & CF_DISABLED != 0 { MIF_DISABLED } else { 0 };
             let ev = self.mitem(*id, s, 0, None, mf);
             if ev & EV_ACT != 0 && !activated {
                 activated = true;
