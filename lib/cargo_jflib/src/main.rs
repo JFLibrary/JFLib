@@ -35,6 +35,7 @@ mod notices;
 mod package;
 mod pkgmeta;
 mod png;
+mod sbom;
 mod sha256;
 mod sign;
 mod update;
