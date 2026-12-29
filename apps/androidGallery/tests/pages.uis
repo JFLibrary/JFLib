@@ -35,7 +35,9 @@ click #1040
 expect #1040 value 50
 expect text:"Wert: 50 %" exists
 shot build/shots/androidGallery/buttons.png
-expect #1000 rect 16 * 358 44
+# (a phone's page keeps its whole width, elsewhere 12 DIP are the scroll bar's)
+only ios, android: expect #1000 rect 16 * 358 44
+only !ios, !android: expect #1000 rect 16 * 346 44
 size 390 780
 # back by the bar
 click #930
@@ -45,11 +47,13 @@ expect #1000 missing
 # ---- the card at the end of the start page; back on it the position is the same
 wheel 100,700 -6000
 wait 50
-expect "Randfälle" rect 36 * 318 48
+only ios, android: expect "Randfälle" rect 36 * 318 48
+only !ios, !android: expect "Randfälle" rect 36 * 306 48
 click button:"Container"
 expect #5000 exists
 key esc
-expect "Randfälle" rect 36 * 318 48
+only ios, android: expect "Randfälle" rect 36 * 318 48
+only !ios, !android: expect "Randfälle" rect 36 * 306 48
 # (G6e3: the page "2D-Zeichnung" makes the card a row longer, its second row lies above the view at the end: two notches up)
 wheel 100,400 240
 wait 50

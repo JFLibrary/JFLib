@@ -392,8 +392,8 @@ erreicht `tools/tls_web_check.py` die öffentlichen Server aus der Shell und aus
   `rt::kernel`: TCP, UDP, IPv4, IPv6, Timeouts, `SO_PEERCRED`). Namen über Bionics `getaddrinfo` (`resolve_system`,
   dieselbe Liste wie bei Apple, aber mit Bionics `struct addrinfo`), das `netd` fragt: privates DNS, VPN, das Netz der
   App, `/system/etc/hosts`. `dns_servers()` ist leer (`netd` behält sie), `hostname()` aus Bionics `gethostname`.
-  Die Schnittstellen ohne Netlink und ohne MAC-Adressen: IPv4 über `SIOCGIFCONF`, IPv6 aus `/proc/net/if_inet6`, wo
-  die App es lesen darf, `if_index` über `/sys/class/net/NAME/ifindex`, sonst `SIOCGIFINDEX`; Dateien von `/proc` und
+  Die Schnittstellen ohne eigenes Netlink und ohne MAC-Adressen: IPv4 über `SIOCGIFCONF`, IPv6 über Bionics
+  `getifaddrs` (seit 2026-12-29, Fund 1), `if_index` über `/sys/class/net/NAME/ifindex`, sonst `SIOCGIFINDEX`; Dateien von `/proc` und
   `/sys` über den echten Pfad (`proc_file` aus AN1), nicht über die Namen von `android_files.rs`.
 - Unix-Sockets bleiben auf Android vorerst weg: Pfad, Aufräumen und `socket_id` brauchen `plat::fs` (AN3).
 - **Ohne `INTERNET`** bekommt die App keinen IPv4- oder IPv6-Socket. Der Code ist nicht überall derselbe: EACCES,
@@ -455,11 +455,10 @@ Linux: ohne Staple kein Widerruf), incomplete-chain „not trusted“ (wie macOS
 
 Funde:
 
-1. **Im App-Prozess keine IPv6-Adressen.** `/proc/net/if_inet6` darf eine App nicht lesen (seit Android 10), also
-   liefert `local_addrs()` dort nur IPv4 (`SIOCGIFCONF`); in der Shell kommen die IPv6-Adressen mit. `dns` übergeht
-   deshalb im APK die drei Prüfungen mit einem Namensserver auf einer link-lokalen Adresse. Ohne Netlink gibt es
-   keinen anderen Weg; Bionics `getifaddrs` fragt per `RTM_GETADDR`, was Apps noch dürfen (nur `bind` und
-   `RTM_GETLINK` sind gesperrt). Ob `local_addrs` das als Ausweg nehmen soll, ist offen (Entscheidung „ohne Netlink“).
+1. **Im App-Prozess keine IPv6-Adressen, behoben.** `/proc/net/if_inet6` darf eine App nicht lesen (seit Android 10),
+   also lieferte `local_addrs()` dort nur IPv4 (`SIOCGIFCONF`); in der Shell kamen die IPv6-Adressen mit. Entschieden
+   am 2026-12-29: `local_addrs` und `interfaces` nehmen für IPv6 Bionics `getifaddrs`. Das fragt per `RTM_GETADDR`,
+   was Apps noch dürfen (nur `bind` und `RTM_GETLINK` sind gesperrt); `plat` selbst spricht weiter kein Netlink.
 2. **EPERM statt EACCES.** Ohne `INTERNET` lehnen Android 15 (Emulator) und Android 16 (A56) `socket()` mit EPERM
    ab, nicht mit EACCES wie im Plan (Fallen); `plat::net` nimmt beide.
 3. **`policy::tid()` war auf Android immer 0**, obwohl es seit AN1 Threads gibt; behoben (siehe oben).
@@ -831,12 +830,27 @@ vorher):
   („Welt ␣“ am Absatzende). Das ist ihr Verhalten: Androids eigenes `EditText` mit demselben `EditorInfo` bekommt in
   einer kleinen Referenz-App dasselbe `commitText(" ")`.
 
+**Leerzeichen am Zeilenende** (jfWord auf jeder Plattform, beim Nachtest gefunden, behoben 2026-12-17): ein
+Leerzeichen am Zeilenende hatte für die Einfügemarke keine Breite. Ein Tipp hinter die Zeile setzte sie davor
+(„neu ␣“, dann „x“ ergab „neux“), ein getipptes Leerzeichen bewegte sie erst mit dem nächsten Buchstaben. Jetzt steht
+sie hinter jedem Leerzeichen an ihrem Platz (`doc_layout`: `Line::trailing`; `trailing_spaces.uis`). Auf dem A56
+geprüft am 2026-12-29 (auf Zuruf des Nutzers, Stand origin/main 051a280df, `org.jfreund.jfword.a56test`, jede Taste
+auf der Samsung-Tastatur getippt, eine Runde je Fall; danach deinstalliert, keine Datei gespeichert, die Dateinamen in
+`/sdcard` und `Download` wie vorher):
+
+- Ein Leerzeichen am Absatzende rückt die Einfügemarke sofort um seine Breite weiter.
+- Einfügemarke an den Zeilenanfang, dann ein Tipp weit hinter „neu ␣“ und „x“: „neu x“.
+- Ein angetippter Vorschlag („hal“ → „hallo“): die Marke steht hinter dem Leerzeichen, das die Tastatur selbst
+  setzt, „welt“ schließt mit genau einem Leerzeichen an.
+- Zentriert („mitte ␣“) und rechtsbündig („mitte x ␣“, das Leerzeichen hängt in den Rand): erst ein Tipp vor das
+  Wort (die Marke steht dort), dann hinter das Zeilenende und ein Buchstabe ergibt „mitte x“ bzw. „mitte x y“.
+- Gegenprobe nach „hallo welt ␣“: Enter setzt die Marke an den Anfang der neuen Zeile, das Leerzeichen bleibt oben;
+  Löschen verbindet die Absätze wieder (Marke hinter dem Leerzeichen), ein zweites Löschen nimmt das Leerzeichen.
+- Nebenbei: jfWord hat kein Tastenkürzel für die Ausrichtung (Strg+E zentriert nicht wie in Word; danach war der
+  Tabstopp-Knopf am Lineal hervorgehoben); zentriert wurde über das Menüband.
+
 Offen nach AN5:
 
-- jfWord auf jeder Plattform, beim Nachtest gefunden, behoben 2026-12-17, auf dem Telefon noch nicht nachgesehen: ein
-  Leerzeichen am Zeilenende hatte für die Einfügemarke keine Breite. Ein Tipp hinter die Zeile setzte sie davor
-  („neu ␣“, dann „x“ ergab „neux“), ein getipptes Leerzeichen bewegte sie erst mit dem nächsten Buchstaben. Jetzt
-  steht sie hinter jedem Leerzeichen an ihrem Platz (`doc_layout`: `Line::trailing`; `trailing_spaces.uis`).
 - Den Vorschlagstext zeigen Textfelder und `ui.textbox_surface` auf Android als normalen Text (ersetzt, nicht
   unterstrichen): der Spiegel gibt Rust den Bereich des Vorschlags nicht mit.
 - Ein selbst gezeichnetes Feld gibt der Tastatur keinen Text um die Einfügemarke (die Tastatur sieht nur ihren

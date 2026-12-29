@@ -2069,12 +2069,12 @@ fn h2_client_waits(t: &mut T) {
         // the deadline goes with the preface on a connection made in time; one that is not keeps it to its
         // end (TLS's goodbye does not wait past it either)
         t.eq("... the deadline taken off a connection made in time, left on one that was not", (left, *slow_by.lock()), (None, Some(t1 + 200_000)));
-        // an upload whose deadline passes between two pieces (60 ms each): the connection let go then writes
+        // an upload whose deadline passes between two pieces (PAUSE_MS each): the connection let go then writes
         // neither the rest nor a GOAWAY, and its end does not wait
         let p = peer(Takes::Pause);
         let (calls, by) = (p.calls.clone(), p.by.clone());
         if let Ok(c) = netio::h2::H2Client::new(alloc::boxed::Box::new(p), 5000) {
-            let deadline = Some(plat::time_us() + 100_000);
+            let deadline = Some(plat::time_us() + PAUSE_MS as u64 * 1700);
             let fields = netio::h2::request_fields("POST", "http", "localhost", "/echo", &netio::http::Headers::new());
             let r = c.open(&fields, &alloc::vec![1u8; 65_000], deadline);
             let head = r.as_ref().ok().map(|id| {
@@ -2088,7 +2088,7 @@ fn h2_client_waits(t: &mut T) {
             let ms = (plat::time_us() - t2) / 1000;
             let after = calls.lock().split_off(before);
             let late = r.is_err() || head.is_some_and(|h| h.is_err());
-            t.check(&format!("an upload's deadline passed with pieces left: the connection goes without them ({before} writes before, then {after:?} in {ms} ms)"), late && (2..5).contains(&before) && after == ["shutdown"] && ms < 50 && by.lock().is_some());
+            t.check(&format!("an upload's deadline passed with pieces left: the connection goes without them ({before} writes before, then {after:?} in {ms} ms)"), late && (2..5).contains(&before) && after == ["shutdown"] && ms < PAUSE_MS as u64 && by.lock().is_some());
         } else {
             t.check("an upload's deadline: the connection", false);
         }
@@ -2098,7 +2098,7 @@ fn h2_client_waits(t: &mut T) {
         let p = peer(Takes::Pause);
         let wrote = p.wrote.clone();
         if let Ok(c) = netio::h2::H2Client::new(alloc::boxed::Box::new(p), 5000) {
-            let deadline = Some(plat::time_us() + 100_000);
+            let deadline = Some(plat::time_us() + PAUSE_MS as u64 * 1700);
             let fields = |m: &str| netio::h2::request_fields(m, "http", "localhost", "/echo", &netio::http::Headers::new());
             let late = c.open(&fields("POST"), &alloc::vec![1u8; 65_000], deadline).and_then(|id| {
                 let h = c.head(id, deadline).map(|h| h.0);
@@ -2131,11 +2131,11 @@ fn h2_client_waits(t: &mut T) {
             let fields = |m: &str| netio::h2::request_fields(m, "http", "localhost", "/echo", &netio::http::Headers::new());
             // (the first request reads the SETTINGS)
             let one = c.open(&fields("GET"), &[], None).is_ok_and(|id| {
-                let h = c.head(id, Some(plat::time_us() + 100_000));
+                let h = c.head(id, Some(plat::time_us() + PAUSE_MS as u64 * 1700));
                 c.finish(id);
                 h.is_err()
             });
-            let deadline = Some(plat::time_us() + 100_000);
+            let deadline = Some(plat::time_us() + PAUSE_MS as u64 * 1700);
             let late = c.open(&fields("POST"), &alloc::vec![1u8; 300_000], deadline).is_ok_and(|id| {
                 let h = c.head(id, deadline);
                 c.finish(id);
@@ -2539,6 +2539,10 @@ enum Takes {
     Held,
 }
 
+/// how long a peer of Takes::Pause takes for a write.  A deadline of 1.7 times this passes in the second one,
+/// also where a system ends each wait 100 ms late
+const PAUSE_MS: u32 = 240;
+
 /// such a peer, with what it took, the write timeouts set in turn, the write deadline set now and the calls
 /// that write or end
 struct WriteFor {
@@ -2578,7 +2582,7 @@ impl netio::Stream for WriteFor {
                 late()
             }
             Takes::Pause => {
-                plat::sleep_ms(60);
+                plat::sleep_ms(PAUSE_MS);
                 self.wrote.lock().extend_from_slice(b);
                 Ok(())
             }

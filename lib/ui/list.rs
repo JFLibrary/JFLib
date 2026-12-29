@@ -7,10 +7,11 @@
 //        PAD_n ...  Mouse wheel (the system's lines of 16 DIP per notch -- 48 DIP with three --
 //        smooth; a touchpad's pixels at once), overlay scroll bars (2 DIP, 6 DIP
 //        while pointed at, draggable thumb, click on the track pages), Tab focus is scrolled
-//        into view.  A style whose bars stay visible (netlab) keeps their room free right of
-//        the content of a view that scrolls only vertically, always, so nothing moves when
-//        the bar comes (StyleList::scrollbar_room; views that also scroll sideways keep
-//        floating bars).
+//        into view.  JFLib's styles keep their bar's room free right of the content of a view
+//        that scrolls only vertically, overflowing or not, so nothing moves when the bar comes
+//        (StyleList::scrollbar_room; a style without it, 0, has bars that float over the
+//        content).  No room: SC_NOBAR, views that also scroll sideways, a compact navigation
+//        pane, phones and tablets.
 //   scroll_end()
 //   scroll_to(id, x, y)                    jump to a position in DIP (-1 keeps that axis)
 //   scroll_pos(id) -> (x, y)               current position in DIP
@@ -69,6 +70,7 @@ use super::{Sp, Ui};
 // share the last record, limit_hit warns)
 const SCROLL_MAX: usize = 8;
 pub(crate) const SCR_F_LIST: u32 = 0x4000_0000; // internal: the list emits the semantic record itself
+pub(crate) const SCR_F_FLOAT: u32 = 0x2000_0000; // internal: no room for the bar, it floats (a compact navigation pane)
 const LIST_MAX: usize = 4;
 const EXP_MAX: usize = 16;
 /// tab widths on the stack; more tabs (any number) use the heap
@@ -322,6 +324,19 @@ impl Ui {
         self.slot(e.id).measw
     }
 
+    // scr_room(flags) -> what a view with these flags keeps free right of its content (px): a style
+    // whose bar stays visible keeps the bar's room in a view that scrolls only vertically, whether
+    // it overflows or not (as CSS's scrollbar-gutter: stable): nothing moves when the bar comes, no
+    // pass is lost to it.  None without a bar (SC_NOBAR), none on a phone or a tablet: fingers see
+    // no bar.  (data.rs, hexview.rs lay out their columns before it too)
+    pub(crate) fn scr_room(&mut self, flags: u32) -> i32 {
+        if scr_axes(flags) != 1 || flags & (SC_NOBAR | SCR_F_FLOAT) != 0 || self.mobile() {
+            return 0;
+        }
+        let st = self.style;
+        st.scrollbar_room(self).max(0)
+    }
+
     // scr_open(id, flags, hbflags) -> EV of the viewport hit box: places the viewport (a
     // clipped box), pushes the scroll entry, registers the viewport hit box (behave when
     // hbflags has HB_FOCUS, else a plain hit box)
@@ -332,12 +347,8 @@ impl Ui {
             bf |= BOX_V; // vertical (or both): children top to bottom
         }
         self.box_begin(id, bf, 0);
-        // a style whose bar stays visible keeps the bar's room free right of the content of a
-        // view that scrolls only vertically, whether it overflows or not (as CSS's
-        // scrollbar-gutter: stable): nothing moves when the bar comes, no pass is lost to it
-        let st = self.style;
-        let room = st.scrollbar_room(self);
-        if room > 0 && axes == 1 {
+        let room = self.scr_room(flags);
+        if room > 0 {
             if let Some(b) = self.wp.lay.boxes.last_mut().filter(|b| b.id == id) {
                 b.len[0] = b.len[0].wrapping_sub(room).max(0);
                 b.gutter = room;

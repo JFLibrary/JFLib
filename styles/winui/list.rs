@@ -2,7 +2,7 @@
 //                                                                  [styles/winui/list.s]
 //
 //   focus_rect(x, y, w, h)              focus visual drawn on a rectangle (rows, tabs, headers)
-//   scrollbar_thickness / margin / min_thumb -> px, scrollbar(sp)
+//   scrollbar_thickness / margin / min_thumb / room -> px, scrollbar(sp)
 //   list_drop_line(sp), list_row(sp)
 //   tab_metrics(sp), tab(sp), tab_pill(sp)
 //   expander_size(sp), expander_header(sp), expander_body(sp)
@@ -30,6 +30,9 @@ impl StyleList for WinUi {
     }
     fn scrollbar_min_thumb(&self, ui: &mut Ui) -> i32 {
         ui.dp(THUMB_MIN_DIP)
+    }
+    fn scrollbar_room(&self, ui: &mut Ui) -> i32 {
+        self.scrollbar_thickness(ui) // the thumb stays visible: the content ends before the bar
     }
     fn scrollbar(&self, ui: &mut Ui, sp: &Sp) {
         scrollbar(ui, sp)

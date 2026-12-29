@@ -2789,10 +2789,11 @@ list -- scroll views, scroll bars, lists, tabs and expanders (WinUI 3 style)
        PAD_n ...  Mouse wheel (the system's lines of 16 DIP per notch -- 48 DIP with three --
        smooth; a touchpad's pixels at once), overlay scroll bars (2 DIP, 6 DIP
        while pointed at, draggable thumb, click on the track pages), Tab focus is scrolled
-       into view.  A style whose bars stay visible (netlab) keeps their room free right of
-       the content of a view that scrolls only vertically, always, so nothing moves when
-       the bar comes (StyleList::scrollbar_room; views that also scroll sideways keep
-       floating bars).
+       into view.  JFLib's styles keep their bar's room free right of the content of a view
+       that scrolls only vertically, overflowing or not, so nothing moves when the bar comes
+       (StyleList::scrollbar_room; a style without it, 0, has bars that float over the
+       content).  No room: SC_NOBAR, views that also scroll sideways, a compact navigation
+       pane, phones and tablets.
   scroll_end()
   scroll_to(id, x, y)                    jump to a position in DIP (-1 keeps that axis)
   scroll_pos(id) -> (x, y)               current position in DIP
@@ -4530,6 +4531,7 @@ Script syntax (one command per line, '#' starts a comment; coordinates in DIP):
                   (while a button is down the pointer stays with the window of the press: move
                   and up over another window reach the first one, as with drag)
   rclick S        dblclick S [shift|ctrl|alt]...
+                  (a word that none of these commands knows fails it: click S ctrl+shift)
                   drag S1 S2 [steps] [hold MS] [shift|ctrl|alt|right|middle]...
                   drag ... hold MS   the button rests MS ms before the first move (like
                   `wait`: timers and animations run), the hold a dock tab asks for (its drag
@@ -5543,8 +5545,9 @@ the widget families are being ported; a finished style overrides every function.
   - `fn scrollbar_min_thumb(&self, _ui: &mut Ui) -> i32`
   - `fn scrollbar_room(&self, _ui: &mut Ui) -> i32`
     room a view that scrolls only vertically keeps free right of its content for the bar,
-    overflowing or not, so the content ends before a bar that stays visible (px; 0 = the
-    bar floats over the content)
+    overflowing or not, so the content ends before a bar that stays visible (px; mostly
+    scrollbar_thickness; 0 = the bar floats over the content).  Not asked for SC_NOBAR views,
+    a compact navigation pane and on phones and tablets
   - `fn scrollbar(&self, _ui: &mut Ui, _sp: &Sp)`
     flags 1 = vertical, value expansion 0..256, s[0] track start, s[1] thumb length,
     value2 thumb offset (px)
@@ -12053,8 +12056,8 @@ the left button, no context menu: a canvas); if it moves after that, the same de
 finger left, the hover goes.
 
 With a finger (and at the start on Android, and in a phone's browser) there are no scroll bars:
-no pixels and no hit box in sbar_core, the room they would have stays, so nothing jumps; a mouse
-brings them back.  ui.touch_drag() marks a rectangle whose hit box is someone else's (the handle
+no pixels and no hit box in sbar_core, the room they would have stays, so nothing jumps (a phone or
+a tablet has none: list.rs, scr_room); a mouse brings them back.  ui.touch_drag() marks a rectangle whose hit box is someone else's (the handle
 inside a list row); widgets that need the finger say so themselves (HB_GRAB_*, the shape of their
 cursor, touch_grab).
 ```
@@ -32069,8 +32072,9 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
             WSARecvMsg (Windows)
   interfaces() -> [Interface { index, name, up, loopback, multicast, addrs: [(ip, prefix)] }]
             Windows GetAdaptersAddresses (FriendlyName, OnLinkPrefixLength); Linux and
-            Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, /proc/net/if_inet6; Apple
-            getifaddrs.  Interface::on_link(ip, scope), ipv4(); in_prefix(ip, net, len)
+            Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, IPv6 from /proc/net/if_inet6
+            (Linux) and Bionic's getifaddrs (Android); Apple getifaddrs.
+            Interface::on_link(ip, scope), ipv4(); in_prefix(ip, net, len)
   MDNS_PORT, MDNS_V4, MDNS_V6, is_mdns_group(addr): mDNS's port and groups
   UnixListener::bind(path) / accept() / accept_timeout(ms); connect_unix(path, timeout_ms)
             (bind removes only a socket file nobody listens on; the drop only its own)
@@ -32088,11 +32092,12 @@ Windows', Linux's, Apple's and Android's; the browser has WebSocket instead (web
 page's WebSocket through the JS host, net.connect checked on the URL's host and port).
 
 Android (docs/ANDROID.md AN2) takes the Linux sockets with rt::kernel's numbers, names through
-Bionic's getaddrinfo (there is no /etc/resolv.conf), interfaces without netlink and without MAC
-addresses.  An app whose manifest lacks android.permission.INTERNET gets no IPv4 or IPv6 socket:
-socket() answers EACCES where the kernel checks the group inet, EPERM where netd's eBPF program
-checks (Android 15 on the emulator).  Either becomes NetErrorKind::Denied with that code and a
-word on the manifest (NetError::no_internet; a lookup that fails checks for it as well).
+Bionic's getaddrinfo (there is no /etc/resolv.conf), interfaces without netlink of our own (the IPv6
+addresses through Bionic's getifaddrs) and without MAC addresses.  An app whose manifest lacks
+android.permission.INTERNET gets no IPv4 or IPv6 socket: socket() answers EACCES where the kernel
+checks the group inet, EPERM where netd's eBPF program checks (Android 15 on the emulator).
+Either becomes NetErrorKind::Denied with that code and a word on the manifest
+(NetError::no_internet; a lookup that fails checks for it as well).
 
 The app's permissions (policy.rs, net.connect / net.listen) are checked before connect,
 bind, send_to and a name lookup; Unix sockets follow the file rules (fs.write on the path).

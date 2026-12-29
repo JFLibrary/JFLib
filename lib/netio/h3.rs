@@ -151,38 +151,79 @@ pub struct H3Client {
     driver: Mutex<Option<plat::Thread>>,
 }
 
+/// what became of an attempt to connect (H3Client::connect_told)
+#[derive(Default)]
+pub(crate) struct Attempt {
+    /// when the first datagram went (None: none did, the time was over before it, so the server had none to
+    /// answer in)
+    pub(crate) sent: Option<u64>,
+    /// how long its answer was waited for without a handshake done: a system may end a wait late (macOS puts
+    /// timers together, tens of ms), and the server had that time as well.  None: no wait, or it came late
+    pub(crate) silent_to: Option<u64>,
+    /// the connection whose handshake did not come in time.  It goes on while its caller keeps it: a server
+    /// slower than one address's share of the time may still answer (outcome, wait_on)
+    pub(crate) over: Option<Arc<H3Client>>,
+}
+
 impl H3Client {
     /// connects (ALPN "h3"; `tls` names the server, its trust and sessions); returns once the
     /// handshake is complete, or at once when 0-RTT goes (Options::early): safe requests (GET, HEAD,
     /// OPTIONS, TRACE) go in it, the others once the handshake is complete
     pub fn connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options) -> Result<Arc<H3Client>, QuicError> {
-        H3Client::connect_told(addr, tls, options, &mut None, &|| {})
+        H3Client::connect_told(addr, tls, options, &mut Attempt::default(), &|| {})
     }
 
-    /// as connect; `sent` becomes when the first datagram went, with an error too (None: none did, the
-    /// time was over before it, so the server had none to answer in); `setup` (tests) runs before that
-    pub(crate) fn connect_told(addr: &SocketAddr, mut tls: tls::ClientConfig, options: Options, sent: &mut Option<u64>, setup: &dyn Fn()) -> Result<Arc<H3Client>, QuicError> {
+    /// as connect; `told` says what became of it, with an error too; `setup` (tests) runs before the first
+    /// datagram
+    pub(crate) fn connect_told(addr: &SocketAddr, mut tls: tls::ClientConfig, options: Options, told: &mut Attempt, setup: &dyn Fn()) -> Result<Arc<H3Client>, QuicError> {
         tls.alpn = alloc::vec![String::from(core3::ALPN)];
         let make = |c| {
             setup();
             H3::new(c)
         };
-        let (inner, driver, early) = q::connect_with(addr, tls, &options, make, sent)?;
+        let (inner, driver, early) = q::connect_with(addr, tls, &options, make, &mut told.sent)?;
         let c = Arc::new(H3Client { inner, driver: Mutex::new(Some(driver)) });
         if !early {
             let r = c.inner.wait_connected(options.connect_ms, options.connect_by);
-            *sent = c.inner.st.lock().first_sent;
-            r?;
+            if r.is_err() && options.test_late_ms > 0 {
+                plat::sleep_ms(options.test_late_ms);
+            }
+            {
+                let st = c.inner.st.lock();
+                told.sent = st.first_sent;
+                told.silent_to = (!st.connected).then(plat::time_us);
+            }
+            if let Err(e) = r {
+                told.over = (e == QuicError::TimedOut).then_some(c);
+                return Err(e);
+            }
         }
         Ok(c)
+    }
+
+    /// an attempt that ran out (Attempt::over) waits on for its handshake until `by` -> how it went, until when
+    /// it was waited for in vain
+    pub(crate) fn wait_on(&self, by: u64) -> (Result<(), QuicError>, u64) {
+        let ms = by.saturating_sub(plat::time_us()) / 1000 + 1;
+        let r = self.inner.wait_connected(ms.min(u32::MAX as u64) as u32, Some(by));
+        (r, plat::time_us())
+    }
+
+    /// (an attempt that ran out) whether its handshake is done by now, or how it ended; None: neither yet
+    pub(crate) fn outcome(&self) -> Option<Result<(), QuicError>> {
+        let st = self.inner.st.lock();
+        match &st.closed {
+            Some(e) => Some(Err(e.clone())),
+            None => st.connected.then_some(Ok(())),
+        }
     }
 
     /// (tests) connect_told -> its error and whether a datagram went
     #[doc(hidden)]
     pub fn test_connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options, setup: &dyn Fn()) -> (Option<QuicError>, bool) {
-        let mut sent = None;
-        let r = H3Client::connect_told(addr, tls, options, &mut sent, setup);
-        (r.err(), sent.is_some())
+        let mut told = Attempt::default();
+        let r = H3Client::connect_told(addr, tls, options, &mut told, setup);
+        (r.err(), told.sent.is_some())
     }
 
     /// it takes another request (open, no GOAWAY)

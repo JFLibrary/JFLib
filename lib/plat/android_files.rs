@@ -60,9 +60,11 @@ const F_GETFL: i32 = 3;
 const O_ACCMODE: i32 = 3;
 const LOCK_EX: i32 = 2;
 const LOCK_NB: i32 = 4;
+const EPERM: i32 = 1;
 const ENOENT: i32 = 2;
 const EEXIST: i32 = 17;
 const ENOTDIR: i32 = 20;
+const EISDIR: i32 = 21;
 const S_IFMT: u32 = 0o170000;
 const S_IFDIR: u32 = 0o040000;
 const DT_DIR: u8 = 4;
@@ -353,19 +355,16 @@ pub(crate) fn mkdir_raw(name: &str) -> bool {
     let Some(r) = real(&v) else { return false };
     builtin(&v) || mkdirs(&r)
 }
-/// Delete a file or an empty folder (never a built-in one).
+/// Delete a file, a link (not what it leads to) or an empty folder (never a built-in one).
 pub(crate) fn delete_raw(name: &str) -> bool {
     let Some((v, r)) = resolve(name) else { return false };
     if builtin(&v) {
         return false;
     }
-    match stat_z(&r) {
-        // SAFETY: NUL-terminated path.
-        Ok((m, _, _)) if m & S_IFMT == S_IFDIR => unsafe { rmdir(r.as_ptr()) == 0 },
-        // SAFETY: NUL-terminated path.
-        Ok(_) => unsafe { unlink(r.as_ptr()) == 0 },
-        Err(_) => false,
-    }
+    // (as linux_sys.rs: a stat before it would follow a link and take one to a folder for the folder, and one
+    // whose target is gone for nothing)
+    // SAFETY: NUL-terminated path.
+    unsafe { unlink(r.as_ptr()) == 0 || matches!(errno(), EISDIR | EPERM) && rmdir(r.as_ptr()) == 0 }
 }
 /// Rename a file or folder, replacing a file at the new name in one step.
 pub(crate) fn rename_raw(old: &str, new: &str) -> bool {

@@ -382,6 +382,13 @@ click #120 r
 click listitem:"Report" ctrl
 ```
 
+`BUTTON` can also be the whole word: `left`, `right` or `middle`, in upper or lower case. A modifier is always in lower
+case, and two modifiers are two words: `ctrl shift`, not `ctrl+shift`.
+
+Any other word after the target makes the command fail with `unknown click option`, and nothing is clicked. `rclick`,
+`dblclick`, `move`, `down`, `up`, `drag` and `wheel` do the same and name themselves in the message, for example
+`unknown down option`.
+
 ### `rclick` and `dblclick`: right click and double click
 
 ```syntax

@@ -1,0 +1,26 @@
+#!args --verify-dirty
+# the room of the scroll bar (StyleList::scrollbar_room, WinUI 12 DIP) in the navigation pane and in
+# the grid: what scrolls ends before the bar, whether it overflows or not; in a compact pane the
+# bar floats and the icons keep the pane's middle, below the menu button
+size 1440 960
+theme light
+wait 400
+# the pane is 248 wide: 4 DIP of padding at each side and the bar
+expect "Sicherungsjobs" rect 4 144 228 36
+# the grid (268 .. 1088): its last column ends with the rows
+expect #1000 rect 268 590 820 350
+expect #1001 rect 268 590 808 36
+expect button:"Größe" rect 986 558 90 32
+# too low for the entries: the bar comes, nothing moves
+size 1440 300
+wait 400
+expect "Sicherungsjobs" rect 4 144 228 36
+# compact (56 wide), with and without the bar
+click #101
+wait 400
+expect "Sicherungsjobs" rect 4 110 48 36
+expect #101 rect 8 8 40 36
+size 1440 960
+wait 400
+expect "Sicherungsjobs" rect 4 110 48 36
+expect_nowarn

@@ -4,7 +4,7 @@
 # every second one is shown, the first and the last kept (inside the chart), each a text
 # record.  The badges in the narrow status column, the labels beside the donut, the info
 # bar's message and the narrowed tabs are cut with "…" (see the shots)
-size 1440 960
+size 1452 960
 wait 50
 expect text:"29.9" rect 312 616 34 24
 expect text:"30.9" missing

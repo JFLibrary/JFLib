@@ -237,6 +237,10 @@ the dialog buttons at their natural width with the default button last (1) or fi
 `SM_TB_ICON` 0 hides the title bar icon; `SM_DOCK_HDR` / `SM_DOCK_BTN` are the height of a
 dock group's tab strip and of its buttons (0: 32 / 28 DIP). A few values have functions of
 their own (`scrollbar_thickness`, `flyout_pad`, `menu_item_h`, `value_slider_thumb`, ...).
+`scrollbar_room` is what a view that scrolls only vertically keeps free right of its content,
+overflowing or not: all styles here return their `scrollbar_thickness`; with the default 0 the bar
+lies over the content. The library does not ask for it, and keeps no room, in views without bars
+(`SC_NOBAR`), in a compact navigation pane and on phones and tablets.
 
 **Widgets:** per widget a size function and a paint function, both taking the **`Sp` record**:
 

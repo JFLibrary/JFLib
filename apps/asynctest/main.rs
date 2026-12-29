@@ -14,7 +14,8 @@
 //                       with it, so the unfinished sibling of the target is removed
 //   "Schnell kopieren"  aio::copy_file: one pool job, Progress (bar in per mille) and CancelToken
 //   "Warten"            sleep(500) on the task clock
-//   "Laden"             aio::read_file, then a check sum in spawn_blocking
+//   "Laden"             aio::read_file, then a check sum in spawn_blocking; first a moment of the task
+//                       clock (LOAD_MS), so a script sees "lädt …" however fast the pool is
 //   --selftest          (a real window) starts all of them at once and quits when every one is
 //                       done: "asynctest selftest: ok" on stdout, else the states (the event
 //                       loop's E_WAKE and its task-timer deadlines with the real clock)
@@ -41,6 +42,7 @@ const CHUNK: usize = 64 * 1024;
 const CHUNKS: i32 = (SRC_LEN / CHUNK) as i32;
 const SLOW_MS: u32 = 100;
 const TIMER_MS: u32 = 500;
+const LOAD_MS: u32 = 10;
 
 const ID_BAR: u32 = 300;
 const ID_FAST_BAR: u32 = 301;
@@ -155,6 +157,7 @@ impl AsyncTest {
             self.load_status = String::from("Prüfsumme: lädt …");
             let src = self.src.clone();
             self.load = Some(ui.spawn(async move {
+                sleep(LOAD_MS).await;
                 let d = aio::read_file(&src, &Ctl::new()).await?;
                 Ok(spawn_blocking(move || adler(&d)).await)
             }));

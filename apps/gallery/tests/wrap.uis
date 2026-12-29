@@ -2,7 +2,7 @@
 # TX_WRAP (U2): ui_text breaks at blanks inside the width the layout gives it, long words by
 # character, at "\n"; natural height = lines x line height; each line aligned (TX_CENTER /
 # TX_RIGHT); TX_ELLIPSIS cuts to the lines a fixed height holds.  Record value = lines.
-size 1000 3600
+size 1012 3600
 theme light
 expect text:"„Unbenannt.png“ hat nicht gespeicherte Änderungen. Möchten Sie die Änderungen speichern, bevor Sie das Bild schließen?" value 4
 expect text:"„Unbenannt.png“ hat nicht gespeicherte Änderungen. Möchten Sie die Änderungen speichern, bevor Sie das Bild schließen?" rect 36 3093 236 80
@@ -20,10 +20,10 @@ expect text:"Dieser Hinweis ist länger als zwei Zeilen und wird deshalb am Ende
 # stretched over the page: the line count follows the window width
 expect text:"Dieser Absatz ist so breit wie die Seite: in einem schmalen Fenster braucht er mehr Zeilen als in einem breiten, und die Höhe der Seite passt sich an, ohne dass die App etwas messen muss." value 2
 shot build/u2/gal_wrap.png 0 3030 520 540
-size 500 3600
+size 512 3600
 expect text:"Dieser Absatz ist so breit wie die Seite: in einem schmalen Fenster braucht er mehr Zeilen als in einem breiten, und die Höhe der Seite passt sich an, ohne dass die App etwas messen muss." value 3
 expect text:"Dieser Absatz ist so breit wie die Seite: in einem schmalen Fenster braucht er mehr Zeilen als in einem breiten, und die Höhe der Seite passt sich an, ohne dass die App etwas messen muss." rect 24 3517 452 60
-size 1000 3600
+size 1012 3600
 # layout in DIP: the same lines at 150 % and in the dark theme
 theme dark
 scale 150

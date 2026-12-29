@@ -2146,17 +2146,17 @@ fn netio_part(t: &mut T) {
             h.stop();
         }
     }
-    // a body the server takes slowly but steadily (8 KB each 150 ms, 48 KiB in all, timeout_ms
-    // 500): each piece taken begins a new wait, so the upload goes through though it takes
-    // longer than timeout_ms in all
+    // a body the server takes slowly but steadily (8 KB each 150 ms, 128 KiB in all, timeout_ms
+    // 1500: a system may end each of those waits 100 ms late): each piece taken begins a new wait, so the
+    // upload goes through though it takes longer than timeout_ms in all
     let steady = slow_upload(&p, true);
-    t.check(&format!("h3 netio: an upload taken in pieces, each within timeout_ms, all of it past it, goes through whole ({:?})", steady.as_ref().map(|e| (e.0.as_ref().err().map(|x| format!("{}", x.0)), e.1, e.2, e.3))), matches!(&steady, Some((Ok(_), Some(Ok(200)), ms, true)) if *ms > 600));
+    t.check(&format!("h3 netio: an upload taken in pieces, each within timeout_ms, all of it past it, goes through whole ({:?})", steady.as_ref().map(|e| (e.0.as_ref().err().map(|x| format!("{}", x.0)), e.1, e.2, e.3))), matches!(&steady, Some((Ok(_), Some(Ok(200)), ms, true)) if *ms > 1700));
     // a final head that came while the upload stalls (the server reads no more, the connection
     // open): after timeout_ms without progress it is the answer, not a timeout
     let stalled = slow_upload(&p, false);
     // (the server keeps the connection open until the client's result: open ends after its
     // timeout_ms of stall, well before any end of the peer's)
-    t.check(&format!("h3 netio: a final head that came before the upload stalled for timeout_ms is the answer, after about timeout_ms (500: {:?})", stalled.as_ref().map(|e| (e.0.as_ref().err().map(|x| format!("{}", x.0)), e.1, e.2))), matches!(&stalled, Some((Ok(_), Some(Ok(200)), ms, _)) if (400..2000).contains(ms)));
+    t.check(&format!("h3 netio: a final head that came before the upload stalled for timeout_ms is the answer, after about timeout_ms (1500: {:?})", stalled.as_ref().map(|e| (e.0.as_ref().err().map(|x| format!("{}", x.0)), e.1, e.2))), matches!(&stalled, Some((Ok(_), Some(Ok(200)), ms, _)) if (1400..4000).contains(ms)));
     // the crate's Client over HTTP/3
     let mut client = netio::client::Client::new();
     let ca = p.ca.clone();
@@ -2284,18 +2284,21 @@ fn netio_part(t: &mut T) {
         let tried = calls.load(core::sync::atomic::Ordering::SeqCst);
         t.check(&format!("h3 netio: an address nothing can be sent to: an error at once ({e:?} after {ms} ms), tried again by the next request ({tried} attempts)"), matches!(e, Some(netio::quic::QuicError::Net(_))) && !went && ms < 1000 && tried == 2);
     }
-    // a short connect_ms (80) of which a silent address had the half, the other's settings took the rest: that
-    // is not all of it, the next request tries QUIC again
+    // what counts as the whole of connect_ms: all but 50 ms of setup, but for a short one a quarter
+    let whole = [(349, 400), (350, 400), (60, 80), (59, 80), (40, 80)].map(|(had, of)| netio::client::test_whole_time(had, of));
+    t.eq("h3 netio: what counts as all of connect_ms (349 and 350 of 400, 60, 59 and 40 of 80)", whole.to_vec(), alloc::vec![false, true, true, false, false]);
+    // a connect_ms of which a silent address had the half, the other's settings took the rest: that is not all
+    // of it, the next request tries QUIC again
     if let (Ok(mute), Some(a)) = (plat::net::UdpSocket::bind(&plat::net::SocketAddr::new(plat::net::IpAddr::LOCALHOST_V4, 0)), netio::dns::resolve("localhost", 0).ok().filter(|l| l.len() > 1).map(|l| l[0])) {
         let port = mute.local_addr().map_or(0, |a| a.port);
         let round = || {
             let calls = Arc::new(core::sync::atomic::AtomicU32::new(0));
             let (n2, ca) = (calls.clone(), p.ca.clone());
             let mut c = netio::client::Client::new();
-            c.connect_ms = 80;
+            c.connect_ms = 400;
             c.quic = Some(Arc::new(move |host: &str, _port: u16| {
                 if n2.fetch_add(1, core::sync::atomic::Ordering::SeqCst) % 2 == 1 {
-                    plat::sleep_ms(80);
+                    plat::sleep_ms(400);
                 }
                 netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![ca.clone()]), host)
             }));
@@ -2304,8 +2307,8 @@ fn netio_part(t: &mut T) {
             }
             calls.load(core::sync::atomic::Ordering::SeqCst)
         };
-        let n = rounds("half of 80 ms", 12, round, |n| *n == 4);
-        t.check(&format!("h3 netio: a silent address that had half of 80 ms is not remembered for all of it ({n} attempts of two requests)"), a.ip == plat::net::IpAddr::LOCALHOST_V4 && n == 4);
+        let n = rounds("half of connect_ms", 8, round, |n| *n == 4);
+        t.check(&format!("h3 netio: a silent address that had half of connect_ms is not remembered for all of it ({n} attempts of two requests)"), a.ip == plat::net::IpAddr::LOCALHOST_V4 && n == 4);
     }
     // two addresses, the settings of the first attempt taking more than its half of the time: the second
     // address still has what is left (HTTP/3 alone is there: nobody listens for TCP)
@@ -2369,11 +2372,12 @@ fn netio_part(t: &mut T) {
         c
     };
     let url = netio::Url::parse(&format!("https://localhost:{}/proto", port));
-    let timed = |c: &netio::client::Client| {
+    let timed_at = |c: &netio::client::Client, url: &Option<netio::Url>| {
         let t0 = plat::time_us();
         let r = url.as_ref().ok_or(HttpError::Bad).and_then(|u| c.get(u, &netio::http::Headers::new()));
         (r.map(|r| r.status), (plat::time_us() - t0) / 1000)
     };
+    let timed = |c: &netio::client::Client| timed_at(c, &url);
     // the datagrams the silent port took (the QUIC attempts), counted and gone
     let drain = |m: &plat::net::UdpSocket| {
         let mut b = alloc::vec![0u8; 2048];
@@ -2414,9 +2418,74 @@ fn netio_part(t: &mut T) {
     for (what, ok) in rounds("an origin silent over QUIC", 8, round, |c| c.iter().all(|c| c.1)) {
         t.check(&what, ok);
     }
-    let (r3, ms3) = timed(&make(5000, 300));
+    // the silent address beside one this side can send nothing to (as a name's IPv6 address where only IPv4 is), in
+    // either order: the silent one has all of connect_ms, so the next request does not wait again
+    for (what, silent_first) in [("behind", true), ("before", false)] {
+        let (quiet, nowhere) = (SocketAddr::new(IpAddr::LOCALHOST_V4, port), SocketAddr::new(IpAddr::V4([255, 255, 255, 255]), port));
+        let round = || {
+            let mut c = make(400, 0);
+            c.test_quic_addrs = Some(if silent_first { alloc::vec![quiet, nowhere] } else { alloc::vec![nowhere, quiet] });
+            let (r1, ms1) = timed(&c);
+            let tried1 = drain(&mute) > 0;
+            let (r2, _) = timed(&c);
+            (r1.ok(), ms1, tried1, r2.ok(), drain(&mute) > 0)
+        };
+        let held = |r: &(Option<u16>, u64, bool, Option<u16>, bool)| r.0 == Some(200) && r.1 >= 350 && r.2 && r.3 == Some(200) && !r.4;
+        let r = rounds("a silent address and one nothing can be sent to", 8, round, held);
+        t.check(&format!("h3 netio: an address nothing can be sent to {what} a silent one: the first request waits connect_ms, the next goes over TCP at once ({r:?})"), held(&r));
+    }
+    // two silent addresses and a system that ends each wait 80 ms late (macOS puts timers together): the first
+    // one had that time as well, so the two had all of connect_ms and the next request does not wait
+    {
+        let round = || {
+            let mut c = make(400, 0);
+            let quiet = SocketAddr::new(IpAddr::LOCALHOST_V4, port);
+            (c.test_quic_addrs, c.test_quic_late_ms) = (Some(alloc::vec![quiet, quiet]), 80);
+            let (r1, ms1) = timed(&c);
+            let tried1 = drain(&mute) > 0;
+            let (r2, _) = timed(&c);
+            (r1.ok(), ms1, tried1, r2.ok(), drain(&mute) > 0)
+        };
+        let held = |r: &(Option<u16>, u64, bool, Option<u16>, bool)| r.0 == Some(200) && r.1 >= 350 && r.2 && r.3 == Some(200) && !r.4;
+        let r = rounds("waits that end late", 8, round, held);
+        t.check(&format!("h3 netio: two silent addresses, each wait ended 80 ms late: remembered, the next request goes over TCP at once ({r:?})"), held(&r));
+    }
+    // a server that answers, but more slowly than its half of connect_ms: beside an address nothing can be sent
+    // to, and beside a silent one.  It is no silent server: its answer counts (HTTP/3 alone is there, so an
+    // answer came over QUIC)
+    for what in ["one nothing can be sent to", "a silent one"] {
+        let round = || {
+            let Some(slow) = SlowPath::start(addr, 650) else { return (Err(String::from("no path")), 0) };
+            let (slow_at, quiet) = (SocketAddr::new(IpAddr::LOCALHOST_V4, slow.port), SocketAddr::new(IpAddr::LOCALHOST_V4, port));
+            let mut c = make(2000, 0);
+            c.test_quic_addrs = Some(alloc::vec![slow_at, if what == "a silent one" { quiet } else { SocketAddr::new(IpAddr::V4([255, 255, 255, 255]), port) }]);
+            let (r, ms) = timed_at(&c, &netio::Url::parse(&format!("https://localhost:{}/10", slow.port)));
+            (r.map_err(|e| format!("{e}")), ms)
+        };
+        let r = rounds("a slow server", 4, round, |r| r.0 == Ok(200));
+        t.check(&format!("h3 netio: a server that answers after 1300 of 2000 ms beside {what}: its answer counts ({r:?})"), r.0 == Ok(200));
+        drain(&mute);
+    }
+    // such an answer with a certificate this side refuses (another CA for QUIC): that refusal, no fall back to TCP
+    {
+        let round = || {
+            let Some(slow) = SlowPath::start(addr, 650) else { return Err(String::from("no path")) };
+            let mut c = make(2000, 0);
+            let other = crate::tlst::pki(99).ca;
+            c.quic = Some(Arc::new(move |host: &str, _port: u16| netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![other.clone()]), host)));
+            c.test_quic_addrs = Some(alloc::vec![SocketAddr::new(IpAddr::LOCALHOST_V4, slow.port), SocketAddr::new(IpAddr::V4([255, 255, 255, 255]), port)]);
+            match timed(&c).0 {
+                Err(HttpError::Tls(_)) => Ok(()),
+                r => Err(format!("{:?}", r.map_err(|e| format!("{e}")))),
+            }
+        };
+        let r = rounds("a slow server refused", 4, round, |r| r.is_ok());
+        t.eq("h3 netio: a slow answer with a certificate our TLS refuses is that refusal, not a fall back to TCP", r, Ok(()));
+    }
+    // (at one address: with a second that this system has no family for, the rest of the deadline is TCP's)
+    let (r3, ms3) = timed_at(&make(5000, 300), &netio::Url::parse(&format!("https://127.0.0.1:{port}/proto")));
     let timed_out = matches!(&r3, Err(HttpError::Net(e)) if e.kind == plat::net::NetErrorKind::TimedOut);
-    t.check("h3 netio: ... a deadline of 300 ms ends the QUIC wait (connect_ms 5000): TimedOut after it", timed_out && (250..1500).contains(&ms3));
+    t.check(&format!("h3 netio: ... a deadline of 300 ms ends the QUIC wait (connect_ms 5000): TimedOut after it ({r3:?}, {ms3} ms)"), timed_out && (250..1500).contains(&ms3));
     drop(mute);
     tcp_srv.stop();
     // a QUIC handshake this side's TLS refuses (another CA for QUIC than for TCP): an error, no
@@ -2448,10 +2517,14 @@ fn netio_part(t: &mut T) {
         let after = seen.load(core::sync::atomic::Ordering::SeqCst);
         t.check(&format!("h3 netio: a QUIC handshake our TLS refuses is an error, not a fall back to TCP (a listener there: reachable {reachable}, {before} then {after} connections)"), matches!(r, Err(HttpError::Tls(_))) && reachable && before == 1 && after == 1);
     }
-    // stop(): the server holds no connection after it (the clients' handles get its end)
+    // stop(): the server holds no connection after it (the clients' handles get its end).  One made now: those
+    // of the checks above may be over, idle for too long on a slow computer
+    let tls = netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost");
+    let last = netio::h3::H3Client::connect(&addr, tls, netio::quic::Options::default());
     let before = srv.connections();
     srv.stop();
-    t.check("h3 netio: stop() leaves no connection in the server's table", before > 0 && srv.connections() == 0);
+    t.check(&format!("h3 netio: stop() leaves no connection in the server's table ({before} before it, {} after)", srv.connections()), last.is_ok() && before > 0 && srv.connections() == 0);
+    drop(last);
     // a raw QUIC server stopped while a handle it gave out lives: its port is free again
     {
         use plat::net::{IpAddr, SocketAddr};
@@ -2537,7 +2610,60 @@ fn early_answer(p: &crate::tlst::Pki, answer: Vec<u8>, reject: bool) -> Option<(
     out.map(|(o, h, answers)| (o, h, sent.load(core::sync::atomic::Ordering::SeqCst), answers))
 }
 
-/// a request with a 48 KiB body (a client's send buffer of 8 KB) at a raw server of 8 KB stream
+/// a way to a UDP server on which each datagram takes `ms`, for any number of clients
+struct SlowPath {
+    port: u16,
+    stop: Arc<core::sync::atomic::AtomicBool>,
+    thread: Option<plat::Thread>,
+}
+
+impl SlowPath {
+    fn start(to: plat::net::SocketAddr, ms: u64) -> Option<SlowPath> {
+        use plat::net::{IpAddr, SocketAddr, UdpSocket};
+        let any = SocketAddr::new(IpAddr::LOCALHOST_V4, 0);
+        let front = UdpSocket::bind(&any).ok()?;
+        let port = front.local_addr().ok()?.port;
+        let stop = Arc::new(core::sync::atomic::AtomicBool::new(false));
+        let s2 = stop.clone();
+        let thread = plat::thread_spawn(128 * 1024, alloc::boxed::Box::new(move || {
+            // (a client's address, the socket that stands for it towards the server)
+            let mut clients: Vec<(SocketAddr, UdpSocket)> = Vec::new();
+            // (when it goes on, whose it is, to the server, the datagram), in the order they came
+            let mut under_way: alloc::collections::VecDeque<(u64, usize, bool, Vec<u8>)> = alloc::collections::VecDeque::new();
+            let mut b = alloc::vec![0u8; 2048];
+            while !s2.load(core::sync::atomic::Ordering::SeqCst) {
+                if let Ok((n, from)) = front.recv_from(&mut b, 2) {
+                    let i = clients.iter().position(|c| c.0 == from).or_else(|| {
+                        clients.push((from, UdpSocket::bind(&any).ok()?));
+                        Some(clients.len() - 1)
+                    });
+                    under_way.extend(i.map(|i| (plat::time_us() + ms * 1000, i, true, b[..n].to_vec())));
+                }
+                for (i, c) in clients.iter().enumerate() {
+                    while let Ok((n, _)) = c.1.recv_from(&mut b, 1) {
+                        under_way.push_back((plat::time_us() + ms * 1000, i, false, b[..n].to_vec()));
+                    }
+                }
+                while under_way.front().is_some_and(|d| plat::time_us() >= d.0) {
+                    let Some((_, i, up, d)) = under_way.pop_front() else { break };
+                    let _ = if up { clients[i].1.send_to(&d, &to) } else { front.send_to(&d, &clients[i].0) };
+                }
+            }
+        }));
+        thread.is_some().then_some(SlowPath { port, stop, thread })
+    }
+}
+
+impl Drop for SlowPath {
+    fn drop(&mut self) {
+        self.stop.store(true, core::sync::atomic::Ordering::SeqCst);
+        if let Some(t) = self.thread.take() {
+            t.join();
+        }
+    }
+}
+
+/// a request with a 128 KiB body (a client's send buffer of 8 KB) at a raw server of 8 KB stream
 /// windows: `steady`, it reads the body a window every 150 ms and then answers 200; otherwise it
 /// answers 200 after the head and reads no more (the upload stalls), the connection kept open
 /// until the client has its result -> (open, head, ms open took, steady: the server had the
@@ -2579,7 +2705,7 @@ fn slow_upload(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<u64, (netio
                                 }
                                 plat::sleep_ms(150);
                             }
-                            Err(netio::quic::QuicError::TimedOut) if plat::time_us() - t0 < 10_000_000 => {}
+                            Err(netio::quic::QuicError::TimedOut) if plat::time_us() - t0 < 25_000_000 => {}
                             Err(_) => break,
                         }
                     }
@@ -2597,7 +2723,7 @@ fn slow_upload(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<u64, (netio
                             _ => ok = false,
                         }
                     }
-                    w2.store(ok && data.len() == 48 << 10 && data.iter().all(|&c| c == b'u'), core::sync::atomic::Ordering::SeqCst);
+                    w2.store(ok && data.len() == 128 << 10 && data.iter().all(|&c| c == b'u'), core::sync::atomic::Ordering::SeqCst);
                 } else {
                     // the head (and what came with it), then no more
                     let _ = conn.read(id, &mut b);
@@ -2619,14 +2745,14 @@ fn slow_upload(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<u64, (netio
     // (a send buffer of 8 KB too: open waits for the server to take the body, not only for the
     // buffer to hold it)
     let mut o = netio::quic::Options::default();
-    o.timeout_ms = 500;
+    o.timeout_ms = 1500;
     o.quic.send_buffer = 8192;
     let out = match netio::h3::H3Client::connect(&at, tls3, o) {
         Ok(c3) => {
             let rq = netio::h2::request_fields("POST", "https", "localhost", "/up", &netio::http::Headers::new());
-            let deadline = Some(plat::time_us() + 8_000_000);
+            let deadline = Some(plat::time_us() + 20_000_000);
             let t0 = plat::time_us();
-            let opened = c3.open(&rq, &alloc::vec![b'u'; 48 << 10], deadline);
+            let opened = c3.open(&rq, &alloc::vec![b'u'; 128 << 10], deadline);
             let ms = (plat::time_us() - t0) / 1000;
             let head = opened.as_ref().ok().map(|id| c3.head(*id, deadline).map(|(s, _)| s).map_err(|e| e.1));
             Some((opened, head, ms))

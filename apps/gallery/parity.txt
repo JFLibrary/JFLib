@@ -19,3 +19,4 @@ rsonly gpu_layers.uis # The GPU output and the script command `gpu` have no asse
 rsonly gpu_layers_rtl.uis # The GPU output and the script command `gpu` have no assembly counterpart.
 rsonly press_targets.uis # `down` / `up` with a target whose kind begins with l, r or m have no assembly counterpart.
 rsonly press_window.uis # A pointer that stays with the window of the press has no assembly counterpart.
+rsonly menu_scroll.uis # A scroll bar with room of its own beside a tall menu's rows has no assembly counterpart.
