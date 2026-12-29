@@ -800,11 +800,13 @@ class WorkflowLint(Temp):
         sha = "d23441a48e516b6c34aea4fa41551a30e30af803"
         for ok in (f"- uses: actions/checkout@{sha} # v6.1.0", f"  uses: actions/cache/save@{sha}  # 4.3.0", "- uses: ./.github/actions/own",
                    f"- uses: docker://alpine@sha256:{'0' * 64} # 3.22", "- run: echo 'uses: x@v1'", "# - uses: actions/checkout@v6",
-                   f"- {{ uses: actions/checkout@{sha}, with: {{ depth: 1 }} }} # v6.1.0", "- run: |\n          uses: x@v1\n\n          uses: y@v1",
-                   "- run: \"echo ', uses: x@v1'\"", "- { run: \"echo ', uses: x@v1'\" }", f'- {{"uses":"actions/checkout@{sha}"}} # v6.1.0'):
+                   "- run: |\n          uses: x@v1\n\n          uses: y@v1",
+                   "- run: \"echo ', uses: x@v1'\"  # a text", "- run: make # { uses: x@v1 }"):
             self.assertEqual(self.lint(ok), [], ok)
         for bad in ("- uses: actions/checkout@v6", "- uses: actions/checkout@main # v6", f"- uses: actions/checkout@{sha[:12]} # v6.1.0", "- uses: actions/checkout",
-                    "- { uses: actions/checkout@v6, env: { uses: ./local } }", "- [{ 'uses': 'actions/checkout@v6' }]", f"- {{ uses: actions/checkout@{sha} }}",
+                    "- { uses: actions/checkout@v6, env: { uses: ./local } }", "- { uses : actions/checkout@v6 }", "- { name: Don't stop, uses: 'actions/checkout@v6' }",
+                    "- {\n          name: Checkout, uses: actions/checkout@v6\n        }", "- {\n          uses: actions/checkout@v6 }", f"- {{ uses: actions/checkout@{sha} }} # v6.1.0",
+                    "- [{ 'uses': 'actions/checkout@v6' }]", f"- {{ uses: actions/checkout@{sha} }}",
                     "- { uses: actions/checkout@v4 }", "- { name: a, uses: actions/checkout@v4 }", "- run: |\n          echo\n      - uses: actions/checkout@v4",
                     "- name: a\n        run: >-  # b\n          echo\n        uses: actions/checkout@v4",
                     f"- uses: actions/checkout@{sha}", f"- uses: 'actions/checkout@{sha}' # newest", '- uses: "docker://alpine:3.22"'):
