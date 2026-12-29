@@ -5090,20 +5090,17 @@ dblclick listitem:"Report"
 
 ```syntax
 move TARGET
-down TARGET [BUTTON]
+down [TARGET] [BUTTON]
 up [TARGET] [BUTTON]
 ```
 
 | Command | What it does |
 |---|---|
 | `move` | moves the pointer without a button, for hover effects and tooltips |
-| `down` | moves to the target and presses the button, which stays down |
+| `down` | presses the button, which stays down, at the target or where the pointer is now |
 | `up` | releases the button, at the target or where the pointer is now |
 
-`BUTTON` is `l`, `r` or `m` as for `click`.
-
-> **Note:** `down` and `up` read an argument that starts with `l`, `r` or `m` as the button. Targets such as
-> `listitem:"Report"` or `radio:"Large"` therefore need another form here: the label alone, the id or a position.
+`BUTTON` is `l`, `r` or `m` as for `click`. It can stand alone: `down r` presses the right button where the pointer is now.
 
 ```uis
 move "Save"
@@ -11140,8 +11137,7 @@ expect listitem:"R1" selected
 # else the next press would be a double click
 wait 600
 
-# a point, not a listitem
-down 470,164
+down listitem:"R1"
 move 520,200
 up
 
@@ -11151,7 +11147,6 @@ wheel 470,164 120 ctrl
 
 | Watch out for | Why |
 |---|---|
-| `down` and `up` take a point | They read a first letter `l`, `r` or `m` as the button, so `listitem:` does not work there. |
 | `wait 600` between a click and a drag of the same node | A second press within the double-click time activates the node. |
 | Space or Ctrl held down | Hold them with `keydown space` and `keyup space`. An app can also set `DiagramState::test_keys` (1 Space, 2 Ctrl) from a command, as diagramtest does with `cmd 900 1`. |
 

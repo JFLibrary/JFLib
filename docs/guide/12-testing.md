@@ -402,20 +402,17 @@ dblclick listitem:"Report"
 
 ```syntax
 move TARGET
-down TARGET [BUTTON]
+down [TARGET] [BUTTON]
 up [TARGET] [BUTTON]
 ```
 
 | Command | What it does |
 |---|---|
 | `move` | moves the pointer without a button, for hover effects and tooltips |
-| `down` | moves to the target and presses the button, which stays down |
+| `down` | presses the button, which stays down, at the target or where the pointer is now |
 | `up` | releases the button, at the target or where the pointer is now |
 
-`BUTTON` is `l`, `r` or `m` as for `click`.
-
-> **Note:** `down` and `up` read an argument that starts with `l`, `r` or `m` as the button. Targets such as
-> `listitem:"Report"` or `radio:"Large"` therefore need another form here: the label alone, the id or a position.
+`BUTTON` is `l`, `r` or `m` as for `click`. It can stand alone: `down r` presses the right button where the pointer is now.
 
 ```uis
 move "Save"

@@ -13,7 +13,7 @@
 //   theme file PATH | none        an app theme from a file (an error is printed and kept for
 //                                 `expect theme error`; the theme stays) / no app theme
 //   style NAME                    another style linked into the app (Ui::set_style)
-//   move S          down S [l|r|m]      up [S] [l|r|m]      click S [l|r|m] [shift|ctrl|alt]...
+//   move S          down [S] [l|r|m]    up [S] [l|r|m]      click S [l|r|m] [shift|ctrl|alt]...
 //   rclick S        dblclick S [shift|ctrl|alt]...
 //                   drag S1 S2 [steps] [hold MS] [shift|ctrl|alt|right|middle]...
 //                   drag ... hold MS   the button rests MS ms before the first move (like
@@ -458,6 +458,14 @@ fn parse_button(p: &[u8]) -> u32 {
         Some(b'm') => BTN_MIDDLE,
         _ => BTN_LEFT,
     }
+}
+
+// is_button(p): the next word is a button and no target (down / up without one: `up r`); as a
+// whole word, since list:"...", link:"...", radio:"..." and menuitem:"..." begin like one; its
+// case does not matter, as in parse_button
+fn is_button(p: &[u8]) -> bool {
+    let w = p.split(|&c| c == b' ' || c == b'\t').next().unwrap_or(p);
+    ["l", "r", "m", "left", "right", "middle"].iter().any(|b| w.eq_ignore_ascii_case(b.as_bytes()))
 }
 
 // chord(p) -> (modifiers, virtual key, the rest after the chord's word): "ctrl+shift+f3"; None
@@ -1577,8 +1585,7 @@ impl Ui {
     // down S [btn] / up [S] [btn]
     fn sc_button(&mut self, app: &mut dyn App, a: &[u8], typ: u8) {
         let mut rest = a;
-        let c = a.first().map(|c| c | 32);
-        if !a.is_empty() && !matches!(c, Some(b'l' | b'r' | b'm')) {
+        if !a.is_empty() && !is_button(a) {
             let (s, r) = self.resolve(a);
             if s.is_none() {
                 self.sel_fail();
