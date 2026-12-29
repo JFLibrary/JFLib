@@ -788,6 +788,31 @@ Intro.
 """
 
 
+class WorkflowLint(Temp):
+    """build_rs.workflow_lint: an action stands at its full commit, with its version behind it"""
+
+    def lint(self, line):
+        d = Path(self.dir)
+        (d / "w.yml").write_text(f"jobs:\n  a:\n    steps:\n      {line}\n", encoding="utf-8")
+        return build_rs.workflow_lint(d)
+
+    def test_pinned_and_not(self):
+        sha = "d23441a48e516b6c34aea4fa41551a30e30af803"
+        for ok in (f"- uses: actions/checkout@{sha} # v6.1.0", f"  uses: actions/cache/save@{sha}  # 4.3.0", "- uses: ./.github/actions/own",
+                   f"- uses: docker://alpine@sha256:{'0' * 64} # 3.22", "- run: echo 'uses: x@v1'", "# - uses: actions/checkout@v6",
+                   f"- {{ uses: actions/checkout@{sha}, with: {{ depth: 1 }} }} # v6.1.0", "- run: |\n          uses: x@v1\n\n          uses: y@v1"):
+            self.assertEqual(self.lint(ok), [], ok)
+        for bad in ("- uses: actions/checkout@v6", "- uses: actions/checkout@main # v6", f"- uses: actions/checkout@{sha[:12]} # v6.1.0", "- uses: actions/checkout",
+                    "- { uses: actions/checkout@v4 }", "- { name: a, uses: actions/checkout@v4 }", "- run: |\n          echo\n      - uses: actions/checkout@v4",
+                    "- name: a\n        run: >-  # b\n          echo\n        uses: actions/checkout@v4",
+                    f"- uses: actions/checkout@{sha}", f"- uses: 'actions/checkout@{sha}' # newest", '- uses: "docker://alpine:3.22"'):
+            self.assertEqual(len(self.lint(bad)), 1, bad)
+        self.assertIn("w.yml:4: actions/checkout@v6", self.lint("- uses: actions/checkout@v6")[0])
+
+    def test_the_repository(self):
+        self.assertEqual(build_rs.workflow_lint(), [])
+
+
 class ChangelogTest(unittest.TestCase):
     def test_add_and_cut(self):
         t = changelog.add_entry(LOG, "Fixed the thing", "fixed", "ui")

@@ -866,7 +866,7 @@ Offen nach AN5:
 ## API 36 (AND1)
 
 Seit dem 29.12.2026 ist `targetSdk` 36 (`TARGET_API` in `tools/android.py` und `lib/cargo_jflib/src/android.rs`;
-`MIN_API` bleibt 26). Was sich damit für JFLib ändert:
+`MIN_API` bleibt 26). API 37 folgt voraussichtlich im August 2027. Was sich mit 36 für JFLib ändert:
 
 - **Zurück.** Eine App mit Ziel 36 bekommt auf Android 16 weder `onBackPressed` noch `KEYCODE_BACK`. Solange die App
   Zurück haben will (`plat::back_trap`), meldet `GallerySystem` einen `OnBackInvokedCallback` an (ab API 33, Priorität

@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Fixed
+
+- An INI file with two byte order marks, or a key that begins with one on the first line, reads back from `Ini::to_bytes` as it was (the key had another name after it)
+
 ## [0.2.2] - 2026-12-02
 
 ### Changed

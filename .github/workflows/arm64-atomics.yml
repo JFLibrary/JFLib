@@ -31,7 +31,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Rust and LLD
         run: |
           rustup toolchain install 1.98.1 --profile minimal --no-self-update --target aarch64-pc-windows-msvc,aarch64-unknown-linux-gnu
@@ -54,7 +54,7 @@ jobs:
             "$od" -d --no-show-raw-insn "$f" > dis.txt
             echo "$f: LL/SC $(grep -cP '\t(ld[a]?xr[bh]?|ld[a]?xp)\s' dis.txt), LSE $(grep -cP '\t(cas[a-z]*|ldadd[a-z]*|ldclr[a-z]*|ldset[a-z]*|ldeor[a-z]*|swp[a-z]*)\s' dis.txt)"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: atomics-programs
           retention-days: 7
@@ -65,8 +65,8 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 100
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: atomics-programs
           path: dist
@@ -97,7 +97,7 @@ jobs:
             done
           done
           exit $fails
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: atomics-linux
@@ -109,8 +109,8 @@ jobs:
     runs-on: windows-11-arm
     timeout-minutes: 100
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: atomics-programs
           path: dist
@@ -135,7 +135,7 @@ jobs:
             }
           }
           exit $fails
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: atomics-windows

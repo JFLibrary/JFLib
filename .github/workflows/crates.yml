@@ -1,7 +1,7 @@
 # The crates as they go to crates.io (docs/CRATES.md): do they build on JFLib's four targets, with
 # and without std, with the rust-version they promise and with the newest stable Rust; do the
-# tests of the build tools pass; do the docs build as docs.rs builds them. Apps are not built
-# here: suite.yml builds and tests them.
+# tests of the build tools pass; do the docs build as docs.rs builds them; what comes in from
+# outside (cargo-deny). Apps are not built here: suite.yml builds and tests them.
 # The crates from outside are pinned exactly (Cargo.lock, `=x.y.z`), so no job for their newest
 # versions (doc.rust-lang.org/cargo/guide/continuous-integration.html).
 name: Crates
@@ -42,7 +42,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Rust
         run: |
           rustup toolchain install ${{ matrix.toolchain }} --profile minimal --target ${{ matrix.target }} --no-self-update
@@ -71,6 +71,24 @@ jobs:
             echo "::endgroup::"
           done
 
+  # deny.toml: known holes, licences and sources of the crates from outside
+  deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: 0.22.3
+      SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: The released program, by its checksum
+        run: |
+          d=cargo-deny-$VERSION-x86_64-unknown-linux-musl
+          curl --proto '=https' --retry 3 -sSfL -o "$RUNNER_TEMP/deny.tar.gz" "https://github.com/EmbarkStudios/cargo-deny/releases/download/$VERSION/$d.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/deny.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/deny.tar.gz" -C "$RUNNER_TEMP" --strip-components=1 "$d/cargo-deny"
+      - run: '"$RUNNER_TEMP/cargo-deny" --locked check'
+
   tools:
     name: tools (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -83,7 +101,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Rust
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
@@ -96,8 +114,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.13"
       - name: Rust
@@ -114,7 +132,7 @@ jobs:
         run: cargo fetch --locked
       - name: Pack every crate, document it as docs.rs does
         run: python -u tools/crates_accept.py --targets docs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: docs-logs

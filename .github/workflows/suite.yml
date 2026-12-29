@@ -44,8 +44,8 @@ jobs:
           - { target: win, triple: x86_64-pc-windows-msvc }
           - { target: web, triple: wasm32-unknown-unknown }
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.13"
       - name: Rust and LLD
@@ -65,8 +65,8 @@ jobs:
       matrix:
         part: [1, 2, 3, 4, 5, 6]
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.13"
       - name: Rust, LLD, the desktop's servers, the software GPU, the package tools the checks use
@@ -80,7 +80,7 @@ jobs:
           cargo fetch --locked
       # Khronos' validation layer from LunarG's SDK: Ubuntu 24.04's (1.3.275) does not know that the host's wait for a
       # timeline semaphore orders two submissions, and reports hazards that are none
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: layer
         with:
           path: ~/vvl
@@ -101,7 +101,7 @@ jobs:
       - name: What failed
         if: always()
         run: python tools/ci_summary.py "Linux ${{ matrix.part }} of 6"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: suite-linux-${{ matrix.part }}
@@ -117,8 +117,8 @@ jobs:
       matrix:
         part: [1, 2, 3, 4, 5, 6]
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.13"
       - name: Rust
@@ -131,7 +131,7 @@ jobs:
       - name: What failed
         if: always()
         run: python tools/ci_summary.py "Windows ${{ matrix.part }} of 6"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: suite-windows-${{ matrix.part }}
@@ -145,8 +145,8 @@ jobs:
     env:
       APPS: uigputest gputest gallery render2dtest diagramtest svgtest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.13"
       - name: Rust
@@ -196,7 +196,7 @@ jobs:
           build\win\uigputest.exe --test hwnd | Out-Host
           if ($bad) { "failed: $bad"; exit 1 }
           exit 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: suite-windows-gpu

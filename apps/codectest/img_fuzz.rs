@@ -363,6 +363,7 @@ pub fn run(only: Option<&str>) -> i32 {
             continue;
         }
         chosen += 1;
+        fuzzkit::dump(name, &seeds);
         let mut r = Rng::new(0xE1F);
         let mut run = Run::new(name);
         for i in 0..rounds(name) * scale {

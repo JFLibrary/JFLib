@@ -840,9 +840,33 @@ def manifest_lint():
     return bad + crates_accept.template_problems()
 
 
+def workflow_lint(folder=None):
+    """every action a workflow uses stands at a full commit, with its version behind it: a tag can be moved to
+    other code, and what an action runs sees the job's token -> list of problems"""
+    bad = []
+    folder = folder or ROOT / ".github" / "workflows"
+    for f in sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]):
+        block = None                                # the indent of the key whose text ("run: |") we are in
+        for i, ln in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            indent = len(ln) - len(ln.lstrip())
+            if not ln.strip() or block is not None and indent > block:
+                continue
+            block = len(re.match(r"\s*(?:-\s+)*", ln)[0]) if re.search(r":\s+[|>][-+\d]*\s*(#.*)?$", ln) else None
+            # (a step may stand in braces: - { uses: owner/name@COMMIT } # v1.2.3)
+            m = re.match(r"(?:\s*(?:-\s+)?|[^#]*[{,]\s*)(?:uses|'uses'|\"uses\")\s*:\s*(['\"]?)([^'\"\s#,}]+)\1[^#]*(#.*)?$", ln)
+            if not m or m[2].startswith("./"):
+                continue
+            if not re.search(r"@[0-9a-f]{40}$|@sha256:[0-9a-f]{64}$", m[2]):
+                bad.append(f"{f.name}:{i}: {m[2]}: an action stands at its full commit (git ls-remote --tags), as "
+                           "owner/name@COMMIT # v1.2.3")
+            elif not re.match(r"#\s*v?\d", m[3] or ""):
+                bad.append(f"{f.name}:{i}: {m[2]}: the version of this commit as a comment (# v1.2.3)")
+    return bad
+
+
 def lint():
     """the rules of the module docstring -> list of problems"""
-    bad = kernel_table_lint() + keycode_lint()
+    bad = kernel_table_lint() + keycode_lint() + workflow_lint()
     libs = all_libs()
     roots = [(n, RS / r, "lib") for n, (r, _) in libs.items()] + \
             [(a, entrypoint(RS / "apps" / a, "app"), "app") for a in apps()] + \

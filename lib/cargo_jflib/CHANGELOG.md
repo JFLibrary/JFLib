@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - The permission key `net.mdns`: Android `INTERNET` (and the check of an own manifest), macOS App Sandbox `network.client` and `network.server` with `NSLocalNetworkUsageDescription` in Info.plist, MSIX `privateNetworkClientServer`, Flatpak `--share=network` (as tools/android.py, tools/apple.py and tools/pkg_msix.py)
 - `audio.input` in the packages: the Flatpak's `--socket=pulseaudio`, the MSIX device capability `microphone`, `NSMicrophoneUsageDescription` and the entitlement `com.apple.security.device.audio-input` on macOS, `RECORD_AUDIO` in the Android manifest the tool writes (an own manifest without it is refused)
+- Every package carries the list of the crates it is built from: `licenses/sbom.cdx.json` (CycloneDX 1.6), in all formats of `cargo jflib package`, `android`, `mac` and `web`
 
 ### Changed
 

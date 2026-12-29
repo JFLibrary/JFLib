@@ -67,14 +67,22 @@ another library. They have **not had an external audit**. What has been done ins
   an ACME server in coretest that validates every challenge and plays a misbehaving CA; the HTTP
   client's cookies, redirects and proxy against http-state's cookie tests (`tools/cookie_check.py`)
 - mutation fuzzing (`tools/net_fuzz.py`, `apps/nettest`, `plattest --test wirefuzz`) and
-  coverage-guided fuzzing with libFuzzer and AddressSanitizer (`tools/cov_fuzz.py`) of the parsers
+  coverage-guided fuzzing with libFuzzer and AddressSanitizer (`tools/cov_fuzz.py`; a round every night in
+  `.github/workflows/fuzz.yml`, which goes on from what the nights before learned) of the parsers
   of untrusted bytes: compress, formats, X.509, OCSP, certificate requests, DNS with DNSSEC and mDNS,
-  HTTP/1.1 (server and client, URLs, cookies), TLS, netpkt, netchan, the JPEG 2000 and JBIG2 decoders and
-  plat's decoders of other programs' data. SSH, HTTP/2, HPACK, QUIC, QPACK and HTTP/3 have mutation
-  fuzzing only so far
+  HTTP/1.1 (server and client, URLs, cookies), HTTP/2 with HPACK, QUIC, HTTP/3 with QPACK, SSH, TLS, netpkt,
+  netchan, plat's decoders of other programs' data; and of files: ZIP, CFB, OPC, XLSX, CSV, INI, RTF, HTML,
+  DOCX, bibliographies, every picture format with EXIF, ICC and SVG, fonts, PDF (read and drawn), VSDX, DXF,
+  glTF, spelling and hyphenation dictionaries
 - mutation with a fixed seed in every run of the test suite: PNG, JPEG, WebP, AVIF, HEIF, JPEG XL and the
   other bitmap formats, ZIP archives, workbooks, PDF, fonts, DXF and glTF (`codectest`, `pdftest`,
   `fonttest`, `render2dtest`, `render3dtest`)
+
+What comes from outside: 23 crates, most of them for the shaping of text, each pinned to one version in
+`Cargo.lock`. `cargo-deny` checks them against the RustSec advisories on every pull request and every week,
+and their licences and where they come from ([deny.toml](deny.toml)); the actions the workflows use stand at
+full commits (`build_rs.py check` watches it). A package made by `cargo jflib` carries the list of the crates
+it is built from, `licenses/sbom.cdx.json` (CycloneDX 1.6).
 
 Limits that are documented in the crates: revocation only by stapled OCSP responses (a TLS client
 fetches no OCSP and no CRLs itself; without a staple it takes a certificate unless the certificate

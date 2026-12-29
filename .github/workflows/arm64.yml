@@ -48,7 +48,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Rust and LLD
         run: |
           rustup toolchain install 1.98.1 --profile minimal --no-self-update --target aarch64-pc-windows-msvc,aarch64-unknown-linux-gnu
@@ -95,7 +95,7 @@ jobs:
         run: |
           python -u tools/package.py template --arch aarch64 --formats setup,msix --out build/pkg 2>&1 | tee build/package_win.txt
           exit ${PIPESTATUS[0]}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: arm64-programs
           retention-days: 7
@@ -110,7 +110,7 @@ jobs:
             !build/linux-arm64/inc/**
             !build/linux-arm64/**/*.rlib
             !build/linux-arm64/**/*.rmeta
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: env.PARTS != 'checks'
         with:
           name: arm64-packages-win
@@ -126,7 +126,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Tools (LLD, the package tools, the validators)
         run: |
           sudo apt-get update -qq
@@ -146,7 +146,7 @@ jobs:
         run: |
           python3 -u tools/pkg_check.py --no-build --out build/pkg --arch aarch64 --summary 2>&1 | tee build/pkg_check_x64.txt
           exit ${PIPESTATUS[0]}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: arm64-packages-linux
           retention-days: 7
@@ -164,16 +164,16 @@ jobs:
     runs-on: windows-11-arm
     timeout-minutes: 200
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.13"
           architecture: arm64
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: arm64-programs
           path: build
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         if: env.PARTS != 'checks'
         with:
           name: arm64-packages-win
@@ -295,7 +295,7 @@ jobs:
           $r = [ordered]@{ "packages" = "${{ steps.pkgs.outcome }}"; "lib/update" = "${{ steps.upd.outcome }}"; "jfWord check.py" = "${{ steps.jfwcheck.outcome }}"; "round A" = "${{ steps.a.outcome }}"; "loader" = "${{ steps.loader.outcome }}"; "round B" = "${{ steps.b.outcome }}"; "lavapipe" = "${{ steps.lvp.outcome }}"; "round C" = "${{ steps.c.outcome }}" }
           $r.GetEnumerator() | ForEach-Object { "$($_.Key): $($_.Value)" }
           if ($r.Values -contains "failure") { exit 1 }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: arm64-results
@@ -310,12 +310,12 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: arm64-programs
           path: build
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         if: env.PARTS != 'checks' && needs.linux-packages.result == 'success'
         with:
           name: arm64-packages-linux
@@ -398,7 +398,7 @@ jobs:
           for o in "${{ steps.pkgs.outcome }}" "${{ steps.upd.outcome }}" "${{ steps.jfwcheck.outcome }}" "${{ steps.wl.outcome }}" "${{ steps.x11.outcome }}"; do
             [ "$o" != failure ] || exit 1
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: arm64-results-linux
