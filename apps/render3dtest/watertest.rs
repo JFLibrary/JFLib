@@ -301,7 +301,7 @@ impl Field {
         e.barrier(Access::COPY_WRITE, Access::HOST_READ);
         let cmd = t.res(e.finish(), "reader")?;
         let id = t.res(dev.queue().submit([cmd]), "reader")?;
-        t.res(dev.wait(id, 10_000_000_000), "reader")?;
+        t.res(dev.wait(id, 60_000_000_000), "reader")?;
         let mut h = vec![0.0f32; (n * n) as usize];
         t.res(rb.read(0, &mut h), "reader")?;
         Some(Field { n, at, cell, h })

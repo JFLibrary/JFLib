@@ -178,7 +178,7 @@ DOCS = [
     ("apps/androidGallery/README.md", "Android Gallery", "Apps", "de", "APKs, Android prerequisites, input, and port status"),
     ("styles/jfoffice/README.md", "jfOffice style", "Apps", "de", "The style of the office apps"),
     ("CHANGELOG.md", "Changelog", "Project", "en", "What changed in each release of the library"),
-    ("docs/ROADMAP.md", "Roadmap", "Project", "de", "What the library still lacks, with priorities"),
+    ("docs/ROADMAP.md", "Roadmap", "Project", "de", "Where the library is going: goals, stages up to 1.0, the work list with its measures"),
     ("THIRD_PARTY_NOTICES.md", "Third-party notices", "Project", "en",
      "Ported code, Unicode data, fonts, and artwork with their copyright holders and licenses"),
 ]
@@ -222,7 +222,7 @@ GERMAN = {
     "apps/androidGallery/README.md": ("Android Gallery", "APKs, Voraussetzungen für Android, Eingabe und Stand der Portierung"),
     "styles/jfoffice/README.md": ("jfOffice-Style", "Der Style der Office-Apps"),
     "CHANGELOG.md": ("Änderungsprotokoll", "Was sich mit jeder Version der Bibliothek geändert hat"),
-    "docs/ROADMAP.md": ("Roadmap", "Was der Bibliothek noch fehlt, nach Priorität"),
+    "docs/ROADMAP.md": ("Roadmap", "Wohin die Bibliothek will: Ziele, Etappen bis 1.0, die Arbeitsliste mit ihren Messwerten"),
     "THIRD_PARTY_NOTICES.md": ("Lizenzen Dritter", "Portierter Code, Unicode-Daten, Schriften und Grafiken mit ihren Rechteinhabern und Lizenzen"),
 }
 # the texts around the pages, per language; the names of the website's pages are its own

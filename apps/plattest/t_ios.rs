@@ -166,6 +166,7 @@ mod ios {
             dark();
             text_size();
             share_sheet();
+            services();
             turning();
         }
         let (n, f) = (CHECKS.load(SeqCst), FAILS.load(SeqCst));
@@ -183,6 +184,18 @@ mod ios {
         record(ios_idle_timer_off(), "ios: screen on: still off while a second guard lives");
         drop(b);
         record(!ios_idle_timer_off(), "ios: screen on: the last guard gone, the timer runs again");
+    }
+
+    /// (PLAT1) under the host as well: no printing, and capabilities() says so
+    fn services() {
+        let px = [255u8; 16];
+        let mut job = plat::PrintJob::new(Some(plat::PrintSrc { px: &px, w: 2, h: 2, stride: 8, fmt: plat::PRINT_XRGB }), "plattest");
+        let (one, pages) = (plat::print(&mut job), plat::PrintDoc::begin(&job, 2).err());
+        let caps = capabilities();
+        record(caps.supports(plat::CAP_PRINT) == (one != plat::ERR_UNSUPPORTED), &format!("ios: caps: CAP_PRINT says whether print works ({one})"));
+        record(caps.supports(plat::CAP_PRINT_PAGES) == (pages != Some(plat::ERR_UNSUPPORTED)),
+               &format!("ios: caps: CAP_PRINT_PAGES says whether a job of several pages starts ({pages:?})"));
+        record(caps.supports(plat::CAP_WINDOWING | plat::CAP_THREADS | plat::CAP_CLIPBOARD_TEXT), "ios: caps: windows, threads and the clipboard");
     }
 
     fn share_sheet() {

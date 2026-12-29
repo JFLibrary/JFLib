@@ -1,4 +1,5 @@
 #!args --test hostile
+#!serial limits in milliseconds, which fail beside the other scripts on a slow machine
 # spelltest --test hostile: crafted dictionaries against the spell crate's bounds (hostile.rs):
 # thousands of affix rules on one ending, cross products, huge ICONV / REP / TRY / KEY / MAP
 # tables, compound rules and patterns, BREAK patterns, colliding hashes.  Every load, check and

@@ -497,7 +497,7 @@ pub fn capabilities() -> Capabilities {
             // system's fonts (/system/fonts, fonts.xml), printing through the PrintManager
             | if cfg!(target_os = "android") {
                 crate::CAP_PERSISTENT_STORAGE | crate::CAP_CLIPBOARD_TEXT | crate::CAP_CLIPBOARD_IMAGE | crate::CAP_SHARE
-                    | crate::CAP_SYSTEM_FONTS | crate::CAP_PRINT
+                    | crate::CAP_SYSTEM_FONTS | crate::CAP_PRINT | crate::CAP_PRINT_PAGES
             } else {
                 0
             }

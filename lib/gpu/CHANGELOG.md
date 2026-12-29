@@ -19,6 +19,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Fixed
 
 - Windows, Vulkan: a request for GPU memory the driver refuses is made again for up to a second. While Windows grows its page file every request fails, however empty the graphics card is, and one refused block cost a window's 3D view its device (the picture stopped with "out of GPU or host memory")
+- A buffer larger than the driver makes (VkPhysicalDeviceMaintenance4Properties::maxBufferSize, which drivers name from Vulkan 1.3 on) is OutOfMemory at once; vkCreateBuffer was asked for it, which Vulkan forbids
 
 ## [0.2.2] - 2026-12-02
 

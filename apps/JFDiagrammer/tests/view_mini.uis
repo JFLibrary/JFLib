@@ -1,4 +1,4 @@
-#!args --no-system-fonts
+#!args --no-system-fonts --theme dark
 # JFDiagrammer, JD22 view: the mini toolbar (ZF-11) -- a right click on a shape shows it above the
 # context menu (Schrift, Größe, F/K/U, Schriftfarbe, Schnellformatvorlagen, Füllung, Linie, Format
 # übertragen, Zeiger, Verbinder einmal, Zeichentools, Textfeld, Text ausrichten, Gruppieren,

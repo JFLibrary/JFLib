@@ -31,8 +31,8 @@ Bei einer Datei auf der Platte ist `write_file` atomar. Es schreibt eine tempor�
 nach einem Absturz nie eine halbe Datei zurück.
 
 > **Hinweis:** Ein Dokument einer anderen App unter Android (`content://`) lässt sich nicht durch Umbenennen ersetzen und wird
-> deshalb direkt beschrieben. Bis das Schreiben endet, lesen andere Apps vielleicht nur einen Teil. Stürzt die App dabei ab, wird
-> das Dokument vervollständigt, sobald `content://` das nächste Mal benutzt wird. Bei einem eigenen Mount entscheidet dessen
+> deshalb direkt beschrieben. Bis das Schreiben endet, lesen andere Apps vielleicht nur einen Teil. Stürzt die App dabei ab, versucht
+> JFLib das Dokument zu vervollständigen, sobald die App nach dem nächsten Start `content://` benutzt. Bei einem eigenen Mount entscheidet dessen
 > Provider.
 
 ### Die Dateifunktionen
@@ -472,6 +472,9 @@ let r = d.end();                                   // 0: unterwegs zum Drucker
 | Linux | der Dialog des Portals, dann bekommt dessen `Print` ein PDF: alle Seiten oder das eigene PDF der App (`pdf_native()`) |
 | Android | die Seiten oder das eigene PDF der App gehen bei `end()` als PDF an den `PrintManager` des Systems |
 | macOS, iOS, Browser | noch nicht: `begin` liefert `ERR_UNSUPPORTED`, außer in der Testvariante |
+
+Frag, bevor du es anbietest: `plat::capabilities().supports(plat::CAP_PRINT_PAGES)`. `CAP_PRINT` steht für
+`plat::print`, eine Seite. Das kann macOS, iOS und der Browser nicht.
 
 Unter Android gibt es vor den Seiten keinen Dialog. Er kommt, nachdem `end` zurückgekehrt ist; 0 bedeutet also, dass
 der Dialog den Auftrag hat. Dort wählt der Benutzer einen Drucker oder „Als PDF speichern“, Papier, Kopien und Seiten

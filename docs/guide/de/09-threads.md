@@ -113,8 +113,8 @@ Ein `CancelToken` hält Arbeit von außen an. Es hat `cancel`, `is_cancelled`, `
 Namen, Mounts und Berechtigungen sind die der blockierenden Aufrufe. Geschrieben wird atomar wie mit
 `plat::write_file`, siehe `plat::AtomicFile` in [VFS.md](../../VFS.md). Wird das Schreiben abgebrochen, scheitert es oder
 wird es verworfen, verschwindet die temporäre Datei, und die alte Datei bleibt. Ein Android-Dokument (`content://`) wird beim
-`commit` direkt beschrieben: Bis dahin bleibt es, wie es war. Ein `commit`, der scheitert, kann aber einen Teil hinterlassen, der
-vervollständigt wird, sobald `content://` das nächste Mal benutzt wird.
+`commit` direkt beschrieben: Bis dahin bleibt es, wie es war. Ein `commit`, der scheitert, kann aber einen Teil hinterlassen. JFLib
+versucht ihn zu vervollständigen, sobald die App nach dem nächsten Start `content://` benutzt.
 
 > **Achtung:** Verwirf das Future eines `Writer::write` nicht, bevor es fertig ist. Sein Job schreibt vielleicht noch,
 > deshalb scheitern alle weiteren Schreibvorgänge und das Commit.

@@ -31,8 +31,8 @@ For a file on disk `write_file` is atomic. It writes a temporary file and rename
 behind.
 
 > **Note:** A document of another app on Android (`content://`) cannot be replaced by a rename, so it is written in place.
-> Until the write ends, other apps may read a part of it. If the app crashes meanwhile, the document is completed when
-> `content://` is next used. For a mount of your own, its provider decides.
+> Until the write ends, other apps may read a part of it. If the app crashes meanwhile, JFLib tries to
+> complete the document when the app uses `content://` after its next start. For a mount of your own, its provider decides.
 
 ### The file functions
 
@@ -467,6 +467,9 @@ let r = d.end();                                   // 0: on its way to the print
 | Linux | the portal's dialog, then its `Print` gets one PDF: all pages, or the app's own PDF (`pdf_native()`) |
 | Android | the pages, or the app's own PDF, go to the system's `PrintManager` as a PDF at `end()` |
 | macOS, iOS, browser | not yet: `begin` returns `ERR_UNSUPPORTED`, outside the test variant |
+
+Ask before you offer it: `plat::capabilities().supports(plat::CAP_PRINT_PAGES)`. `CAP_PRINT` stands for
+`plat::print`, one page. macOS has that, iOS and the browser do not.
 
 On Android there is no dialog before the pages. It comes after `end` returned, so 0 means that the dialog has the
 job. There the user chooses a printer or "Save as PDF", paper, copies and pages, and sees a preview.

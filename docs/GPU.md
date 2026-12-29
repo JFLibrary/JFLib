@@ -1807,7 +1807,7 @@ Alle GPU-Treiber unter Linux sind glibc-Bibliotheken, ein Prozess ohne glibc kan
 Ein Programm für die GPU wird deshalb dynamisch gegen glibc gelinkt und gegen nichts sonst;
 `libvulkan.so.1` kommt zur Laufzeit per `dlopen`, ohne die Datei startet es und `Instance::new`
 gibt `Err(NoLoader)`. Kommandozeilen- und Serverprogramme bleiben statisch ohne libc
-([ROADMAP.md](ROADMAP.md) §8). Ein statisches Programm, das `gpu` linkt, bekommt immer `NoLoader`.
+([ROADMAP_2026.md](ROADMAP_2026.md) §8). Ein statisches Programm, das `gpu` linkt, bekommt immer `NoLoader`.
 
 **Stand (G4b):** Alles wie unter Windows, Fenster über dmabuf ([Ausgabe unter Linux](#ausgabe-unter-linux)).
 `Features::swapchain` ist auf einem CPU-Adapter `false`, die Fenstertests von `gputest` melden dort `SKIP`.

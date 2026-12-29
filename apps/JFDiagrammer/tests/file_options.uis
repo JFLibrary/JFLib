@@ -20,17 +20,17 @@ key esc
 move 588,75
 wait 1500
 expect text:"Zeigertool (Strg+1)" missing
-# the folder for new drawings: Speichern unter starts there
+# the folder for new drawings: Speichern unter starts there (prepare.py makes it, with a folder in it)
 click tab:"Datei"
 click button:"Optionen"
 click #24850
 click #152374785
-type "build"
+type "build/jd15-ablage"
 key tab
 key esc
 key ctrl+s
 expect dialog:"Speichern unter" exists
-expect text:"cargo" exists
+expect text:"unterordner" exists
 key esc
 # one step of undo for the next drawing
 click tab:"Datei"

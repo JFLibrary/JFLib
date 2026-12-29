@@ -52,6 +52,9 @@ let server = Server::start(&addr, ServerConfig::default(), handler);   // NetRes
 The server speaks HTTP/1.1 and keeps connections open for further requests (keep-alive). A pool of worker
 threads does the work. Each worker serves one connection at a time.
 
+It speaks HTTP/2 too, where TLS agrees on it: put "h2" first in the ALPN list of the TLS configuration.
+`netio::h3::H3Server::start` serves HTTP/3 with the same handler.
+
 > **Note:** The handler runs on a worker thread and must not panic. A panic ends the whole process.
 
 ### Set the limits
@@ -107,7 +110,8 @@ match client.get(&url, &Headers::new()) {
 ```
 
 `Client::new()` alone speaks http. The connector adds https, here with the certificate authorities the operating
-system trusts.
+system trusts. `trust::system_connector_h2` offers HTTP/2 as well, and `Client::quic` with `trust::system_quic` tries
+HTTP/3 first.
 
 > **Note:** These calls block. In an app with a window use `request_async` or `download`, which run on the pool
 > for blocking work, or a [thread](09-threads.md) of your own.

@@ -111,7 +111,8 @@ A `CancelToken` stops work from outside. It has `cancel`, `is_cancelled`, `check
 Names, mounts and permissions are those of the blocking calls. Writes are atomic like `plat::write_file`, see
 `plat::AtomicFile` in [VFS.md](../VFS.md). If a write is cancelled, fails or is dropped, the temporary file is removed
 and the old file stays. An Android document (`content://`) is written in place at `commit`: until then it stays as it was,
-but a `commit` that fails can leave a part, which is completed when `content://` is next used.
+but a `commit` that fails can leave a part. JFLib tries to complete it when the app uses
+`content://` after its next start.
 
 > **Warning:** Do not drop the future of a `Writer::write` before it ends. Its job may still be writing, so all
 > later writes and the commit fail.

@@ -222,8 +222,8 @@ key esc
 dblclick tab:"Gliederung"
 expect window 501 open
 expect text:"L: [Dateien] | R: [Eigenschaften] | U: [Ausgabe], [Suche] | F: [Gliederung] | V: Verlauf" exists
-# a floating window's tab: quick nothing, Esc during the hold, a hold drags it back; the moves
-# are in that window, which holds the pointer (a `move` into another one would be an E_LEAVE)
+# a floating window's tab: quick nothing, Esc during the hold, a hold drags it back; that window
+# holds the pointer until the release
 window any
 drag tab:"Gliederung" 930,312
 window main

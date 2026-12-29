@@ -230,6 +230,12 @@ fn messen(fenster: i32) -> Result<String, String> {
 }
 
 pub fn run() -> i32 {
+    if let Err(e) = gpu::Instance::new().and_then(|i| i.adapter().map(|_| ())) {
+        // (no usable GPU is no failure, another error is one)
+        let none = matches!(e, gpu::GpuError::NoLoader | gpu::GpuError::NoAdapter | gpu::GpuError::Disabled | gpu::GpuError::Unsupported(_));
+        out(&format!("{} game2 --takt-fenster: {e}\n", if none { "SKIP" } else { "FAIL" }));
+        return if none { 0 } else { 1 };
+    }
     let w = plat::win_create("Takt", 800, 450, plat::PWF_SYSFRAME, plat::PW_NOOWNER, plat::PW_DEFAULT, plat::PW_DEFAULT);
     if w < 0 {
         out("game2 --takt-fenster: kein Fenster\n");

@@ -309,13 +309,14 @@ text are written as the RFCs want them.
 
 ## Platforms
 
-Windows, Linux, macOS and iOS. In the browser and on Android JFLib's platform layer has no
-sockets, so this crate is not part of `jflib` there.
+Windows, Linux, macOS, iOS and Android, where the app's manifest needs
+`android.permission.INTERNET`. In the browser JFLib's platform layer has no sockets, so this crate is
+not part of `jflib` there.
 
 ## How to get it
 
 Like all of JFLib, the crate comes through the one dependency
-[`jflib`](https://crates.io/crates/jflib), as `jflib::netio`, except on wasm32 and Android. All
+[`jflib`](https://crates.io/crates/jflib), as `jflib::netio`, except on wasm32. All
 of JFLib's crates share one version and are released together. Its connections and name lookups
 go through the platform layer, so the network rules of an app's `PERMISSIONS` file apply to them:
 a name the rules do not cover fails before any query is sent.

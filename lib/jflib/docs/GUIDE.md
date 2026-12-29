@@ -659,7 +659,8 @@ manager's frame is gone, under Wayland xdg-decoration runs in its client-side mo
 #### Browser and agents
 
 `--target web` builds the same GUI into `build/web/NAME/`. Some services depend on the host. Ask
-`plat::capabilities()` for them and use asynchronous web requests.
+`plat::capabilities()` for them: it reports what this system can do, for example no native plugins on macOS and iOS
+and no printing on iOS and in the browser. Use asynchronous web requests.
 
 > **Warning:** Never report a write to the VFS (the virtual file system) as durable before its completion arrives.
 
@@ -1427,7 +1428,7 @@ gives the same result everywhere. They also make suggestions at once. With `ui.s
 sees the waiting menu, and `sync` waits for the worker (`apps/spelltest/tests/async.uis`).
 
 The reader follows Hunspell 1.7: affixes, compounds, `COMPOUNDRULE` and case rules. It was compared with the real
-de_DE, en_US and en_GB dictionaries and twelve more ([ROADMAP.md](../../../docs/ROADMAP.md), 4).
+de_DE, en_US and en_GB dictionaries and twelve more ([ROADMAP_2026.md](../../../docs/ROADMAP_2026.md), 4).
 
 | Test | Checks |
 |---|---|
@@ -3380,8 +3381,8 @@ For a file on disk `write_file` is atomic. It writes a temporary file and rename
 behind.
 
 > **Note:** A document of another app on Android (`content://`) cannot be replaced by a rename, so it is written in place.
-> Until the write ends, other apps may read a part of it. If the app crashes meanwhile, the document is completed when
-> `content://` is next used. For a mount of your own, its provider decides.
+> Until the write ends, other apps may read a part of it. If the app crashes meanwhile, JFLib tries to
+> complete the document when the app uses `content://` after its next start. For a mount of your own, its provider decides.
 
 #### The file functions
 
@@ -3817,6 +3818,9 @@ let r = d.end();                                   // 0: on its way to the print
 | Android | the pages, or the app's own PDF, go to the system's `PrintManager` as a PDF at `end()` |
 | macOS, iOS, browser | not yet: `begin` returns `ERR_UNSUPPORTED`, outside the test variant |
 
+Ask before you offer it: `plat::capabilities().supports(plat::CAP_PRINT_PAGES)`. `CAP_PRINT` stands for
+`plat::print`, one page. macOS has that, iOS and the browser do not.
+
 On Android there is no dialog before the pages. It comes after `end` returned, so 0 means that the dialog has the
 job. There the user chooses a printer or "Save as PDF", paper, copies and pages, and sees a preview.
 `plat::print` does the same with one page.
@@ -4029,7 +4033,8 @@ A `CancelToken` stops work from outside. It has `cancel`, `is_cancelled`, `check
 Names, mounts and permissions are those of the blocking calls. Writes are atomic like `plat::write_file`, see
 `plat::AtomicFile` in [VFS.md](../../../docs/VFS.md). If a write is cancelled, fails or is dropped, the temporary file is removed
 and the old file stays. An Android document (`content://`) is written in place at `commit`: until then it stays as it was,
-but a `commit` that fails can leave a part, which is completed when `content://` is next used.
+but a `commit` that fails can leave a part. JFLib tries to complete it when the app uses
+`content://` after its next start.
 
 > **Warning:** Do not drop the future of a `Writer::write` before it ends. Its job may still be writing, so all
 > later writes and the commit fail.
@@ -5089,20 +5094,18 @@ dblclick listitem:"Report"
 
 ```syntax
 move TARGET
-down TARGET [BUTTON]
+down [TARGET] [BUTTON]
 up [TARGET] [BUTTON]
 ```
 
 | Command | What it does |
 |---|---|
 | `move` | moves the pointer without a button, for hover effects and tooltips |
-| `down` | moves to the target and presses the button, which stays down |
+| `down` | presses the button, which stays down, at the target or where the pointer is now |
 | `up` | releases the button, at the target or where the pointer is now |
 
-`BUTTON` is `l`, `r` or `m` as for `click`.
-
-> **Note:** `down` and `up` read an argument that starts with `l`, `r` or `m` as the button. Targets such as
-> `listitem:"Report"` or `radio:"Large"` therefore need another form here: the label alone, the id or a position.
+`BUTTON` is `l`, `r` or `m` as for `click`, or the whole word `left`, `right` or `middle`. It can stand alone: `down r`
+presses the right button where the pointer is now.
 
 ```uis
 move "Save"
@@ -5112,6 +5115,9 @@ down slider:"Volume"
 move 300,80
 up
 ```
+
+While a button is down, the pointer stays with the window of the press, as on the desktop. `move` and `up` over another
+window therefore reach the first one, and nothing in the other window reacts until the button is up.
 
 #### `drag`: drag with the button held
 
@@ -7295,6 +7301,9 @@ let server = Server::start(&addr, ServerConfig::default(), handler);   // NetRes
 The server speaks HTTP/1.1 and keeps connections open for further requests (keep-alive). A pool of worker
 threads does the work. Each worker serves one connection at a time.
 
+It speaks HTTP/2 too, where TLS agrees on it: put "h2" first in the ALPN list of the TLS configuration.
+`netio::h3::H3Server::start` serves HTTP/3 with the same handler.
+
 > **Note:** The handler runs on a worker thread and must not panic. A panic ends the whole process.
 
 #### Set the limits
@@ -7350,7 +7359,8 @@ match client.get(&url, &Headers::new()) {
 ```
 
 `Client::new()` alone speaks http. The connector adds https, here with the certificate authorities the operating
-system trusts.
+system trusts. `trust::system_connector_h2` offers HTTP/2 as well, and `Client::quic` with `trust::system_quic` tries
+HTTP/3 first.
 
 > **Note:** These calls block. In an app with a window use `request_async` or `download`, which run on the pool
 > for blocking work, or a [thread](#9-threads) of your own.
@@ -11139,8 +11149,7 @@ expect listitem:"R1" selected
 # else the next press would be a double click
 wait 600
 
-# a point, not a listitem
-down 470,164
+down listitem:"R1"
 move 520,200
 up
 
@@ -11150,7 +11159,6 @@ wheel 470,164 120 ctrl
 
 | Watch out for | Why |
 |---|---|
-| `down` and `up` take a point | They read a first letter `l`, `r` or `m` as the button, so `listitem:` does not work there. |
 | `wait 600` between a click and a drag of the same node | A second press within the double-click time activates the node. |
 | Space or Ctrl held down | Hold them with `keydown space` and `keyup space`. An app can also set `DiagramState::test_keys` (1 Space, 2 Ctrl) from a command, as diagramtest does with `cmd 900 1`. |
 
@@ -15317,7 +15325,7 @@ The finger is described in [chapter 37](#37-the-finger).
 | Android | `SensorManager` at about 30 Hz, all five sensors. Without a rotation vector the game rotation vector is used, which has no north. |
 | Browser | `devicemotion` and `deviceorientation`, no magnetic field. The rotation is absolute with `deviceorientationabsolute` or Safari's `webkitCompassHeading`. |
 | iOS | Core Motion at 30 Hz. With a magnetometer the rotation is absolute. |
-| Windows, Linux, macOS | `Unavailable`. [ROADMAP.md](../../../docs/ROADMAP.md) §1 says what a native version would use. |
+| Windows, Linux, macOS | `Unavailable`. [ROADMAP_2026.md](../../../docs/ROADMAP_2026.md) §1 says what a native version would use. |
 
 In the browser:
 

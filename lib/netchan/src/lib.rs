@@ -31,8 +31,8 @@
 // answers a second, the reliable channel's message size, queue and pace.  Over UDP NewReno (cc.rs)
 // counts what is in flight and paces the reliable channel to the network; send it only advises.
 //
-// Why a crate of its own and not netio: netio is not built for the browser and Android (plat had
-// no sockets there), and the client side must run in the browser; the WebSocket client type
+// Why a crate of its own and not netio: netio is not built for the browser (plat has no sockets
+// there), and the client side must run in the browser; the WebSocket client type
 // needs netio on the desktop (names on Linux go through netio::dns) and plat's JS host in the
 // browser, which only a crate above both can choose per target.  Not lib/game either (G7b builds
 // it at the same time; the transport has no game in it).
@@ -122,8 +122,8 @@ pub enum Reason {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
-    /// not on this target: UDP in the browser; everything on Android for now (plat has no sockets
-    /// there yet, docs/ANDROID.md)
+    /// not on this target: UDP in the browser; everything on Android for now (plat and netio have
+    /// their sockets there, this crate does not use them yet)
     Unsupported,
     /// the network; NetErrorKind::Denied: the app's permissions (net.connect / net.listen)
     Net(plat::net::NetError),
