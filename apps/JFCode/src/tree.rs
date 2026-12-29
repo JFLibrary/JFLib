@@ -60,7 +60,10 @@ pub fn view(ui: &mut Ui, id: u32, st: &mut TreeState, rows: &[Row], row_h: i32) 
             let open = st.expanded.contains(&r.key);
             if ui.mods() == 0 && ui.key(VK_RIGHT) && r.kids {
                 if open {
-                    new = (cur + 1).min(n - 1);
+                    // (an empty folder has no first child)
+                    if rows.get(cur as usize + 1).is_some_and(|x| x.depth > r.depth) {
+                        new = cur + 1;
+                    }
                 } else {
                     st.expanded.insert(r.key);
                     out.toggled = Some(r.key);

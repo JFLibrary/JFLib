@@ -97,11 +97,19 @@ fn files() -> Vec<String> {
         && let Some(root) = v.iter().find(|p| plat::file_exists(p) == 2).map(|p| util::absolute(p))
     {
         let to = format!("mem://{}", util::file_name(&root));
-        copy(&root, &to, 0);
+        if !copy(&root, &to, 0) {
+            plat::write_stderr(format!("--copy: {root} hat zu viele Ebenen\n").as_bytes());
+            plat::exit(2);
+        }
         for p in &mut v {
             let a = util::absolute(p);
-            if util::below(&root, &a) {
-                *p = format!("{to}{}", &a[root.len()..]);
+            let mut q = util::below(&root, &a).then(|| format!("{to}{}", &a[root.len()..]));
+            // a disk that ignores case finds it under another spelling than the copy has
+            if q.as_ref().is_some_and(|q| plat::file_exists(q) == 0) && plat::file_exists(&a) != 0 {
+                q = spelled(&to, &a[root.len()..]);
+            }
+            if let Some(q) = q {
+                *p = q;
             } else {
                 // (such a file would open on the disk, where saving is not a test any more)
                 plat::write_stderr(format!("--copy: {p} liegt nicht in {root}\n").as_bytes());
@@ -112,7 +120,23 @@ fn files() -> Vec<String> {
     v
 }
 
-fn copy(from: &str, to: &str, depth: u32) {
+/// the path below dir that is `rel` but for upper and lower case, as the folders list it
+pub fn spelled(dir: &str, rel: &str) -> Option<String> {
+    let mut at = String::from(dir);
+    for s in rel.split('/').filter(|s| !s.is_empty()) {
+        let mut hit: Option<String> = None;
+        plat::dir_list(&at, &mut |n, _, _| {
+            if n == s || hit.is_none() && n.to_lowercase() == s.to_lowercase() {
+                hit = Some(String::from(n));
+            }
+        });
+        at = util::join(&at, &hit?);
+    }
+    Some(at)
+}
+
+// false: folders lie deeper than this goes (a link may lead back up)
+fn copy(from: &str, to: &str, depth: u32) -> bool {
     plat::mkdir(to);
     let mut l = Vec::new();
     plat::dir_list(from, &mut |n, d, _| {
@@ -122,12 +146,15 @@ fn copy(from: &str, to: &str, depth: u32) {
     });
     for (n, d) in l {
         let (a, b) = (util::join(from, &n), util::join(to, &n));
-        if d && depth < 20 {
-            copy(&a, &b, depth + 1);
+        if d {
+            if depth == 20 || !copy(&a, &b, depth + 1) {
+                return false;
+            }
         } else if let Some(x) = plat::read_file(&a) {
             plat::write_file(&b, &x);
         }
     }
+    true
 }
 
 fn run() -> i32 {

@@ -89,7 +89,7 @@ impl Search {
             }
             let Some(p) = self.todo.pop() else { break };
             self.done_files += 1;
-            let hits = if let Some(d) = docs.iter().find(|d| d.path == p && d.is_text()) {
+            let mut hits = if let Some(d) = docs.iter().find(|d| d.path == p && d.is_text()) {
                 find(&d.code, &self.ran, self.opts())
             } else {
                 let Some(b) = plat::read_file(&p) else { continue };
@@ -103,12 +103,13 @@ impl Search {
                 let Ok(s) = String::from_utf8(b) else { continue };
                 find(&CodeDoc::from_text(&s.replace("\r\n", "\n")), &self.ran, self.opts())
             };
+            hits.truncate(HITS_MAX - self.hits);
             if !hits.is_empty() {
                 self.hits += hits.len();
                 self.tree.expanded.insert(crate::ws::key(&p));
                 self.found.push(FileHits { path: p, hits });
             }
-            if self.hits > HITS_MAX {
+            if self.hits >= HITS_MAX {
                 self.todo.clear();
             }
         }

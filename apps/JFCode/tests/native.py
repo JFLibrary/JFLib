@@ -6,11 +6,14 @@
 Copies tests/projekt into a temporary folder as a Cargo package and runs test scripts on it: once with every debug
 adapter that is installed (lldb-dap, gdb 14 or later) -- F5 builds the package, stops at a breakpoint, steps, goes on to
 the end -- and once with rust-analyzer -- the completion after a dot.  What is not installed is skipped and said so.
-A server of its own (FAKE, not on Windows) answers a rename late: once the text changed meanwhile, nothing is applied.
+With git: a commit a hook refuses keeps its message.  With typescript-language-server: a .ts file is TypeScript.
+A server of its own (FAKE, not on Windows) answers late: a rename after the text changed is not applied, formatting goes
+into the file only when it was asked for by saving.
 Not part of build_rs.py test: it needs cargo, a debugger and real time (about 15 s, the parts run beside each other).
 Exit code 1 when a part fails.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -54,6 +57,33 @@ wait real 1500
 expect listitem:"abstand \u2013 fn(&self, &Punkt) -> i32" exists
 """
 
+# F11 builds too, and stops at the start (gdb: in main)
+ENTRY = """size 1360 860
+wait 100
+key f11
+wait real 9000
+expect button:"Angehalten: Haltepunkt" exists
+key f10
+wait real 1500
+expect button:"Angehalten: Schritt" exists
+"""
+# a commit that a hook refuses keeps its message; the second try goes through and empties the box
+HOOK = "#!/bin/sh\ntest -f .git/ja || { touch .git/ja; echo nein >&2; exit 1; }\n"
+GIT = """size 1360 860
+key ctrl+shift+g
+wait real 800
+click #{box}
+type "eins"
+click button:"Commit (4 bereitgestellt)"
+wait real 800
+expect text:"nein" exists
+expect #{box} text "eins"
+click button:"Commit (4 bereitgestellt)"
+wait real 800
+expect #{box} text ""
+expect button:"Commit (4 bereitgestellt)" missing
+"""
+
 # a language server that knows one answer, a second late: fn main becomes fn anders
 FAKE = """#!/usr/bin/env python3
 import json, sys, time
@@ -74,7 +104,7 @@ while True:
     m = json.loads(sys.stdin.buffer.read(n))
     k, p = m.get("method"), m.get("params") or {}
     if k == "initialize":
-        send({"id": m["id"], "result": {"capabilities": {"renameProvider": True}}})
+        send({"id": m["id"], "result": {"capabilities": {"renameProvider": True, "documentFormattingProvider": True}}})
     elif k == "textDocument/didOpen":
         uri, text = p["textDocument"]["uri"], p["textDocument"]["text"]
     elif k == "textDocument/didChange":
@@ -84,6 +114,44 @@ while True:
         time.sleep(1)
         r = {"start": {"line": line, "character": 3}, "end": {"line": line, "character": 7}}
         send({"id": m["id"], "result": {"changes": {uri: [{"range": r, "newText": p["newName"]}]}}})
+    elif k == "textDocument/formatting":
+        time.sleep(1)
+        r = {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 3}}
+        send({"id": m["id"], "result": [{"range": r, "newText": "long"}] if text.startswith("int") else []})
+"""
+# formatting by a server ("int" becomes "long", a second late): by the command only the text changes, while saving the
+# file too
+FORMAT = """size 1360 860
+wait real 1500
+cmd 61
+wait 100
+click switch:"Beim Speichern formatieren"
+click tab:"a.c"
+wait 100
+key shift+alt+f
+wait real 1600
+expect text:"Formatieren: 1 Stellen" exists
+key ctrl+w
+wait 200
+expect dialog:"Änderungen speichern?" exists
+click button:"Abbrechen"
+wait 200
+key ctrl+z
+key end
+type "b;"
+key esc
+key ctrl+s
+wait real 1600
+key ctrl+w
+wait 200
+expect tab:"a.c" missing
+print fertig
+"""
+# TypeScript is not JavaScript: one error, not one per type
+TYPES = """size 1360 860
+wait real 12000
+expect button:"typescript-language-server" exists
+expect button:"1" exists
 """
 LATE = """size 1360 860
 wait real 1500
@@ -102,7 +170,20 @@ expect text:"Umbenennen: {status}" exists
 """
 
 
-def run(exe, name, script, env, fake=None):
+def git(work):
+    """the folder as a repository of its own: everything staged, an author, the hook"""
+    for a in [["init", "-q"], ["config", "user.name", "a"], ["config", "user.email", "a@example.org"], ["config", "commit.gpgsign", "false"],
+              ["config", "core.hooksPath", ".git/hooks"], ["add", "-A"]]:
+        subprocess.run(["git", *a], cwd=work, check=True, capture_output=True)
+    (work / ".git/hooks").mkdir(exist_ok=True)
+    (work / ".git/hooks/pre-commit").write_bytes(HOOK.encode())
+    (work / ".git/hooks/pre-commit").chmod(0o755)
+    n = len(subprocess.run(["git", "status", "--porcelain"], cwd=work, capture_output=True, text=True).stdout.splitlines())
+    return GIT.format(box=440).replace("(4 ", f"({n} ")
+
+
+def run(exe, name, script, env, fake=None, file=None):
+    """file: (its name, its text, the text it has to have in the end)"""
     with tempfile.TemporaryDirectory(prefix="jfcode-") as tmp:
         work = Path(tmp) / "projekt"
         shutil.copytree(ROOT / "apps/JFCode/tests/projekt", work)
@@ -112,11 +193,29 @@ def run(exe, name, script, env, fake=None):
             (Path(tmp) / "bin" / fake).write_text(FAKE)
             (Path(tmp) / "bin" / fake).chmod(0o755)
             env = {**env, "PATH": str(Path(tmp) / "bin") + os.pathsep + os.environ["PATH"]}
+        if name == "git":
+            script = git(work)
+        if file:
+            (work / file[0]).write_bytes(file[1].encode())
         uis = Path(tmp) / "t.uis"
         uis.write_bytes(script.encode())
-        r = subprocess.run([str(exe), "--script", str(uis), str(work), str(work / "src/main.rs")], cwd=work, env={**os.environ, **env},
-                           capture_output=True, text=True, encoding="utf-8", timeout=90)
-        return name, r.returncode, (r.stdout + r.stderr).strip()
+        try:
+            r = subprocess.run([str(exe), "--script", str(uis), str(work), str(work / (file[0] if file else "src/main.rs"))], cwd=work, env={**os.environ, **env},
+                               capture_output=True, text=True, encoding="utf-8", timeout=90)
+        except subprocess.TimeoutExpired as e:
+            return name, 1, f"no end after {e.timeout:.0f} s"
+        out = (r.stdout + r.stderr).strip()
+        if file and (now := (work / file[0]).read_bytes().decode()) != file[2]:
+            return name, 1, f"{out}\n{file[0]} is {now!r}, expected {file[2]!r}"
+        return name, r.returncode, out
+
+
+def gdb():
+    """gdb with its DAP interpreter: 14 or later"""
+    if not shutil.which("gdb"):
+        return None
+    m = re.search(r"(\d+)\.\d+", subprocess.run(["gdb", "--version"], capture_output=True, text=True).stdout.split("\n")[0].split(")")[-1])
+    return "gdb" if m and int(m[1]) >= 14 else None
 
 
 def main():
@@ -125,15 +224,24 @@ def main():
     lldb = next((a for a in ["lldb-dap", *(f"lldb-dap-{v}" for v in range(24, 17, -1))] if shutil.which(a)), None)
     if MAC and not lldb:  # (Apple's tools are not in the PATH)
         lldb = subprocess.run(["xcrun", "-f", "lldb-dap"], capture_output=True, text=True).stdout.strip() or None
-    for a in [lldb, "gdb" if shutil.which("gdb") else None]:
+    for a in [lldb, gdb()]:
         if a:
             parts.append((a, DEBUG, {"JFCODE_ADAPTER": a}))
+    if gdb():
+        parts.append(("F11 with a build", ENTRY, {"JFCODE_ADAPTER": "gdb"}))
+    if shutil.which("git"):
+        parts.append(("git", GIT, {}))
     if shutil.which("rust-analyzer"):
         parts.append(("rust-analyzer", SERVER, {"JFCODE_SERVERS": "1"}))
+    if shutil.which("typescript-language-server"):
+        ts = "let n: number = 1;\nlet m: number = 'x';\n"
+        parts.append(("typescript-language-server", TYPES, {"JFCODE_SERVERS": "1"}, None, ("a.ts", ts, ts)))
     if not WIN:
+        parts.append(("formatting by a server", FORMAT, {"JFCODE_SERVERS": "1"}, "clangd", ("a.c", "int a;\n", "long a;b;\n")))
         for name, typed, status in [("a late answer", "", "1 Stellen"), ("a late answer to an old text", 'type "x"', "Der Text hat sich inzwischen geändert, nichts wurde übernommen")]:
             parts.append((name, LATE.format(typed=typed, status=status), {"JFCODE_SERVERS": "1"}, "rust-analyzer"))
-    for name, there in [("lldb-dap", lldb), ("gdb", shutil.which("gdb")), ("rust-analyzer", shutil.which("rust-analyzer"))]:
+    for name, there in [("lldb-dap", lldb), ("gdb 14 or later", gdb()), ("rust-analyzer", shutil.which("rust-analyzer")), ("git", shutil.which("git")),
+                        ("typescript-language-server", shutil.which("typescript-language-server"))]:
         if not there:
             print(f"{name}: not installed, skipped")
     bad = 0

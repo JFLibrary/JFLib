@@ -116,6 +116,7 @@ Rechts davon schließen	Close to the right
 Alle schließen	Close all
 Im Explorer zeigen	Show in the explorer
 Das Programm {} gibt es nicht	The program {} does not exist
+Die Aufgabe {} gibt es nicht (build in launch.json)	There is no task {} (build in launch.json)
 Kein Debug-Adapter gefunden: installiere lldb (lldb-dap) oder gdb ab Version 14	No debug adapter found: install lldb (lldb-dap) or gdb 14 or later
 Der Debug-Adapter hat sich beendet (Code {})	The debug adapter ended (code {})
 Haltepunkt	Breakpoint

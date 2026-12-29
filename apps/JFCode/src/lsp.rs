@@ -34,14 +34,15 @@ const PAUSE_MS: u32 = 250;
 pub enum Answer {
     /// places: (path, line from 0, byte or UTF-16 column, its line's text is not known yet)
     Goto(Vec<(String, usize, usize)>),
-    /// edits per file: (path, [(line, col16, line, col16, text)]), and the revisions of the open files they are for
-    Edits(&'static str, Vec<(String, Vec<Edit>)>, Revs),
+    /// edits per file: (path, [(line, col16, line, col16, text)]), the open files they are for, and whether they belong
+    /// to a file that was being saved
+    Edits(&'static str, Vec<(String, Vec<Edit>)>, Revs, bool),
     None(&'static str),
 }
 
 pub type Edit = (usize, usize, usize, usize, String);
-/// (path, CodeDoc::revision) of every file the server had open when it was asked
-pub type Revs = Vec<(String, u64)>;
+/// (path, uid, CodeDoc::revision) of every file the server had open when it was asked
+pub type Revs = Vec<(String, u32, u64)>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Ask {
@@ -49,7 +50,8 @@ enum Ask {
     Sync,
     Goto,
     Rename,
-    Format(u32),
+    /// (the document, while it is saved)
+    Format(u32, bool),
 }
 
 struct Sent {
@@ -122,6 +124,58 @@ fn range(v: &Value) -> Option<(usize, usize, usize, usize)> {
     Some((g("start.line")?, g("start.character")?, g("end.line")?, g("end.character")?))
 }
 
+/// the answer to textDocument/completion as the editor's list
+fn items(r: &Value, d: &CodeDoc, p: TextPos) -> Option<CompList> {
+    let l = r.as_array().unwrap_or_else(|| rpc::list(r, "items"));
+    let line = d.line(p.line);
+    let (a, _) = util::word_at(line, p.byte);
+    let mut v: Vec<(&str, CompItem)> = l
+        .iter()
+        .take(2000)
+        .map(|i| {
+            let label = rpc::text(i, "label");
+            let ins = [rpc::text(i, "textEdit.newText"), rpc::text(i, "insertText")].into_iter().find(|x| !x.is_empty()).unwrap_or(label);
+            // what it replaces may begin before the word ("font-" in CSS) or in it
+            let g = i.get("textEdit").and_then(|e| e.get("range").or_else(|| e.get("insert"))).and_then(range).filter(|g| g.0 == p.line);
+            let from = g.map_or(a, |g| util::byte_of_utf16(line, g.1).min(p.byte));
+            let ins = format!("{}{ins}", line.get(a..from).unwrap_or(""));
+            let edits = rpc::list(i, "additionalTextEdits")
+                .iter()
+                .filter_map(|e| {
+                    let g = range(e.get("range")?)?;
+                    Some(TextEdit::new(text_pos(d, g.0, g.1), text_pos(d, g.2, g.3), rpc::text(e, "newText")))
+                })
+                .collect();
+            let kind = match rpc::num(i, "kind") {
+                Some(2) => CI_METHOD,
+                Some(3 | 4) => CI_FUNCTION,
+                Some(5 | 10) => CI_FIELD,
+                Some(6) => CI_VARIABLE,
+                Some(9) => CI_MODULE,
+                Some(14) => CI_KEYWORD,
+                Some(20 | 21) => CI_CONSTANT,
+                Some(7 | 8 | 13 | 22 | 25) => CI_VALUE,
+                _ => CI_TEXT,
+            };
+            let word = [rpc::text(i, "filterText"), label].into_iter().find(|x| !x.is_empty()).unwrap_or("");
+            // the list filters by the label: a label with "(..)" behind the name keeps the name
+            let short = word.split(['(', ' ', '<']).next().unwrap_or(word);
+            let item = CompItem {
+                label: String::from(if short.is_empty() { label } else { short }),
+                detail: String::from(rpc::text(i, "detail")),
+                doc: util::cut(&i.get("documentation").map(plain).unwrap_or_default(), 400),
+                kind,
+                insert: ins,
+                back: a.saturating_sub(from),
+                edits,
+            };
+            (rpc::text(i, "sortText"), item)
+        })
+        .collect();
+    v.sort_by(|x, y| x.0.cmp(y.0));
+    (!v.is_empty()).then(|| CompList { start: TextPos { line: p.line, byte: a }, items: v.into_iter().map(|x| x.1).collect() })
+}
+
 impl Client {
     fn start(lang: &'static Lang, sv: &'static Server, root: &str) -> Result<Client, String> {
         let proc = Proc::start(sv.program, sv.args, root, &[])?;
@@ -188,8 +242,8 @@ impl Client {
         self.next += 1;
         let id = self.next;
         self.asked.insert(id, ask);
-        if matches!(ask, Ask::Rename | Ask::Format(_)) {
-            self.revs.insert(id, self.docs.values().map(|x| (x.path.clone(), x.rev)).collect());
+        if matches!(ask, Ask::Rename | Ask::Format(..)) {
+            self.revs.insert(id, self.docs.iter().map(|(u, x)| (x.path.clone(), *u, x.rev)).collect());
         }
         self.send(obj([("jsonrpc", s("2.0")), ("id", n(id)), ("method", s(method)), ("params", params)]));
         id
@@ -212,10 +266,18 @@ impl Client {
                 );
             }
             _ => {
+                // (Speichern unter: the old name first)
+                self.close_doc(d.uid);
                 self.docs.insert(d.uid, Sent { rev, version: 1, path: d.path.clone() });
                 let id = language_id(self.id, &d.path);
                 self.notify("textDocument/didOpen", obj([("textDocument", obj([("uri", s(&uri)), ("languageId", s(id)), ("version", n(1)), ("text", s(&d.code.text()))]))]));
             }
+        }
+    }
+
+    fn close_doc(&mut self, uid: u32) {
+        if let Some(x) = self.docs.remove(&uid) {
+            self.notify("textDocument/didClose", obj([("textDocument", obj([("uri", s(&util::uri(&x.path)))]))]));
         }
     }
 
@@ -296,6 +358,8 @@ impl Client {
         let r = m.get("result").cloned().unwrap_or(Value::Null);
         let revs = self.revs.remove(&id).unwrap_or_default();
         match self.asked.remove(&id) {
+            // (it cannot work here: no TypeScript in the folder, for one)
+            Some(Ask::Init) if m.get("error").is_some() => self.failed = Some(util::cut(rpc::text(&m, "error.message"), 240)),
             Some(Ask::Init) => {
                 self.can = r.get("capabilities").cloned().unwrap_or(Value::Null);
                 self.ready = true;
@@ -333,15 +397,15 @@ impl Client {
                         v.push((util::path_of_uri(rpc::text(c, "textDocument.uri")), edits));
                     }
                 }
-                self.answers.push(if v.is_empty() { Answer::None(t("Hier lässt sich nichts umbenennen")) } else { Answer::Edits(t("Umbenennen"), v, revs) });
+                self.answers.push(if v.is_empty() { Answer::None(t("Hier lässt sich nichts umbenennen")) } else { Answer::Edits(t("Umbenennen"), v, revs, false) });
             }
-            Some(Ask::Format(uid)) => {
+            Some(Ask::Format(uid, save)) => {
                 let edits: Vec<Edit> =
                     r.as_array().unwrap_or(&[]).iter().filter_map(|x| range(x.get("range")?).map(|r| (r.0, r.1, r.2, r.3, String::from(rpc::text(x, "newText"))))).collect();
                 if let Some(d) = self.docs.get(&uid)
                     && !edits.is_empty()
                 {
-                    self.answers.push(Answer::Edits(t("Formatieren"), alloc::vec![(d.path.clone(), edits)], revs));
+                    self.answers.push(Answer::Edits(t("Formatieren"), alloc::vec![(d.path.clone(), edits)], revs, save));
                 }
             }
             None => {}
@@ -422,11 +486,10 @@ impl Servers {
             }
         }
         for c in self.clients.iter_mut().filter(|c| c.failed.is_none()) {
-            let gone: Vec<u32> = c.docs.keys().copied().filter(|u| !docs.iter().any(|d| d.uid == *u)).collect();
+            // closed, in another language now, or saved under a name elsewhere
+            let gone: Vec<u32> = c.docs.iter().filter(|(u, x)| !docs.iter().any(|d| d.uid == **u && d.lang.id == c.lang && d.path == x.path)).map(|x| *x.0).collect();
             for u in gone {
-                if let Some(x) = c.docs.remove(&u) {
-                    c.notify("textDocument/didClose", obj([("textDocument", obj([("uri", s(&util::uri(&x.path)))]))]));
-                }
+                c.close_doc(u);
             }
         }
     }
@@ -452,8 +515,8 @@ impl Servers {
         }
         for (p, l) in diags {
             if let Some(d) = docs.iter_mut().find(|d| d.path == p) {
-                d.lsp = l.iter().filter_map(|x| diag(x, &d.code)).collect();
-                d.show_diags();
+                let l = l.iter().filter_map(|x| diag(x, &d.code)).collect();
+                d.set_lsp(l);
             }
         }
         any
@@ -486,40 +549,7 @@ impl Servers {
         }
         Self::fresh(c, uid, path, d);
         let r = c.call("textDocument/completion", Self::at_code(path, d, p))?;
-        let l = r.as_array().unwrap_or_else(|| rpc::list(&r, "items"));
-        let (a, _) = util::word_at(d.line(p.line), p.byte);
-        let mut v: Vec<(&str, CompItem)> = l
-            .iter()
-            .take(2000)
-            .map(|i| {
-                let label = rpc::text(i, "label");
-                let ins = [rpc::text(i, "textEdit.newText"), rpc::text(i, "insertText")].into_iter().find(|x| !x.is_empty()).unwrap_or(label);
-                let kind = match rpc::num(i, "kind") {
-                    Some(2) => CI_METHOD,
-                    Some(3 | 4) => CI_FUNCTION,
-                    Some(5 | 10) => CI_FIELD,
-                    Some(6) => CI_VARIABLE,
-                    Some(9) => CI_MODULE,
-                    Some(14) => CI_KEYWORD,
-                    Some(20 | 21) => CI_CONSTANT,
-                    Some(7 | 8 | 13 | 22 | 25) => CI_VALUE,
-                    _ => CI_TEXT,
-                };
-                let word = [rpc::text(i, "filterText"), label].into_iter().find(|x| !x.is_empty()).unwrap_or("");
-                // the list filters by the label: a label with "(..)" behind the name keeps the name
-                let short = word.split(['(', ' ', '<']).next().unwrap_or(word);
-                let item = CompItem {
-                    label: String::from(if short.is_empty() { label } else { short }),
-                    detail: String::from(rpc::text(i, "detail")),
-                    doc: util::cut(&i.get("documentation").map(plain).unwrap_or_default(), 400),
-                    kind,
-                    insert: String::from(ins),
-                };
-                (rpc::text(i, "sortText"), item)
-            })
-            .collect();
-        v.sort_by(|x, y| x.0.cmp(y.0));
-        (!v.is_empty()).then(|| CompList { start: TextPos { line: p.line, byte: a }, items: v.into_iter().map(|x| x.1).collect() })
+        items(&r, d, p)
     }
 
     pub fn hover(&mut self, lang: &str, uid: u32, path: &str, d: &CodeDoc, p: TextPos) -> Option<String> {
@@ -580,7 +610,8 @@ impl Servers {
         true
     }
 
-    pub fn format(&mut self, d: &Doc) -> bool {
+    /// save: the file is being saved, the answer goes into it too
+    pub fn format(&mut self, d: &Doc, save: bool) -> bool {
         let Some(c) = self.client(d.lang.id) else { return false };
         if !c.has("documentFormattingProvider") {
             return false;
@@ -590,7 +621,7 @@ impl Servers {
             ("textDocument", obj([("uri", s(&util::uri(&d.path)))])),
             ("options", obj([("tabSize", n(d.code.tab_width as usize)), ("insertSpaces", b(!d.code.use_tabs))])),
         ]);
-        c.request(Ask::Format(d.uid), "textDocument/formatting", v);
+        c.request(Ask::Format(d.uid, save), "textDocument/formatting", v);
         true
     }
 }
@@ -606,7 +637,7 @@ pub fn check(is: &mut dyn FnMut(bool, &str)) {
     c.ready = true;
     c.sync_doc(&d);
     let rev = d.code.revision();
-    let id = c.request(Ask::Format(1), "textDocument/formatting", Value::Null);
+    let id = c.request(Ask::Format(1, true), "textDocument/formatting", Value::Null);
     d.code.insert("neu");
     // both come while a hover waits (call): neither may get lost
     let p = |l: usize, k: usize| obj([("line", n(l)), ("character", n(k))]);
@@ -619,6 +650,28 @@ pub fn check(is: &mut dyn FnMut(bool, &str)) {
     all.clients.push(c);
     let any = all.poll(core::slice::from_mut(&mut d));
     is(any && d.lsp.len() == 1, "Diagnosen, die während einer Frage kommen, bleiben");
-    let revs = all.answers.iter().find_map(|a| if let Answer::Edits(_, _, r) = a { Some(r.clone()) } else { None });
-    is(revs.is_some_and(|r| r == [(d.path.clone(), rev)]) && rev != d.code.revision(), "eine Formatierung nennt den Text, zu dem sie gehört");
+    let revs = all.answers.iter().find_map(|a| if let Answer::Edits(_, _, r, true) = a { Some(r.clone()) } else { None });
+    is(revs.is_some_and(|r| r == [(d.path.clone(), 1, rev)]) && rev != d.code.revision(), "eine Formatierung nennt den Text, zu dem sie gehört");
+    // another name (Speichern unter), another language: the server hears that the old document is closed
+    let c = &mut all.clients[0];
+    c.ready = false;
+    d.path.push_str(".rs");
+    c.sync_doc(&d);
+    let sent = |c: &Client| c.waiting.iter().map(|f| String::from_utf8_lossy(f).split("didClose").count() - 1).collect::<Vec<usize>>();
+    is(sent(c) == [1, 0] && c.docs.len() == 1, "Speichern unter schließt den alten Namen");
+    d.lang = Lang::by_id("text");
+    (all.on, all.clients[0].failed) = (true, None);
+    all.sync(core::slice::from_ref(&d), "/w", 0);
+    is(sent(&all.clients[0]) == [1, 0, 1] && all.clients[0].docs.is_empty(), "eine andere Sprache schließt es auch");
+    // completion: the item replaces what the server says, and brings its import
+    let code = CodeDoc::from_text("a\n  font-f");
+    let e = |a: Value, b: Value, t: &str| obj([("range", obj([("start", a), ("end", b)])), ("newText", s(t))]);
+    let r = arr(alloc::vec![
+        obj([("label", s("font-family")), ("textEdit", e(p(1, 2), p(1, 8), "font-family")), ("additionalTextEdits", arr(alloc::vec![e(p(0, 0), p(0, 0), "use x;\n")]))]),
+        obj([("label", s("flex"))]),
+    ]);
+    let l = items(&r, &code, TextPos { line: 1, byte: 8 });
+    let l = l.map_or(Vec::new(), |l| l.items);
+    is(l.len() == 2 && l[0].back == 5 && l[0].insert == "font-family" && l[1].back == 0, "ein Vorschlag ersetzt auch, was vor dem Wort steht");
+    is(l.first().is_some_and(|i| i.edits == [TextEdit::new(TextPos { line: 0, byte: 0 }, TextPos { line: 0, byte: 0 }, "use x;\n")]), "und bringt seine Änderungen an anderer Stelle mit");
 }

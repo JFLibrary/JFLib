@@ -508,7 +508,7 @@ pub fn words(lang: &Lang, doc: &CodeDoc, at: TextPos) -> Option<CompList> {
         // the lines of a snippet get the indentation of this one
         let ind = doc.indentation(at.line);
         let text = ins.replace('\n', &format!("\n{ind}"));
-        items.push(CompItem { label: String::from(*k), detail: String::from(*d), doc: String::from(t("Baustein")), kind: CI_TEXT, insert: text });
+        items.push(CompItem { label: String::from(*k), detail: String::from(*d), doc: String::from(t("Baustein")), kind: CI_TEXT, insert: text, ..CompItem::default() });
     }
     for w in lang.words {
         if seen.insert(w) {

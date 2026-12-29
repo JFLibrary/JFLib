@@ -36,7 +36,7 @@ const ADAPTERS: &[(&str, &[&str])] = &[
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum For {
     Console,
-    Watch(usize),
+    Watch,
 }
 
 enum Ask {
@@ -45,7 +45,10 @@ enum Ask {
     Stack,
     Scopes,
     Vars(u64),
-    Eval(For),
+    /// a line of the console
+    Eval,
+    /// the watches with this expression (their places may change until the answer comes)
+    Watch(String),
     Bps(String),
     Pause,
     /// continue and the steps
@@ -233,7 +236,7 @@ impl Dap {
         if let Some(fr) = v.frames.get(v.frame) {
             a.insert("frameId", Value::i64(fr.id));
         }
-        self.request(Ask::Eval(f), "evaluate", a);
+        self.request(if f == For::Console { Ask::Eval } else { Ask::Watch(String::from(e)) }, "evaluate", a);
     }
 
     pub fn poll(&mut self, v: &mut View) -> bool {
@@ -338,7 +341,7 @@ impl Dap {
 
     fn response(&mut self, m: &Value, v: &mut View) {
         let Some((a, stop)) = rpc::num(m, "request_seq").and_then(|i| self.asked.remove(&(i as usize))) else { return };
-        if stop != self.stop && matches!(a, Ask::Stack | Ask::Scopes | Ask::Vars(_) | Ask::Eval(For::Watch(_))) {
+        if stop != self.stop && matches!(a, Ask::Stack | Ask::Scopes | Ask::Vars(_) | Ask::Watch(_)) {
             return; // the program went on meanwhile
         }
         let ok = rpc::flag(m, "success");
@@ -382,7 +385,7 @@ impl Dap {
                 }
                 for i in 0..v.watches.len() {
                     let e = v.watches[i].0.clone();
-                    self.eval(&e, v, For::Watch(i));
+                    self.eval(&e, v, For::Watch);
                 }
             }
             Ask::Scopes if ok => {
@@ -413,12 +416,16 @@ impl Dap {
                     .collect();
                 v.vars.insert(id, l);
             }
-            Ask::Eval(For::Console) => {
+            // (why it has none, in the place of the "…" expand put there)
+            Ask::Vars(id) => {
+                v.vars.insert(id, alloc::vec![Var { name: String::from("…"), value: why(), ty: String::from("!"), kids: 0 }]);
+            }
+            Ask::Eval => {
                 let r = rpc::text(m, "body.result");
                 if ok { v.console.write_str(&format!("{}\n", r.trim_end())) } else { v.say(31, &why()) }
             }
-            Ask::Eval(For::Watch(i)) => {
-                if let Some(w) = v.watches.get_mut(i) {
+            Ask::Watch(e) => {
+                for w in v.watches.iter_mut().filter(|w| w.0 == e) {
                     w.1 = if ok {
                         Var {
                             name: w.0.clone(),
@@ -480,4 +487,16 @@ pub fn check(is: &mut dyn FnMut(bool, &str)) {
     answer(&mut d, v, seq, false, Value::Null);
     is(v.st == St::Paused && v.console.text().contains("geht nicht"), "ein abgelehnter Schritt");
     is(d.asked.get(&stack).is_some_and(|a| matches!(a.0, Ask::Stack)), "danach die Aufrufe noch einmal");
+    // children that do not come: why, not three dots for ever
+    d.expand(9);
+    let seq = d.seq;
+    answer(&mut d, v, seq, false, Value::Null);
+    is(v.vars.get(&9).is_some_and(|l| l[0].value == "geht nicht"), "warum ein Wert keine Kinder zeigt");
+    // a watch goes away while its value is on the way: the next one does not get it
+    v.watches = ["a", "b"].iter().map(|e| (String::from(*e), Var::default())).collect();
+    d.eval("a", v, For::Watch);
+    let seq = d.seq;
+    v.watches.remove(0);
+    answer(&mut d, v, seq, true, obj([("result", s("1"))]));
+    is(v.watches[0].1.value.is_empty(), "die Antwort einer entfernten Überwachung");
 }

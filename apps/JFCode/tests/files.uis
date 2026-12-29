@@ -48,7 +48,7 @@ key ctrl+shift+f
 wait 50
 type "summe\n"
 wait 400
-expect text:"10 Ergebnisse in 4 Dateien" missing
+expect text:"9 Ergebnisse in 3 Dateien" exists
 expect treeitem:"notizen.txt" open
 click button:"Aa"
 wait 400

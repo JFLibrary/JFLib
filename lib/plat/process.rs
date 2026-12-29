@@ -118,10 +118,10 @@ impl Command<'_> {
 
     /// Start the program in a terminal of its own with a screen of cols x rows characters (Linux
     /// and macOS a pseudo terminal, Windows a pseudo console): a shell, or any program that draws
-    /// its screen and reads keys.  TERM is `xterm-256color` and COLORTERM `truecolor` unless env
-    /// says otherwise.  The manifest's `process` rules apply as for spawn.  Windows before 10
-    /// 1809 has no pseudo console: 50 (ERROR_NOT_SUPPORTED); a `.bat` or `.cmd` file is refused as
-    /// for spawn; macOS reports a program that cannot be started in the terminal (exit code 126
+    /// its screen and reads keys.  On Linux and macOS TERM is `xterm-256color` and COLORTERM
+    /// `truecolor` unless env says otherwise; Windows sets neither.  The manifest's `process` rules
+    /// apply as for spawn.  Windows before 10 1809 has no pseudo console: 50 (ERROR_NOT_SUPPORTED);
+    /// a `.bat` or `.cmd` file is refused there (start `cmd.exe /c`); macOS reports a program that cannot be started in the terminal (exit code 126
     /// or 127); Android has no processes (ENOTSUP).
     pub fn spawn_pty(&self, cols: u16, rows: u16) -> Result<Pty, u32> {
         self.check()?;

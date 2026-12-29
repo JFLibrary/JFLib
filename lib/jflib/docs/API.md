@@ -12375,7 +12375,8 @@ anew, copying and searching see whole lines.  The second screen (1049) has no sc
   the text of the screen alone, a line per row
 - **`fn screen_ansi(&self) -> String`**
   the screen with its colours and attributes as SGR sequences, a line per row (rows without
-  their empty end); written to another VtState it shows the same
+  their empty end).  Another terminal shows the same when the line ends become "\\r\\n" and the
+  last one is left out
 - **`fn clear(&mut self)`**
   drop the scrollback, the cursor's line becomes the first of the screen (the program does
   not hear of it: a shell's prompt stays); nothing on the second screen
@@ -12698,10 +12699,12 @@ editor that the app answers (CodeEv, ui.code_events), and the popups that show t
                           word at a position (lines by '\n'; long ones are wrapped)
                           signature(doc, at) -> Option<SigHelp>   inside a call's parentheses
                           Every method has a default that offers nothing.
-  CompItem { label, detail, doc, kind: CI_*, insert }   an item: what the list shows, a short
-                          line beside it (a signature), a description (shown under the list
-                          for the selected item), its kind (a letter in a badge), the text
-                          it inserts ("": the label)
+  CompItem { label, detail, doc, kind: CI_*, insert, back, edits }   an item: what the list
+                          shows, a short line beside it (a signature), a description (shown
+                          under the list for the selected item), its kind (a letter in a
+                          badge), the text it inserts ("": the label); back: so many bytes
+                          before the list's start belong to the word too (the `font-` of
+                          `font-f`); edits: what else changes with it (an import at the top)
   CompList { start, items }   the items replace the word from start to the end of the word
                           at the caret
   SigHelp { label, params, active, doc }   "split(sep, n)", the byte ranges of the
@@ -12751,6 +12754,9 @@ POP_ROWS: usize = 10
   - `doc: String`
   - `kind: u8`
   - `insert: String` -- the text it inserts ("": the label)
+  - `back: usize` -- bytes before the list's start that it replaces too; they count as typed
+  - `edits: Vec<TextEdit>` -- changes elsewhere that come with it (an import), positions in the text complete() saw; one
+    undo step with the item
 
 **`impl CompItem`**
 
@@ -31951,10 +31957,10 @@ spawn's).
 - **`fn spawn_pty(&self, cols: u16, rows: u16) -> Result<Pty, u32>`**
   Start the program in a terminal of its own with a screen of cols x rows characters (Linux
   and macOS a pseudo terminal, Windows a pseudo console): a shell, or any program that draws
-  its screen and reads keys.  TERM is `xterm-256color` and COLORTERM `truecolor` unless env
-  says otherwise.  The manifest's `process` rules apply as for spawn.  Windows before 10
-  1809 has no pseudo console: 50 (ERROR_NOT_SUPPORTED); a `.bat` or `.cmd` file is refused as
-  for spawn; macOS reports a program that cannot be started in the terminal (exit code 126
+  its screen and reads keys.  On Linux and macOS TERM is `xterm-256color` and COLORTERM
+  `truecolor` unless env says otherwise; Windows sets neither.  The manifest's `process` rules
+  apply as for spawn.  Windows before 10 1809 has no pseudo console: 50 (ERROR_NOT_SUPPORTED);
+  a `.bat` or `.cmd` file is refused there (start `cmd.exe /c`); macOS reports a program that cannot be started in the terminal (exit code 126
   or 127); Android has no processes (ENOTSUP).
 
 ### `plat/process_win.rs` (Windows)

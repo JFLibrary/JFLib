@@ -65,13 +65,14 @@ impl Code {
             Some(Tab::Preview(u)) => self.preview(ui, g, u),
             Some(Tab::Settings) => {
                 ui.next_size(-1, -1);
-                ui.scroll_begin(ID_VIEW + 1, SC_V | pad(20));
+                // (both groups may show it)
+                ui.scroll_begin(ID_VIEW + 1 + g as u32 * 0x10, SC_V | pad(20));
                 ui.heading(1, TS_SUBTITLE, t("Einstellungen"));
                 ui.spacer(8);
-                ui.settings_page(wid("settings"), &mut self.set);
+                ui.id_scope(g as u32, |ui| ui.settings_page(wid("settings"), &mut self.set));
                 ui.scroll_end();
             }
-            Some(Tab::Keys) => self.keys_page(ui),
+            Some(Tab::Keys) => self.keys_page(ui, g),
             Some(Tab::Welcome) | None => self.welcome(ui, g),
         }
         ui.box_end();
@@ -116,14 +117,19 @@ impl Code {
         let room = (bar[2] - tools).max(1);
         let total: i32 = ws.iter().sum();
         let act = self.groups[g].active;
-        let mut sc = self.groups[g].scroll;
-        if core::mem::take(&mut self.groups[g].show) && act < ws.len() && bar[2] > 0 {
+        // a strip that is too long scrolls: the wheel, a finger, and to the tab that was chosen
+        ui.next_rect_px(bar[0], bar[1], room, bar[3]);
+        ui.scroll_begin(base + 0x900, SC_H | SC_NOBAR);
+        let mut x = ui.place(total, h)[0];
+        let narrow = core::mem::replace(&mut self.groups[g].room, room) != room;
+        if (core::mem::take(&mut self.groups[g].show) || narrow) && act < ws.len() && bar[2] > 0 {
             let a: i32 = ws[..act].iter().sum();
-            sc = sc.min(a).max(a + ws[act] - room);
+            let sc = bar[0] - x;
+            let to = sc.min(a).max(a + ws[act] - room).max(0);
+            if to != sc {
+                ui.scroll_to(base + 0x900, ui.px2dip(to), -1);
+            }
         }
-        sc = sc.clamp(0, (total - room).max(0));
-        ui.clip_push(bar[0], bar[1], room, bar[3]);
-        let mut x = bar[0] - sc;
         let mut shut = None;
         for (i, (icon, name, dirty)) in names.iter().enumerate() {
             let r = [x, bar[1], ws[i], h];
@@ -202,13 +208,7 @@ impl Code {
                 ui.tooltip_part(&p, id as u64);
             }
         }
-        ui.clip_pop();
-        // the wheel scrolls a strip that is too long
-        let (mx, my) = ui.mouse();
-        if total > room && mx >= bar[0] && mx < bar[0] + room && my >= bar[1] && my < bar[1] + h {
-            ui.next_rect_px(bar[0], bar[1], 1, 1);
-        }
-        self.groups[g].scroll = sc;
+        ui.scroll_end();
         // the tools at the end
         ui.next_rect_px(bar[0] + room, bar[1], tools, bar[3]);
         ui.box_begin(0, BOX_H | BOX_XCENTER | BOX_END, 2);
@@ -510,12 +510,12 @@ impl Code {
         ui.scroll_end();
     }
 
-    fn keys_page(&mut self, ui: &mut Ui) {
+    fn keys_page(&mut self, ui: &mut Ui, g: usize) {
         ui.next_size(-1, -1);
-        ui.scroll_begin(ID_VIEW + 5, SC_V | pad(24));
+        ui.scroll_begin(ID_VIEW + 5 + g as u32 * 0x10, SC_V | pad(24));
         ui.heading(1, TS_SUBTITLE, t("Tastenkürzel"));
         ui.spacer(8);
-        ui.gridbox_begin(ID_WELCOME + 0x800, &[340, -1], 0, 4);
+        ui.gridbox_begin(ID_WELCOME + 0x800 + g as u32, &[340, -1], 0, 4);
         for x in c::CMDS.iter().filter(|x| x.key != 0) {
             let l = i18n::t(x.label).replace('&', "");
             ui.text(TS_BODY, &l);

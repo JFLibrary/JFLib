@@ -38,6 +38,7 @@ expect text:"ß" exists
 # a key of the app runs its command, the program does not get it
 key ctrl+shift+p
 expect text:"App-Befehl" exists
+expect text:"\\u{10}" missing
 
 # the scrollback: Shift + PgUp, the wheel; typing goes back to the end
 key shift+pgup
@@ -102,4 +103,18 @@ click button:"Leeren"
 expect text:"Zeile 1" missing
 key ctrl+shift+v
 expect text:"mehr 98" exists
+
+# more links than the table holds: the addresses of lines that are gone make room, the last ones still open
+cmd 2 40000
+key esc
+wait 600
+click 30,564 ctrl
+expect text:"Open { link: Some(\"http://x/40000\"), text: \"link 40000\", at: 2 }" exists
+
+# a match over the end of a wrapped row
+size 200 640
+click button:"Abspielen"
+key ctrl+f
+type "\"zwei worte\" h"
+expect text:"1/1" exists
 expect_nowarn

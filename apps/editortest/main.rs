@@ -48,6 +48,7 @@ mod model;
 
 use alloc::format;
 use alloc::string::String;
+use alloc::vec;
 use alloc::vec::Vec;
 
 use ui::*;
@@ -145,9 +146,16 @@ fn item_kind(k: script::ls::ItemKind) -> u8 {
 
 impl CodeAssist for JfsAssist {
     fn complete(&mut self, doc: &CodeDoc, at: TextPos, _: bool) -> Option<CompList> {
+        // an item as a CSS server gives it: it begins before the word, and changes another line with it
+        let line = doc.line(at.line);
+        if let Some(i) = line[..at.byte].rfind("font-") {
+            let zero = TextPos::new(0, 0);
+            let it = CompItem { back: 5, edits: vec![TextEdit::new(zero, zero, "// neu\n")], ..CompItem::new("font-family", CI_FIELD, "") };
+            return Some(CompList { start: TextPos::new(at.line, i + 5), items: vec![it, CompItem::new("fett", CI_FIELD, "")] });
+        }
         let src = doc.text();
         let c = script::ls::complete(&src, doc.flat(at) as u32, &script::ls::CompleteCx::default());
-        let items = c.items.into_iter().map(|i| CompItem { label: i.label, detail: i.detail, doc: i.doc, kind: item_kind(i.kind), insert: String::new() }).collect();
+        let items = c.items.into_iter().map(|i| CompItem { label: i.label, detail: i.detail, doc: i.doc, kind: item_kind(i.kind), ..CompItem::default() }).collect();
         Some(CompList { start: doc.unflat(c.start as usize), items })
     }
     fn hover(&mut self, doc: &CodeDoc, at: TextPos) -> Option<String> {

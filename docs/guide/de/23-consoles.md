@@ -134,7 +134,8 @@ top), gehören zwei andere Teile zusammen: `Command::spawn_pty` startet es in ei
 Bildschirm und sammelt Tasten und Maus dafür ein.
 
 ```rust
-// Felder: screen: VtState (VtState::new(10_000) hebt 10.000 Zeilen auf), pty: Option<Pty>, buf: Vec<u8>
+// Felder: screen: VtState (VtState::new(10_000) hebt 10.000 Zeilen auf), pty: Option<Pty>, buf: Vec<u8>,
+// queue: Vec<u8>, started: bool; const T_SEND: u32 = 1, ein Zeitgeber
 
 // in frame: der Bildschirm füllt seinen Platz; IDs ID_VT .. ID_VT + 6
 ui.next_size(-1, -1);
@@ -142,12 +143,16 @@ for ev in ui.vt(ID_VT, &mut self.screen, 0) {
     if let VtEv::Resize(cols, rows) = ev {
         match &mut self.pty {
             Some(p) => drop(p.resize(cols, rows)),
-            // das erste Layout: jetzt steht die Größe fest
-            None => self.pty = Command { program: "bash", args: &[], cwd: None, env: &[] }.spawn_pty(cols, rows).ok(),
+            // das erste Layout: jetzt steht die Größe fest (später: die Shell ist beendet)
+            None if !self.started => {
+                self.started = true;
+                self.pty = Command { program: "bash", args: &[], cwd: None, env: &[] }.spawn_pty(cols, rows).ok();
+            }
+            None => {}
         }
     }
 }
-self.send();
+self.send(ui);
 
 // in command: das Programm hat etwas geschrieben oder ist beendet
 UIC_WAKE => {
@@ -155,20 +160,30 @@ UIC_WAKE => {
         if p.read(&mut self.buf) { self.screen.write(&self.buf); self.buf.clear(); }
         if p.ended().is_some() { self.pty = None; }
     }
-    self.send();     // Antworten auf Fragen des Programms
+    self.send(ui);   // Antworten auf Fragen des Programms
     return true;
+}
+// vielleicht ist jetzt Platz für den Rest
+UIC_TIMER if arg == T_SEND => {
+    self.send(ui);
+    return false;
 }
 
 // was an das Programm geht: Tasten, eingefügter Text, die Maus, Antworten
-fn send(&mut self) {
+fn send(&mut self, ui: &mut Ui) {
     self.queue.extend(self.screen.take_input());
     if let Some(p) = &mut self.pty {
-        if let Ok(n) = p.write(&self.queue) { self.queue.drain(..n); }   // den Rest später
+        if let Ok(n) = p.write(&self.queue) { self.queue.drain(..n); }
+        if !self.queue.is_empty() { ui.timer(T_SEND, 20); }   // den Rest später
+    } else {
+        self.queue.clear();   // niemand liest es mehr
     }
 }
 ```
 
-Das Pseudoterminal hat einen kleinen eigenen Thread, der das Fenster weckt. Du brauchst also keinen Zeitgeber.
+Das Pseudoterminal hat einen kleinen eigenen Thread, der das Fenster bei neuer Ausgabe weckt. Zum Lesen brauchst du also
+keinen Zeitgeber, zum Schreiben schon: Ein beschäftigtes Programm nimmt einen langen eingefügten Text in Stücken, und
+nichts weckt das Fenster, wenn wieder Platz ist.
 
 > **Hinweis:** Solange der Bildschirm den Fokus hat, gehören ihm alle Tasten: Tab, Esc, Strg+W, Alt+Buchstabe. Die Kürzel,
 > die deiner App bleiben sollen, nennst du in `VtState::app_key`; sie laufen dann aus deiner Befehlstabelle.

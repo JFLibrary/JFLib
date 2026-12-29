@@ -78,9 +78,10 @@ impl Tab {
 pub struct Group {
     pub tabs: Vec<Tab>,
     pub active: usize,
-    pub scroll: i32,
     /// the active tab comes into view
     pub show: bool,
+    /// the width of the strip it was brought into view for
+    pub room: i32,
 }
 
 impl Group {
@@ -158,7 +159,8 @@ pub struct Code {
     /// the configuration the user chose himself; else F5 takes what fits the active file
     pub chosen: Option<String>,
     /// the file `configs` was made for
-    pub config_file: String,
+    /// the document self.configs were made for: (uid, language, path); None: again
+    pub config_for: Option<(Option<u32>, &'static str, String)>,
     pub pal: Palette,
     pub previews: BTreeMap<u32, Preview>,
     pub recent: Vec<String>,
@@ -235,7 +237,7 @@ impl Code {
             configs: Vec::new(),
             config: 0,
             chosen: None,
-            config_file: String::new(),
+            config_for: None,
             pal: Palette::default(),
             previews: BTreeMap::new(),
             recent: Vec::new(),
@@ -603,6 +605,7 @@ impl Code {
         self.back.clear();
         self.fwd.clear();
         self.chosen = None;
+        self.config_for = None;
         self.ws.open(root, !ui.headless());
         self.git.open(root);
         if !root.is_empty() {
@@ -619,8 +622,11 @@ impl Code {
 
     // ---- tasks, build, debugger
 
-    pub fn run_task(&mut self, ui: &mut Ui, k: Task) {
-        self.save_all(ui);
+    /// false: a file could not be saved, the task would take the old one
+    pub fn run_task(&mut self, ui: &mut Ui, k: Task) -> bool {
+        if !self.save_all(ui) {
+            return false;
+        }
         self.exe = None;
         self.after = None;
         self.last_task = Some(k.clone());
@@ -631,6 +637,7 @@ impl Code {
         self.pan = Pan::Output;
         self.pan_on = true;
         self.runner.start(k, &mut self.out);
+        true
     }
 
     pub fn detect(&mut self) -> &[Task] {
@@ -677,7 +684,7 @@ impl Code {
         self.configs = debug::configs(&root, &file, &self.tasks);
         // a script without a name yet
         if let Some(d) = self.active().filter(|d| d.path.is_empty() && d.lang.id == "jfs") {
-            let c = Config { name: format!("{} (JFScript)", d.name), kind: debug::Kind::Jfs, program: d.name.clone(), args: Vec::new(), cwd: String::new(), build: None, stop_on_entry: false };
+            let c = Config { name: format!("{} (JFScript)", d.name), kind: debug::Kind::Jfs, program: d.name.clone(), args: Vec::new(), cwd: String::new(), build: None, unknown: String::new(), stop_on_entry: false };
             self.configs.insert(0, c);
         }
         let own = self.chosen.as_ref().and_then(|o| self.configs.iter().position(|c| c.name == *o));
@@ -700,11 +707,24 @@ impl Code {
             ui.toast(IB_INFO, t("Debuggen"), t("Hier gibt es nichts zu starten: öffne ein Skript (.jfs) oder eine Datei eines Cargo-Pakets"), 0);
             return;
         };
-        self.save_all(ui);
+        self.begin(ui, cfg, plain);
+    }
+
+    // save, build when there is something to build, start; a session that runs ends when all is saved
+    fn begin(&mut self, ui: &mut Ui, cfg: Config, plain: bool) {
+        if !cfg.unknown.is_empty() {
+            ui.toast(IB_ERROR, t("Debuggen"), &tf("Die Aufgabe {} gibt es nicht (build in launch.json)", &[&cfg.unknown]), 0);
+            return;
+        }
+        if !self.save_all(ui) {
+            return;
+        }
+        self.dbg.stop();
         match cfg.build.clone() {
             Some(b) => {
-                self.run_task(ui, b);
-                self.after = Some((cfg, plain));
+                if self.run_task(ui, b) {
+                    self.after = Some((cfg, plain));
+                }
             }
             None => self.launch(ui, cfg, plain),
         }
@@ -817,7 +837,7 @@ impl Code {
             }
             _ => {
                 let d = &self.docs[i];
-                if !self.servers.format(d) && !quiet {
+                if !self.servers.format(d, quiet) && !quiet {
                     self.status = tf("Für {} gibt es hier keinen Formatierer", &[d.lang.name]);
                 }
             }
@@ -867,6 +887,9 @@ impl Code {
     }
 
     fn rename_symbol(&mut self, uid: u32, p: TextPos, to: &str) -> Result<(), String> {
+        if to.trim().is_empty() {
+            return Err(String::from(t("Das ist kein Name")));
+        }
         let Some(i) = self.docs.iter().position(|d| d.uid == uid) else { return Ok(()) };
         let d = &mut self.docs[i];
         if d.lang.id == "jfs" {
@@ -903,17 +926,17 @@ impl Code {
                         d.code.set_selection(TextSel::at(at));
                     }
                 }
-                Answer::Edits(label, l, revs) => {
-                    // the server answered about an older text: its places are wrong now, for all files or none
-                    let old = |d: &Doc| match revs.iter().find(|r| r.0 == d.path) {
-                        Some(r) => r.1 != d.code.revision(),
-                        None => d.dirty(),
+                Answer::Edits(label, l, revs, save) => {
+                    // the server answered about an older text, or about a document that was closed since: its places are
+                    // wrong now, for all files or none
+                    let old = |p: &str| match revs.iter().find(|r| r.0 == p) {
+                        Some(r) => !self.docs.iter().any(|d| d.uid == r.1 && d.path == p && d.code.revision() == r.2),
+                        None => self.docs.iter().any(|d| d.path == p && d.dirty()),
                     };
-                    if self.docs.iter().any(|d| l.iter().any(|e| e.0 == d.path) && old(d)) {
+                    if l.iter().any(|e| old(&e.0)) {
                         self.status = tf("{}: Der Text hat sich inzwischen geändert, nichts wurde übernommen", &[label]);
                         continue;
                     }
-                    let again = label == t("Formatieren") && self.set.get(&settings::FORMAT);
                     let mut n = 0;
                     for (p, e) in l {
                         // a file that is not open gets a tab, so the change can be seen and undone
@@ -928,8 +951,13 @@ impl Code {
                             let saved = !d.dirty();
                             d.code.apply_edits(&te, label);
                             // formatting while saving: the file gets it too
-                            if saved && again && d.save().is_ok() {
-                                self.servers.saved(d);
+                            if saved && save {
+                                match d.save() {
+                                    Ok(()) => self.servers.saved(d),
+                                    Err(e) => {
+                                        ui.toast(IB_ERROR, t("Speichern"), &e, 0);
+                                    }
+                                }
                             }
                         }
                     }
@@ -1259,6 +1287,7 @@ impl Code {
         if self.ws.poll(|p| changed.push(String::from(p))) {
             any = true;
             self.git_due.get_or_insert(now.wrapping_add(500));
+            self.config_for = None; // (a new launch.json, a Cargo.toml)
             for d in &mut self.docs {
                 if changed.is_empty() || changed.contains(&d.path) {
                     d.sync_disk();
@@ -1368,15 +1397,10 @@ impl Code {
             c::RESTART => {
                 if let Some(cfg) = self.dbg.config.clone() {
                     let plain = self.dbg.plain;
-                    self.dbg.stop();
-                    self.save_all(ui);
-                    match cfg.build.clone() {
-                        Some(b) => {
-                            self.run_task(ui, b);
-                            self.after = Some((Config { program: String::new(), ..cfg }, plain));
-                        }
-                        None => self.launch(ui, cfg, plain),
-                    }
+                    // (cargo's build names the program again)
+                    let named = cfg.build.as_ref().is_some_and(|b| b.args.iter().any(|a| a.starts_with("--message-format=json")));
+                    let program = if named { String::new() } else { cfg.program.clone() };
+                    self.begin(ui, Config { program, ..cfg }, plain);
                 }
             }
             c::PAUSE => self.dbg.pause(),
@@ -1385,13 +1409,8 @@ impl Code {
             c::INTO => {
                 // F11 without a program: start it and stop at once
                 self.refresh_configs();
-                if let Some(cfg) = self.configs.get_mut(self.config.max(0) as usize) {
-                    cfg.stop_on_entry = true;
-                    let cfg = cfg.clone();
-                    if cfg.build.is_none() {
-                        self.save_all(ui);
-                        self.launch(ui, cfg, false);
-                    }
+                if let Some(cfg) = self.configs.get(self.config.max(0) as usize).cloned() {
+                    self.begin(ui, Config { stop_on_entry: true, ..cfg }, false);
                 }
             }
             c::OUT => self.dbg.step(Step::Out),
@@ -1502,7 +1521,10 @@ impl App for Code {
                 return false;
             }
             UIC_EXIT => {
-                self.save_session();
+                // (an agent's run without a window leaves the user's files, folder and layout alone)
+                if !ui.headless() {
+                    self.save_session();
+                }
                 return true;
             }
             UIC_DROP => {
@@ -1777,12 +1799,16 @@ impl App for Code {
             c::BUILD => {
                 self.detect();
                 match self.tasks.iter().find(|t| t.group == TaskGroup::Build).cloned() {
-                    Some(k) => self.run_task(ui, k),
+                    Some(k) => {
+                        self.run_task(ui, k);
+                    }
                     None => self.pal.show(ui, Mode::Task, ""),
                 }
             }
             c::TASK_AGAIN => match self.last_task.clone() {
-                Some(k) => self.run_task(ui, k),
+                Some(k) => {
+                    self.run_task(ui, k);
+                }
                 None => self.pal.show(ui, Mode::Task, ""),
             },
             c::TASK_STOP => self.runner.stop(&mut self.out),

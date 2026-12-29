@@ -210,8 +210,10 @@ pub struct Jfs {
     active: bool,
     /// ui.now() of the last poll
     seen: u32,
-    /// values shown since the stop: id - 1 is the index
-    vals: Vec<Value>,
+    /// it stood since the last poll: the time until now is not the program's
+    still: bool,
+    /// values shown since the stop, held against the collection: id - 1 is the index
+    vals: Vec<Pin>,
     entry: bool,
 }
 
@@ -276,7 +278,7 @@ impl Jfs {
             logs: Vec::new(),
         };
         let main = vm.modules().first().cloned().unwrap_or_else(|| c.program.clone());
-        let mut j = Jfs { vm, host, main, active: true, seen: now, vals: Vec::new(), entry: c.stop_on_entry };
+        let mut j = Jfs { vm, host, main, active: true, seen: now, still: false, vals: Vec::new(), entry: c.stop_on_entry };
         for (p, l) in bps {
             j.set_bps(p, l, v);
         }
@@ -337,12 +339,12 @@ impl Jfs {
     }
 
     pub fn poll(&mut self, v: &mut View, now: u32) -> bool {
-        let d = now.wrapping_sub(self.seen);
-        self.seen = now;
         if v.st == St::Paused {
-            // the program's clock stands while it is stopped
             return false;
         }
+        // the program's clock stands while it is stopped
+        let d = if core::mem::take(&mut self.still) { 0 } else { now.wrapping_sub(self.seen) };
+        self.seen = now;
         self.host.clock += d as u64 * MS;
         let end = plat::time_us() + BUDGET;
         loop {
@@ -433,6 +435,7 @@ impl Jfs {
 
     fn paused(&mut self, p: &script::Pause, v: &mut View) {
         v.st = St::Paused;
+        self.still = true;
         v.reason = String::from(match p.reason {
             PauseReason::Breakpoint => t("Haltepunkt"),
             PauseReason::Step => t("Schritt"),
@@ -458,7 +461,9 @@ impl Jfs {
             })
             .collect();
         v.frame = 0;
-        self.vals.clear();
+        for p in core::mem::take(&mut self.vals) {
+            self.vm.unpin(p);
+        }
         self.scopes(v);
         for i in 0..v.watches.len() {
             let e = v.watches[i].0.clone();
@@ -493,7 +498,8 @@ impl Jfs {
     fn var(&mut self, name: &str, x: Value) -> Var {
         let many = self.vm.list(x).map_or_else(|| matches!(x, Value::Map(_)) && !self.vm.children(x).is_empty(), |l| !l.is_empty());
         let kids = if many {
-            self.vals.push(x);
+            let p = self.vm.pin(x);
+            self.vals.push(p);
             self.vals.len() as u64
         } else {
             0
@@ -517,7 +523,8 @@ impl Jfs {
     }
 
     pub fn expand(&mut self, id: u64, v: &mut View) {
-        let Some(&x) = self.vals.get(id as usize - 1) else { return };
+        let Some(&p) = self.vals.get(id as usize - 1) else { return };
+        let x = self.vm.pinned(p);
         let mut l = self.vm.children(x);
         let n = l.len();
         l.truncate(KIDS);

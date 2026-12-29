@@ -41,6 +41,8 @@ pub struct Doc {
     pub own: Vec<Diag>,
     pub lsp: Vec<Diag>,
     pub build: Vec<Diag>,
+    /// the revision show_diags was called at: the editor's marks have followed the edits since
+    shown: u64,
     /// the breakpoints: line (from 0), on, condition; they follow the edits through CodeDoc
     pub bps: Vec<(usize, bool, String)>,
     seen: Option<(u64, usize)>,
@@ -85,6 +87,7 @@ impl Doc {
             own: Vec::new(),
             lsp: Vec::new(),
             build: Vec::new(),
+            shown: 0,
             bps: Vec::new(),
             seen: None,
             due: None,
@@ -105,7 +108,7 @@ impl Doc {
         d.path = String::from(path);
         d.disk = (b.len(), hash(&b));
         if matches!(util::ext(path).as_str(), "png" | "jpg" | "jpeg" | "gif" | "bmp" | "webp")
-            && let Ok(sf) = img_core::io::load_ex(path, None, None)
+            && let Ok(sf) = img_core::io::decode_ex(&b, None, None)
         {
             d.kind = Kind::Image(Rc::new(sf), ImageViewState::default());
             return Ok(d);
@@ -217,6 +220,11 @@ impl Doc {
 
     /// the disk's version, one undo step
     pub fn reload_bytes(&mut self, b: &[u8]) {
+        if let Kind::Image(sf, _) = &mut self.kind {
+            // (half written: the next change tries again)
+            let Ok(new) = img_core::io::decode_ex(b, None, None) else { return };
+            *sf = Rc::new(new);
+        }
         self.disk = (b.len(), hash(b));
         self.conflict = false;
         if !self.is_text() {
@@ -271,6 +279,7 @@ impl Doc {
         }
         self.seen = Some(key);
         self.due = None;
+        self.follow();
         if !self.scratch {
             self.own = lang::check(self.lang, &self.code, &self.path);
         }
@@ -281,8 +290,35 @@ impl Doc {
         true
     }
 
+    /// the findings of a server and of the build take the places their marks have in the editor by now; the ones whose
+    /// text is gone go
+    fn follow(&mut self) {
+        if self.shown == self.code.revision() {
+            return;
+        }
+        self.shown = self.code.revision();
+        let now = self.code.diagnostics();
+        let mut used = alloc::vec![false; now.len()];
+        let mut take = |d: &Diag| {
+            let i = (0..now.len()).find(|&i| !used[i] && now[i].severity == d.severity && now[i].msg == d.msg)?;
+            used[i] = true;
+            Some(now[i].clone())
+        };
+        self.own.iter().for_each(|d| drop(take(d)));
+        self.lsp = self.lsp.iter().filter_map(&mut take).collect();
+        self.build = self.build.iter().filter_map(take).collect();
+    }
+
+    /// what the language server found
+    pub fn set_lsp(&mut self, l: Vec<Diag>) {
+        self.follow();
+        self.lsp = l;
+        self.show_diags();
+    }
+
     /// the findings of every source into the editor
     pub fn show_diags(&mut self) {
+        self.shown = self.code.revision();
         let mut v = self.own.clone();
         v.extend(self.lsp.iter().cloned());
         // (a server says what the build says as well)

@@ -21,11 +21,20 @@ fn arg(i: usize) -> Option<String> {
     plat::args().get(i).cloned()
 }
 
+// the bytes of the FILE of a run
+fn file() -> Option<Vec<u8>> {
+    let b = arg(2).and_then(|f| plat::read_file(&f));
+    if b.is_none() {
+        plat::write_stderr(b"termtest: FILE is missing or cannot be read\n");
+    }
+    b
+}
+
 /// the runs without a window -> the exit code
 pub fn cli() -> Option<i32> {
     match arg(1)?.as_str() {
         "--vt-dump" => {
-            let b = plat::read_file(&arg(2)?)?;
+            let Some(b) = file() else { return Some(2) };
             let n = |i: usize, d: usize| arg(i).and_then(|s| s.parse().ok()).unwrap_or(d);
             let mut st = VtState::new(1000);
             st.set_size(n(3, 80) as u16, n(4, 24) as u16);
@@ -39,7 +48,7 @@ pub fn cli() -> Option<i32> {
         }
         "--vt-check" => Some(check()),
         "--vt-speed" => {
-            let b = plat::read_file(&arg(2)?)?;
+            let Some(b) = file() else { return Some(2) };
             let mut st = VtState::new(10_000);
             let t0 = plat::time_us();
             let mut n = 0u64;
@@ -127,7 +136,14 @@ impl App for VtTest {
         ui.box_end();
     }
 
-    fn command(&mut self, _ui: &mut Ui, id: u32, _arg: u32) -> bool {
+    fn command(&mut self, _ui: &mut Ui, id: u32, arg: u32) -> bool {
+        // (cmd 2 N: N lines, each a link of its own)
+        if id == 2 {
+            for i in 1..=arg {
+                self.st.write(format!("\x1b]8;;http://x/{i}\x07link {i}\x1b]8;;\x07\r\n").as_bytes());
+            }
+            return true;
+        }
         if id == C_APP {
             self.log.push(String::from("App-Befehl"));
             return true;
@@ -190,6 +206,10 @@ fn check() -> i32 {
     t(st.screen_text() == "1234\n日5\n\n", "vt: a wide character that does not fit begins the next line");
     st.set_size(20, 3);
     t(st.text() == "1234日5", "vt: ... without a gap when the line is joined");
+    let mut st = screen(5, 3, "1234日5\x1b[1;5HX");
+    st.set_size(20, 3);
+    t(st.text() == "1234X日5", "vt: ... and with what was written into the gap");
+    t(screen(5, 2, "abcde\x1b[?7lX").screen_text() == "abcdX\n\n" && screen(5, 2, "abcde\x1b[?7lü").screen_text() == "abcdü\n\n", "vt: no wrapping once it is off, also when the line was full before");
 
     // a painted line (its end erased in a colour) stays one line and keeps its colour
     let mut st = screen(20, 4, "\x1b[44mblau\x1b[K\x1b[0m\r\n\x1b[41mzwei Zeilen lang, rot\x1b[K\x1b[0m\r\nx");

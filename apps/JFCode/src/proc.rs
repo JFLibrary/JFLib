@@ -123,6 +123,23 @@ pub struct Lines {
 /// a line without an end (a progress bar) comes in pieces of this size
 const LINE_MAX: usize = 64 << 10;
 
+/// the length of the first piece of b (longer than LINE_MAX): it ends neither in a colour nor in a character
+fn whole(b: &[u8]) -> usize {
+    let mut n = LINE_MAX;
+    if let Some(i) = b[LINE_MAX - 64..LINE_MAX].iter().rposition(|c| *c == 0x1b) {
+        let i = LINE_MAX - 64 + i;
+        let open = match &b[i + 1..LINE_MAX] {
+            [] => true,
+            [b'[', r @ ..] => !r.iter().any(|c| (0x40..0x7f).contains(c)),
+            _ => false,
+        };
+        if open {
+            n = i;
+        }
+    }
+    (0..3).fold(n, |n, _| if b[n] & 0xC0 == 0x80 { n - 1 } else { n })
+}
+
 impl Lines {
     pub fn feed(&mut self, b: &[u8], mut f: impl FnMut(&str)) {
         self.buf.extend_from_slice(b);
@@ -134,8 +151,9 @@ impl Lines {
             from = a;
         }
         while self.buf.len() - a > LINE_MAX {
-            f(&util::strip_ansi(&String::from_utf8_lossy(&self.buf[a..a + LINE_MAX])));
-            a += LINE_MAX;
+            let n = whole(&self.buf[a..]);
+            f(&util::strip_ansi(&String::from_utf8_lossy(&self.buf[a..a + n])));
+            a += n;
         }
         self.buf.drain(..a);
         self.seen = self.buf.len();

@@ -72,10 +72,27 @@ pub fn package_name(toml: &str) -> Option<String> {
             && let Some((k, v)) = l.split_once('=')
             && k.trim() == "name"
         {
-            return Some(String::from(v.trim().trim_matches('"')));
+            // a string of TOML: "x" or 'x', a comment may follow
+            let q = v.trim_start().chars().next().filter(|c| matches!(c, '"' | '\''))?;
+            return Some(String::from(v.trim_start()[1..].split(q).next()?));
         }
     }
     None
+}
+
+/// the folder of the workspace a package in d belongs to: the nearest Cargo.toml with a [workspace] from d up to the
+/// root, as cargo looks for it; d without one
+pub fn workspace(root: &str, d: &str) -> String {
+    let mut at = d;
+    loop {
+        if read(&util::join(at, "Cargo.toml")).is_some_and(|t| t.lines().any(|l| l.split('#').next().unwrap_or("").trim() == "[workspace]")) {
+            return String::from(at);
+        }
+        if at.len() <= root.len() || at == "/" || at.is_empty() {
+            return String::from(d);
+        }
+        at = util::parent(at);
+    }
 }
 
 fn read(p: &str) -> Option<String> {
@@ -97,10 +114,50 @@ pub fn strings(v: &Value, k: &str, root: &str, file: &str) -> Vec<String> {
     rpc::list(v, k).iter().filter_map(Value::as_str).map(|a| expand(a, root, file)).collect()
 }
 
-/// JSON with // comments (as editors write their settings)
+/// a folder or file an entry names: below the root unless it says where
+pub fn under(root: &str, p: &str) -> String {
+    if p.is_empty() {
+        String::from(root)
+    } else if p.starts_with(['/', '\\']) || p.contains(':') {
+        String::from(p)
+    } else {
+        util::join(root, p)
+    }
+}
+
+/// JSON with comments and commas before a bracket (as editors write their settings)
 pub fn jsonc(t: &str) -> Option<Value> {
-    let clean: Vec<&str> = t.lines().filter(|l| !l.trim_start().starts_with("//")).collect();
-    rpc::parse(clean.join("\n").as_bytes())
+    let b = t.as_bytes();
+    let mut out: Vec<u8> = Vec::with_capacity(b.len());
+    let (mut i, mut quote) = (0, false);
+    while i < b.len() {
+        let c = b[i];
+        if quote {
+            out.push(c);
+            if c == b'\\' && i + 1 < b.len() {
+                i += 1;
+                out.push(b[i]);
+            }
+            quote = c != b'"';
+        } else if b[i..].starts_with(b"//") {
+            i += b[i..].iter().position(|c| *c == b'\n').unwrap_or(b.len() - i);
+            continue;
+        } else if b[i..].starts_with(b"/*") {
+            i += b[i..].windows(2).skip(2).position(|w| w == b"*/").map_or(b.len() - i, |p| p + 4);
+            continue;
+        } else {
+            quote = c == b'"';
+            if matches!(c, b']' | b'}') {
+                let end = out.iter().rposition(|c| !c.is_ascii_whitespace());
+                if let Some(e) = end.filter(|e| out[*e] == b',') {
+                    out.remove(e);
+                }
+            }
+            out.push(c);
+        }
+        i += 1;
+    }
+    rpc::parse(&out)
 }
 
 pub fn detect(root: &str, file: &str) -> Vec<Task> {
@@ -115,12 +172,11 @@ pub fn detect(root: &str, file: &str) -> Vec<Task> {
             if name.is_empty() || program.is_empty() {
                 continue;
             }
-            let cwd = expand(rpc::text(e, "cwd"), root, file);
             v.push(Task {
                 name: String::from(name),
                 program: expand(program, root, file),
                 args: strings(e, "args", root, file),
-                cwd: if cwd.is_empty() { String::from(root) } else if cwd.starts_with('/') || cwd.contains(':') { cwd } else { util::join(root, &cwd) },
+                cwd: under(root, &expand(rpc::text(e, "cwd"), root, file)),
                 group: match rpc::text(e, "group") {
                     "check" => Group::Check,
                     "run" => Group::Run,
@@ -205,6 +261,8 @@ fn uis_apps(root: &str, file: &str, app: Option<&str>) -> Vec<String> {
     if let Some(d) = above(root, util::parent(file), "Cargo.toml")
         && let Some(p) = read(&util::join(&d, "Cargo.toml")).and_then(|t| package_name(&t))
     {
+        // (the packages of a workspace share its target)
+        names.push((workspace(root, &d), format!("target/debug/{p}{exe}")));
         names.push((d, format!("target/debug/{p}{exe}")));
     }
     names.into_iter().map(|(d, n)| util::join(&d, &n)).find(|p| plat::file_exists(p) == 1).into_iter().collect()
@@ -337,7 +395,8 @@ pub fn place(s: &str) -> Option<(&str, usize, usize)> {
 pub struct Runner {
     pub task: Option<Task>,
     proc: Option<Proc>,
-    lines: Lines,
+    /// standard output and errors: a line of one may stand open while the other writes
+    lines: [Lines; 2],
     matcher: Matcher,
     pub problems: Vec<Problem>,
     start: u64,
@@ -359,7 +418,7 @@ impl Runner {
         out.write_str(&format!("\u{1b}[1m❯ {}\u{1b}[0m\n", task.line()));
         self.problems.clear();
         self.matcher = Matcher::new(&task);
-        self.lines = Lines::default();
+        self.lines = Default::default();
         self.code = None;
         self.start = plat::time_us();
         self.json = task.args.iter().any(|a| a.starts_with("--message-format=json"));
@@ -368,7 +427,9 @@ impl Runner {
         let r = Proc::start(&task.program, &args, &task.cwd, &[("CARGO_TERM_COLOR", Some("always")), ("CARGO_TERM_PROGRESS_WHEN", Some("never")), ("PYTHONUNBUFFERED", Some("1"))]);
         self.task = Some(task);
         match r {
-            Ok(p) => {
+            Ok(mut p) => {
+                // nobody types into the output: a task that reads gets the end, not a wait
+                p.close();
                 self.proc = Some(p);
                 true
             }
@@ -402,18 +463,21 @@ impl Runner {
         if self.json {
             self.raw.extend_from_slice(&o);
             o.clear();
-            while let Some(i) = self.raw.iter().position(|c| *c == b'\n') {
-                let l: Vec<u8> = self.raw.drain(..=i).collect();
+            loop {
+                let end = self.raw.iter().position(|c| *c == b'\n').map(|i| i + 1);
+                // (the last line may have no end)
+                let Some(i) = end.or((done.is_some() && !self.raw.is_empty()).then_some(self.raw.len())) else { break };
+                let l: Vec<u8> = self.raw.drain(..i).collect();
                 if !take(String::from_utf8_lossy(&l).trim_end()) {
                     o.extend_from_slice(&l);
                 }
             }
         }
-        for b in [&o, &e] {
+        for (b, lines) in [&o, &e].into_iter().zip(&mut self.lines) {
             if !b.is_empty() {
                 out.write(b);
                 let (m, pr) = (&mut self.matcher, &mut self.problems);
-                self.lines.feed(b, |l| {
+                lines.feed(b, |l| {
                     if let Some(x) = m.line(l)
                         && !pr.contains(&x)
                     {
@@ -424,7 +488,9 @@ impl Runner {
         }
         if let Some(c) = done {
             let (m, pr) = (&mut self.matcher, &mut self.problems);
-            self.lines.end(|l| pr.extend(m.line(l)));
+            for l in &mut self.lines {
+                l.end(|l| pr.extend(m.line(l)));
+            }
             self.proc = None;
             self.code = Some(c);
             let s = (plat::time_us() - self.start) / 100_000;

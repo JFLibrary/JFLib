@@ -84,6 +84,8 @@ pub struct Config {
     pub cwd: String,
     /// runs first; its last executable is the program when none is named
     pub build: Option<Task>,
+    /// the name of a build that no task has: nothing starts (an old program would)
+    pub unknown: String,
     pub stop_on_entry: bool,
 }
 
@@ -324,7 +326,7 @@ impl Debug {
             let e = self.v.watches[i].0.clone();
             match &mut self.run {
                 Some(Run::Jfs(j)) => self.v.watches[i].1 = j.eval(&e, self.v.frame),
-                Some(Run::Dap(d)) => d.eval(&e, &self.v, dap::For::Watch(i)),
+                Some(Run::Dap(d)) => d.eval(&e, &self.v, dap::For::Watch),
                 None => {}
             }
         }
@@ -373,16 +375,17 @@ pub fn configs(root: &str, file: &str, all: &[Task]) -> Vec<Config> {
             if name.is_empty() || program.is_empty() {
                 continue;
             }
-            let program = if program.starts_with('/') || program.contains(':') { program } else { util::join(root, &program) };
-            let cwd = tasks::expand(rpc::text(e, "cwd"), root, file);
+            let program = tasks::under(root, &program);
             let pre = if rpc::text(e, "build").is_empty() { rpc::text(e, "preLaunchTask") } else { rpc::text(e, "build") };
+            let build = all.iter().find(|t| t.name == pre).cloned();
             v.push(Config {
                 name: String::from(name),
                 kind: if util::ext(&program) == "jfs" { Kind::Jfs } else { Kind::Native },
                 program,
                 args: tasks::strings(e, "args", root, file),
-                cwd: if cwd.is_empty() { String::from(root) } else { cwd },
-                build: all.iter().find(|t| t.name == pre).cloned(),
+                cwd: tasks::under(root, &tasks::expand(rpc::text(e, "cwd"), root, file)),
+                unknown: if build.is_none() { String::from(pre) } else { String::new() },
+                build,
                 stop_on_entry: rpc::flag(e, "stopOnEntry"),
             });
         }
@@ -396,6 +399,7 @@ pub fn configs(root: &str, file: &str, all: &[Task]) -> Vec<Config> {
             args: Vec::new(),
             cwd: String::from(util::parent(file)),
             build: None,
+            unknown: String::new(),
             stop_on_entry: false,
         });
     }
@@ -403,7 +407,7 @@ pub fn configs(root: &str, file: &str, all: &[Task]) -> Vec<Config> {
     if let Some(d) = tasks::above(root, here, "Cargo.toml") {
         let toml = plat::read_file(&util::join(&d, "Cargo.toml")).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
         if let Some(p) = tasks::package_name(&toml) {
-            let ws = top(root, &d);
+            let ws = tasks::workspace(root, &d);
             let mut args: Vec<String> = ["build", "-p", &p, "--message-format=json-render-diagnostics"].iter().map(|a| String::from(*a)).collect();
             if no_debug_info(&util::join(&ws, "Cargo.toml")) {
                 // a profile without debug info: built with it into a folder of its own
@@ -419,28 +423,12 @@ pub fn configs(root: &str, file: &str, all: &[Task]) -> Vec<Config> {
                 args: Vec::new(),
                 cwd: d.clone(),
                 build: Some(Task { name: format!("cargo build: {p}"), program: String::from("cargo"), args, cwd: d, group: Group::Build }),
+                unknown: String::new(),
                 stop_on_entry: false,
             });
         }
     }
     v
-}
-
-/// the topmost Cargo.toml with a [workspace] from d up to the root, else d
-fn top(root: &str, d: &str) -> String {
-    let mut best = String::from(d);
-    let mut at = String::from(d);
-    loop {
-        if let Some(b) = plat::read_file(&util::join(&at, "Cargo.toml"))
-            && String::from_utf8_lossy(&b).lines().any(|l| l.trim() == "[workspace]")
-        {
-            best = at.clone();
-        }
-        if at == root || at.len() <= root.len() || at == "/" || at.is_empty() {
-            return best;
-        }
-        at = String::from(util::parent(&at));
-    }
 }
 
 /// [profile.dev] says debug = 0, false or "none"

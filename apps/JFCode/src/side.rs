@@ -217,9 +217,10 @@ impl Code {
             ui.box_end();
         }
         ui.box_end();
-        if go && self.ws.is_open() {
+        // (without a folder: the open files)
+        if go {
             let files = if self.ws.files.is_empty() { self.docs.iter().filter(|d| !d.path.is_empty()).map(|d| d.path.clone()).collect() } else { self.ws.files.clone() };
-            self.search.start(&files, &self.ws.root);
+            self.search.start(&files, &self.root());
             ui.repass();
         }
         // the results: a file, its matches below it; the key of a match is file * 2^20 + match
@@ -402,8 +403,9 @@ impl Code {
 
     fn debug_view(&mut self, ui: &mut Ui) {
         self.head(ui, t("Ausführen und Debuggen"), &[]);
-        if self.configs.is_empty() || !self.dbg.on() && self.config_file != self.active_path() {
-            self.config_file = self.active_path();
+        let now = Some(self.active().map_or((None, "", String::new()), |d| (Some(d.uid), d.lang.id, d.path.clone())));
+        if !self.dbg.on() && self.config_for != now {
+            self.config_for = now;
             self.refresh_configs();
         }
         ui.box_begin(0, BOX_H | BOX_XCENTER | pad(8), 6);
@@ -440,17 +442,25 @@ impl Code {
         let v = &self.dbg.v;
         let mut st = v.tree.clone();
         let mut rows: Vec<R> = Vec::new();
+        const ROWS_MAX: usize = 5000;
         // names, not ids: what was open stays open over a step
         fn add(v: &crate::debug::View, st: &TreeState, rows: &mut Vec<R>, kids: u64, up: u64, depth: u16, need: &mut Vec<u64>) {
             let Some(l) = v.vars.get(&kids) else {
                 need.push(kids);
                 return;
             };
-            for x in l {
+            for (i, x) in l.iter().enumerate() {
+                // (a list of 100,000: the rows are made in every pass)
+                if rows.len() >= ROWS_MAX {
+                    if rows.len() == ROWS_MAX {
+                        rows.push(R { key: ws::key(&format!("{up}/…")), depth, kids: 0, label: String::from("…"), value: format!("  {}", tf("{} weitere", &[&format!("{}", l.len() - i)])) });
+                    }
+                    return;
+                }
                 let key = ws::key(&format!("{up}/{}", x.name));
                 let val = x.value.lines().next().unwrap_or("");
                 rows.push(R { key, depth, kids: x.kids, label: x.name.clone(), value: format!(" = {}", util::cut(val, 160)) });
-                if x.kids != 0 && st.expanded.contains(&key) && depth < 24 && rows.len() < 5000 {
+                if x.kids != 0 && st.expanded.contains(&key) && depth < 24 {
                     add(v, st, rows, x.kids, key, depth + 1, need);
                 }
             }

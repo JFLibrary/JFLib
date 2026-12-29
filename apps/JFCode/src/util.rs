@@ -14,9 +14,9 @@ fn drive(p: String) -> String {
 
 /// '\' -> '/', no '/' at the end (a root keeps it)
 pub fn norm(p: &str) -> String {
-    let s = drive(p.replace('\\', "/"));
+    let s = p.replace('\\', "/");
     let t = s.trim_end_matches('/');
-    if t.is_empty() || t.ends_with(':') { format!("{t}/") } else { String::from(t) }
+    drive(if t.is_empty() || t.ends_with(':') { format!("{t}/") } else { String::from(t) })
 }
 
 /// an absolute path of a name of the command line
@@ -30,8 +30,18 @@ pub fn absolute(p: &str) -> String {
 
 /// "a/./b/../c" -> "a/c"
 pub fn clean(p: &str) -> String {
+    clean_on(cfg!(windows), p)
+}
+
+/// on Windows "//server/share" is a root of its own
+pub fn clean_on(win: bool, p: &str) -> String {
     if p.contains("://") {
         return String::from(p);
+    }
+    if win && p.starts_with("//") && !p.starts_with("///") {
+        let k = p[2..].match_indices('/').nth(1).map_or(p.len(), |m| m.0 + 2);
+        let rest = clean_on(false, &format!("/{}", &p[k..]));
+        return if rest == "/" { String::from(p[..k].trim_end_matches('/')) } else { format!("{}{rest}", &p[..k]) };
     }
     let rooted = p.starts_with('/');
     let mut out: Vec<&str> = Vec::new();
@@ -166,10 +176,11 @@ pub fn utf16_of_byte(t: &str, b: usize) -> usize {
     t.char_indices().take_while(|(i, _)| *i < b).map(|(_, c)| c.len_utf16()).sum()
 }
 
-/// file:// + the path with %XX (language servers)
+/// file:// + the path with %XX (language servers); of //server/share the server is the host
 pub fn uri(p: &str) -> String {
     let mut s = String::from("file://");
-    if !p.starts_with('/') {
+    let p = p.strip_prefix("//").unwrap_or(p);
+    if !p.starts_with('/') && p.as_bytes().get(1) == Some(&b':') {
         s.push('/');
     }
     for b in p.bytes() {
@@ -184,6 +195,8 @@ pub fn uri(p: &str) -> String {
 
 pub fn path_of_uri(u: &str) -> String {
     let t = u.strip_prefix("file://").unwrap_or(u);
+    let t = t.strip_prefix("localhost").filter(|r| r.starts_with('/')).unwrap_or(t);
+    let host = t.len() < u.len() && !t.starts_with('/');
     let b = t.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
@@ -198,8 +211,12 @@ pub fn path_of_uri(u: &str) -> String {
         }
     }
     let s = String::from_utf8_lossy(&out).into_owned();
-    // "/C:/x" -> "C:/x"
-    if s.as_bytes().get(2) == Some(&b':') { norm(&s[1..]) } else { norm(&s) }
+    match s.as_bytes() {
+        // "/C:/x" -> "C:/x"
+        [b'/', d, b':'] | [b'/', d, b':', b'/', ..] if d.is_ascii_alphabetic() => norm(&s[1..]),
+        _ if host => norm(&format!("//{s}")),
+        _ => norm(&s),
+    }
 }
 
 /// ESC [ .. sequences out of a program's line

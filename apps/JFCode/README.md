@@ -89,7 +89,7 @@ Sprachserver und Debugger fragt ein Zeitgeber ab (`Code::tick` in `src/app.rs`),
 | Test | Prüft |
 |---|---|
 | `tests/check.uis` (`--check`) | Grammatiken, UIS-Prüfung (auch an den Skripten des Repositorys), Fehlererkennung, Protokolle, Git, Dateien und Kodierungen, eine Debugsitzung, kaputte Texte |
-| `tests/debugger.uis`, `editor.uis`, `files.uis`, `names.uis`, `loss.uis`, `open.uis`, `english.uis` | die Bedienung mit Maus und Tasten; `--copy` arbeitet auf einer Kopie des Ordners im Speicher |
+| `tests/debugger.uis`, `editor.uis`, `files.uis`, `names.uis`, `loss.uis`, `open.uis`, `tabs.uis`, `english.uis` | die Bedienung mit Maus und Tasten; `--copy` arbeitet auf einer Kopie des Ordners im Speicher |
 | `tests/terminal.uis` | Shell und Aufgaben mit echten Programmen (Linux); den Bildschirm selbst prüfen `apps/termtest/tests/vt*.uis` und `vt_ref.py` (Vergleich mit tmux) |
 | `tests/shots.uis` | die Bilder |
-| `python apps/JFCode/tests/native.py` | Debugger mit LLDB und GDB, `rust-analyzer`; nicht in der Suite, weil es diese Programme braucht |
+| `python apps/JFCode/tests/native.py` | Debugger mit LLDB und GDB, `rust-analyzer`, git; nicht in der Suite, weil es diese Programme braucht |

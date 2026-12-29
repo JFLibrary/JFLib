@@ -42,7 +42,7 @@ impl CodeAssist for Assist<'_> {
                 let c = script::ls::complete(&doc.text(), doc.flat(at) as u32, cx);
                 let mut l = CompList {
                     start: doc.unflat(c.start as usize),
-                    items: c.items.into_iter().map(|i| CompItem { label: i.label, detail: i.detail, doc: i.doc, kind: item_kind(i.kind), insert: String::new() }).collect(),
+                    items: c.items.into_iter().map(|i| CompItem { label: i.label, detail: i.detail, doc: i.doc, kind: item_kind(i.kind), ..CompItem::default() }).collect(),
                 };
                 // the snippets where a statement may start
                 let line = doc.line(at.line);

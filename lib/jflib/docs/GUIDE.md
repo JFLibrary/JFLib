@@ -11345,7 +11345,8 @@ other parts together: `Command::spawn_pty` starts it in a pseudo terminal, `ui.v
 and the mouse for it.
 
 ```rust
-// fields: screen: VtState (VtState::new(10_000) keeps 10,000 lines), pty: Option<Pty>, buf: Vec<u8>
+// fields: screen: VtState (VtState::new(10_000) keeps 10,000 lines), pty: Option<Pty>, buf: Vec<u8>,
+// queue: Vec<u8>, started: bool; const T_SEND: u32 = 1, a timer
 
 // in frame: the screen fills its place; ids ID_VT .. ID_VT + 6
 ui.next_size(-1, -1);
@@ -11353,12 +11354,16 @@ for ev in ui.vt(ID_VT, &mut self.screen, 0) {
     if let VtEv::Resize(cols, rows) = ev {
         match &mut self.pty {
             Some(p) => drop(p.resize(cols, rows)),
-            // the first layout: now the size is known
-            None => self.pty = Command { program: "bash", args: &[], cwd: None, env: &[] }.spawn_pty(cols, rows).ok(),
+            // the first layout: now the size is known (later: the shell has ended)
+            None if !self.started => {
+                self.started = true;
+                self.pty = Command { program: "bash", args: &[], cwd: None, env: &[] }.spawn_pty(cols, rows).ok();
+            }
+            None => {}
         }
     }
 }
-self.send();
+self.send(ui);
 
 // in command: the program wrote something, or it ended
 UIC_WAKE => {
@@ -11366,20 +11371,29 @@ UIC_WAKE => {
         if p.read(&mut self.buf) { self.screen.write(&self.buf); self.buf.clear(); }
         if p.ended().is_some() { self.pty = None; }
     }
-    self.send();     // answers to the program's questions
+    self.send(ui);   // answers to the program's questions
     return true;
+}
+// there may be room for the rest now
+UIC_TIMER if arg == T_SEND => {
+    self.send(ui);
+    return false;
 }
 
 // what goes to the program: keys, pasted text, the mouse, answers
-fn send(&mut self) {
+fn send(&mut self, ui: &mut Ui) {
     self.queue.extend(self.screen.take_input());
     if let Some(p) = &mut self.pty {
-        if let Ok(n) = p.write(&self.queue) { self.queue.drain(..n); }   // the rest later
+        if let Ok(n) = p.write(&self.queue) { self.queue.drain(..n); }
+        if !self.queue.is_empty() { ui.timer(T_SEND, 20); }   // the rest later
+    } else {
+        self.queue.clear();   // nobody is there to read it
     }
 }
 ```
 
-The pseudo terminal has a small thread of its own that wakes the window, so you need no timer.
+The pseudo terminal has a small thread of its own that wakes the window when there is output, so reading needs no timer.
+Writing does: a program that is busy takes a long paste in pieces, and nothing wakes the window when there is room again.
 
 > **Note:** The screen keeps every key while it has the focus: Tab, Esc, Ctrl+W, Alt+letter. Name the shortcuts that
 > stay with your app in `VtState::app_key`; they run from your command table.

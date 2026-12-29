@@ -44,6 +44,8 @@ pub struct Ws {
     pub files: Vec<String>,
     todo: Vec<String>,
     walking: bool,
+    /// something changed while it walks: once more after it
+    again: bool,
     /// folder names of the root's .gitignore ("build/", "/out")
     ignored: Vec<String>,
     watch: Option<plat::watch::Watcher>,
@@ -101,6 +103,7 @@ impl Ws {
         self.todo = alloc::vec![self.root.clone()];
         self.files.clear();
         self.walking = self.is_open();
+        self.again = false;
     }
 
     pub fn walking(&self) -> bool {
@@ -130,6 +133,9 @@ impl Ws {
         }
         self.files.sort_unstable();
         self.walking = false;
+        if self.again {
+            self.rescan();
+        }
         true
     }
 
@@ -145,18 +151,15 @@ impl Ws {
             if p.split('/').any(|s| SKIP.contains(&s)) {
                 continue;
             }
-            let d = String::from(util::parent(&p));
-            if self.listed.remove(&d).is_some() {
-                self.stale = true;
-            }
+            self.forget(&p);
             f(&p);
             news = true;
         }
         if c.overflow {
             self.refresh();
         }
-        if news && !self.walking {
-            self.rescan();
+        if news {
+            self.changed();
         }
         news
     }
@@ -243,9 +246,9 @@ impl Ws {
         // Foo -> foo: where names ignore case that is the file itself, elsewhere foo may be another one, which the
         // system would replace without a word: then the folder lists it under just this name
         let same = from.to_lowercase() == to.to_lowercase() && {
+            // (a folder that cannot be read may hold one: then no)
             let mut listed = false;
-            plat::dir_list(util::parent(to), &mut |n, _, _| listed |= n == util::file_name(to));
-            !listed
+            plat::dir_list(util::parent(to), &mut |n, _, _| listed |= n == util::file_name(to)) && !listed
         };
         if plat::file_exists(to) != 0 && !same {
             return Err(tf("{} gibt es schon", &[util::file_name(to)]));
@@ -264,9 +267,23 @@ impl Ws {
     }
 
     fn after(&mut self, path: &str) {
-        self.listed.remove(util::parent(path));
+        self.forget(path);
         self.stale = true;
-        if !self.walking {
+        self.changed();
+    }
+
+    // what is known of the folder path lies in, and of path and everything below it (another folder may have its name now)
+    fn forget(&mut self, path: &str) {
+        let n = self.listed.len();
+        self.listed.retain(|d, _| d != util::parent(path) && !util::below(path, d));
+        self.stale |= self.listed.len() != n;
+    }
+
+    // walk again; a walk that goes on may have passed the change already
+    fn changed(&mut self) {
+        if self.walking {
+            self.again = true;
+        } else {
             self.rescan();
         }
     }

@@ -139,6 +139,8 @@ pub(crate) struct S {
     surface_start: Option<usize>,
     surface_change: Option<(usize, usize, String)>,
     ime_frame: Option<u32>, // the frame of the last caret told to the platform (ime_pos)
+    ime_by: u32, // the widget that had the focus when an input method was asked for last (ime_enable)
+    ime_vt: u32, // the terminal that has it (vt_view.rs), 0 none
     pw_purpose: Option<u32>, // a TB_PASSWORD box set IP_PASSWORD: the purpose before it (put back after)
     pw_frame: u32,           // the frame it last had the keyboard in
     // ---- the focused editor (g_ed_*): box ed_id of window ed_win (two windows may have boxes
@@ -211,6 +213,8 @@ impl Default for S {
             surface_start: None,
             surface_change: None,
             ime_frame: None,
+            ime_by: 0,
+            ime_vt: 0,
             pw_purpose: None,
             pw_frame: 0,
             ed_id: 0,
@@ -1378,11 +1382,25 @@ impl Ui {
     /// hides the method's composition window, its candidates stay at the caret); IP_PASSWORD
     /// takes the input method away (Windows) or says so (Wayland).  Off: the method goes
     pub fn ime_enable(&mut self, on: bool, purpose: u32) {
+        let e = &mut self.m.edit;
+        if on {
+            e.ime_by = self.wp.ctx.focus;
+        } else if e.ime_vt != 0 && e.ime_vt == self.wp.ctx.focus {
+            return; // a field that lost the focus to a terminal, which has it already
+        }
         self.m.edit.pw_purpose = None; // the app's own field says its purpose itself
         plat::ime_purpose(if on { purpose } else { plat::IP_TEXT });
         plat::ime_inline(on);
         if !on {
             self.ime_pos(0, 0, 0);
+        }
+    }
+
+    // a terminal (vt_view.rs) got or lost the focus: another field that has the method by now keeps it
+    pub(crate) fn ime_term(&mut self, id: u32, on: bool) {
+        self.m.edit.ime_vt = if on { id } else { 0 };
+        if on || self.m.edit.ime_by == id {
+            self.ime_enable(on, plat::IP_TEXT);
         }
     }
 

@@ -27,6 +27,8 @@ enum Job {
     Top,
     Status,
     Do,
+    /// a commit with this message
+    Commit(String),
     /// the text goes into a tab with this title
     Diff(String),
 }
@@ -70,10 +72,14 @@ impl Git {
     }
 
     pub fn refresh(&mut self) {
-        if self.root.is_empty() || self.root.contains("://") || self.missing || self.queue.iter().any(|q| matches!(q.1, Job::Status)) {
+        if self.root.is_empty() || self.root.contains("://") || self.missing {
             return;
         }
-        self.push(&["-c", "core.quotepath=off", "status", "--porcelain=v1", "-b", "-uall"], Job::Status);
+        // (one that waits before a change would show what was there before it)
+        if self.queue.iter().rev().take_while(|q| !matches!(q.1, Job::Do | Job::Commit(_))).any(|q| matches!(q.1, Job::Status)) {
+            return;
+        }
+        self.push(&["status", "--porcelain=v1", "-z", "-b", "-uall"], Job::Status);
     }
 
     pub fn stage(&mut self, path: &str) {
@@ -92,10 +98,15 @@ impl Git {
         self.refresh();
     }
 
+    /// the message stays in its box until git took it (a hook may refuse it, git may not know the author)
     pub fn commit(&mut self) {
-        let m = core::mem::take(&mut self.message);
+        let is = |j: &Job| matches!(j, Job::Commit(_));
+        if self.queue.iter().any(|q| is(&q.1)) || self.run.as_ref().is_some_and(|r| is(&r.1)) {
+            return;
+        }
+        let m = self.message.clone();
         // nothing staged: every change of files git knows
-        if self.changes.iter().any(|c| c.staged) { self.push(&["commit", "-m", &m], Job::Do) } else { self.push(&["commit", "-a", "-m", &m], Job::Do) }
+        if self.changes.iter().any(|c| c.staged) { self.push(&["commit", "-m", &m], Job::Commit(m.clone())) } else { self.push(&["commit", "-a", "-m", &m], Job::Commit(m.clone())) }
         self.refresh();
     }
 
@@ -123,7 +134,8 @@ impl Git {
             match Quiet::start("git", &a, if self.top.is_empty() { &self.root } else { &self.top }) {
                 Ok(q) => self.run = Some((q, job)),
                 Err(e) => {
-                    self.missing = true;
+                    // (anything else may pass: the next refresh tries again)
+                    self.missing = plat::process::find("git").is_none();
                     self.queue.clear();
                     self.error = Some(e);
                     return true;
@@ -141,15 +153,24 @@ impl Git {
                 }
             }
             Job::Status => self.status(code, &out),
-            Job::Do if code != 0 => {
-                let e = String::from_utf8_lossy(&q.err);
-                let e = if e.trim().is_empty() { out.trim() } else { e.trim() };
-                self.error = Some(util::cut(e, 400));
-            }
+            Job::Do | Job::Commit(_) if code != 0 => self.failed(&q, &out),
             Job::Do => {}
+            Job::Commit(m) => {
+                if self.message == m {
+                    self.message.clear();
+                }
+            }
+            // (1: there are differences, with --no-index)
+            Job::Diff(_) if !matches!(code, 0 | 1) || code == 1 && out.is_empty() => self.failed(&q, &out),
             Job::Diff(title) => self.diffs.push((title, if out.is_empty() { String::from(t("Keine Unterschiede")) } else { out })),
         }
         true
+    }
+
+    fn failed(&mut self, q: &Quiet, out: &str) {
+        let e = String::from_utf8_lossy(&q.err);
+        let e = if e.trim().is_empty() { out.trim() } else { e.trim() };
+        self.error = Some(util::cut(e, 400));
     }
 
     fn status(&mut self, code: i32, out: &str) {
@@ -161,8 +182,10 @@ impl Git {
     }
 }
 
+/// the answer of status -z: fields with a 0 behind each, names as they are; a renamed file has its old name in the next
 pub fn parse_status(out: &str, changes: &mut Vec<Change>, branch: &mut String, ahead: &mut u32, behind: &mut u32) {
-    for l in out.lines() {
+    let mut it = out.split('\0');
+    while let Some(l) = it.next() {
         if let Some(b) = l.strip_prefix("## ") {
             let b = b.strip_prefix("No commits yet on ").unwrap_or(b);
             *branch = String::from(b.split("...").next().unwrap_or(b).split(' ').next().unwrap_or(b));
@@ -174,8 +197,10 @@ pub fn parse_status(out: &str, changes: &mut Vec<Change>, branch: &mut String, a
             continue;
         }
         let (x, y) = (l.as_bytes()[0] as char, l.as_bytes()[1] as char);
-        let p = l[3..].trim_matches('"');
-        let p = p.split_once(" -> ").map_or(p, |x| x.1);
+        let p = &l[3..];
+        if matches!(x, 'R' | 'C') || matches!(y, 'R' | 'C') {
+            it.next();
+        }
         if x == '?' {
             changes.push(Change { path: String::from(p), mark: 'U', staged: false });
             continue;

@@ -21,9 +21,11 @@ type "fn a(x) {\nreturn x*2 }\nprint(a(1))\n"
 key esc
 key shift+alt+f
 wait 50
+# (the editor of the second document: eid in app.rs)
+expect #16777344 text "fn a(x) {\n    return x * 2\n}\nprint(a(1))"
+# 4: Speichern
 cmd 4
 wait 50
-expect #16777280 missing
 
 # renamed in the explorer: the tab goes with it
 click treeitem:"neu.jfs"

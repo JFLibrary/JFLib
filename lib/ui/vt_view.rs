@@ -34,6 +34,7 @@ use crate::vt::*;
 use crate::{FontSel, Ui};
 
 const UIT_VT: u32 = 0x7FFE_0042; // timer: the cursor blinks, a held-back frame is due
+const UIT_VT_DRAG: u32 = 0x7FFE_0044; // timer: the selection scrolls on, the pointer is beyond the edge
 const UIT_VT_BELL: u32 = 0x7FFE_0043; // timer: the bell flash ends
 const BELL_MS: u32 = 150;
 /// a synchronized update (2026) is shown at the latest after this time
@@ -71,7 +72,7 @@ pub(crate) struct View {
     /// the search bar opened: its box gets the focus
     find_focus: bool,
     find_text: String,
-    find_hits: Vec<(u64, u32, u32)>,
+    find_hits: Vec<(Pos, Pos)>,
     find_idx: usize,
     find_key: Option<(String, u64)>,
     rows: Vec<Option<(Rc<RowDraw>, u32)>>,
@@ -212,7 +213,7 @@ impl Finds for VtState {
         self.view.find_key = None;
     }
 
-    // the matches (case-insensitive, within a row), redone when the text or the output changed
+    // the matches (case-insensitive, also over the end of a wrapped row), redone when the text or the output changed
     fn find_update(&mut self) {
         let key = (self.view.find_text.clone(), self.ver);
         if self.view.find_key.as_ref() == Some(&key) {
@@ -225,25 +226,31 @@ impl Finds for VtState {
         let mut hits = Vec::new();
         let (a, _, b) = self.span();
         let mut s = String::new();
+        // (the first character of each cell; TAIL has none: the cells' places beside them)
+        let mut hay: Vec<(char, Pos)> = Vec::new();
         for l in a..b {
             let Some(row) = self.line(l).filter(|_| !needle.is_empty()) else { break };
-            // (the first character of each cell; TAIL has none: the cells' numbers beside them)
-            let mut hay: Vec<(char, u32)> = Vec::with_capacity(row.cells.len());
-            for (i, c) in row.cells.iter().enumerate().filter(|(_, c)| c.ch != TAIL) {
+            let wraps = self.wraps(l);
+            // the gap before a wide character that went to the next row is no blank
+            let n = if wraps && row.cells.len() == self.cols && row.cells.last().is_some_and(|c| c.ch == 0) { self.cols - 1 } else { row.cells.len() };
+            for (i, c) in row.cells[..n].iter().enumerate().filter(|(_, c)| c.ch != TAIL) {
                 s.clear();
                 self.cell_text(*c, &mut s);
-                hay.push((fold(s.chars().next().unwrap_or(' ')), i as u32));
+                hay.push((fold(s.chars().next().unwrap_or(' ')), (l, i as u32)));
             }
             let mut k = 0;
             while k + needle.len() <= hay.len() {
                 if hay[k..k + needle.len()].iter().zip(&needle).all(|(h, n)| h.0 == *n) {
-                    let e = hay.get(k + needle.len()).map_or(row.cells.len() as u32, |h| h.1);
-                    hits.push((l, hay[k].1, e));
+                    let e = hay.get(k + needle.len()).map_or((l, row.cells.len() as u32), |h| h.1);
+                    hits.push((hay[k].1, e));
                     k += needle.len();
                 } else {
                     k += 1;
                 }
             }
+            // the rest is too short for a match here: it may go on in the next row
+            hay.truncate(if wraps { hay.len() } else { 0 });
+            hay.drain(..k.min(hay.len()));
         }
         // a new text: the newest match; new output: the same match as before
         let last = hits.len().saturating_sub(1);
@@ -266,7 +273,7 @@ impl Finds for VtState {
 impl VtState {
     // the current match scrolls into view
     fn find_show(&mut self) {
-        let Some(&(l, ..)) = self.view.find_hits.get(self.view.find_idx) else { return };
+        let Some(&((l, _), _)) = self.view.find_hits.get(self.view.find_idx) else { return };
         let (first, end, _) = self.span();
         let top = self.view.top.unwrap_or(end);
         let rows = self.rows as u64;
@@ -496,7 +503,7 @@ impl Ui {
             if st.modes & M_FOCUS != 0 {
                 st.input.extend_from_slice(if on { b"\x1b[I" } else { b"\x1b[O" });
             }
-            self.ime_enable(on, plat::IP_TEXT);
+            self.ime_term(id, on);
         }
         let on_find = active_win && self.wp.ctx.focus == find_id;
         if on && self.popup_count() == 0 {
@@ -670,7 +677,7 @@ impl Ui {
         let block = (on && st.modes & M_CURSOR != 0 && st.shape < 3 && self.vt_blink(st)).then_some((end + cr as u64, cc as usize));
         let sel = st.view.range();
         let mut hits = &st.view.find_hits[..];
-        hits = &hits[hits.partition_point(|h| h.0 < top)..];
+        hits = &hits[hits.partition_point(|h| h.1 <= (top, 0))..];
         let cur_hit = st.view.find_hits.get(st.view.find_idx).copied();
         let mut old = core::mem::take(&mut st.view.rows);
         old.resize(st.rows, None);
@@ -680,7 +687,7 @@ impl Ui {
             let mut runs: Vec<Run> = Vec::new();
             // (the cursor may stand behind the last cell)
             let n = cells.len().max(block.filter(|b| b.0 == l).map_or(0, |b| b.1 + 1));
-            while hits.first().is_some_and(|h| h.0 < l) {
+            while hits.first().is_some_and(|h| h.1 <= (l, 0)) {
                 hits = &hits[1..];
             }
             for k in 0..n {
@@ -692,7 +699,7 @@ impl Ui {
                 let (mut fg, mut bg) = look(st, pal, c.a, reverse);
                 if sel.is_some_and(|(a, b)| (l, k as u32) >= a && (l, k as u32) < b) {
                     (fg, bg) = (pal.sel_fg, pal.sel);
-                } else if let Some(h) = hits.iter().take_while(|h| h.0 == l).find(|h| h.1 <= k as u32 && (k as u32) < h.2) {
+                } else if let Some(h) = hits.iter().take_while(|h| h.0 .0 <= l).find(|h| h.0 <= (l, k as u32) && (l, k as u32) < h.1) {
                     (fg, bg) = if Some(*h) == cur_hit { (pal.bg, pal.hit_cur) } else { (pal.fg, pal.hit) };
                 }
                 if block == Some((l, k)) {
@@ -947,10 +954,10 @@ impl Ui {
             // (beyond the edge it scrolls, a line per frame)
             if dy < 0 && *top > first {
                 *top -= 1;
-                self.timer(UIT_VT, 30);
+                self.timer(UIT_VT_DRAG, 30);
             } else if dy >= rows * lh && *top < end {
                 *top += 1;
-                self.timer(UIT_VT, 30);
+                self.timer(UIT_VT_DRAG, 30);
             }
             let to = match st.view.unit {
                 None => near,

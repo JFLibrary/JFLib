@@ -204,6 +204,20 @@ fn words(t: &str) -> (Vec<(usize, &str)>, bool) {
     (v, true)
 }
 
+/// the command of a line behind an "only OS:": (its byte in the line, whether an only stands there that names none).
+/// The list ends at the first ':', a blank after it is not needed
+fn behind_only(t: &str) -> (usize, bool) {
+    let lead = t.len() - t.trim_start().len();
+    let Some(r) = t[lead..].strip_prefix("only").filter(|r| r.is_empty() || r.starts_with([' ', '\t'])) else { return (lead, false) };
+    match r.find(':') {
+        Some(k) => {
+            let c = lead + 4 + k + 1;
+            (c + t[c..].len() - t[c..].trim_start().len(), t[c..].trim().is_empty() || t[c..].trim_start().starts_with('#'))
+        }
+        None => (lead, true),
+    }
+}
+
 fn closest(w: &str) -> Option<&'static str> {
     // one insertion, deletion, change or swap away
     let near = |a: &str, b: &str| {
@@ -235,22 +249,21 @@ pub fn check(doc: &CodeDoc) -> Vec<Diag> {
             }
             continue;
         }
-        let (mut w, closed) = words(text);
+        let (at, none) = behind_only(text);
+        if none {
+            d.push(Diag::new(l + 1, col(0), col(text.len()), DIAG_ERROR, t("Nach only SYSTEM: fehlt ein Befehl")));
+            continue;
+        }
+        // (print writes its line as it stands)
+        if text[at..].split_whitespace().next() == Some("print") {
+            continue;
+        }
+        let (w, closed) = words(&text[at..]);
+        let w: Vec<(usize, &str)> = w.into_iter().map(|(a, s)| (at + a, s)).collect();
         if !closed {
             let (a, s) = w[w.len() - 1];
             d.push(Diag::new(l + 1, col(a), col(a + s.len()), DIAG_ERROR, t("Hier fehlt ein schließendes Anführungszeichen")));
             continue;
-        }
-        if w[0].1 == "only" {
-            match w.iter().position(|x| x.1.ends_with(':')) {
-                Some(k) if k + 1 < w.len() => {
-                    w.drain(..=k);
-                }
-                _ => {
-                    d.push(Diag::new(l + 1, col(0), col(text.len()), DIAG_ERROR, t("Nach only SYSTEM: fehlt ein Befehl")));
-                    continue;
-                }
-            }
         }
         let (a, name) = w[0];
         let Some(cmd) = command(name) else {
@@ -264,16 +277,18 @@ pub fn check(doc: &CodeDoc) -> Vec<Diag> {
         if w.len() - 1 < cmd.min {
             d.push(Diag::new(l + 1, col(a), col(a + name.len()), DIAG_ERROR, &tf("Es fehlt etwas: {}", &[cmd.syntax])));
         }
-        if let Some((b, s)) = w.iter().skip(1).find(|x| x.1 == "#" || (x.1.starts_with('#') && x.1.len() > 1 && !x.1.as_bytes()[1].is_ascii_digit())) {
+        // "#12" is a widget, "#RRGGBB" and "#AARRGGBB" a colour (expect pixel, token)
+        let sharp = |x: &str| x.strip_prefix('#').is_some_and(|r| !r.starts_with(|c: char| c.is_ascii_digit()) && !(matches!(r.len(), 6 | 8) && r.bytes().all(|c| c.is_ascii_hexdigit())));
+        if let Some((b, s)) = w.iter().skip(1).find(|x| sharp(x.1)) {
             d.push(Diag::new(l + 1, col(*b), col(b + s.len()), DIAG_WARNING, t("Ein Kommentar braucht eine eigene Zeile; # gehört hier zum Befehl")));
         }
     }
     d
 }
 
-/// the command of a line and whether the caret still stands in it
+/// the caret still stands in the command of its line
 fn at_command(line: &str, byte: usize) -> bool {
-    line[..byte].trim_start().chars().all(util::is_word)
+    line[behind_only(line).0.min(byte)..byte].chars().all(util::is_word)
 }
 
 pub fn complete(code: &CodeDoc, at: TextPos) -> Option<CompList> {
@@ -288,7 +303,7 @@ pub fn complete(code: &CodeDoc, at: TextPos) -> Option<CompList> {
         COMMANDS.iter().map(|c| item(c.name, CI_FUNCTION, c.syntax, doc(c.name))).collect()
     } else {
         let mut v: Vec<CompItem> = KINDS.iter().map(|k| CompItem { insert: format!("{k}:\""), ..CompItem::new(k, CI_FIELD, "KIND:\"LABEL\"") }).collect();
-        if line.trim_start().starts_with("expect") {
+        if line[behind_only(line).0..].starts_with("expect") {
             v.extend(STATES.iter().map(|s| CompItem::new(s, CI_KEYWORD, "")));
         }
         v

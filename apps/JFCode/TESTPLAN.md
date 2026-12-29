@@ -57,7 +57,7 @@ Jeder Befehl muss ohne `FAIL` enden. `win` auf dem Mac durch `mac` ersetzen, `py
 | `python build_rs.py test plattest --target win` | das Pseudoterminal in `pty.uis`: Größe, Tasten, Ende, Auflegen |
 | `python build_rs.py test termtest --target win` | den Bildschirm: Steuerfolgen, Umbruch, Tasten, Maus, Auswahl; auf dem Mac `vt_mac.uis` |
 | `python build_rs.py test JFCode --target win` | die Oberfläche und die Selbsttests |
-| `python apps/JFCode/tests/native.py` | den Debugger mit `lldb-dap` oder `gdb` und `rust-analyzer`, soweit installiert |
+| `python apps/JFCode/tests/native.py` | den Debugger mit `lldb-dap` oder `gdb`, `rust-analyzer` und git, soweit installiert |
 | `python apps/termtest/tests/vt_ref.py` | nur Mac, nur mit `tmux`: 315 Eingaben gegen tmux |
 
 ## 4. Von Hand

@@ -144,7 +144,10 @@ pub fn t_pty_ignoring(t: &mut T) {
     t.check(ok, "pty: Ctrl+C");
     drop(p);
     // (hanging up kills after a while what ignores the signal: here it has to end by itself)
-    let (mut out, Some(mut p)) = (Vec::new(), start(&["-c", "echo bereit; exec sleep 60"])) else { return };
+    let (mut out, Some(mut p)) = (Vec::new(), start(&["-c", "echo bereit; exec sleep 60"])) else {
+        t.check(false, "pty: sh starts for SIGHUP");
+        return;
+    };
     until(&mut p, &mut out, 5000, |s, _| s.contains("bereit"));
     let t0 = time_us();
     drop(p);
@@ -166,7 +169,10 @@ fn unix(t: &mut T) {
     drop(p);
 
     // keys, their echo, Ctrl+C
-    let (mut out, Some(mut p)) = (Vec::new(), start(&["-c", "echo bereit; exec cat"])) else { return };
+    let (mut out, Some(mut p)) = (Vec::new(), start(&["-c", "echo bereit; exec cat"])) else {
+        t.check(false, "pty: sh starts for the keys");
+        return;
+    };
     until(&mut p, &mut out, 5000, |s, _| s.contains("bereit"));
     let n = p.write("grüß\n".as_bytes());
     t.check(n == Ok(7), "pty: write takes the bytes");
@@ -181,7 +187,10 @@ fn unix(t: &mut T) {
     drop(p);
 
     // a new size
-    let (mut out, Some(mut p)) = (Vec::new(), start(&["-c", "trap 'stty size; exit 3' WINCH; echo bereit; while :; do sleep 0.02; done"])) else { return };
+    let (mut out, Some(mut p)) = (Vec::new(), start(&["-c", "trap 'stty size; exit 3' WINCH; echo bereit; while :; do sleep 0.02; done"])) else {
+        t.check(false, "pty: sh starts for a new size");
+        return;
+    };
     until(&mut p, &mut out, 5000, |s, _| s.contains("bereit"));
     t.check(p.resize(90, 20).is_ok() && p.size() == (90, 20), "pty: resize");
     t.check(ended(&mut p, &mut out) == Some(3) && String::from_utf8_lossy(&out).contains("20 90"), "pty: the program hears of it (SIGWINCH) and asks the new size");
@@ -211,7 +220,10 @@ fn unix(t: &mut T) {
     t.check(job != 0 && gone, "pty: ... and ends the shell and what ran in the foreground");
 
     // more output than anybody reads: the program waits, nothing is lost
-    let Some(mut p) = start(&["-c", "head -c 3000000 /dev/zero | tr '\\0' x; echo ENDE"]) else { return };
+    let Some(mut p) = start(&["-c", "head -c 3000000 /dev/zero | tr '\\0' x; echo ENDE"]) else {
+        t.check(false, "pty: sh starts for much output");
+        return;
+    };
     sleep_ms(200);
     let mut out = Vec::new();
     p.read(&mut out);
@@ -234,7 +246,10 @@ fn unix(t: &mut T) {
     t.check(code == Some(0), &format!("pty: Ctrl+C and hanging up work also when this process ignores the signals ({code:?})"));
 
     // what a shell leaves in the background does not keep the terminal open
-    let (mut out, Some(mut p)) = (Vec::new(), start(&["-c", "trap '' HUP; sleep 3 & echo da; exit 4"])) else { return };
+    let (mut out, Some(mut p)) = (Vec::new(), start(&["-c", "trap '' HUP; sleep 3 & echo da; exit 4"])) else {
+        t.check(false, "pty: sh starts for a background job");
+        return;
+    };
     let t0 = time_us();
     let code = ended(&mut p, &mut out);
     t.check(code == Some(4) && time_us() - t0 < 2_000_000 && out.starts_with(b"da"), "pty: the end comes with the program, not with its background job");
@@ -243,7 +258,10 @@ fn unix(t: &mut T) {
     // the window loop is woken for output and for the end
     let mut n = 0;
     plat::wait_events(time_us() + 1000, &mut |_| {}); // (what waited from before)
-    let Some(mut p) = start(&["-c", "sleep 0.1; echo x; sleep 0.1"]) else { return };
+    let Some(mut p) = start(&["-c", "sleep 0.1; echo x; sleep 0.1"]) else {
+        t.check(false, "pty: sh starts for the wake-ups");
+        return;
+    };
     let end = time_us() + 5_000_000;
     let mut out = Vec::new();
     while p.ended().is_none() && time_us() < end {

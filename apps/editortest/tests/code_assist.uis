@@ -185,4 +185,23 @@ key esc
 expect text:"math.pow(x, y) – y – x hoch y." missing
 key ctrl+shift+space
 expect text:"math.pow(x, y) – y – x hoch y." exists
+key esc
+# ---- an item that replaces what stands before the word too and brings a change elsewhere, one undo step
+key ctrl+a
+type "1"
+key esc
+key enter
+type "font-f"
+expect listitem:"font-family" exists
+expect listitem:"fett" exists
+type "a"
+expect listitem:"fett" missing
+key enter
+expect #3000 text "// neu\n1\nfont-family"
+expect text:"step: Vervollständigen" exists
+type "!"
+expect #3000 text "// neu\n1\nfont-family!"
+key ctrl+z
+key ctrl+z
+expect #3000 text "1\nfont-fa"
 expect_nowarn

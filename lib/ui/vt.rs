@@ -69,7 +69,7 @@ pub(crate) const TAIL: u32 = u32::MAX;
 const CLUSTER: u32 = 0x11_0000;
 const CLUSTERS_MAX: usize = 65536;
 const CLUSTER_LEN: usize = 32; // bytes of one cell's text
-const LINKS_MAX: usize = 65535;
+const LINKS_MAX: usize = 16384;
 const PARAMS: usize = 32;
 /// bytes of an OSC or DCS string that are kept (a longer one is skipped)
 const STR_MAX: usize = 16384;
@@ -174,7 +174,8 @@ impl Grid {
                 let wrap = if i + 1 == n { Wrap::No } else { row.wrap };
                 if wrap != Wrap::No {
                     row.grow(oc);
-                    row.cells.truncate(if wrap == Wrap::Pad { oc - 1 } else { oc });
+                    // (a program may have written into the gap since)
+                    row.cells.truncate(if wrap == Wrap::Pad && row.cells[oc - 1].ch == 0 { oc - 1 } else { oc });
                     acc.append(&mut row.cells);
                     continue;
                 }
@@ -316,6 +317,10 @@ pub struct VtState {
     clusters: Vec<String>,
     cluster_ix: BTreeMap<String, u32>,
     links: Vec<String>,
+    /// address -> its number, index + 1
+    link_ix: BTreeMap<String, u16>,
+    /// so many new addresses go without a number before the full table is looked through again
+    link_miss: u16,
     title: String,
     titles: Vec<String>,
     last: u32,
@@ -396,6 +401,8 @@ impl VtState {
             clusters: Vec::new(),
             cluster_ix: BTreeMap::new(),
             links: Vec::new(),
+            link_ix: BTreeMap::new(),
+            link_miss: 0,
             title: String::new(),
             titles: Vec::new(),
             last: 0,
@@ -472,7 +479,8 @@ impl VtState {
     }
 
     /// the screen with its colours and attributes as SGR sequences, a line per row (rows without
-    /// their empty end); written to another VtState it shows the same
+    /// their empty end).  Another terminal shows the same when the line ends become "\r\n" and the
+    /// last one is left out
     pub fn screen_ansi(&self) -> String {
         let g = self.grid();
         let mut s = String::new();
@@ -903,9 +911,7 @@ impl VtState {
         self.last = s[s.len() - 1] as u32;
         let a = self.cur.a;
         while !s.is_empty() {
-            if self.cur.wrap {
-                self.wrap_line(Wrap::Full);
-            }
+            self.wrap_due();
             let (col, cols) = (self.cur.col, self.cols);
             let n = s.len().min(cols - col);
             let row = self.row(self.cur.row);
@@ -938,6 +944,13 @@ impl VtState {
         }
     }
 
+    // the last column is full: the next character begins a line, unless wrapping went off meanwhile
+    fn wrap_due(&mut self) {
+        if core::mem::take(&mut self.cur.wrap) && self.modes & M_WRAP != 0 {
+            self.wrap_line(Wrap::Full);
+        }
+    }
+
     fn wrap_line(&mut self, w: Wrap) {
         self.row(self.cur.row).wrap = w;
         self.cur.col = 0;
@@ -956,9 +969,7 @@ impl VtState {
             return;
         }
         self.last = c as u32;
-        if self.cur.wrap {
-            self.wrap_line(Wrap::Full);
-        }
+        self.wrap_due();
         if self.cur.col + w > self.cols {
             if self.modes & M_WRAP == 0 {
                 return;
@@ -1525,6 +1536,58 @@ impl VtState {
         self.buf.clear();
     }
 
+    // the number of a link's address (0: none is free)
+    fn link_no(&mut self, uri: &str) -> u16 {
+        if let Some(&i) = self.link_ix.get(uri) {
+            return i;
+        }
+        if self.links.len() >= LINKS_MAX {
+            // (all of them are on lines that are kept: the next look is worth it only a while later)
+            if self.link_miss > 0 {
+                self.link_miss -= 1;
+                return 0;
+            }
+            self.link_sweep();
+            if self.links.len() >= LINKS_MAX {
+                self.link_miss = 4096;
+                return 0;
+            }
+        }
+        self.links.push(String::from(uri));
+        let i = self.links.len() as u16;
+        self.link_ix.insert(String::from(uri), i);
+        i
+    }
+
+    // the addresses no cell and no cursor names any more go, the others are numbered anew
+    fn link_sweep(&mut self) {
+        let mut to = vec![0u16; self.links.len() + 1];
+        let mut n = 0;
+        let mut each = |f: &mut dyn FnMut(&mut u16)| {
+            for r in self.main.lines.iter_mut().chain(&mut self.alt.lines) {
+                r.cells.iter_mut().for_each(|c| f(&mut c.a.link));
+            }
+            for c in [&mut self.cur, &mut self.main_cur].into_iter().chain(&mut self.saved) {
+                f(&mut c.a.link);
+            }
+        };
+        each(&mut |l| {
+            if *l != 0 {
+                if to[*l as usize] == 0 {
+                    n += 1;
+                    to[*l as usize] = n;
+                }
+                *l = to[*l as usize];
+            }
+        });
+        let old = core::mem::take(&mut self.links);
+        self.links = vec![String::new(); n as usize];
+        for (s, &i) in old.into_iter().zip(&to[1..]).filter(|x| *x.1 != 0) {
+            self.links[i as usize - 1] = s;
+        }
+        self.link_ix = self.links.iter().cloned().zip(1..).collect();
+    }
+
     fn osc(&mut self, s: &str, end: &str) {
         let (num, rest) = s.split_once(';').unwrap_or((s, ""));
         match num {
@@ -1532,16 +1595,7 @@ impl VtState {
             "8" => {
                 // 8 ; parameters ; URI
                 let uri = rest.split_once(';').map_or("", |x| x.1);
-                self.cur.a.link = if uri.is_empty() {
-                    0
-                } else if self.links.last().is_some_and(|l| l == uri) {
-                    self.links.len() as u16
-                } else if self.links.len() < LINKS_MAX {
-                    self.links.push(String::from(uri));
-                    self.links.len() as u16
-                } else {
-                    0
-                };
+                self.cur.a.link = if uri.is_empty() { 0 } else { self.link_no(uri) };
             }
             "4" => {
                 let mut it = rest.split(';');

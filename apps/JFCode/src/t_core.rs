@@ -70,6 +70,11 @@ fn util_(t: &mut T) {
     t.eq(util::norm("C:\\a\\b\\"), "C:/a/b", "norm");
     t.eq((util::norm("c:\\"), util::absolute("c:\\a\\.\\b")), (String::from("C:/"), String::from("C:/a/b")), "ein Laufwerk hat eine Schreibung");
     t.eq(util::path_of_uri("file:///c%3A/w/a%20b.rs"), "C:/w/a b.rs", "auch in einer Adresse");
+    t.eq((util::path_of_uri("file:///a:b.rs"), util::path_of_uri("file:///c:"), util::path_of_uri("file://localhost/a")), (String::from("/a:b.rs"), String::from("C:/"), String::from("/a")), "ein Doppelpunkt allein ist kein Laufwerk");
+    t.eq(util::clean_on(true, "//server/share/x/../a.rs"), "//server/share/a.rs", "eine Netzwerkfreigabe");
+    t.eq(util::clean_on(true, "//server/share/../.."), "//server/share", "darüber liegt nichts");
+    t.eq(util::uri("//server/share/a b.rs"), "file://server/share/a%20b.rs", "ihre Adresse");
+    t.eq(util::path_of_uri("file://server/share/a%20b.rs"), "//server/share/a b.rs", "und zurück");
     t.eq(util::parent("/a"), "/", "parent");
     t.eq(util::ext("/x/A.RS"), "rs", "ext");
     t.eq(util::ext("/x/.gitignore"), "", "ext ohne");
@@ -167,6 +172,13 @@ fn uis_(t: &mut T) {
     t.eq(check("click #120\n"), Vec::new(), "eine Id ist kein Kommentar");
     t.eq(check("\n#!args x\n"), [(2, DIAG_WARNING)], "#!args");
     t.eq(check("only windows: key f5\nonly linux:\n"), [(2, DIAG_ERROR)], "only");
+    t.eq(check("only linux:quit\nonly linux, !macos: click \"a\"\nonly linux: # x\n"), [(3, DIAG_ERROR)], "only ohne Leerzeichen nach dem Doppelpunkt");
+    t.eq(check("print \"\nprint # a\nonly linux: print \"\n"), Vec::new(), "print nimmt seine Zeile, wie sie ist");
+    t.eq(check("expect pixel 1 2 #FFFFFF\nexpect token T_TEXT #ff00aa10\nclick \"a\" #abc\n"), [(3, DIAG_WARNING)], "eine Farbe ist kein Kommentar");
+    let offers = |s: &str| uis::complete(&CodeDoc::from_text(s), TextPos { line: 0, byte: s.len() }).map_or(Vec::new(), |l| l.items.into_iter().map(|i| i.label).collect::<Vec<String>>());
+    let has = |l: &[String], w: &str| l.iter().any(|x| x == w);
+    t.is(has(&offers("only linux: cl"), "click") && has(&offers("cl"), "click"), "Befehle, auch hinter only");
+    t.is(!has(&offers("only linux: click "), "exists") && has(&offers("only linux: expect \"a\" "), "exists"), "Zustände hinter only: expect");
     // the repository's own scripts are the reference, when the check runs there
     let (mut files, mut bad) = (0, Vec::new());
     for dir in ["apps/gallery/tests", "apps/editortest/tests", "apps/viewtest/tests", "apps/docktest/tests", "apps/termtest/tests", "apps/JFCode/tests"] {
@@ -227,6 +239,44 @@ fn tasks_(t: &mut T) {
     t.eq(run(&k(&[]), "a/b.c:7:1: error: expected ';'\nx.jfs:2:3: Fehler: kaputt").join("|"), "/w/a/b.c:7:1:0:expected ';'|/w/x.jfs:2:3:0:kaputt", "gcc und jfs");
     t.eq(run(&k(&["--script", "/w/t.uis"]), "FAIL line 4: expect \"x\" -> no such widget\n").join("|"), "/w/t.uis:4:1:0:expect \"x\" -> no such widget", "UI-Skript");
     t.eq(tasks::package_name("[lib]\nname = \"a\"\n[package]\nname = \"b\"\n"), Some(String::from("b")), "Paketname");
+    t.eq(tasks::package_name("[package]\nname = \"b\" # so heißt \"es\"\n"), Some(String::from("b")), "Paketname mit Kommentar");
+    t.eq(tasks::package_name("[package]\nname = 'b'\n"), Some(String::from("b")), "Paketname in einfachen Anführungszeichen");
+    let j = tasks::jsonc("// a\n{\"a\": \"x // y /* z\", /* b\n */ \"b\\\"\": [1, 2,], // c\n} // d").map(|v| rpc::text(&v, "a").len());
+    t.eq(j, Some(11), "JSON mit Kommentaren hinter Werten");
+    t.is(tasks::jsonc("{\"a\": /* offen").is_none(), "ein offener Kommentar");
+    for (p, s) in [("Cargo.toml", "[workspace]\n"), ("in/Cargo.toml", "[workspace] # innen\n"), ("in/p/Cargo.toml", "[package]\nname = \"p\"\n"), ("q/Cargo.toml", "[package]\nname = \"q\"\n")] {
+        plat::write_file(&format!("mem://werk/{p}"), s.as_bytes());
+    }
+    t.eq((tasks::workspace("mem://werk", "mem://werk/in/p"), tasks::workspace("mem://werk", "mem://werk/q")), (String::from("mem://werk/in"), String::from("mem://werk")), "der nächste Arbeitsbereich darüber");
+    // launch.json: folders from the root, a build no task has
+    plat::write_file("mem://werk/.jfcode/launch.json", b"{\"configurations\": [\n {\"name\": \"a\", \"program\": \"x\", \"cwd\": \"daten\", \"build\": \"baeun\"}, // hm\n {\"name\": \"b\", \"program\": \"x\"}]}");
+    let l = debug::configs("mem://werk", "", &[]);
+    t.eq((l[0].cwd.as_str(), l[0].unknown.as_str()), ("mem://werk/daten", "baeun"), "Startkonfiguration");
+    t.eq((l[1].cwd.as_str(), l[1].unknown.as_str()), ("mem://werk", ""), "eine ohne beides");
+    // two streams, each with its lines; the standard input has an end; a last line without one
+    if cfg!(unix) {
+        let sh = |script: &str| Task { name: String::new(), program: String::from("sh"), args: ["-c", script, "--message-format=json"].iter().map(|a| String::from(*a)).collect(), cwd: String::from("/"), group: Group::Build };
+        let (mut r, mut out, mut own) = (tasks::Runner::default(), TermState::new(100), Vec::new());
+        r.start(sh("printf 'vor'; sleep 0.05; echo 'a.c:7:1: error: ach' >&2; cat; printf 'b.c:1:1: error: oh\nJ{letzte}'"), &mut out);
+        for _ in 0..1000 {
+            r.poll_with(&mut out, |l| {
+                let j = l.starts_with('J');
+                if j {
+                    own.push(String::from(l));
+                }
+                j
+            });
+            if !r.running() {
+                break;
+            }
+            plat::sleep_ms(2);
+        }
+        t.is(!r.running(), "eine Aufgabe, die liest, endet");
+        let mut l: Vec<&str> = r.problems.iter().map(|p| p.path.as_str()).collect();
+        l.sort_unstable();
+        t.eq(l.join(" "), "/a.c /vorb.c", "jede Ausgabe hat ihre Zeilen");
+        t.eq(own.join("|"), "J{letzte}", "die letzte Zeile ohne Ende");
+    }
     t.eq(tasks::bazel_targets("load(\"@r\", \"x\")\n\nrattle_binary(\n    name = \"p\",\n)\nrattle_library(name = \"q\")\n"), [(String::from("rattle_binary"), String::from("p")), (String::from("rattle_library"), String::from("q"))], "Bazel");
     t.eq(tasks::expand("${fileDirname}/${fileBasenameNoExtension}.o in ${workspaceFolder}", "/w", "/w/s/a.c"), "/w/s/a.o in /w", "Platzhalter");
     t.eq(debug::executable("{\"reason\":\"compiler-artifact\",\"executable\":\"/t/x\"}"), Some(String::from("/t/x")), "Programm eines Baus");
@@ -254,6 +304,18 @@ fn tasks_(t: &mut T) {
     });
     l.end(|x| last.push_str(x));
     t.eq((n, max, last.as_str()), (200_001, 65536, "brest"), "eine Zeile ohne Ende");
+    // the pieces end neither in a character nor in a colour, wherever these lie
+    let mut ok = true;
+    for k in 65_520..65_545 {
+        for mark in ["ä", "🙂", "\u{1b}[1;31mx", "\u{1b}[0m"] {
+            let s = format!("{}{mark}{}", ".".repeat(k), "-".repeat(100));
+            let (mut l, mut got) = (Lines::default(), String::new());
+            l.feed(s.as_bytes(), |x| got.push_str(x));
+            l.end(|x| got.push_str(x));
+            ok &= got == crate::util::strip_ansi(&s);
+        }
+    }
+    t.is(ok, "Stücke enden zwischen Zeichen und Farben");
 }
 
 fn proto(t: &mut T) {
@@ -319,6 +381,30 @@ fn search_(t: &mut T) {
     x.step(&[], 0);
     t.eq((x.done_files, x.running), (1, true), "auch übersprungene Dateien enden mit der Zeit");
 
+    // no more matches than the list takes, and no file read after that
+    plat::write_file(&l[0], &b"rot\n".repeat(15_000));
+    plat::write_file(&l[1], &b"rot\n".repeat(15_000));
+    x.start(&l, "mem://such");
+    while x.step(&[], 5) && x.running {}
+    t.eq((x.hits, x.done_files, x.found[1].hits.len()), (20_000, 2, 5_000), "die Grenze gilt für alle Dateien zusammen");
+
+    // the tree and the list of files: a change in the middle of a walk, a folder that is another one now
+    for p in ["a/x", "b/y"] {
+        plat::write_file(&format!("mem://baum/{p}"), b"");
+    }
+    let mut w = crate::ws::Ws::default();
+    w.open("mem://baum", false);
+    w.walk(0);
+    t.is(w.walking() && w.create("mem://baum/neu", false).is_ok(), "eine neue Datei, während gesucht wird");
+    while w.walk(5) {}
+    t.eq(w.files.join(" "), "mem://baum/a/x mem://baum/b/y mem://baum/neu", "sie steht in der Liste");
+    w.tree.expanded.insert(crate::ws::key("mem://baum/a"));
+    w.refresh();
+    let rows = |w: &mut crate::ws::Ws| w.rows().iter().map(|r| r.name.clone()).collect::<Vec<String>>().join(" ");
+    t.eq(rows(&mut w), "a x b neu", "der Baum");
+    t.is(w.rename("mem://baum/a", "mem://baum/c").is_ok() && w.create("mem://baum/a", true).is_ok(), "ein neuer Ordner mit dem alten Namen");
+    t.eq(rows(&mut w), "a b c neu", "er ist leer");
+
     // Foo and foo are two files here: renaming one must not replace the other
     plat::write_file("mem://gross/Foo", b"1");
     plat::write_file("mem://gross/foo", b"2");
@@ -326,15 +412,18 @@ fn search_(t: &mut T) {
     t.is(w.rename("mem://gross/Foo", "mem://gross/foo").is_err(), "eine andere Datei gleichen Namens");
     t.eq(plat::read_file("mem://gross/foo"), Some(b"2".to_vec()), "sie bleibt");
     t.is(w.rename("mem://gross/Foo", "mem://gross/FOO").is_ok() && plat::file_exists("mem://gross/FOO") == 1, "nur die Schreibung geändert");
+    t.eq(crate::spelled("mem://gross", "/foo"), Some(String::from("mem://gross/foo")), "der Name, wie er da steht");
+    t.eq(crate::spelled("mem://baum", "/C/X"), Some(String::from("mem://baum/c/x")), "der Name in anderer Schreibung");
+    t.eq(crate::spelled("mem://baum", "/c/nichts"), None, "ein Name, den es nicht gibt");
 }
 
 fn git_(t: &mut T) {
     let (mut c, mut b, mut up, mut down) = (Vec::new(), String::new(), 0, 0);
-    git::parse_status("## main...origin/main [ahead 2, behind 1]\n M a.rs\nM  b.rs\nMM c.rs\n?? neu/d.rs\nR  alt.rs -> e.rs\n D f.rs\n", &mut c, &mut b, &mut up, &mut down);
+    git::parse_status("## main...origin/main [ahead 2, behind 1]\0 M a.rs\0M  b.rs\0MM c.rs\0?? neu/d.rs\0R  e.rs\0alt.rs\0 D f.rs\0?? g -> \"h\".rs\0", &mut c, &mut b, &mut up, &mut down);
     t.eq((b.as_str(), up, down), ("main", 2, 1), "Zweig");
     let l: Vec<String> = c.iter().map(|c| format!("{}{}{}", if c.staged { "+" } else { "" }, c.mark, c.path)).collect();
-    t.eq(l.join(" "), "+Mb.rs +Mc.rs +Re.rs Ma.rs Mc.rs Df.rs Uneu/d.rs", "Änderungen");
-    git::parse_status("## No commits yet on neu\n", &mut Vec::new(), &mut b, &mut up, &mut down);
+    t.eq(l.join(" "), "+Mb.rs +Mc.rs +Re.rs Ma.rs Mc.rs Df.rs Ug -> \"h\".rs Uneu/d.rs", "Änderungen");
+    git::parse_status("## No commits yet on neu\0", &mut Vec::new(), &mut b, &mut up, &mut down);
     t.eq(b, "neu", "ohne Commit");
 }
 
@@ -354,21 +443,52 @@ fn files(t: &mut T) {
         t.is(plat::read_file(&p).is_some_and(|b| b == d.bytes() && b.len() == bytes.len() + 1), "auf dem Datenträger");
     }
     plat::write_file("mem://l1.txt", b"gr\xFC\xDFe \x80\n");
-    if let Ok(d) = Doc::load(1, "mem://l1.txt") {
-        t.eq((d.code.line(0), d.foreign), ("grüße €", true), "Windows-1252");
+    match Doc::load(1, "mem://l1.txt") {
+        Ok(d) => t.eq((d.code.line(0), d.foreign), ("grüße €", true), "Windows-1252"),
+        Err(e) => t.is(false, &e),
     }
     plat::write_file("mem://bin", b"\0\x01\x02");
     t.is(Doc::load(1, "mem://bin").is_ok_and(|d| !d.is_text()), "Bytes statt Text");
     t.is(Doc::load(1, "mem://fehlt").is_err(), "eine Datei, die es nicht gibt");
     // the disk changes: read again, or a conflict
     plat::write_file("mem://w.txt", b"1\n");
-    if let Ok(mut d) = Doc::load(1, "mem://w.txt") {
+    let d = Doc::load(1, "mem://w.txt");
+    t.is(d.is_ok(), "geladen");
+    if let Ok(mut d) = d {
         plat::write_file("mem://w.txt", b"2\n");
         t.is(d.sync_disk() && d.code.text() == "2\n" && !d.dirty(), "neu geladen");
         d.code.insert("x");
         plat::write_file("mem://w.txt", b"3\n");
         t.is(!d.sync_disk() && d.conflict && d.code.text() == "x2\n", "Konflikt statt Verlust");
     }
+    // a picture that changed is shown anew, one that is half written stays
+    img_core::io::register(img_core::IMGF_BMP, Some(&img_bmp::CODEC));
+    let bmp = |w: u8| {
+        let mut b = alloc::vec![0u8; 54 + 4 * w as usize];
+        b[..2].copy_from_slice(b"BM");
+        (b[2], b[10], b[14], b[18], b[22], b[26], b[28]) = (54 + 4 * w, 54, 40, w, 1, 1, 32);
+        b
+    };
+    plat::write_file("mem://b.bmp", &bmp(1));
+    let mut d = Doc::load(1, "mem://b.bmp").ok();
+    let wide = |d: &Option<Doc>| if let Some(Doc { kind: crate::docs::Kind::Image(s, _), .. }) = d { s.w } else { 0 };
+    t.eq(wide(&d), 1, "ein Bild");
+    for (b, w) in [(b"BM".to_vec(), 1), (bmp(3), 3)] {
+        plat::write_file("mem://b.bmp", &b);
+        d.as_mut().map(Doc::sync_disk);
+        t.eq(wide(&d), w, "das Bild nach einer Änderung");
+    }
+    // what a build found follows the lines, and goes with its text
+    let mut d = Doc::new(1, "x", "a\nb\nc\n", Lang::by_id("text"));
+    d.build = alloc::vec![Diag::new(3, 1, 2, DIAG_ERROR, "ach"), Diag::new(1, 1, 2, DIAG_WARNING, "oh")];
+    d.show_diags();
+    d.code.set_selection(TextSel::at(TextPos { line: 1, byte: 0 }));
+    d.code.insert("neu\nneu\n");
+    d.refresh();
+    let at = |d: &Doc| d.code.diagnostics().iter().map(|x| format!("{}{}", x.line, x.msg)).collect::<Vec<String>>().join(" ");
+    t.eq((at(&d).as_str(), d.build[0].line, d.build[1].line), ("1oh 5ach", 5, 1), "Fehler eines Baus wandern mit");
+    d.set_lsp(alloc::vec![Diag::new(2, 1, 2, DIAG_INFO, "hm")]);
+    t.eq(at(&d), "1oh 2hm 5ach", "neben denen eines Sprachservers");
     // breakpoints follow the lines
     let mut d = Doc::new(1, "x", "a\nb\nc\n", Lang::by_id("jfs"));
     d.toggle_bp(2);
@@ -404,7 +524,7 @@ fn debug_(t: &mut T) {
     plat::write_file("mem://p/text.jfs", b"fn rahmen(s) {\n    return \"[\" + s + \"]\"\n}\n");
     plat::write_file("mem://p/a.jfs", SCRIPT.as_bytes());
     let path = "mem://p/a.jfs";
-    let cfg = |p: &str| Config { name: String::from("a"), kind: debug::Kind::Jfs, program: String::from(p), args: alloc::vec![String::from("eins")], cwd: String::new(), build: None, stop_on_entry: false };
+    let cfg = |p: &str| Config { name: String::from("a"), kind: debug::Kind::Jfs, program: String::from(p), args: alloc::vec![String::from("eins")], cwd: String::new(), build: None, unknown: String::new(), stop_on_entry: false };
     let mut bps = Bps::new();
     bps.insert(String::from(path), alloc::vec![Bp { line: 4, cond: String::from("x == 2") }]);
     let mut now = 0;
@@ -428,6 +548,16 @@ fn debug_(t: &mut T) {
     let l = kid(&mut d, m, "l");
     d.expand(l);
     t.eq(d.v.vars.get(&l).map_or(0, |v| v.len()), 2, "die Liste in der Abbildung");
+    // what is shown is held: the garbage of many evaluations does not take it away
+    d.v.watches.push((String::from("[[1], [2, 3]]"), Default::default()));
+    d.watch();
+    let id = d.v.watches[1].1.kids;
+    for _ in 0..200 {
+        d.eval("\"x\".repeat(100000).len()");
+    }
+    d.expand(id);
+    t.eq(d.v.vars.get(&id).map_or(String::new(), |l| l.iter().map(|v| v.value.clone()).collect::<Vec<String>>().join(" ")), "[1] [2, 3]", "ein Wert bleibt, solange er gezeigt wird");
+    d.v.watches.pop();
     d.step(Step::Over);
     t.eq(go(&mut d, &mut now).join(","), "a.jfs:6", "Prozedurschritt");
     d.step(Step::Out);
@@ -442,6 +572,21 @@ fn debug_(t: &mut T) {
     t.eq(go(&mut d, &mut now).join(","), "Ende", "bis zum Ende");
     let out = d.v.console.text();
     t.is(out.contains("[ä] 12") && out.contains("eins"), &format!("die Ausgabe: {out}"));
+    // the clock of a program stands while it does
+    plat::write_file("mem://p/e.jfs", b"let a = 1\nawait timer.sleep(1000)\nprint(a)\n");
+    let mut one = Bps::new();
+    one.insert(String::from("mem://p/e.jfs"), alloc::vec![Bp { line: 1, cond: String::new() }]);
+    d.start(cfg("mem://p/e.jfs"), &one, None, now, false);
+    t.eq(go(&mut d, &mut now).join(","), "e.jfs:2", "angehalten vor dem Warten");
+    now += 100_000;
+    d.cont();
+    let from = now;
+    while d.on() && now - from < 5000 {
+        now += 16;
+        d.poll(now);
+    }
+    d.v.news.clear();
+    t.is((1000..1100).contains(&(now - from)), &format!("gewartet wird nach der Pause: {}", now - from));
     // an endless loop can be paused and ended
     plat::write_file("mem://p/b.jfs", b"let n = 0\nwhile true {\n    n += 1\n}\n");
     d.start(cfg("mem://p/b.jfs"), &Bps::new(), None, now, false);

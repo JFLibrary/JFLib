@@ -32,6 +32,11 @@ wait 200
 click button:"Speichern"
 wait 200
 expect tab:"Vorschau: README.md" missing
+click treeitem:"README.md"
+wait 200
+expect tab:"README.md" selected
+key ctrl+home end
+expect button:"Z 1, S 1" exists
 
 # a new file without a name: "Alle speichern" asks for one, and the folder stays when that is cancelled
 key ctrl+n
