@@ -22,9 +22,10 @@ The default test uses an in-memory counter host and opens no GUI window, socket 
 standard-input control endpoint. All output is an ordinary test summary; the tested
 protocol adapter itself has no standard-stream access. Stream-framing checks include
 split UTF-8, CRLF, EOF, oversize records and recovery after a rejected record. The last
-checks start the program again as an app that prints wherever it can (`--noisy`), also after the
-last request, and read its pipes: with `--agent-json` and `--agent-mcp` stdout has the responses
-and nothing else, the rest is on stderr; with `--script` and `--shot` it is on stdout.
+checks start the program again as an app that prints wherever it can (`--noisy`) and read its
+pipes: with `--agent-json` and `--agent-mcp` stdout has the responses and nothing else, the rest
+is on stderr, also what the app prints after the last request; with `--script` and `--shot` its
+lines are on stdout.
 
 Explicit integration modes `--ipc-server`, `--agent-json` and `--agent-mcp` are used by
 the cross-process tests. The temporary IPC server exits after 20 seconds; `--long-title`

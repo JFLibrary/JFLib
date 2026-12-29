@@ -1281,8 +1281,8 @@ fn runtime_lifecycle_checks(checks: &mut Checks) {
 }
 
 /// an app that prints wherever it can: in App::init, with plat::write_stdout, and by all that a headless run prints
-/// instead of doing it, once more at its end (`--noisy` with `--agent-json`, `--agent-mcp`, `--script` or `--shot`,
-/// started by stdout_checks)
+/// instead of doing it (`--noisy` with `--agent-json`, `--agent-mcp`, `--script` or `--shot`, started by
+/// stdout_checks); in an agent's session once more at UIC_EXIT, which a script and a picture do not reach
 struct Noisy;
 
 const NOISY_BUTTON: u32 = 7;
@@ -1454,6 +1454,13 @@ fn stdout_session(checks: &mut Checks, protocol: Protocol) {
     }
 }
 
+/// the noisy app run to its end -> stdout, stderr
+fn noisy_output(checks: &mut Checks, name: &str, args: &[&str]) -> (String, String) {
+    let run = NoisyRun::start(args);
+    checks.check(&format!("stdout_{name}_starts"), run.is_some());
+    run.map(NoisyRun::end).unwrap_or_default()
+}
+
 /// who has standard output: the protocol in an agent's session, the program in a script or for a picture
 fn stdout_checks(checks: &mut Checks) {
     stdout_session(checks, Protocol::Json);
@@ -1461,12 +1468,12 @@ fn stdout_checks(checks: &mut Checks) {
     let file = |end: &str| format!("{}/jfgui-agenttest-{}.{end}", plat::temp_dir().unwrap_or_default(), plat::process_id());
     let (script, shot) = (file("uis"), file("png"));
     checks.check("stdout_script_written", plat::write_file(&script, format!("click #{NOISY_BUTTON}\n").as_bytes()));
-    let (stdout, stderr) = NoisyRun::start(&["--script", &script]).map(NoisyRun::end).unwrap_or_default();
+    let (stdout, stderr) = noisy_output(checks, "script", &["--script", &script]);
     for line in NOISY_LINES {
         checks.check(&format!("stdout_script_has {line}"), has_line(&stdout, line));
     }
     checks.check("stderr_script_empty", stderr.is_empty());
-    let (stdout, stderr) = NoisyRun::start(&["--shot", &shot]).map(NoisyRun::end).unwrap_or_default();
+    let (stdout, stderr) = noisy_output(checks, "shot", &["--shot", &shot]);
     checks.check("stdout_shot", has_line(&stdout, NOISY_LINES[0]) && has_line(&stdout, "wrote "));
     checks.check("stderr_shot_empty", stderr.is_empty());
     plat::delete(&script);
