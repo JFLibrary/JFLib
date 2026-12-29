@@ -53,6 +53,12 @@ pub struct Git {
     pub error: Option<String>,
 }
 
+/// git's arguments: status and diff must not write the index on the side.  They run on their own again and again, and
+/// one that ends with JFCode half way leaves .git/index.lock, after which no git command works in the folder
+pub fn command(args: &[&str]) -> Vec<String> {
+    core::iter::once(&"--no-optional-locks").chain(args).map(|a| String::from(*a)).collect()
+}
+
 impl Git {
     pub fn open(&mut self, root: &str) {
         *self = Git { root: String::from(root), ..Git::default() };
@@ -68,7 +74,7 @@ impl Git {
     }
 
     fn push(&mut self, args: &[&str], job: Job) {
-        self.queue.push_back((args.iter().map(|a| String::from(*a)).collect(), job));
+        self.queue.push_back((command(args), job));
     }
 
     pub fn refresh(&mut self) {

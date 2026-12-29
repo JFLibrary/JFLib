@@ -418,6 +418,7 @@ fn search_(t: &mut T) {
 }
 
 fn git_(t: &mut T) {
+    t.eq(git::command(&["status", "-b"]).join(" "), "--no-optional-locks status -b", "git ohne Sperre des Index");
     let (mut c, mut b, mut up, mut down) = (Vec::new(), String::new(), 0, 0);
     git::parse_status("## main...origin/main [ahead 2, behind 1]\0 M a.rs\0M  b.rs\0MM c.rs\0?? neu/d.rs\0R  e.rs\0alt.rs\0 D f.rs\0?? g -> \"h\".rs\0", &mut c, &mut b, &mut up, &mut down);
     t.eq((b.as_str(), up, down), ("main", 2, 1), "Zweig");

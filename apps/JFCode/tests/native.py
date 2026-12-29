@@ -179,12 +179,15 @@ def git(work):
     (work / ".git/hooks/pre-commit").write_bytes(HOOK.encode())
     (work / ".git/hooks/pre-commit").chmod(0o755)
     n = len(subprocess.run(["git", "status", "--porcelain"], cwd=work, capture_output=True, text=True).stdout.splitlines())
-    return GIT.format(box=440).replace("(4 ", f"({n} ")
+    script = GIT.format(box=440).replace("(4 ", f"({n} ")
+    # (Windows starts git and the hook's shell slowly)
+    return script.replace("wait real 800", "wait real 3000") if WIN else script
 
 
 def run(exe, name, script, env, fake=None, file=None):
     """file: (its name, its text, the text it has to have in the end)"""
-    with tempfile.TemporaryDirectory(prefix="jfcode-") as tmp:
+    # (Windows: what the debugger started may hold the folder a moment longer)
+    with tempfile.TemporaryDirectory(prefix="jfcode-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp) / "projekt"
         shutil.copytree(ROOT / "apps/JFCode/tests/projekt", work)
         (work / "Cargo.toml.muster").rename(work / "Cargo.toml")
@@ -218,10 +221,22 @@ def gdb():
     return "gdb" if m and int(m[1]) >= 14 else None
 
 
+def there(program):
+    """is it installed and does it start?  rustup leaves a rust-analyzer that only says it is missing, LLVM's lldb-dap for
+    Windows needs the Python it was built with"""
+    if not program or not shutil.which(program):
+        return None
+    try:
+        return program if subprocess.run([program, "--help"], capture_output=True, timeout=30).returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
 def main():
     exe = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / ("build/win/JFCode.exe" if WIN else "build/mac/JFCode" if MAC else "build/linux/JFCode")
     parts = []
-    lldb = next((a for a in ["lldb-dap", *(f"lldb-dap-{v}" for v in range(24, 17, -1))] if shutil.which(a)), None)
+    lldb = next((a for a in ["lldb-dap", *(f"lldb-dap-{v}" for v in range(24, 17, -1))] if there(a)), None)
+    server, types = there("rust-analyzer"), there("typescript-language-server")
     if MAC and not lldb:  # (Apple's tools are not in the PATH)
         lldb = subprocess.run(["xcrun", "-f", "lldb-dap"], capture_output=True, text=True).stdout.strip() or None
     for a in [lldb, gdb()]:
@@ -231,19 +246,18 @@ def main():
         parts.append(("F11 with a build", ENTRY, {"JFCODE_ADAPTER": "gdb"}))
     if shutil.which("git"):
         parts.append(("git", GIT, {}))
-    if shutil.which("rust-analyzer"):
+    if server:
         parts.append(("rust-analyzer", SERVER, {"JFCODE_SERVERS": "1"}))
-    if shutil.which("typescript-language-server"):
+    if types:
         ts = "let n: number = 1;\nlet m: number = 'x';\n"
         parts.append(("typescript-language-server", TYPES, {"JFCODE_SERVERS": "1"}, None, ("a.ts", ts, ts)))
     if not WIN:
         parts.append(("formatting by a server", FORMAT, {"JFCODE_SERVERS": "1"}, "clangd", ("a.c", "int a;\n", "long a;b;\n")))
         for name, typed, status in [("a late answer", "", "1 Stellen"), ("a late answer to an old text", 'type "x"', "Der Text hat sich inzwischen geändert, nichts wurde übernommen")]:
             parts.append((name, LATE.format(typed=typed, status=status), {"JFCODE_SERVERS": "1"}, "rust-analyzer"))
-    for name, there in [("lldb-dap", lldb), ("gdb 14 or later", gdb()), ("rust-analyzer", shutil.which("rust-analyzer")), ("git", shutil.which("git")),
-                        ("typescript-language-server", shutil.which("typescript-language-server"))]:
-        if not there:
-            print(f"{name}: not installed, skipped")
+    for name, found in [("lldb-dap", lldb), ("gdb 14 or later", gdb()), ("rust-analyzer", server), ("git", shutil.which("git")), ("typescript-language-server", types)]:
+        if not found:
+            print(f"{name}: not installed or does not start, skipped")
     bad = 0
     with ThreadPoolExecutor(len(parts) or 1) as pool:
         for name, code, out in pool.map(lambda p: run(exe, *p), parts):
