@@ -67,7 +67,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           sudo build/mac/coretest --only mdns | tee mdns.txt
-          if grep -qE "SKIP mdns: live: (macOS keeps|no interface|port 5353)" mdns.txt; then echo "the checks on the link did not run"; exit 1; fi
+          if grep -q "SKIP mdns: live" mdns.txt; then echo "checks on the link were left out (SKIP above)"; exit 1; fi
       - name: gallery's scripts
         if: ${{ !cancelled() }}
         run: python build_rs.py test gallery --target mac
@@ -134,7 +134,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           sudo build/mac-x86_64/coretest --only mdns | tee mdns.txt
-          if grep -qE "SKIP mdns: live: (macOS keeps|no interface|port 5353)" mdns.txt; then echo "the checks on the link did not run"; exit 1; fi
+          if grep -q "SKIP mdns: live" mdns.txt; then echo "checks on the link were left out (SKIP above)"; exit 1; fi
       - name: gallery's scripts
         if: ${{ !cancelled() }}
         run: python build_rs.py test gallery --target mac --arch x86_64

@@ -1323,8 +1323,9 @@ impl Client {
                 }
             }
         }
-        // a handshake done after the request's time for it is no connection to share; one that was slow came
-        // within that time, only the request's own end is looked at
+        // a handshake done after the request's time for it is no connection to share.  One that was slow is there
+        // when it is looked for, at the end of that time (some ms after it where a wait ends late): better than
+        // a TCP connection yet to be made, so only the request's own end is looked at
         let past = |by: Option<u64>| by.is_some_and(|by| plat::time_us() >= by);
         if got.is_some() && past(Some(until)) || slow.is_some() && past(deadline) {
             return Ok(None);
