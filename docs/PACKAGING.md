@@ -792,6 +792,14 @@ MSIX, `.deb`, `.rpm`, AppImage, and Flatpak packages in the installation folder 
 path is longer than 47 bytes are combined into one `ALL-LICENSES.txt` per library folder.
 Preserve these files when distributing an app.
 
+`cargo jflib` puts the notices of every crate the app is built from into `licenses/<package>-<version>/`, in
+every format (setup, MSIX, `.deb`, `.rpm`, AppImage, Flatpak, `.dmg`, APK and the browser bundle), and beside
+them `licenses/sbom.cdx.json`: the list of those crates as CycloneDX 1.6 JSON (an SBOM), each with its version,
+licence, package URL, crates.io's SHA-256 and the crates it uses. Tools like osv-scanner, grype or
+Dependency-Track read it and say whether a known hole is in the app. Crates from a folder have no package URL
+(nobody could look them up), crates that only tests and build scripts use are not in it. The same build gives
+the same bytes: the list has no time and no serial number.
+
 The Rust build uses pinned Cargo dependencies for OpenType/Unicode shaping. The
 first build needs Cargo and a populated cache or registry access. G'MIC, Paint.NET and
 third-party plugins are separate installations and are not bundled.

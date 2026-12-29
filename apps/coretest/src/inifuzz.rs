@@ -185,6 +185,13 @@ pub fn run(t: &mut T) {
             }
         });
     }
+    // two BOMs, and a key set that begins with one, on the first line (found by tools/cov_fuzz.py)
+    let mut set = Ini::new();
+    let named = set.set("", "\u{FEFF}k", "v");
+    for (what, i) in [("a file with two BOMs", Ini::parse(b"\xef\xbb\xbf\xef\xbb\xbfk=v\n")), ("a key that begins with a BOM", set)] {
+        let back = Ini::parse(&i.to_bytes());
+        t.check(&format!("{what}: reads back the same"), named && back.get("", "\u{FEFF}k") == Some("v") && back.to_bytes() == i.to_bytes());
+    }
     let fails = run.runs - run.took;
     plat::write_stdout(format!("ini: {}\n", run.line()).as_bytes());
     for b in &bad {
