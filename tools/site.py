@@ -1482,7 +1482,10 @@ def website_root(p):
 
 # ---------------------------------------------------------------- translations
 CODE_WORD = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.S)
-COMMENT = {"rust": r"//[^\n]*", "js": r"//[^\n]*", **{x: r"(?:^|(?<=[ \t]))#(?=[ \t]|$)[^\n]*" for x in ("uis", "sh", "toml", "ini", "powershell")}}
+# the comments of a code block's language: a translation may have its own, the rest is the same
+COMMENT = {**dict.fromkeys(("rust", "rs", "js", "javascript", "mjs"), r"//[^\n]*"),
+           **dict.fromkeys(("uis", "sh", "bash", "shell", "powershell", "ps1", "toml", "ini", "text"),
+                           r"(?:^|(?<=[ \t]))#(?=[ \t]|$)[^\n]*")}
 
 
 def outline(doc):
@@ -1496,7 +1499,7 @@ def outline(doc):
             out[-1][2].append((len(b["head"]), len(b["rows"])))
         elif b["t"] == "code":
             rx = COMMENT.get(b["lang"])
-            text = re.sub(rx, "", b["text"], flags=re.M) if rx else b["text"] if b["lang"] in ("syntax", "json") else ""
+            text = re.sub(rx, "", b["text"], flags=re.M) if rx else b["text"]
             out[-1][3].append((b["lang"], [ln.rstrip() for ln in text.split("\n") if ln.strip()]))
         for t in texts(b):
             out[-1][4].update(" ".join(m.group(2).split()) for m in CODE_WORD.finditer(t))
@@ -1617,6 +1620,7 @@ MOVED_PAGE = """<!doctype html>
 <meta name="description" content="This chapter of the JFLib developer guide has a new address.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="{url}">
+<script>location.replace("{name}.html" + location.hash)</script>
 <meta http-equiv="refresh" content="0; url={name}.html">
 </head>
 <body><p>This chapter moved: <a href="{name}.html">{name}</a></p></body>
@@ -2121,9 +2125,32 @@ WEBSITE_CASES = [
 ]
 
 
+# (a text, its translation, does the second say what the first says?)
+TRANSLATION_CASES = [
+    ("# A\n\n`x`\n\n```rust\nf(); // one\n```", "# B\n\nder `x`\n\n```rust\nf(); // eins\n```", True),
+    ("# A\n\n```text\na  # one\n```", "# B\n\n```text\na  # eins\n```", True),
+    ("# A\n\n```text\na\n```", "# B\n\n```text\nb\n```", False),
+    ("# A\n\n```rs\nf();\n```", "# B\n\n```rs\ng();\n```", False),
+    ("# A\n\n`x`", "# B\n\n`y`", False),
+    ("# A\n\n## C", "# B", False),
+    ("# A\n\n|a|b|\n|---|---|\n|1|2|", "# B\n\n|a|b|\n|---|---|\n|1|2|\n|3|4|", False),
+]
+
+
+class Text:
+    """a document of the cases above"""
+    def __init__(self, src, md):
+        self.src, self.blocks = src, parse_blocks(md.split("\n"))[0]
+        for b in walk(self.blocks):
+            if b["t"] == "h":
+                b["plain"] = plain(b["text"])
+
+
 def selftest():
     fails = [f"website_file: {page} {url}: not {want}" for page, url, want in WEBSITE_CASES
              if website_file(page, url) != want]
+    fails += [f"translation: {a!r} / {b!r}: not {same}" for a, b, same in TRANSLATION_CASES
+              if (not translation_problems(Text("a.md", a), Text("b.md", b))) != same]
     for md, want in CASES:
         blocks = parse_blocks(md.split("\n"))[0]
         for b in walk(blocks):
