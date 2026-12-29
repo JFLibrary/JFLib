@@ -799,17 +799,25 @@ class WorkflowLint(Temp):
     def test_pinned_and_not(self):
         sha = "d23441a48e516b6c34aea4fa41551a30e30af803"
         for ok in (f"- uses: actions/checkout@{sha} # v6.1.0", f"  uses: actions/cache/save@{sha}  # 4.3.0", "- uses: ./.github/actions/own",
-                   f"- uses: docker://alpine@sha256:{'0' * 64} # 3.22", "- run: echo 'uses: x@v1'", "# - uses: actions/checkout@v6",
-                   "- run: |\n          uses: x@v1\n\n          uses: y@v1",
-                   "- run: \"echo ', uses: x@v1'\"  # a text", "- run: make # { uses: x@v1 }"):
+                   f"- uses: docker://alpine@sha256:{'0' * 64} # 3.22", f"- &a\n        uses: 'actions/checkout@{sha}' # v6",
+                   # no action: comments, what a shell runs, an expression, text of several lines, strings in braces
+                   "# - uses: actions/checkout@v6", "- run: echo 'uses: x@v1'", "- run: \"echo ', uses: x@v1'\"  # a text", "- run: make # { uses: x@v1 }",
+                   "- run: echo '{\"uses\":\"./local\"}'", "- if: ${{ contains(github.event.head_commit.message, 'uses: x') }}",
+                   "- if: contains(github.event.head_commit.message, 'a, uses: x')", "- run: |\n          uses: x@v1\n\n          uses: y@v1",
+                   "- { run: \"echo ', uses: x@v1'\" }", "- { run: 'it''s, uses: x@v1' } # , uses: x@v1", "with: { a: [1, 2], b: {\n          c: 1 # , uses: x@v1\n        } }"):
             self.assertEqual(self.lint(ok), [], ok)
         for bad in ("- uses: actions/checkout@v6", "- uses: actions/checkout@main # v6", f"- uses: actions/checkout@{sha[:12]} # v6.1.0", "- uses: actions/checkout",
-                    "- { uses: actions/checkout@v6, env: { uses: ./local } }", "- { uses : actions/checkout@v6 }", "- { name: Don't stop, uses: 'actions/checkout@v6' }",
-                    "- {\n          name: Checkout, uses: actions/checkout@v6\n        }", "- {\n          uses: actions/checkout@v6 }", f"- {{ uses: actions/checkout@{sha} }} # v6.1.0",
-                    "- [{ 'uses': 'actions/checkout@v6' }]", f"- {{ uses: actions/checkout@{sha} }}",
-                    "- { uses: actions/checkout@v4 }", "- { name: a, uses: actions/checkout@v4 }", "- run: |\n          echo\n      - uses: actions/checkout@v4",
-                    "- name: a\n        run: >-  # b\n          echo\n        uses: actions/checkout@v4",
-                    f"- uses: actions/checkout@{sha}", f"- uses: 'actions/checkout@{sha}' # newest", '- uses: "docker://alpine:3.22"'):
+                    f"- uses: actions/checkout@{sha}", f"- uses: 'actions/checkout@{sha}' # newest", '- uses: "docker://alpine:3.22"', "- 'uses' : actions/checkout@v6",
+                    # after a text of several lines
+                    "- run: |\n          echo\n      - uses: actions/checkout@v4", "- name: a\n        run: >-  # b\n          echo\n        uses: actions/checkout@v4",
+                    # an anchor, an alias, the value in the next line
+                    "- uses: &checkout actions/checkout@v6", "- uses: *checkout", "- uses:\n          actions/checkout@v6", "- uses: >-\n          actions/checkout@v6",
+                    # in braces, a pinned one too
+                    "- { uses: actions/checkout@v4 }", f"- {{ uses: actions/checkout@{sha} }} # v6.1.0", "- { name: a, uses: actions/checkout@v4 }", "- { uses : actions/checkout@v6 }",
+                    "- { uses: actions/checkout@v6, env: { uses: ./local } }", "- [{ 'uses': 'actions/checkout@v6' }]", '- {"uses":"actions/checkout@v6"}',
+                    "- { name: Don't stop, uses: 'actions/checkout@v6' }", '- { name: "Step #1", uses: actions/checkout@v4 }', "- &a { uses: actions/checkout@v4 }",
+                    "- {\n          name: Checkout, uses: actions/checkout@v6\n        }", "- {\n          uses: actions/checkout@v6, with: { a: 1 }\n        }",
+                    f"- {{\n          uses: actions/checkout@{sha} # v6.1.0\n      }}", "- { name: a, # b\n          uses: actions/checkout@v6 }", "- { name: a, # b, 'c'\n          'uses': actions/checkout@v6 }"):
             self.assertEqual(len(self.lint(bad)), 1, bad)
         self.assertIn("w.yml:4: actions/checkout@v6", self.lint("- uses: actions/checkout@v6")[0])
 
