@@ -91,6 +91,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import changelog  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/JFLibrary/JFLib"
 BRANCH = "main"
@@ -237,7 +241,7 @@ UI = {
         "home-h1": "The JFLib <em>docs.</em>",
         "home-lede": 'How to build apps with JFLib, and every function and type of the library. For what it can do, without '
                      'code, go to the <a href="{site}features.html">features</a>.',
-        "state": 'Development version: release {version} may not have all of this yet. <a href="{log}">What is new</a>',
+        "state": 'Development version: release {version} may not have all of this yet. <a href="{log}">What is new{badge}</a>',
         "home-guides": "Guides and references", "home-apps": "Apps",
         "groups": {}, "overview": "Overview", "sections": "Sections", "chapter": "In this chapter",
         "anchor": "Link to this section", "crumbs": "Breadcrumb", "nav": "Documentation", "drawer": "Navigation",
@@ -260,7 +264,7 @@ UI = {
         "home-lede": 'Wie du Apps mit JFLib schreibst, und jede Funktion und jeder Typ der Bibliothek. Was sie kann, ohne '
                      'Code, steht unter <a href="{site}features.html">Funktionen</a>. Seiten mit der Marke „en“ gibt es '
                      'nur auf Englisch.',
-        "state": 'Entwicklungsstand: Manches davon kann Version {version} noch nicht. <a href="{log}">Was neu ist</a>',
+        "state": 'Entwicklungsstand: Manches davon kann Version {version} noch nicht. <a href="{log}">Was neu ist{badge}</a>',
         "home-guides": "Handbuch und Referenzen", "home-apps": "Apps",
         "groups": {"Start": "Start", "Guide": "Handbuch", "Reference": "Referenz", "Apps": "Apps", "Project": "Projekt"},
         "overview": "Übersicht", "sections": "Abschnitte", "chapter": "In diesem Kapitel",
@@ -1325,7 +1329,7 @@ class Site:
         if not self.ahead or page.doc and page.doc.group not in STATE_GROUPS:
             return ""
         return '<p class="state">%s</p>' % UI[page.ui]["state"].format(
-            version=esc(self.ahead), log=attr(relpath(page.path, self.main["CHANGELOG.md"]) + "#unreleased"))
+            version=esc(self.ahead), badge=lang_badge("en", page.ui), log=attr(relpath(page.path, self.main["CHANGELOG.md"]) + "#unreleased"))
 
     # ---- output
     def write(self):
@@ -1496,8 +1500,7 @@ def guide_chapters(lang="en"):
 def last_release(text):
     """the version a CHANGELOG.md released last when it has entries under [Unreleased], else None: then
     the docs describe that release"""
-    new, _, old = text.partition("\n## [Unreleased]")[2].partition("\n## [")
-    return old.partition("]")[0] or None if re.search(r"(?m)^- ", new) else None
+    return None if changelog.without_entries(text) else next(iter(changelog.releases(text)), None)
 
 
 def website_root(p):
