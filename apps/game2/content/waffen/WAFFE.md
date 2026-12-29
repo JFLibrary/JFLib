@@ -140,6 +140,8 @@ let GELENKE = [
   (`../militaer/waffenhaltung.jfs`); wer sie ändert, lässt `tools/soldat_posen.py --nur NAME` laufen, sonst schlägt `game2 --test soldat` an. Damit eine
   Pose geht: `HAND_L` höchstens 65 cm vor dem Polster, die Oberkante des Schafts etwa 7 cm unter der Visierlinie (die Wange), das Visier eines Rohrs
   möglichst weit neben seiner Achse (der Helm). Ob die linke Hand um einen Handschutz oder um einen zweiten Griff geht, sagt `SENKRECHT` in `tools/soldat_posen.py`.
+- **Die eigenen Hände** (`../militaer/armhaltung.jfs`): wo die Finger des Spielers aus dem Auge liegen und wohin seine Hand beim Nachladen greift (Magazin, Ladehebel,
+  Deckel, Gurt, Rohr, Kammer, Klappe). Danach `tools/arm_posen.py --nur NAME` laufen lassen, sonst schlägt `game2 --test arme` an.
 - `VORRAT` und `STREUUNG` (Militär-Welle 2) hat jede Datei; die Streuung in mrad (0 bis 10), der Vorrat in ganzen Magazinen.
 - Weitere Schlüssel, wo es sie gibt: `GURT` (MG5), `LAUFWECHSEL` (s), `REICHWEITE` (m), `RUECKSTRAHL` (hinten am Rohr: dort tritt der Strahl aus),
   `AUFSCHALTEN` (s, bis der Suchkopf der Stinger hält), `BATTERIE` (s, so lange kühlt eine). Das Spiel liest `REICHWEITE`, `RUECKSTRAHL` und

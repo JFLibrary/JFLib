@@ -44,6 +44,9 @@ pub struct Stand {
     /// its joints (Schuetze::gelenke), how far a reload is (0 .. 1)
     pub gelenke: Vec<f64>,
     pub laden: Option<f64>,
+    /// ((2026-12-29) the hands, bild_arme.rs) how long that reload takes (s), whether the weapon was empty
+    pub dauer: f64,
+    pub leer: bool,
     /// the recoil and the sway [right, up] (rad), the seconds since the last shot, the shots in all
     pub rueck: [f64; 2],
     pub schwanken: [f64; 2],
@@ -76,6 +79,8 @@ impl Stand {
             visier: sch.visier,
             gelenke: sch.gelenke(),
             laden: sch.laden.map(|l| l.seit / l.dauer),
+            dauer: sch.laden.map_or(0.0, |l| l.dauer),
+            leer: sch.laden.is_some_and(|l| l.leer),
             rueck: sch.rueck,
             schwanken: sch.schwanken(s.takt as f64, s.ruhe(), s.tempo()),
             seit: sch.seit,
@@ -126,7 +131,7 @@ impl Stand {
     }
 }
 
-fn glatt(x: f64) -> f64 {
+pub(crate) fn glatt(x: f64) -> f64 {
     let x = clamp(x, 0.0, 1.0);
     x * x * (3.0 - 2.0 * x)
 }
@@ -134,6 +139,11 @@ fn glatt(x: f64) -> f64 {
 /// a turn about an axis of the eye's frame (x left, y up, z ahead)
 fn dreh(achse: Vec3, w: f64) -> Quat {
     Quat::from_axis_angle(achse, w)
+}
+
+/// at the share `p` of a reload the weapon is tilted towards the eye by this share
+pub(crate) fn geneigt(p: f64) -> f64 {
+    glatt(4.0 * p) * glatt(4.0 * (1.0 - p))
 }
 
 /// the weapon's frame in the eye's (x left, y up, z ahead)
@@ -150,7 +160,7 @@ pub fn im_auge(w: &Handwaffe, st: &Stand) -> Iso {
     rot = dreh(Vec3::X, 0.9 * u).mul(dreh(Vec3::Z, -0.5 * u)).mul(rot);
     // ---- reloading: turned towards the eye, the magazine well in sight
     if let Some(p) = st.laden {
-        let a = glatt(clamp(4.0 * p, 0.0, 1.0)) * glatt(clamp(4.0 * (1.0 - p), 0.0, 1.0));
+        let a = geneigt(p);
         pos += Vec3::new(0.05 * a, 0.03 * a, -0.04 * a);
         rot = dreh(Vec3::Z, 0.45 * a).mul(dreh(Vec3::X, -0.15 * a)).mul(rot);
     }
@@ -244,6 +254,8 @@ pub struct Teile {
     huelsen: Vec<Huelse>,
     /// (military wave 3) his field glasses (None: a world baked without them)
     glas: Option<crate::bild_fernglas::Teil>,
+    /// (2026-12-29) the player's own arms that hold them in first person (None: a world baked without the soldier)
+    pub arme: Option<crate::bild_arme::Arme>,
     /// ((military wave 2) the launchers) the instances of a round in the air (two for each weapon whose model has one: the Panzerfaust's
     /// warhead, the Stinger's missile) with the weapon's number; the last back blast seen
     fluege: Vec<(usize, Vec<InstanceId>)>,
@@ -301,6 +313,11 @@ pub fn gruppierung(w: &Handwaffe) -> crate::fuhrpark::Gruppierung {
 }
 
 impl Teile {
+    /// the weapon's frame in the eye's: im_auge, with hands on it Armwerk::lage
+    fn lage(&self, k: usize, st: &Stand) -> Iso {
+        self.arme.as_ref().map_or_else(|| im_auge(&self.waffen[k], st), |a| a.werk.lage(k, &self.waffen[k], st))
+    }
+
     /// the models from the training area's bake (a weapon that is not baked is not drawn).  Their textures go up small, larger what is in
     /// the hands or near (strom)
     pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt) -> Result<Teile, String> {
@@ -372,7 +389,7 @@ impl Teile {
             m.sort_unstable();
             m.dedup();
         }
-        Ok(Teile { glas, vorrat, mip, lager: Vec::new(), waffen, modelle, vorn, welt: weltinst, ausgelegt: false, gezeigt: [None; 2], linse: false, huelse, huelsen: Vec::new(), fluege, strahl: None, schuss: None, wurf: 0, takt: 0.0 })
+        Ok(Teile { glas, arme: None, vorrat, mip, lager: Vec::new(), waffen, modelle, vorn, welt: weltinst, ausgelegt: false, gezeigt: [None; 2], linse: false, huelse, huelsen: Vec::new(), fluege, strahl: None, schuss: None, wurf: 0, takt: 0.0 })
     }
 
     /// the weapon `k`'s instances of one kind where its groups are (None: all of them out of sight)
@@ -473,9 +490,18 @@ impl Teile {
         // (the weapon's frame in the camera's, in the world's)
         let mut lage: Option<(Iso, bool)> = None;
         if let Some(k) = vorn {
-            let i = zur_kamera(&im_auge(&self.waffen[k], st));
+            let i = zur_kamera(&self.lage(k, st));
             self.legen(s, k, true, Some((&i, &st.gelenke)))?;
             lage = Some((i, true));
+        }
+        // ---- his arms: at the weapon, at the glasses on their way to the eyes (nothing of him is seen beside them)
+        if let Some(a) = self.arme.as_mut() {
+            let wo = match vorn {
+                Some(k) => a.werk.an_waffe(k, &self.waffen[k], st, &a.werk.lage(k, &self.waffen[k], st)),
+                None if glas => a.werk.am_glas(crate::bild_arme::glas_weg(st.glas.auf), &crate::bild_fernglas::im_auge(&st.glas)),
+                None => None,
+            };
+            a.setzen(s, wo)?;
         }
         if let (Some(k), Some((h, fest))) = (hinten, hand) {
             // (the soldier holds it by its grip (soldat::waffe_iso); a figure without him: at the right hand, along where it looks)
