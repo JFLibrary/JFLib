@@ -5,7 +5,7 @@ Sprache, ein Jitterpuffer, der Verluste verdeckt, Sprachaktivierung und Pegelreg
 des Servers (`Relay`) für Räume und Kanäle. Das Crate hat keine Ein- und Ausgabe und keine Uhr (`#![no_std]`,
 `#![forbid(unsafe_code)]`, nur `rt`), wie die Kerne von [`lib/netchan`](TRANSPORT.md) und [`game::net`](NETCODE.md):
 Abtastwerte und Nachrichten gehen durch gewöhnliche Funktionen hinein und heraus. Das Mikrofon und die Lautsprecher sind die
-von [`plat::audio`](GUIDE.md#33-sound-streams-short-sounds-the-systems-sounds-the-microphone) (`Capture`, `Stream`), die
+von [`plat::audio`](guide/33-sound.md) (`Capture`, `Stream`), die
 Verbindung irgendeine, die Nachrichten trägt. Mit `netchan` teilt er sich **eine** Verbindung mit den Nachrichten der App und
 mit `game::net`.
 

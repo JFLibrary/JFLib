@@ -112,7 +112,7 @@ def set_version(new, root=ROOT):
 # the files that name the library's version as an app's dependency does: `jflib = "X.Y"`,
 # `jflib-build = "X.Y"`, `jflib = { features = [..], version = "X.Y" }` (dep_version_problems)
 DEP_VERSION_FILES = ("lib/jflib/template/Cargo.toml.in", "lib/cargo_jflib/template/Cargo.toml.in",
-                     "docs/GUIDE.md", "lib/jflib/docs/GUIDE.md")
+                     "docs/guide/02-skeleton.md", "docs/guide/de/02-skeleton.md", "lib/jflib/docs/GUIDE.md")
 DEP_VERSION = re.compile(r'(\bjflib(?:-build)?\s*=\s*(?:\{[^}\n]*?version\s*=\s*)?")(\d+\.\d+)(")')
 
 

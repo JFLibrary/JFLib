@@ -179,10 +179,10 @@ class ScaffoldTest(Temp):
         for rel in ("Cargo.toml", "Cargo.lock", "modules/modplat/Cargo.toml", *manifests.DEP_VERSION_FILES):
             self.write(rel, (ROOT / rel).read_text(encoding="utf-8"))
         self.assertEqual(manifests.dep_version_problems(self.dir), [], "the repository's files ask for its version")
-        guide = self.write("docs/GUIDE.md", 'jflib = { features = ["std"], version = "0.1" }\njflib-build = "0.1"\n'
-                                            'jflib-netlab = "0.1"\nother = "0.1"\n')
+        guide = self.write("docs/guide/02-skeleton.md", 'jflib = { features = ["std"], version = "0.1" }\njflib-build = "0.1"\n'
+                                                        'jflib-netlab = "0.1"\nother = "0.1"\n')
         self.assertEqual(manifests.dep_version_problems(self.dir), [] if manifests.version().startswith("0.1.") else
-                         [f"docs/GUIDE.md: asks for jflib 0.1, the library is {manifests.version()} (build_rs.py release writes it)"])
+                         [f"docs/guide/02-skeleton.md: asks for jflib 0.1, the library is {manifests.version()} (build_rs.py release writes it)"])
         before = manifests.external_lock(self.dir)
         manifests.set_version("7.8.9", self.dir)
         self.assertEqual(guide.read_text(encoding="utf-8"), 'jflib = { features = ["std"], version = "7.8" }\njflib-build = "7.8"\n'
@@ -943,6 +943,18 @@ class FacadeDocsTest(Temp):
         for text, copy, _ in FACADE_LINKS:
             self.assertEqual(self.rebase(text), text if copy is SAME else copy, text)
 
+    def test_guide_text(self):
+        """the guide's files as one: headings lower, links between the chapters and to repeated headings"""
+        self.write("docs/GUIDE.md", "# Guide\n\n[one](guide/01-a.md) [api](API.md#x) [d](guide/02-b.md#details)\n")
+        self.write("docs/guide/01-a.md", "# 1. A `x`\n\n[b](02-b.md) [d](#details) [l](../../lib/x.rs) [api](../API.md) `[n](02-b.md)`\n\n"
+                                         "## Details\n\n```sh\n# no heading\n```\n")
+        self.write("docs/guide/02-b.md", "# 2. B\n\n[a](01-a.md#details) [d](#details) [top](#2-b)\n\n## Details\n")
+        self.write("docs/guide/de/01-a.md", "# not this one\n")
+        self.assertEqual(crates_accept.guide_text(self.dir), "# Guide\n\n[one](#1-a-x) [api](API.md#x) [d](#details-1)\n\n"
+                         "## 1. A `x`\n\n[b](#2-b) [d](#details) [l](../lib/x.rs) [api](API.md) `[n](02-b.md)`\n\n"
+                         "### Details\n\n```sh\n# no heading\n```\n\n"
+                         "## 2. B\n\n[a](#details) [d](#details-1) [top](#2-b)\n\n### Details\n")
+
     def test_build_rs_reads_links_alike(self):
         """build.rs's link functions, compiled on their own: docs/X (from docs) and its copy (from
         lib/jflib/docs) give the same GitHub links, for the cases above and the guide"""
@@ -959,7 +971,7 @@ class FacadeDocsTest(Temp):
         r = subprocess.run([rustc, "--edition", "2024", "-o", str(exe), str(self.dir / "links.rs")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         texts = [(t, c, alike) for t, c, alike in FACADE_LINKS]
-        texts.append(((ROOT / "docs" / "GUIDE.md").read_text(encoding="utf-8"), None, True))
+        texts.append((crates_accept.guide_text(), None, True))
         args = []
         for k, (text, _, _) in enumerate(texts):
             self.write(f"o{k}.md", text)

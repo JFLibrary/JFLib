@@ -134,18 +134,80 @@ def write_template():
 
 # ---------------------------------------------------------------- packing
 def facade_docs():
-    """docs/GUIDE.md and docs/API.md into the facade's package (lib/jflib/docs, in git, the facade's
-    include names it), where an agent finds them below ~/.cargo/registry/src"""
+    """the guide (docs/GUIDE.md and its chapters, docs/guide, in one file) and docs/API.md into the facade's
+    package (lib/jflib/docs, in git, the facade's include names it), where an agent finds them below
+    ~/.cargo/registry/src"""
     FACADE_DOCS.mkdir(exist_ok=True)
     for name in FACADE_DOC_NAMES:
         (FACADE_DOCS / name).write_bytes(facade_doc(name).encode("utf-8"))
 
 
 def facade_doc(name, text=None):
-    """lib/jflib/docs/NAME: docs/NAME (or `text`, its new content) with its relative links rebased"""
+    """lib/jflib/docs/NAME: docs/NAME (or `text`, its new content) with its relative links rebased;
+    GUIDE.md with all its chapters"""
     if text is None:
-        text = (ROOT / "docs" / name).read_bytes().decode("utf-8")
+        text = guide_text() if name == "GUIDE.md" else (ROOT / "docs" / name).read_bytes().decode("utf-8")
     return rebase_links(text, "docs", FACADE_DOCS.relative_to(ROOT).as_posix(), FACADE_DOC_NAMES)
+
+
+def guide_files(root=ROOT):
+    """the English guide, relative to the repository: docs/GUIDE.md, then its chapters in order"""
+    return ["docs/GUIDE.md"] + ["docs/guide/" + p.name for p in sorted((root / "docs" / "guide").glob("[0-9][0-9]-*.md"))]
+
+
+def guide_text(root=ROOT):
+    """the whole English guide as one Markdown file of the folder docs: the chapters after the contents, their
+    headings one level lower, the links between them as anchors.  GitHub's anchor of a heading that comes
+    more than once ends in -1, -2 ...: a link follows its heading"""
+    files = guide_files(root)
+    texts = {f: (root / f).read_bytes().decode("utf-8").replace("\r\n", "\n") for f in files}
+    anchors, taken = {}, set()                      # file -> {its own anchor: the anchor in the whole text}
+
+    def unused(slug, seen):
+        k, name = 0, slug
+        while name in seen:
+            k += 1
+            name = f"{slug}-{k}"
+        seen.add(name)
+        return name
+    for f in files:
+        own = set()
+        anchors[f] = {unused(s, own): unused(s, taken) for s in heading_slugs(texts[f])}
+        anchors[f][""] = next(iter(anchors[f].values()), "")
+
+    def between(here):
+        def link(path, frag):
+            full = posixpath.normpath(posixpath.join(posixpath.dirname(here), path)) if path else here
+            return "#" + anchors[full].get(frag, frag) if full in anchors else None
+        return link
+    out = [rebase_links(texts[f], posixpath.dirname(f), "docs", (), between(f)) for f in files]
+    return "\n".join([out[0]] + [lower_headings(t) for t in out[1:]])
+
+
+def outside_code(text):
+    """the lines of Markdown as (line, True outside of fenced code)"""
+    fence = None
+    for ln in text.split("\n"):
+        if fence is not None:
+            f = FENCE_END.fullmatch(ln)
+            if f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence):
+                fence = None
+            yield ln, False
+        elif f := FENCE.match(ln):
+            fence = f.group(1)
+            yield ln, False
+        else:
+            yield ln, True
+
+
+def heading_slugs(text):
+    """GitHub's anchors of the headings, without the numbers of repeated ones (site.py's slug)"""
+    return [re.sub(r"[^\w\- ]", "", re.sub(r"[`*]", "", ln.lstrip("#")).strip().lower()).replace(" ", "-")
+            for ln, plain in outside_code(text) if plain and HEADING.match(ln)]
+
+
+def lower_headings(text):
+    return "\n".join("#" + ln if plain and HEADING.match(ln) else ln for ln, plain in outside_code(text))
 
 
 # Markdown as rebase_links and lib/jflib/build.rs (absolute_links) read it, line by line: a fence opens a
@@ -169,16 +231,19 @@ CODE_OR_LINK = re.compile(r"\\[!-/:-@\[-`{-~]"
                           r"|\]\(([ \t]*)(?:<([^<>]*)>|([^()<> \t\r]+))(" + TITLE + r")\)")
 
 
-def rebase_links(text, src, dst, beside=()):
+def rebase_links(text, src, dst, beside=(), known=None):
     """Markdown `text` of a file in the folder `src` (relative to the repository) for a file in `dst`:
     every relative link rebased through the repository's root, so `../lib/x.rs` from docs/ becomes
     `../../../lib/x.rs` from lib/jflib/docs.  Links are `](path)`, `](<path>)`, `](path "title")` and
     definitions `[name]: path`, outside code (fenced blocks, `spans`).  A link to a file of `beside` in
-    `src` (copied into `dst` as well) stays; anchors, URLs and absolute paths stay as they are."""
+    `src` (copied into `dst` as well) stays; anchors, URLs and absolute paths stay as they are.
+    known(path, anchor) -> the new target of a link, before all of these, or None."""
     up = "../" * len(dst.split("/"))
 
     def target(t):
         path, hash_, frag = t.partition("#")
+        if known and not re.match(r"/|[A-Za-z][A-Za-z0-9+.-]*:", path) and (new := known(path, frag)) is not None:
+            return new
         if not path or path.startswith("/") or re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", path):
             return t
         full = posixpath.normpath(posixpath.join(src, path))
@@ -186,6 +251,8 @@ def rebase_links(text, src, dst, beside=()):
             new = posixpath.basename(full)
         elif full == ".":
             new = up
+        elif posixpath.dirname(full) == dst:
+            new = posixpath.basename(full)
         else:
             new = up + full + ("/" if path.endswith("/") else "")
         return new + hash_ + frag
