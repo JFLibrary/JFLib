@@ -14,13 +14,26 @@ use crate::notices::normal_deps;
 pub(crate) const FILE: &str = "sbom.cdx.json";
 const CRATES_IO: [&str; 2] = ["registry+https://github.com/rust-lang/crates.io-index", "sparse+https://index.crates.io/"];
 
-/// (name, version) -> the SHA-256 of the crate's archive, from a Cargo.lock
-pub(crate) fn checksums(lock: &str) -> HashMap<(String, String), String> {
+/// the SPDX ids taken from crates that did not pass crates.io, which lets only such expressions in
+const COMMON: [&str; 27] = ["0BSD", "AGPL-3.0-only", "AGPL-3.0-or-later", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "CC-BY-4.0", "CC0-1.0",
+    "CDLA-Permissive-2.0", "EUPL-1.2", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "ISC", "LGPL-2.1-only", "LGPL-2.1-or-later",
+    "LGPL-3.0-only", "LGPL-3.0-or-later", "LLVM-exception", "MIT", "MIT-0", "MPL-2.0", "Unicode-3.0", "Unlicense", "Zlib"];
+
+/// (name, version, source) -> the SHA-256 of the crate's archive
+pub(crate) type Sums = HashMap<(String, String, String), String>;
+
+/// one name for each registry: crates.io has two
+fn registry(source: &str) -> &str {
+    if CRATES_IO.contains(&source) { CRATES_IO[0] } else { source }
+}
+
+/// the checksums of a Cargo.lock
+pub(crate) fn checksums(lock: &str) -> Sums {
     let mut out = HashMap::new();
     for block in lock.split("[[package]]").skip(1) {
         let field = |key: &str| block.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(" = \"")?.strip_suffix('"')).map(str::to_string);
-        if let (Some(n), Some(v), Some(c)) = (field("name"), field("version"), field("checksum")) {
-            out.insert((n, v), c);
+        if let (Some(n), Some(v), Some(s), Some(c)) = (field("name"), field("version"), field("source"), field("checksum")) {
+            out.insert((n, v, registry(&s).to_string()), c);
         }
     }
     out
@@ -71,12 +84,30 @@ fn purl(p: &Value) -> Option<String> {
     Some(url)
 }
 
+/// is this an SPDX expression: ids with AND, OR or WITH between them, in brackets or not
+fn is_expression(s: &str, known: impl Fn(&str) -> bool) -> bool {
+    let (mut depth, mut id_next) = (0u32, true);
+    for t in s.replace('(', " ( ").replace(')', " ) ").split_whitespace() {
+        match (t, id_next) {
+            ("(", true) => depth += 1,
+            (")", false) if depth > 0 => depth -= 1,
+            ("AND" | "OR" | "WITH", false) => id_next = true,
+            ("(" | ")" | "AND" | "OR" | "WITH", _) | (_, false) => return false,
+            (id, true) if id.starts_with("LicenseRef-") || known(id.strip_suffix('+').unwrap_or(id)) => id_next = false,
+            _ => return false,
+        }
+    }
+    depth == 0 && !id_next
+}
+
 /// a component's "licenses": an SPDX expression ("/" between two is Cargo's old way to write OR), else the name of
 /// what the crate has instead
 fn licenses(p: &Value) -> String {
     let (id, file) = (p.s("license"), p.s("license_file"));
     let spdx = id.replace('/', " OR ").split_whitespace().collect::<Vec<_>>().join(" ");
-    if !spdx.is_empty() && spdx.chars().all(|c| c.is_ascii_alphanumeric() || " .+-()".contains(c)) {
+    let checked = p.get("source").and_then(Value::str).is_some_and(|s| CRATES_IO.contains(&s));
+    let plain = |id: &str| id.bytes().all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c));
+    if is_expression(&spdx, |id| if checked { plain(id) } else { COMMON.contains(&id) }) {
         return format!(",\"licenses\":[{{\"expression\":{}}}]", quoted(&spdx));
     }
     let name = if id.is_empty() { file } else { id };
@@ -86,7 +117,7 @@ fn licenses(p: &Value) -> String {
 /// the list for the app `app` (its package id) built for `target`: `used` are the packages it is built from,
 /// `packages` and `nodes` those of cargo metadata by their ids
 pub(crate) fn cyclonedx(app: &str, target: &str, used: &HashSet<&str>, packages: &HashMap<&str, &Value>, nodes: &HashMap<&str, &Value>,
-                        checksums: &HashMap<(String, String), String>) -> String {
+                        checksums: &Sums) -> String {
     let mut ids: Vec<&str> = used.iter().copied().filter(|id| packages.contains_key(id)).collect();
     ids.sort_by_key(|id| (packages[id].s("name"), packages[id].s("version"), *id));
     // a reference within the file: the package URL, for a crate from a path its name and version (its id names a
@@ -98,7 +129,7 @@ pub(crate) fn cyclonedx(app: &str, target: &str, used: &HashSet<&str>, packages:
         if !p.s("description").is_empty() {
             let _ = write!(c, ",\"description\":{}", quoted(p.s("description")));
         }
-        if let Some(sum) = checksums.get(&(p.s("name").to_string(), p.s("version").to_string())).filter(|_| purl(p).is_some()) {
+        if let Some(sum) = checksums.get(&(p.s("name").to_string(), p.s("version").to_string(), registry(p.s("source")).to_string())) {
             let _ = write!(c, ",\"hashes\":[{{\"alg\":\"SHA-256\",\"content\":{}}}]", quoted(sum));
         }
         c.push_str(&licenses(p));
@@ -180,6 +211,34 @@ mod tests {
         let parts = l.get("components").unwrap().arr();
         assert_eq!(of(&parts[0]), Some(("MIT OR Apache-2.0".into(), None)));
         assert_eq!(of(&parts[2]), None);
+    }
+
+    #[test]
+    fn only_spdx_is_an_expression() {
+        let common = |s: &str| is_expression(s, |id| COMMON.contains(&id));
+        for yes in ["MIT", "MIT OR Apache-2.0", "(MIT OR Apache-2.0) AND Unicode-3.0", "Apache-2.0 WITH LLVM-exception", "LicenseRef-Own", "GPL-2.0-only+"] {
+            assert!(common(yes), "{yes}");
+        }
+        for no in ["", "BSD", "GPL v2", "Public Domain", "MIT OR", "OR MIT", "MIT Apache-2.0", "(MIT", "MIT)", "()", "MIT (OR ISC)"] {
+            assert!(!common(no), "{no}");
+        }
+        assert!(COMMON.is_sorted());
+    }
+
+    #[test]
+    fn a_checksum_belongs_to_its_source() {
+        // a 1.0.0 from crates.io (which cargo metadata may name by its sparse index), from another registry and from git
+        let block = |source: &str, sum: &str| format!("[[package]]\nname = \"a\"\nversion = \"1.0.0\"\nsource = \"{source}\"\n{sum}\n");
+        let (own, git) = ("registry+https://crates.example.org/index", "git+https://example.org/a#0123abc");
+        let sums = checksums(&[block(CRATES_IO[0], "checksum = \"aa\""), block(own, "checksum = \"bb\""), block(git, "")].concat());
+        let meta = json::parse(&format!("[{}]", [CRATES_IO[1], own, git].map(|s| format!("{{\"id\":\"{s}\",\"name\":\"a\",\"version\":\"1.0.0\",\"source\":\"{s}\"}}")).join(","))).unwrap();
+        let packages: HashMap<&str, &Value> = meta.arr().iter().map(|p| (p.s("id"), p)).collect();
+        let l = json::parse(&cyclonedx("", "t", &packages.keys().copied().collect(), &packages, &HashMap::new(), &sums)).unwrap();
+        let mut got: Vec<(String, String)> = l.get("components").unwrap().arr().iter()
+            .map(|c| (c.s("purl").to_string(), c.get("hashes").map(|h| h.arr()[0].s("content").to_string()).unwrap_or_default())).collect();
+        got.sort();
+        assert_eq!(got.iter().map(|g| (g.0.contains("repository_url"), g.0.contains("vcs_url"), g.1.as_str())).collect::<Vec<_>>(),
+                   [(false, false, "aa"), (true, false, "bb"), (false, true, "")]);
     }
 
     #[test]
