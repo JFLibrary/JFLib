@@ -222,4 +222,19 @@ type "fooBar"
 key home right right right ctrl+space
 key tab
 expect #3000 text "footBar"
+# ---- Enter takes an item whose text is typed already when more behind the caret goes with it
+key ctrl+a
+type "ganzWort"
+key home right right right right ctrl+space
+expect listitem:"ganz" exists
+key enter
+expect #3000 text "ganz"
+# ---- the text behind the caret changes: its places are not known any more, the list closes
+key ctrl+a
+type "fo; bar"
+key home right right ctrl+space
+expect listitem:"foo" exists
+key delete
+expect listitem:"foo" missing
+expect #3000 text "fo bar"
 expect_nowarn

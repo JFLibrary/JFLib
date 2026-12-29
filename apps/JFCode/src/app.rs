@@ -933,7 +933,7 @@ impl Code {
                 Answer::Edits(label, l, revs, save) => {
                     // the server answered about an older text, or about a document that was closed since: its places are
                     // wrong now, for all files or none
-                    if l.iter().any(|e| self.servers.stale(&self.docs, &revs, &e.0)) {
+                    if l.iter().any(|e| lsp::stale(&self.docs, &revs, &e.0)) {
                         self.status = tf("{}: Der Text hat sich inzwischen geändert, nichts wurde übernommen", &[label]);
                         continue;
                     }
@@ -1288,9 +1288,6 @@ impl Code {
             any = true;
             self.git_due.get_or_insert(now.wrapping_add(500));
             self.config_for = None; // (a new launch.json, a Cargo.toml)
-            for p in &changed {
-                self.servers.touch(p);
-            }
             for d in &mut self.docs {
                 if changed.is_empty() || changed.contains(&d.path) {
                     d.sync_disk();

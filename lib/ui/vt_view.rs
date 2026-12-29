@@ -127,8 +127,9 @@ impl VtState {
         let mut s = String::new();
         for l in a.0..=b.0 {
             let Some(row) = self.line(l) else { continue };
-            let c0 = if l == a.0 { a.1 as usize } else { 0 }.min(row.cells.len());
-            let c1 = if l == b.0 { b.1 as usize } else { row.cells.len() }.clamp(c0, row.cells.len());
+            let n = row.cells.len() - self.pads(l) as usize;
+            let c0 = if l == a.0 { a.1 as usize } else { 0 }.min(n);
+            let c1 = if l == b.0 { b.1 as usize } else { n }.clamp(c0, n);
             self.cells_text(&row.cells[c0..c1], &mut s);
             if l != b.0 && !self.wraps(l) {
                 s.truncate(s.trim_end_matches(' ').len());
@@ -189,13 +190,14 @@ impl VtState {
         let (mut s, mut at) = (String::new(), 0);
         for l in a..=b {
             let Some(row) = self.line(l) else { break };
-            let k = (p.1 as usize).min(row.cells.len());
+            let cells = &row.cells[..row.cells.len() - self.pads(l) as usize];
+            let k = (p.1 as usize).min(cells.len());
             if l == p.0 {
-                self.cells_text(&row.cells[..k], &mut s);
+                self.cells_text(&cells[..k], &mut s);
                 at = s.len();
-                self.cells_text(&row.cells[k..], &mut s);
+                self.cells_text(&cells[k..], &mut s);
             } else {
-                self.cells_text(&row.cells, &mut s);
+                self.cells_text(cells, &mut s);
             }
         }
         (s, at)

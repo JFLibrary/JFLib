@@ -512,7 +512,7 @@ impl VtState {
         let mut s = String::new();
         for i in a..b {
             let Some(r) = self.line(i) else { break };
-            self.cells_text(&r.cells, &mut s);
+            self.cells_text(&r.cells[..r.cells.len() - self.pads(i) as usize], &mut s);
             if r.wrap == Wrap::No {
                 s.truncate(s.trim_end_matches(' ').len());
                 s.push('\n');

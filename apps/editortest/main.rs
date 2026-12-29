@@ -159,6 +159,10 @@ impl CodeAssist for JfsAssist {
             let it = CompItem { after: Some(0), edits: vec![bar], ..CompItem::new("foo", CI_FIELD, "") };
             return Some(CompList { start: TextPos::new(at.line, 0), items: vec![it] });
         }
+        // (the whole word goes)
+        if line == "ganzWort" {
+            return Some(CompList { start: TextPos::new(at.line, 0), items: vec![CompItem { after: Some(4), ..CompItem::new("ganz", CI_FIELD, "") }] });
+        }
         if line == "fooBar" {
             return Some(CompList { start: TextPos::new(at.line, 0), items: vec![CompItem { after: Some(0), insert: String::from("foot"), ..CompItem::new("foo", CI_FIELD, "") }] });
         }

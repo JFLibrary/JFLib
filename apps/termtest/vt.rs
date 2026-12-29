@@ -214,6 +214,7 @@ fn check() -> i32 {
     let mut st = screen(5, 3, "1234日5\x1b[1;5HX");
     st.set_size(20, 3);
     t(st.text() == "1234X日5", "vt: ... and with what was written into the gap");
+    t(screen(5, 3, "abcd日\x1b[1;5H\x1b[44m\x1b[X").text() == "abcd日", "vt: ... and without a blank when the gap was erased in a colour");
     t(screen(5, 2, "abcde\x1b[?7lX").screen_text() == "abcdX\n\n" && screen(5, 2, "abcde\x1b[?7lü").screen_text() == "abcdü\n\n", "vt: no wrapping once it is off, also when the line was full before");
 
     // a painted line (its end erased in a colour) stays one line and keeps its colour

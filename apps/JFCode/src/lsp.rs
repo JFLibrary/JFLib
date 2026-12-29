@@ -46,8 +46,8 @@ pub type Edit = (usize, usize, usize, usize, String);
 pub struct Revs {
     /// (path, uid, CodeDoc::revision) of every file the server had open
     open: Vec<(String, u32, u64)>,
-    /// Servers::clock then: a file that was not open must not have changed since
-    at: u64,
+    /// when it was asked (ns since 1970): a file that was not open must not have changed since
+    at: i64,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -76,8 +76,6 @@ pub struct Client {
     asked: BTreeMap<usize, Ask>,
     /// the texts the questions for edits were about
     revs: BTreeMap<usize, Revs>,
-    /// Servers::clock
-    clock: u64,
     /// what came, until Servers::poll takes it (also while a call waited for its answer)
     diags: Vec<(String, Vec<Value>)>,
     answers: Vec<Answer>,
@@ -102,9 +100,6 @@ pub struct Servers {
     changed: BTreeMap<u32, (u64, u32)>,
     pub answers: Vec<Answer>,
     pub on: bool,
-    /// counts the changes of files while a server owes edits, and which file changed when
-    clock: u64,
-    touched: BTreeMap<String, u64>,
 }
 
 fn pos(d: &CodeDoc, p: TextPos) -> Value {
@@ -201,7 +196,6 @@ impl Client {
             next: 0,
             asked: BTreeMap::new(),
             revs: BTreeMap::new(),
-            clock: 0,
             diags: Vec::new(),
             answers: Vec::new(),
             ready: false,
@@ -257,7 +251,7 @@ impl Client {
         let id = self.next;
         self.asked.insert(id, ask);
         if matches!(ask, Ask::Rename | Ask::Format(..)) {
-            self.revs.insert(id, Revs { open: self.docs.iter().map(|(u, x)| (x.path.clone(), *u, x.rev)).collect(), at: self.clock });
+            self.revs.insert(id, Revs { open: self.docs.iter().map(|(u, x)| (x.path.clone(), *u, x.rev)).collect(), at: plat::unix_time_ns() });
         }
         self.send(obj([("jsonrpc", s("2.0")), ("id", n(id)), ("method", s(method)), ("params", params)]));
         id
@@ -427,6 +421,19 @@ impl Client {
     }
 }
 
+/// the text of file p is not the one the edits of an answer are for
+pub fn stale(docs: &[Doc], revs: &Revs, p: &str) -> bool {
+    let d = docs.iter().find(|d| d.path == p);
+    // (by the document: Speichern unter gives it another path)
+    if let Some(d) = d
+        && let Some(r) = revs.open.iter().find(|r| r.1 == d.uid)
+    {
+        return r.2 != d.code.revision();
+    }
+    // closed since, or never open: as it was on disk (a file system's clock may lag by a tick of the system's)
+    revs.open.iter().any(|r| r.0 == p) || d.is_some_and(Doc::dirty) || plat::fs::stat(p).is_some_and(|m| m.mtime_ns > revs.at - 20_000_000)
+}
+
 fn diag(v: &Value, d: &CodeDoc) -> Option<Diag> {
     let r = range(v.get("range")?)?;
     let col = |l: usize, c: usize| {
@@ -508,35 +515,7 @@ impl Servers {
         }
     }
 
-    /// a file on disk changed (saved here, or by another program)
-    pub fn touch(&mut self, path: &str) {
-        // (until the edits are in the text: an answer may have come while a hover waited)
-        if self.answers.is_empty() && self.clients.iter().all(|c| c.revs.is_empty() && c.answers.is_empty()) {
-            self.touched.clear();
-            return;
-        }
-        self.clock += 1;
-        self.touched.insert(String::from(path), self.clock);
-        for c in &mut self.clients {
-            c.clock = self.clock;
-        }
-    }
-
-    /// the text of file p is not the one the edits of an answer are for
-    pub fn stale(&self, docs: &[Doc], revs: &Revs, p: &str) -> bool {
-        let d = docs.iter().find(|d| d.path == p);
-        // (by the document: Speichern unter gives it another path)
-        if let Some(d) = d
-            && let Some(r) = revs.open.iter().find(|r| r.1 == d.uid)
-        {
-            return r.2 != d.code.revision();
-        }
-        // closed since, or never open: as it was on disk
-        revs.open.iter().any(|r| r.0 == p) || d.is_some_and(Doc::dirty) || self.touched.get(p).is_some_and(|t| *t > revs.at)
-    }
-
     pub fn saved(&mut self, d: &Doc) {
-        self.touch(&d.path);
         if let Some(c) = self.client(d.lang.id) {
             c.sync_doc(d);
             c.notify("textDocument/didSave", obj([("textDocument", obj([("uri", s(&util::uri(&d.path)))]))]));
@@ -699,27 +678,40 @@ pub fn check(is: &mut dyn FnMut(bool, &str)) {
     let mut e = Doc::new(1, "a.rs", "let x = 1;\n", lang);
     let old = d.path.clone();
     e.path = old.clone();
-    let revs = Revs { open: alloc::vec![(old.clone(), 1, e.code.revision())], at: all.clock };
+    let revs = Revs { open: alloc::vec![(old.clone(), 1, e.code.revision())], at: plat::unix_time_ns() };
     let one = core::slice::from_ref;
-    is(!all.stale(one(&e), &revs, &old), "derselbe Text");
+    is(!stale(one(&e), &revs, &old), "derselbe Text");
     e.path.push_str(".neu");
-    is(!all.stale(one(&e), &revs, &e.path) && all.stale(one(&e), &revs, &old), "Speichern unter: das Dokument, nicht sein alter Name");
+    is(!stale(one(&e), &revs, &e.path) && stale(one(&e), &revs, &old), "Speichern unter: das Dokument, nicht sein alter Name");
     e.code.insert("y");
     e.code.mark_saved();
-    is(all.stale(one(&e), &revs, &e.path), "danach geändert und gespeichert");
+    is(stale(one(&e), &revs, &e.path), "danach geändert und gespeichert");
     e.uid = 7;
-    is(!all.stale(one(&e), &revs, &e.path), "eine Datei, die bei der Frage nicht offen war");
-    all.clients[0].revs.insert(99, Revs::default());
-    all.touch(&e.path);
-    is(all.stale(one(&e), &revs, &e.path) && all.stale(&[], &revs, &e.path) && !all.stale(&[], &revs, "/w/b.rs"), "auf dem Datenträger geändert, seit gefragt wurde");
-    all.clients[0].revs.clear();
-    all.clients[0].answers.push(Answer::None(""));
-    all.touch("/w/b.rs");
-    is(all.stale(&[], &revs, &e.path) && all.stale(&[], &revs, "/w/b.rs"), "bis die Antwort übernommen ist");
-    all.clients[0].answers.clear();
-    all.answers.clear();
-    all.touch(&e.path);
-    is(!all.stale(&[], &revs, &e.path), "ohne offene Frage wird nichts gezählt");
+    is(!stale(one(&e), &revs, &e.path), "eine Datei, die bei der Frage nicht offen war");
+    // a file on disk, by its time: a drive of its own names it
+    struct Times(core::sync::atomic::AtomicI64);
+    impl plat::vfs::Provider for Times {
+        fn kind(&self, _: &str) -> u32 {
+            1
+        }
+        fn read(&self, _: &str) -> Option<Vec<u8>> {
+            None
+        }
+        fn list(&self, _: &str, _: &mut dyn FnMut(&str, bool, u64)) -> bool {
+            false
+        }
+        fn stat(&self, _: &str) -> Option<plat::vfs::Stat> {
+            Some(plat::vfs::Stat { kind: 1, mtime_ns: self.0.load(core::sync::atomic::Ordering::Relaxed), ..Default::default() })
+        }
+    }
+    let disk = alloc::sync::Arc::new(Times((revs.at - 1_000_000_000).into()));
+    plat::vfs::mount("zeit", disk.clone());
+    is(!stale(&[], &revs, "zeit://b.rs"), "eine Datei, die älter ist als die Frage");
+    disk.0.store(revs.at + 1_000_000, core::sync::atomic::Ordering::Relaxed);
+    is(stale(&[], &revs, "zeit://b.rs"), "auf dem Datenträger geändert, seit gefragt wurde");
+    e.path = String::from("zeit://b.rs");
+    is(stale(one(&e), &revs, "zeit://b.rs"), "auch wenn sie seitdem geöffnet wurde");
+    plat::vfs::unmount("zeit");
     // another name (Speichern unter), another language: the server hears that the old document is closed
     let c = &mut all.clients[0];
     c.ready = false;

@@ -433,6 +433,8 @@ pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, R
     // child starts suspended (CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT).
     // A process started with Ctrl+C ignored (by a script, in a process group of its own) passes that on, and nothing in the
     // terminal could be interrupted: the flag is off while the program starts, and back afterwards.
+    static FLAG: crate::sync::Mutex<()> = crate::sync::Mutex::new(()); // (it is the whole process's: one start at a time)
+    let flag = FLAG.lock();
     let (ok, err) = unsafe {
         let ignores = ignores_ctrl_c();
         SetConsoleCtrlHandler(0, 0);
@@ -444,6 +446,7 @@ pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, R
         if ignores { SetConsoleCtrlHandler(0, 1); }
         (ok, err)
     };
+    drop(flag);
     if ok == 0 { return Err(err); }
     let process = Handle(pi[0]);
     adopt(&job, &process, Handle(pi[1]))?;

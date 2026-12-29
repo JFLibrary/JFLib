@@ -154,9 +154,10 @@ pub enum CodeEv {
 pub(crate) struct Pop {
     pub(crate) open: bool,
     pub(crate) start: TextPos,
-    /// the caret's byte and the length of its line when the list was made: what stood behind it has moved by what the
-    /// line grew since (the caret may move without typing)
-    pub(crate) from: (usize, usize),
+    /// what stood behind the caret when the list was made (the caret may move without typing), and the caret's byte
+    /// then: places behind it have moved by what the line grew since
+    pub(crate) tail: String,
+    pub(crate) from: usize,
     pub(crate) items: Vec<CompItem>,
     /// the items that match the typed part, in the order shown
     pub(crate) shown: Vec<usize>,
@@ -184,7 +185,8 @@ impl Pop {
             Some(l) if !l.items.is_empty() && l.start.line == caret.line && l.start.byte <= caret.byte => {
                 self.open = true;
                 self.start = l.start;
-                self.from = (caret.byte, doc.line(caret.line).len());
+                self.from = caret.byte;
+                self.tail = String::from(&doc.line(caret.line)[caret.byte..]);
                 self.items = l.items;
                 self.typed = None;
                 self.quiet = None;
@@ -209,6 +211,11 @@ impl Pop {
         let c = doc.selection().caret;
         let t = doc.line(c.line);
         if c.line != self.start.line || c.byte < self.start.byte || !doc.selection().is_empty() || self.start.byte > t.len() {
+            self.close();
+            return false;
+        }
+        // places behind the caret hold only as long as the text there does
+        if !t.ends_with(&self.tail) && self.items.iter().any(|i| i.after.is_some() || !i.edits.is_empty()) {
             self.close();
             return false;
         }
@@ -261,7 +268,8 @@ impl Pop {
         match (it, self.typed.as_deref()) {
             (Some(it), Some(t)) => {
                 let text = if it.insert.is_empty() { it.label.as_str() } else { it.insert.as_str() };
-                it.edits.is_empty() && text.strip_prefix(head(doc.line(self.start.line), self.start.byte, it.back)) == Some(t)
+                let c = doc.selection().caret;
+                it.edits.is_empty() && self.end(it, doc.line(c.line), c.byte) <= c.byte && text.strip_prefix(head(doc.line(self.start.line), self.start.byte, it.back)) == Some(t)
             }
             _ => false,
         }
@@ -277,6 +285,17 @@ impl Pop {
         self.scroll_to_sel();
     }
 
+    // a byte behind the caret of the request, in the line t as it is now
+    fn moved(&self, t: &str, b: usize) -> usize {
+        (b + t.len()).saturating_sub(self.from + self.tail.len()).min(t.len())
+    }
+
+    // where what an item replaces ends in line t, the caret at byte c
+    fn end(&self, it: &CompItem, t: &str, c: usize) -> usize {
+        let word = c + t[c.min(t.len())..].chars().take_while(|&ch| is_word(ch)).map(char::len_utf8).sum::<usize>();
+        it.after.map(|n| self.moved(t, self.from + n)).filter(|&e| t.is_char_boundary(e) && e >= self.start.byte).unwrap_or(word)
+    }
+
     /// insert the chosen item (one undo step) and close
     pub(crate) fn accept(&mut self, doc: &mut CodeDoc) {
         // the start still where the caret's word begins (an edit since the list opened moved
@@ -288,14 +307,12 @@ impl Pop {
         let text = if it.insert.is_empty() { it.label.clone() } else { it.insert.clone() };
         let c = doc.selection().caret;
         let t = doc.line(c.line);
-        let moved = |b: usize| (b + t.len()).saturating_sub(self.from.1).min(t.len());
-        let word = c.byte + t[c.byte.min(t.len())..].chars().take_while(|&ch| is_word(ch)).map(char::len_utf8).sum::<usize>();
-        let end = it.after.map(|n| moved(self.from.0 + n)).filter(|&e| t.is_char_boundary(e) && e >= self.start.byte).unwrap_or(word);
+        let end = self.end(it, t, c.byte);
         let (a, b) = (TextPos::new(c.line, self.start.byte - head(t, self.start.byte, it.back).len()), TextPos::new(c.line, end));
         let label = tr("Vervollständigen");
         let mut all = it.edits.clone();
-        for p in all.iter_mut().flat_map(|e| [&mut e.a, &mut e.b]).filter(|p| p.line == c.line && p.byte >= self.from.0) {
-            p.byte = moved(p.byte);
+        for p in all.iter_mut().flat_map(|e| [&mut e.a, &mut e.b]).filter(|p| p.line == c.line && p.byte >= self.from) {
+            p.byte = self.moved(t, p.byte);
         }
         all.push(TextEdit::new(a, b, &text));
         // (changes that overlap the word are none that go together with it)
