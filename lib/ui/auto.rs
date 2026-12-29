@@ -17,6 +17,7 @@
 //                   (while a button is down the pointer stays with the window of the press: move
 //                   and up over another window reach the first one, as with drag)
 //   rclick S        dblclick S [shift|ctrl|alt]...
+//                   (a word that none of these commands knows fails it: click S ctrl+shift)
 //                   drag S1 S2 [steps] [hold MS] [shift|ctrl|alt|right|middle]...
 //                   drag ... hold MS   the button rests MS ms before the first move (like
 //                   `wait`: timers and animations run), the hold a dock tab asks for (its drag
@@ -469,21 +470,30 @@ fn utf8_decode(s: &[u8], i: usize) -> (u32, usize) {
     (cp, j)
 }
 
-// parse_button(p) -> BTN_* (default left)
-fn parse_button(p: &[u8]) -> u32 {
-    match p.first().map(|c| c | 32) {
-        Some(b'r') => BTN_RIGHT,
-        Some(b'm') => BTN_MIDDLE,
-        _ => BTN_LEFT,
-    }
-}
-
-// button_word(p) -> BTN_* when the next word is a button (down / up: `up r`, `down "x" r`); as a
-// whole word, since list:"...", link:"...", radio:"..." and menuitem:"..." begin like one; its
-// case does not matter, as in parse_button
+// button_word(p) -> BTN_* when the next word is a button (`up r`, `down "x" r`, `click "x" right`);
+// as a whole word, since list:"...", link:"...", radio:"..." and menuitem:"..." begin like one; its
+// case does not matter
 fn button_word(p: &[u8]) -> Option<u32> {
     let w = p.split(|&c| c == b' ' || c == b'\t').next().unwrap_or(p);
-    ["l", "r", "m", "left", "right", "middle"].iter().any(|b| w.eq_ignore_ascii_case(b.as_bytes())).then(|| parse_button(w))
+    [("l", BTN_LEFT), ("r", BTN_RIGHT), ("m", BTN_MIDDLE), ("left", BTN_LEFT), ("right", BTN_RIGHT), ("middle", BTN_MIDDLE)]
+        .iter()
+        .find(|(n, _)| w.eq_ignore_ascii_case(n.as_bytes()))
+        .map(|b| b.1)
+}
+
+// click_words(p) -> (the button, the modifiers) after the target of click: l / r / m and shift ctrl
+// alt; Err: from the first word that is neither
+fn click_words(p: &[u8]) -> Result<(u32, u32), &[u8]> {
+    let (mut btn, mut mods, mut q) = (BTN_LEFT, 0, skip_ws(p));
+    while !q.is_empty() {
+        match (button_word(q), mod_word(q)) {
+            (Some(b), _) => btn = b,
+            (None, 0) => return Err(q),
+            (None, m) => mods |= m,
+        }
+        q = next_word(q);
+    }
+    Ok((btn, mods))
 }
 
 // chord(p) -> (modifiers, virtual key, the rest after the chord's word): "ctrl+shift+f3"; None
@@ -534,14 +544,14 @@ fn us_char(vk: u32, shift: bool) -> u32 {
     }
 }
 
-// mod_word(p) -> MOD_* of the word shift / ctrl / alt at p (0 = another word): the modifiers
-// drag and wheel hold during their events
+// mod_word(p) -> MOD_* of the word shift / ctrl / alt at p (0 = another word, also ctrl+shift):
+// the modifiers click, drag and wheel hold during their events
 fn mod_word(p: &[u8]) -> u32 {
-    if p.starts_with(b"shift") {
+    if word_eq(p, "shift").is_some() {
         MOD_SHIFT
-    } else if p.starts_with(b"ctrl") {
+    } else if word_eq(p, "ctrl").is_some() {
         MOD_CTRL
-    } else if p.starts_with(b"alt") {
+    } else if word_eq(p, "alt").is_some() {
         MOD_ALT
     } else {
         0
@@ -863,6 +873,13 @@ impl Ui {
         self.fail(m);
     }
 
+    // bad_option(cmd, p): the word at p is none of the command's
+    fn bad_option(&mut self, cmd: &str, p: &[u8]) {
+        let mut d = alloc::format!("unknown {} option ", cmd).into_bytes();
+        d.extend_from_slice(p);
+        self.fail(&d);
+    }
+
     // script_exec(line) -> true = quit
     fn script_exec(&mut self, app: &mut dyn App, line: &[u8]) -> bool {
         self.sc.line = line.to_vec(); // a copy of the line for messages
@@ -946,13 +963,18 @@ impl Ui {
                 self.cmd_run(UIC_THEME, 0);
                 self.run_passes(app);
             }
-            "move" => match self.resolve(a).0 {
-                None => self.sel_fail(),
-                Some(_) => {
+            "move" => {
+                let (s, rest) = self.resolve(a);
+                let rest = skip_ws(rest);
+                if s.is_none() {
+                    self.sel_fail();
+                } else if !rest.is_empty() {
+                    self.bad_option("move", rest);
+                } else {
                     let (x, y) = (self.sc.sel_x, self.sc.sel_y);
                     self.mouse_to(app, x, y);
                 }
-            },
+            }
             "down" => self.sc_button(app, a, plat::E_DOWN),
             "up" => self.sc_button(app, a, plat::E_UP),
             "click" => {
@@ -961,29 +983,26 @@ impl Ui {
                     self.sel_fail();
                 } else {
                     // optional words: the button (l / r / m), shift ctrl alt held during the click
-                    let saved_mods = self.sc.script_mods;
-                    let mut mods = saved_mods;
-                    let mut b = BTN_LEFT;
-                    let mut q = skip_ws(rest);
-                    while !q.is_empty() {
-                        let m = mod_word(q);
-                        if m != 0 {
-                            mods |= m;
-                        } else {
-                            b = parse_button(q);
+                    match click_words(rest) {
+                        Err(w) => self.bad_option("click", w),
+                        Ok((b, mods)) => {
+                            let (x, y) = (self.sc.sel_x, self.sc.sel_y);
+                            self.mouse_to(app, x, y);
+                            let saved_mods = self.sc.script_mods;
+                            self.sc.script_mods |= mods;
+                            self.click_here(app, b);
+                            self.sc.script_mods = saved_mods;
                         }
-                        q = next_word(q);
                     }
-                    let (x, y) = (self.sc.sel_x, self.sc.sel_y);
-                    self.mouse_to(app, x, y);
-                    self.sc.script_mods = mods;
-                    self.click_here(app, b);
-                    self.sc.script_mods = saved_mods;
                 }
             }
             "rclick" => {
-                if self.resolve(a).0.is_none() {
+                let (s, rest) = self.resolve(a);
+                let rest = skip_ws(rest);
+                if s.is_none() {
                     self.sel_fail();
+                } else if !rest.is_empty() {
+                    self.bad_option("rclick", rest);
                 } else {
                     let (x, y) = (self.sc.sel_x, self.sc.sel_y);
                     self.mouse_to(app, x, y);
@@ -1002,9 +1021,7 @@ impl Ui {
                     while !q.is_empty() {
                         let m = mod_word(q);
                         if m == 0 {
-                            let mut d = b"unknown dblclick option ".to_vec();
-                            d.extend_from_slice(q);
-                            self.fail(&d);
+                            self.bad_option("dblclick", q);
                             return false;
                         }
                         mods |= m;
@@ -1672,9 +1689,7 @@ impl Ui {
             rest = next_word(rest);
         }
         if !rest.is_empty() {
-            let mut d = if typ == plat::E_DOWN { b"unknown down option ".to_vec() } else { b"unknown up option ".to_vec() };
-            d.extend_from_slice(rest);
-            self.fail(&d);
+            self.bad_option(if typ == plat::E_DOWN { "down" } else { "up" }, rest);
             return;
         }
         if target {
@@ -1734,13 +1749,13 @@ impl Ui {
             let m = mod_word(w);
             if m != 0 {
                 mods |= m;
-            } else if w.starts_with(b"right") {
+            } else if word_eq(w, "right").is_some() {
                 btn = BTN_RIGHT;
-            } else if w.starts_with(b"middle") {
+            } else if word_eq(w, "middle").is_some() {
                 btn = BTN_MIDDLE;
-            } else if w.starts_with(b"pen") || w.starts_with(b"eraser") {
+            } else if word_eq(w, "pen").is_some() || word_eq(w, "eraser").is_some() {
                 // (PN1) pen|eraser P0 P1
-                pen_type = if w.starts_with(b"pen") { PTR_PEN } else { PTR_ERASER };
+                pen_type = if word_eq(w, "pen").is_some() { PTR_PEN } else { PTR_ERASER };
                 let (a0, r) = parse_pct(next_word(w));
                 let (a1, r) = parse_pct(skip_ws(r));
                 p0 = a0;
@@ -3542,5 +3557,32 @@ impl Ui {
             self.fail(BAD);
         }
         self.run_passes(app);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_button_is_a_whole_word_in_any_case() {
+        for (w, b) in [("l", BTN_LEFT), ("r", BTN_RIGHT), ("m", BTN_MIDDLE), ("left", BTN_LEFT), ("Right", BTN_RIGHT), ("MIDDLE shift", BTN_MIDDLE)] {
+            assert_eq!(button_word(w.as_bytes()), Some(b), "{w}");
+        }
+        for w in ["", "foo", "rfoo", "list:\"a\"", "radio:\"a\"", "menuitem:\"a\"", "#120", "\"r\""] {
+            assert_eq!(button_word(w.as_bytes()), None, "{w}");
+        }
+    }
+
+    #[test]
+    fn click_takes_a_button_and_modifiers_and_no_other_word() {
+        assert_eq!(click_words(b""), Ok((BTN_LEFT, 0)));
+        assert_eq!(click_words(b" \t"), Ok((BTN_LEFT, 0)));
+        assert_eq!(click_words(b" r ctrl shift"), Ok((BTN_RIGHT, MOD_CTRL | MOD_SHIFT)));
+        assert_eq!(click_words(b" alt middle"), Ok((BTN_MIDDLE, MOD_ALT)));
+        assert_eq!(click_words(b" foo"), Err(&b"foo"[..]));
+        assert_eq!(click_words(b" ctrl foo r"), Err(&b"foo r"[..]));
+        assert_eq!(click_words(b" shiftfoo"), Err(&b"shiftfoo"[..]));
+        assert_eq!(click_words(b" ctrl+shift"), Err(&b"ctrl+shift"[..])); // two words, no chord
     }
 }
