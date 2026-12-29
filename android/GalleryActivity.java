@@ -369,7 +369,8 @@ public final class GalleryActivity extends Activity {
         if (!GalleryNotify.permissions(code, results) && !GallerySensors.permissions(code, results) && !GalleryAudio.permissions(code))
             super.onRequestPermissionsResult(code, permissions, results);
     }
-    // a page of the app goes back first (plat::back_trap); targetSdk 35: no OnBackInvokedCallback needed
+    // a page of the app goes back first (plat::back_trap): before API 33, and up to API 35 for an app
+    // whose manifest lacks enableOnBackInvokedCallback; else GallerySystem's callback has it
     @Override public void onBackPressed() {
         if (!GallerySystem.back()) super.onBackPressed();
     }

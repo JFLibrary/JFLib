@@ -7,7 +7,7 @@
     <application android:label="2D-Test" android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:allowBackup="false" android:extractNativeLibs="false"
-        android:supportsRtl="true">
+        android:supportsRtl="true" android:enableOnBackInvokedCallback="true">
         <activity android:name="org.jflib.gallery.GalleryActivity" android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode"
             android:windowSoftInputMode="adjustResize">

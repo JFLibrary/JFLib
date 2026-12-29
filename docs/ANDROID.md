@@ -863,6 +863,27 @@ Offen nach AN5:
 - Drucken in jfWord als Bilder; der Druck läuft auf dem UI-Thread (ein sehr langes Dokument kann unter Android einen
   ANR auslösen).
 
+## API 36 (AND1)
+
+Seit dem 29.12.2026 ist `targetSdk` 36 (`TARGET_API` in `tools/android.py` und `lib/cargo_jflib/src/android.rs`;
+`MIN_API` bleibt 26). Was sich damit für JFLib ändert:
+
+- **Zurück.** Eine App mit Ziel 36 bekommt auf Android 16 weder `onBackPressed` noch `KEYCODE_BACK`. Solange die App
+  Zurück haben will (`plat::back_trap`), meldet `GallerySystem` einen `OnBackInvokedCallback` an (ab API 33, Priorität
+  0); er gibt der App Esc wie bisher. Will sie es nicht, ist keiner angemeldet: Dann verlässt Zurück die App, und das
+  System zeigt bei der Geste seine Vorschau. Die Tastatur meldet ihren eigenen darüber an, sie schließt also zuerst.
+- **`android:enableOnBackInvokedCallback="true"`** steht in den Manifesten (auch in dem, das `cargo jflib android`
+  schreibt): Android 13 bis 15 gehen dann denselben Weg wie Android 16. `onBackPressed` bleibt für API 26 bis 32 und
+  für ein eigenes Manifest ohne diese Zeile.
+- **Freie Größe.** Ab 600 dp Breite beachtet Android 16 eine gewünschte Ausrichtung nicht mehr. JFLib setzt keine
+  (nur der Test-Schalter `jfgui_TEST_LANDSCAPE`), und `configChanges` nennt alles, was sich beim Ziehen ändert: Die
+  Activity bleibt dieselbe. Zu ändern war nichts.
+- **Rand bis Rand** gilt seit Ziel 35 und war schon umgesetzt (`EdgeLayout`), 16-KB-Seiten prüft der Bau.
+
+Geprüft mit `apps/androidGallery/tests/android_back.py`:
+
+@@RESULTS@@
+
 ## Bewusst nicht
 
 | Was | Warum |
@@ -935,6 +956,7 @@ Fassade). AN4 braucht AN3 für die Schriften des Systems.
 | Logik im App-Prozess | Test-APK auf Emulator und A56 | A56 nur auf Zuruf und unbedient |
 | Netz ins Internet | A56 im WLAN, Emulator | nur mit Zustimmung, nur öffentliche Prüfserver wie in `tls_web_check.py` |
 | Oberfläche | Skripte der `androidGallery`, `GalleryInstrumentation` | keine echte Eingabe, solange der Nutzer das Telefon bedient |
+| Zurück und freie Größe | Emulator: `android_back.py` (Taste, Geste, Tastatur, neue Activity, Tabletgrößen) | auf einem Telefon mit `--no-resize` |
 | Drucken | Emulator und A56 per Skript (`android_system.py`: Dialog, Zurück, „Als PDF speichern“; das A56 mit `--package --only print --save-pdf`) | „Als PDF speichern“, kein echter Drucker nötig; der Speicherdialog ist auf Samsung „Eigene Dateien“ |
 | CI | Ubuntu-Runner mit KVM und Emulator: `.github/workflows/android.yml` (von Hand gestartet) startet `tools/android_ci.py` (lokal genauso, AN5) | kein echtes Gerät, keine Oberfläche, nur x86-64 |
 | `jfWord` | `apps/jfWord/tests/android.py` (Selbsttest, Skripte; Bau mit `jfgui_ANDROID_CONSOLE=1`), das APK von Hand | der Dateiwähler und der Druckdialog nur von Hand |

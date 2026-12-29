@@ -31,6 +31,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Changed
 
 - `net::UdpSocket::bind`: a client's IPv6 socket (the unspecified address, port 0) is dual-stack on every target (IPV6_V6ONLY off), as Linux and Apple make it by default; on Windows such a socket reaches IPv4 addresses now (QUIC's move to a server's IPv4 preferred address from an IPv6 socket); a socket that cannot be made dual-stack is an error
+- Android: apps target API 36 (Android 16), as Google Play asks. Back reaches an app that wants it (`plat::back_trap`) through an `OnBackInvokedCallback` from Android 13 on, as a key and as a gesture; while the app does not want it, the system shows its preview of what lies behind the app. The manifests set `android:enableOnBackInvokedCallback`; an app with a manifest of its own should add it
 
 ### Fixed
 

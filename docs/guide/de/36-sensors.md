@@ -154,15 +154,21 @@ Ein Skript kann mit `sensor ...` und `location ...` Messwerte liefern. So testes
 | `level.uis`, `attitude.uis`, `compass.uis`, `gps.uis` | die Seiten der Galerie, mit einem Skript |
 | `sensors_web.mjs` | den Browser, über Playwright: Geolokalisierung, die virtuellen Sensoren von Chromium, ausgelöste Ereignisse |
 | `android_sensors.py` | einen Emulator oder ein echtes Smartphone |
+| `android_back.py` | Zurück als Taste und als Geste, auch mit offener Tastatur, und das Fenster in Tabletgrößen |
 | `plattest --test sensors` | die Berechnungen, ohne Hardware |
 
-Die ersten drei Zeilen liegen in `apps/androidGallery/tests/`.
+Alle außer der letzten Zeile liegen in `apps/androidGallery/tests/`.
 
 ## Die Zurück-Taste von Android behandeln
 
 Unter Android macht `plat::back_trap(on)` aus der Zurück-Taste ein Esc für die App. Eine Seite kann dann bei `UIC_ESCAPE`
-zurückgehen. `ui.quit()` beendet dort die Activity und ihren Prozess (`plat::app_finish`), und der nächste Start ist eine
+zurückgehen. Die Zurück-Geste vom Bildschirmrand macht dasselbe. Schalte das nur ein, solange deine App etwas hat, zu dem
+sie zurückgehen kann. Ist es aus, behandelt das System Zurück selbst und zeigt seine Vorschau auf das, was hinter deiner App
+liegt. `ui.quit()` beendet dort die Activity und ihren Prozess (`plat::app_finish`), und der nächste Start ist eine
 neue Laufzeit.
+
+Eine App mit eigenem `android/AndroidManifest.xml` setzt `android:enableOnBackInvokedCallback="true"` an `<application>`.
+Android 13 bis 15 behandeln Zurück dann wie Android 16. Ohne die Zeile geht Zurück dort weiterhin, nur die Vorschau fehlt.
 
 Den Finger beschreibt [Kapitel 37](37-touch.md).
 

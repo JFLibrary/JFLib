@@ -22,6 +22,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MIN_API = 26
+TARGET_API = 36
 
 
 def debug_key(directory, java, suffix, run):
@@ -311,7 +312,7 @@ def build_console_apk(builder, name, archive):
         '</manifest>\n', encoding='utf-8')
     unsigned = work / 'unsigned.apk'
     run([sdkbuild / ('aapt2' + suffix), 'link', '-o', unsigned, '-I', platform, '--manifest', manifest,
-         '--min-sdk-version', str(MIN_API), '--target-sdk-version', '35', '--debug-mode'])
+         '--min-sdk-version', str(MIN_API), '--target-sdk-version', str(TARGET_API), '--debug-mode'])
     with zipfile.ZipFile(unsigned, 'a') as apk:
         apk.write(dex / 'classes.dex', 'classes.dex', compress_type=zipfile.ZIP_DEFLATED)
         apk.write(native, f'lib/{builder.android_abi}/libjfgui_console.so', compress_type=zipfile.ZIP_STORED)
@@ -408,7 +409,7 @@ def build_apk(builder, name, style, variant, archive, notices):
     # debuggable only under the debug key (debug builds, jfgui_ANDROID_DEBUG_SIGN=1): the self-tests'
     # jfgui_* extras and run-as; a build signed with the release key never is
     run([sdkbuild / ('aapt2' + suffix), 'link', '-o', unsigned, '-I', platform, '--manifest', manifest_for(manifest, work),
-         '-R', resources, '--min-sdk-version', str(MIN_API), '--target-sdk-version', '35', '--auto-add-overlay',
+         '-R', resources, '--min-sdk-version', str(MIN_API), '--target-sdk-version', str(TARGET_API), '--auto-add-overlay',
          *([] if release else ['--debug-mode'])])
     with zipfile.ZipFile(unsigned, 'a') as apk:
         apk.write(dex / 'classes.dex', 'classes.dex', compress_type=zipfile.ZIP_DEFLATED)

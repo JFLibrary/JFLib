@@ -13,6 +13,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - The permission key `net.mdns`: Android `INTERNET` (and the check of an own manifest), macOS App Sandbox `network.client` and `network.server` with `NSLocalNetworkUsageDescription` in Info.plist, MSIX `privateNetworkClientServer`, Flatpak `--share=network` (as tools/android.py, tools/apple.py and tools/pkg_msix.py)
 - `audio.input` in the packages: the Flatpak's `--socket=pulseaudio`, the MSIX device capability `microphone`, `NSMicrophoneUsageDescription` and the entitlement `com.apple.security.device.audio-input` on macOS, `RECORD_AUDIO` in the Android manifest the tool writes (an own manifest without it is refused)
 
+### Changed
+
+- Android: apps target API 36 (Android 16), as Google Play asks. Back reaches an app that wants it (`plat::back_trap`) through an `OnBackInvokedCallback` from Android 13 on, as a key and as a gesture; while the app does not want it, the system shows its preview of what lies behind the app. The manifests set `android:enableOnBackInvokedCallback`; an app with a manifest of its own should add it
+
 ### Fixed
 
 - `cargo jflib web` refuses an app that resolves a newer jflib than this cargo-jflib: the bundle's browser host is this binary's, and the requests a newer app sends that it does not know were dropped silently (with cargo-jflib 0.2.1 and a 0.2.2 app, `REQUEST_WEBSOCKET` 32 never opened a socket and the app waited forever); the error names both versions and the update. A newer host with an older app stays allowed (the host skips the exports the older app does not have)
