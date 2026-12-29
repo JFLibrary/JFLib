@@ -510,7 +510,8 @@ impl Servers {
 
     /// a file on disk changed (saved here, or by another program)
     pub fn touch(&mut self, path: &str) {
-        if self.clients.iter().all(|c| c.revs.is_empty()) {
+        // (until the edits are in the text: an answer may have come while a hover waited)
+        if self.answers.is_empty() && self.clients.iter().all(|c| c.revs.is_empty() && c.answers.is_empty()) {
             self.touched.clear();
             return;
         }
@@ -712,6 +713,11 @@ pub fn check(is: &mut dyn FnMut(bool, &str)) {
     all.touch(&e.path);
     is(all.stale(one(&e), &revs, &e.path) && all.stale(&[], &revs, &e.path) && !all.stale(&[], &revs, "/w/b.rs"), "auf dem Datenträger geändert, seit gefragt wurde");
     all.clients[0].revs.clear();
+    all.clients[0].answers.push(Answer::None(""));
+    all.touch("/w/b.rs");
+    is(all.stale(&[], &revs, &e.path) && all.stale(&[], &revs, "/w/b.rs"), "bis die Antwort übernommen ist");
+    all.clients[0].answers.clear();
+    all.answers.clear();
     all.touch(&e.path);
     is(!all.stale(&[], &revs, &e.path), "ohne offene Frage wird nichts gezählt");
     // another name (Speichern unter), another language: the server hears that the old document is closed
