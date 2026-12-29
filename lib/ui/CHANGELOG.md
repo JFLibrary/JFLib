@@ -43,6 +43,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `textbox_surface`: a click behind a line's text lands at the line's end when the last caret stops stand at one place (it landed before the first of them). `TextSurfaceLine::hit` is public for callers with a canvas of their own under the text
 - `StyleList::scrollbar_room` is not asked for a view without bars (`SC_NOBAR`) and not on a phone or a tablet: no bar is drawn there, the content keeps the whole width. Neither for a compact navigation pane, whose icons stay in its middle
 - `ui.grid_begin` and the hex view lay out their columns before the room of the scroll bar (`StyleList::scrollbar_room`): the last column ran under the bar
+- A menu, a drop-down list or a flyout too tall for its window: with a style that keeps the room of the scroll bar (netlab) the bar stood beside the flyout's frame; the frame is as much wider now and stays inside the window
+- The hex view in a mirrored window: its offsets began under the scroll bar at the left
 
 ## [0.2.2] - 2026-12-02
 

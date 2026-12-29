@@ -49,7 +49,11 @@ expect text:"p95: 232 ms" exists
 expect text:"Link getrennt: 1:10 – 1:22" exists
 expect text:"Zeiger: p95 bei 1:15,5" exists
 # the data rate is on a clock in nanoseconds (LX_NANOS): the same axis, the card's x in
-# minutes and seconds (and to the left of the crosshair: no room at the window's edge)
+# minutes and seconds
+move 1282,720
+expect text:"1:45" rect 1306 704 23 16
+expect text:"Gesendet: 25,5 MB/s" exists
+# (a little further the card goes to the left of the crosshair: no room at the window's edge)
 move 1294,720
 expect text:"1:46,5" rect 1136 704 32 16
 expect text:"Gesendet: 27,3 MB/s" exists

@@ -299,15 +299,16 @@ impl Ui {
         let k = self.wp.ctx.uiclip;
         let first = (k[1].wrapping_sub(y0).max(0) / rh).min(nrows);
         let end = ((k[3].wrapping_sub(y0).max(0) + rh - 1) / rh).min(nrows).max(first);
-        // the rows' hit box (the visible part of them); the pointer as the rows read it
+        // the rows' hit box (the visible part of them); the pointer as the rows read it.  It ends
+        // before the bar's room: mirrored the bar is at the left, where the offsets begin
         let cid = part(id, 3);
-        let (ix, iw) = (vr[0], vr[2]);
+        let (ix, iw) = (vr[0], (vr[2] - room).max(0));
         self.ltr_begin(ix, iw);
         let rtl = self.rtl;
         let lx = |x: i32, w: i32| if rtl { ix + ix + iw - x - w } else { x }; // logical x of a span drawn LTR
         let x0 = vr[0] + pad;
         let ch = (y0 + nrows * rh - vr[1]).clamp(0, vr[3]);
-        let cev = self.hit_rect(cid, vr[0], vr[1], vr[2], ch, HB_MOVES);
+        let cev = self.hit_rect(cid, ix, vr[1], iw, ch, HB_MOVES);
         let (mx, my) = (self.ltr_x(self.wp.ctx.mx), self.wp.ctx.my);
         let (region, j) = cl.pick(cl.at(mx - x0));
         let row = (my - y0).div_euclid(rh);
@@ -409,7 +410,7 @@ impl Ui {
         }
         st.seen = st.sel;
         // the rows' record (the tooltip belongs to it)
-        self.wp.ctx.last_rect = [vr[0], vr[1], vr[2], ch];
+        self.wp.ctx.last_rect = [ix, vr[1], iw, ch];
         self.wp.ctx.last_state = 0;
         self.sem(K_BOX, cid, None, out.hover.map_or(-1, |b| b as i32));
         // (every pass but over the offsets: the tooltip keeps track of the pointer)

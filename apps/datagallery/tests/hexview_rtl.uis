@@ -1,0 +1,13 @@
+#!args --lang ar --verify-dirty
+# the hex view in a mirrored window: its rows keep their left-to-right order, the scroll bar is at the
+# left, where the offsets begin; its room (WinUI 12 DIP) is free there: the view begins at 50, the
+# offsets 12 + 8 DIP of padding further
+size 1440 700
+theme light
+wait 50
+click "Simulation"
+wait 200
+expect #31100 rect 50 354 1104 120
+expect text:"0000" rect 70 354 * *
+expect text:"0050" rect 70 454 * *
+expect_nowarn
