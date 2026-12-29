@@ -1,0 +1,70 @@
+#!args apps/JFCode/tests/projekt apps/JFCode/tests/projekt/src/main.rs
+#!only linux
+# the terminal: a real shell on a pseudo terminal, and a task with an error in its output; real programs, so real time
+# passes; nothing is written
+size 1200 800
+wait 200
+# the folder's task "Gruß" (.jfcode/tasks.json): its error lands in the problems and in the editor
+cmd 101
+wait real 800
+expect tab:"Ausgabe" selected
+expect text:"Hallo" exists
+cmd 49
+wait 50
+expect tab:"Probleme (1)" selected
+click listitem:"ausgedacht [E0001]"
+wait 50
+expect button:"Z 13, S 6" exists
+
+# the shell; from here on no command saves a file
+cmd 104
+wait real 500
+# (whatever the user's shell is: from here on sh with a known prompt)
+type "exec env ENV= PS1='> ' sh\n"
+wait real 500
+type "cd src; pwd | tail -c 12; stty size\n"
+wait real 400
+expect text:"projekt/src" exists
+expect text:"12 107" exists
+# variables stay, a program gets the terminal: its echo, Ctrl+C, Ctrl+D
+type "X=7; cat; echo wert $X\n"
+wait real 300
+type "hallo\n"
+wait real 200
+key ctrl+d
+wait real 300
+expect text:"wert 7" exists
+type "sleep 60\n"
+wait real 200
+key ctrl+c
+wait real 300
+type "echo Code $?\n"
+wait real 300
+expect text:"Code 130" exists
+# Alt+letter and Ctrl+letter are the shell's: no menu opens, the editor's tab stays
+key alt+b ctrl+w ctrl+u
+expect tab:"main.rs" exists
+# a program that draws the whole screen and reads single keys; F1 and Ctrl+PgUp are its keys then
+type "printf '\\033[?1049h\\033[2;3Hvoll'; stty raw -echo; head -c 3 | od -An -c > /dev/tty; stty sane\n"
+wait real 400
+expect text:"  voll" exists
+expect text:"wert 7" missing
+key f1
+wait real 400
+type "printf '\\033[?1049l'\n"
+wait real 300
+expect text:"wert 7" exists
+# Ctrl+click on a place opens the file there (from the shell's folder)
+type "clear; echo main.rs:12:9: hier\n"
+wait real 300
+click 360,588 ctrl
+expect button:"Z 12, S 9" exists
+# the shell's end closes its terminal and the panel; the keyboard goes back to the editor
+expect #655392 unfocused
+cmd 52
+wait 50
+expect #655392 focused
+type "exit\n"
+wait real 400
+expect tab:"Terminal" missing
+expect_nowarn

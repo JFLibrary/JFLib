@@ -1,0 +1,60 @@
+#!args --copy apps/JFCode/tests/projekt
+# the explorer with keys and mouse, the quick pick, the search over all files, the outline
+size 1200 800
+wait 200
+expect tab:"Willkommen" selected
+expect treeitem:"src" exists
+expect treeitem:"main.rs" missing
+click treeitem:"src"
+wait 50
+expect treeitem:"main.rs" exists
+click treeitem:"main.rs"
+wait 50
+expect tab:"main.rs" selected
+expect treeitem:"main.rs" selected
+# the arrows: to the parent, closed, down
+key left
+key left
+wait 20
+expect treeitem:"src" selected
+expect treeitem:"main.rs" missing
+key down
+key down
+key enter
+wait 50
+expect tab:"Cargo.toml.muster" selected
+
+# Strg+P finds by parts of the name
+key ctrl+p
+wait 50
+type "librt"
+wait 20
+expect listitem:"lib.rt" selected
+key enter
+wait 50
+expect tab:"lib.rt" selected
+expect treeitem:"lib.rt" exists
+
+# a symbol of the file
+key ctrl+shift+o
+wait 50
+type "mit"
+key enter
+wait 50
+expect button:"Z 15, S 1" exists
+
+# the search
+key ctrl+shift+f
+wait 50
+type "summe\n"
+wait 400
+expect text:"9 Ergebnisse in 3 Dateien" exists
+expect treeitem:"notizen.txt" open
+click button:"Aa"
+wait 400
+expect treeitem:"notizen.txt" missing
+click treeitem:"stand.summe += n"
+wait 50
+expect tab:"zaehler.jfs" selected
+expect button:"Z 9, S 16 (5 ausgewählt)" exists
+expect_nowarn

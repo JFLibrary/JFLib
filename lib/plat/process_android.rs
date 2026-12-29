@@ -55,3 +55,26 @@ pub(super) fn launch(_program: &str, _args: &[&str]) -> Result<(), u32> {
 pub(super) fn run_elevated(_program: &str, _args: &[&str]) -> Result<i32, String> {
     Err(String::from("Android startet keine Programme (keine Kindprozesse)"))
 }
+
+/// (never made on Android) the terminal of a program (process_pty.rs)
+pub(super) struct Tty {
+    never: core::convert::Infallible,
+}
+/// (never made on Android) its output
+pub(super) struct Reader {
+    never: core::convert::Infallible,
+}
+pub(super) fn spawn_tty(_c: &Command<'_>, _cols: u16, _rows: u16) -> Result<(Tty, Reader), u32> {
+    Err(ENOTSUP)
+}
+impl Reader {
+    pub(super) fn read(&mut self, _bytes: &mut [u8]) -> usize { match self.never {} }
+}
+impl Tty {
+    pub(super) fn write(&mut self, _bytes: &[u8]) -> Result<usize, u32> { match self.never {} }
+    pub(super) fn resize(&mut self, _cols: u16, _rows: u16) -> Result<(), u32> { match self.never {} }
+    pub(super) fn id(&self) -> u32 { match self.never {} }
+    pub(super) fn try_wait(&mut self) -> Result<Option<i32>, u32> { match self.never {} }
+    pub(super) fn foreground(&self) -> Option<u32> { match self.never {} }
+    pub(super) fn hangup(&mut self) { match self.never {} }
+}

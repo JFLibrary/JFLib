@@ -1,0 +1,4 @@
+#!args --vt-check
+# the screen of a terminal (ui/vt.rs) without a window: wrapping anew at another size, the scrollback, the
+# answers to questions, pasting, damaged input (vt.rs check).  The whole test runs before the UI starts
+# and ends the process with 1 after a failure.

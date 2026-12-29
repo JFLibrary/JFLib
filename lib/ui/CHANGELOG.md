@@ -23,6 +23,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - The permission page names `audio.input`: "Das Mikrofon benutzen" / "Use the microphone", in all the library's languages
 - `CF_CHECKABLE` (`cmd_state`) and `ST_CHECKABLE` (`menu_item`): a menu row that can have a check mark; its menu keeps the column for the marks also while none is set. The lists of the rich-text editor's toolbar use it
 - `MIF_NOCOL`: menu rows carry it while no row of their flyout has an icon or can be checked, so a style may leave the column for them out (`jflib-style-winui` does); `MIF_CHECKABLE`
+- `ui.vt` and `VtState`: the screen of a terminal for real programs (a shell, vim, top), xterm's control sequences with 256 and RGB colours, the second screen, scrolling regions, mouse and bracketed paste, a scrollback that wraps anew at another width, wide characters, links; selecting, copying, search, Ctrl+click (`VtEv::Open`). `apps/termtest/tests/vt_ref.py` compares it with tmux
+- `CompItem::back`, `CompItem::after` and `CompItem::edits`: a completion item may replace bytes before the list's start (a CSS name with `-`), which count as typed, say where what it replaces ends, and bring changes elsewhere (an import), one undo step with the item. Code that writes out every field of `CompItem` needs `..CompItem::default()`
 
 ### Changed
 
@@ -53,6 +55,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Test scripts: `down` and `up` fail with a word they do not know (`down "x" foo` pressed the left button) and with a target after the button (`down r "Save"` pressed where the pointer was)
 - Test scripts: `click`, `rclick` and `move` fail with a word they do not know, as `down`, `up` and `dblclick` do: `click "x" foo` pressed the left button, `rclick` and `move` ignored the rest of the line. A modifier is a whole word: `click "x" ctrl+shift` held Ctrl only and fails now, also in `dblclick`, `drag`, `wheel` and `bench` (write `ctrl shift`); so are `right`, `middle`, `pen` and `eraser` of `drag`, where `right+shift` lost Shift
 - A session with `--agent-json` or `--agent-mcp` has nothing but responses on standard output: what a headless run prints instead of doing it (`sound: ...`, `tray: ...`, `taskbar: ...`, `ui_open_url: ...`) and what the app writes with `plat::write_stdout` goes to standard error, from before `App::init` on; it stood between the JSON lines before
+- A focused widget with `HB_KEYS` keeps Alt, Alt+mnemonic and F10 too: the menu bar took them
 
 ## [0.2.2] - 2026-12-02
 

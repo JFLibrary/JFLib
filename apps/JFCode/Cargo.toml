@@ -1,0 +1,41 @@
+[package]
+name = "JFCode"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+
+[[bin]]
+name = "JFCode"
+path = "src/main.rs"
+test = false
+bench = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rt.workspace = true
+plat.workspace = true
+base.workspace = true
+ui.workspace = true
+gfx.workspace = true
+# JSON: the messages of language servers and debug adapters, launch.json, tasks.json, the check of .json files
+formats.workspace = true
+# the picture view
+img_core.workspace = true
+img_png.workspace = true
+img_jpeg.workspace = true
+img_gif.workspace = true
+img_bmp.workspace = true
+img_webp.workspace = true
+# JFScript comes by git, as for editortest: its language services, its VM and its debugger
+script = { package = "jfscript", git = "https://github.com/JFLibrary/JFScript" }
+style = { package = "jflib-style-netlab", path = "../../styles/netlab" }
+
+[build-dependencies]
+jflib-build.workspace = true

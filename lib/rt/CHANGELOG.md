@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Added
 
 - (engine wave L2) `heap::stats()`, `HeapStats`, `RUN_SIZES`, `Alloc::stats()`: what the allocator holds by kind and size (small blocks per class, chunks, page runs in use and cached)
+- `os::SYS_PIDFD_OPEN` (x86-64 and ARM64)
 
 ### Fixed
 
