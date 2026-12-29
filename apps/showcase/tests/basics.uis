@@ -1,0 +1,67 @@
+#!args --verify-dirty
+# the shell and the basic widgets: search, history of pages, buttons, menus of buttons, check
+# boxes that sum up, the form, sliders and the code of a card
+size 1280 820
+cmd 9002 1
+# ---- the search: Ctrl+K gives it the keyboard, Enter opens the first page found
+key ctrl+k
+expect #102 focused
+type "kanban"
+expect #215 exists
+expect #201 missing
+key enter
+wait 50
+expect heading:"Drag and drop" exists
+click #102
+key ctrl+a
+type "nothing like this"
+expect text:"Nothing found" exists
+key ctrl+a delete
+wait 50
+# ---- pages: the arrows, the tiles of the start page
+cmd 9000 0
+wait 50
+click #306
+wait 50
+expect heading:"Accessibility" exists
+click #307
+wait 50
+expect #200 selected
+click #1101
+wait 50
+expect heading:"Buttons" exists
+# ---- buttons
+click "Cancel"
+click "Add item"
+expect text:"Clicks: 2" exists
+click "Eraser"
+expect text:"Tool: Eraser" exists
+click "Export"
+click "PNG picture"
+expect text:"Chosen: export as PNG picture" exists
+# ---- the code of a card: the lines that run
+cmd 9001 1
+wait 50
+shot build/showcase/code.png
+cmd 9001 0
+wait 50
+# ---- check boxes: one sums up the others
+cmd 9000 2
+wait 50
+expect "All notifications" value 2
+click "Push messages"
+click "Text messages"
+expect "All notifications" checked
+click "All notifications"
+expect "E-mail" unchecked
+expect "All notifications" unchecked
+click "Large"
+expect text:"Selected: Large" exists
+click "Wi-Fi"
+expect "Share the connection" disabled
+# ---- text: the button of the form waits for the input
+cmd 9000 3
+wait 50
+size 1280 1400
+expect "Send message" disabled
+expect_nowarn

@@ -153,6 +153,7 @@ members = [
     "apps/scaffoldtest/crates/scaffoldtest_core",
     "apps/screentest",
     "apps/shadertest",
+    "apps/showcase",
     "apps/spelltest",
     "apps/svgtest",
     "apps/symboltest",
