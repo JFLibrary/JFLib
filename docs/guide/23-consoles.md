@@ -115,7 +115,9 @@ Every visible line is a `K_TEXT` record in the widget tree, and the input line i
 
 ```uis
 expect text:"Router#" exists
-expect #1001 text "show "       # the input line in termtest
+
+# the input line in termtest
+expect #1001 text "show "
 ```
 
 Pasted lines and lines typed ahead follow one per 16 ms. Write `wait 50` before you check the later ones.

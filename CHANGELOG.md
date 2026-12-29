@@ -423,6 +423,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** `Renderer::meshes_fit(vertices, indices16, indices32)`: a mesh of that size finds room without a pool growing (a streamed world asks first and waits instead)
 - **modeltool:** a figure made elsewhere brings its bones along: `--vorlage` writes them as `.haut` beside the packed parts, `model.skin(sk, part, {weights, group})` hangs them on the script's skeleton; `--vorlage-bild --nur` and `--gruen`; self-test `vorlage`
 - **docs:** The developer guide in German: docs/GUIDE.de.md and docs/guide/de; build_rs.py site builds it below de/ with a language menu in the top bar, a German start page and navigation, and --check compares the two languages section by section (headings, tables, code blocks, code words)
+- **web:** The browser host hands `?page=` and `?style=` on to the app as `--page` and `--style`, beside `?theme=`: links to a page of an app, as the Feature Gallery (`apps/showcase`) has them
 
 ### Changed
 

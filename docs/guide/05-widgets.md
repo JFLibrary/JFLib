@@ -642,10 +642,17 @@ A test script plays all this ([chapter 12](12-testing.md)). `viewtest` and `gall
 `tests/wheel.uis`.
 
 ```uis
-wheel #101 -30 fine                 # a touchpad on Windows
-wheel #101 -24 10 pixels            # a trackpad: down 24, right 10
-system env jfgui_WHEEL_LINES 5      # the user's setting: 5 lines per notch, or: page
-system settings other               # tells the app about it
+# a touchpad on Windows
+wheel #101 -30 fine
+
+# a trackpad: down 24, right 10
+wheel #101 -24 10 pixels
+
+# the user's setting: 5 lines per notch, or: page
+system env jfgui_WHEEL_LINES 5
+
+# tells the app about it
+system settings other
 ```
 
 ### Set the mouse pointer

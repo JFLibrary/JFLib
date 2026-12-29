@@ -17,7 +17,12 @@ if secret_available() && self.remember {
     }
 }
 let saved: Option<Vec<u8>> = secret_get("imap.example.org", &self.user);
-let _ = secret_delete("imap.example.org", &self.user); // wenn sich der Benutzer abmeldet
+```
+
+Der Wert bleibt, bis du ihn löschst, auch wenn die App beendet ist. Lösche ihn, wenn sich der Benutzer abmeldet:
+
+```rust
+let _ = secret_delete("imap.example.org", &self.user);
 ```
 
 | Funktion | Was sie tut |

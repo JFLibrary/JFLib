@@ -27,8 +27,13 @@ if let Some(data) = plat::read_file(path) {      // die ganze Datei als Vec<u8>
 }
 ```
 
-`write_file` ist atomar. Es schreibt eine temporäre Datei und benennt sie um. So bleibt auch nach einem Absturz nie
-eine halbe Datei zurück.
+Bei einer Datei auf der Platte ist `write_file` atomar. Es schreibt eine temporäre Datei und benennt sie um. So bleibt auch
+nach einem Absturz nie eine halbe Datei zurück.
+
+> **Hinweis:** Ein Dokument einer anderen App unter Android (`content://`) lässt sich nicht durch Umbenennen ersetzen und wird
+> deshalb direkt beschrieben. Bis das Schreiben endet, lesen andere Apps vielleicht nur einen Teil. Stürzt die App dabei ab, wird
+> das Dokument vervollständigt, sobald `content://` das nächste Mal benutzt wird. Bei einem eigenen Mount entscheidet dessen
+> Provider.
 
 ### Die Dateifunktionen
 
@@ -150,8 +155,9 @@ den Befehl `UIC_PERMISSION`. Argument 1 bedeutet erlaubt, versuch es also noch e
 fn command(&mut self, ui: &mut Ui, id: u32, arg: u32) -> bool {
     if id == UIC_PERMISSION && arg == 1 && self.pending_import {
         self.import(ui); // der Benutzer hat es erlaubt: derselbe Zugriff noch einmal
+        return true;
     }
-    true
+    false // nicht behandelt: ein Schließwunsch (UIC_CLOSE) schließt das Fenster
 }
 ```
 

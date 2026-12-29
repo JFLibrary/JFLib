@@ -457,21 +457,32 @@ A [test script](12-testing.md) can use the inspector too, without a window. All 
 
 ```uis
 # from apps/gallery/tests/inspect.uis
-inspect snap                         # remember how the main window looks
+# remember how the main window looks
+inspect snap
 inspect arm
-key f12                              # the hot key opens it
+
+# the hot key opens it
+key f12
 inspect expect open
 move "Standard"
 inspect expect hover button:"Standard"
 inspect pick
-click "Standard"                     # selects; the app does not see the click
+
+# selects; the app does not see the click
+click "Standard"
 inspect expect selected button:"Standard"
 inspect expect selector "button:\"Standard\""
 click button:"Kopieren"
 inspect expect copied "button:\"Standard\""
-key f12                              # closed again
-inspect expect same                  # renders byte for byte as at the snap
-inspect expect idle                  # and did no work since it closed
+
+# closed again
+key f12
+
+# renders byte for byte as at the snap
+inspect expect same
+
+# and did no work since it closed
+inspect expect idle
 ```
 
 The inspector's own window has the id 2147422208. With it you can use the window commands, for example
@@ -591,17 +602,31 @@ Each of these checks follows `inspect expect`:
 ```uis
 # from apps/gallery/tests/inspect_edit.uis
 inspect on
-inspect set token bg #E0F0E0           # the colours in use (light)
+
+# the colours in use (light)
+inspect set token bg #E0F0E0
 expect token bg #E0F0E0
-inspect set radius 8                   # DIP, or 150%
+
+# DIP, or 150%
+inspect set radius 8
 inspect expect changes 2
 inspect expect value radius "8 DIP"
-inspect undo                           # the radius again as before
-inspect save build/insp/edit.theme     # the app theme with the changes
-inspect list                           # "Das hast du geändert" to the clipboard
-inspect reset                          # every change back
+
+# the radius again as before
+inspect undo
+
+# the app theme with the changes
+inspect save build/insp/edit.theme
+
+# "Das hast du geändert" to the clipboard
+inspect list
+
+# every change back
+inspect reset
 inspect select #140
-inspect do value 75                    # a slider's value; also click, drag DX DY, type "s", cmd ID
+
+# a slider's value; also click, drag DX DY, type "s", cmd ID
+inspect do value 75
 ```
 
 ### Sources in a script
@@ -635,13 +660,21 @@ Each of these checks follows `inspect expect`:
 ```uis
 # from apps/gallery/tests/inspect_source.uis
 inspect on
-inspect select #702                           # a number box: the app's number_box call
+
+# a number box: the app's number_box call
+inspect select #702
 inspect expect source "apps/gallery/sec_edit.rs:"
-click button:"Quelle kopieren"                # "apps/gallery/sec_edit.rs:71" to the clipboard
+
+# "apps/gallery/sec_edit.rs:71" to the clipboard
+click button:"Quelle kopieren"
 inspect editor "stub-editor --line {line} {file}"
-inspect open dry                              # built and checked, nothing started
+
+# built and checked, nothing started
+inspect open dry
 inspect expect opened "stub-editor --line "
-inspect editor "whoami"                       # a real start of a harmless program
+
+# a real start of a harmless program
+inspect editor "whoami"
 inspect open
 ```
 

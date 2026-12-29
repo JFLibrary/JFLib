@@ -14,9 +14,12 @@ ihr Ergebnis kommst.
 
 ## Warten, ohne das Fenster zu blockieren
 
-Gib `ui.spawn` einen `async`-Block. Er läuft im UI-Thread zwischen zwei Durchläufen, und seine blockierenden Teile
-gehen an einen eigenen Thread-Pool. In `App::frame` schaust du nach, ob er fertig ist. Du brauchst weder einen
+Gib `ui.spawn` einen `async`-Block. Er läuft im UI-Thread zwischen zwei Durchläufen. Während er an einem
+`.await` wartet, läuft das Fenster weiter. In `App::frame` schaust du nach, ob er fertig ist. Du brauchst weder einen
 Handler für `UIC_WAKE` noch einen gemeinsamen Platz für das Ergebnis.
+
+> **Achtung:** Ein blockierender Aufruf im Block blockiert das Fenster. Nimm die Funktionen von `plat::aio`, oder gib den
+> Aufruf an `spawn_blocking` und warte mit `.await` darauf. Beide arbeiten in einem eigenen Thread-Pool.
 
 ### Beispiel: eine Datei mit Fortschritt kopieren
 
@@ -108,7 +111,9 @@ Ein `CancelToken` hält Arbeit von außen an. Es hat `cancel`, `is_cancelled`, `
 
 Namen, Mounts und Berechtigungen sind die der blockierenden Aufrufe. Geschrieben wird atomar wie mit
 `plat::write_file`, siehe `plat::AtomicFile` in [VFS.md](../../VFS.md). Wird das Schreiben abgebrochen, scheitert es oder
-wird es verworfen, verschwindet die temporäre Datei, und die alte Datei bleibt.
+wird es verworfen, verschwindet die temporäre Datei, und die alte Datei bleibt. Ein Android-Dokument (`content://`) wird beim
+`commit` direkt beschrieben: Bis dahin bleibt es, wie es war. Ein `commit`, der scheitert, kann aber einen Teil hinterlassen, der
+vervollständigt wird, sobald `content://` das nächste Mal benutzt wird.
 
 > **Achtung:** Verwirf das Future eines `Writer::write` nicht, bevor es fertig ist. Sein Job schreibt vielleicht noch,
 > deshalb scheitern alle weiteren Schreibvorgänge und das Commit.

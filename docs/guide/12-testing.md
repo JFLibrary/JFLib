@@ -234,7 +234,8 @@ change that. [GPU.md](../GPU.md), "Ausgabe der UI", explains the background.
 
 ## Script basics
 
-A script has one command per line. Empty lines and lines that start with `#` are ignored. A line can be up
+A script has one command per line. Empty lines and lines that start with `#` are ignored. A comment needs a line of its
+own: after a command, `#` is read as part of the command. A line can be up
 to 16 KiB long. All positions and sizes are in DIP, so a script works at every display scale.
 
 ### How to read the syntax
@@ -368,9 +369,14 @@ Moves the pointer to the middle of the target, then presses and releases the but
 | `MODIFIER` | `shift`, `ctrl`, `alt`, held during the click | none |
 
 ```uis
-click "Save"                      # the normal case
-click #120 r                      # right button
-click listitem:"Report" ctrl      # Ctrl + click, adds to the selection
+# the normal case
+click "Save"
+
+# right button
+click #120 r
+
+# Ctrl + click, adds to the selection
+click listitem:"Report" ctrl
 ```
 
 ### `rclick` and `dblclick`: right click and double click
@@ -433,10 +439,17 @@ Presses at `FROM`, moves to `TO` in small steps and releases there.
 | `eraser P0 P1` | the same with the eraser end of the pen | mouse |
 
 ```uis
-drag listitem:"A" listitem:"C"               # reorder a list
-drag 40,40 300,200 20 shift                  # 20 steps with Shift held
-drag tab:"Log" 600,400 hold 300              # rest 300 ms, then move
-drag 50,50 250,50 pen 20 90                  # a pen stroke that gets stronger
+# reorder a list
+drag listitem:"A" listitem:"C"
+
+# 20 steps with Shift held
+drag 40,40 300,200 20 shift
+
+# rest 300 ms, then move
+drag tab:"Log" 600,400 hold 300
+
+# a pen stroke that gets stronger
+drag 50,50 250,50 pen 20 90
 ```
 
 ### `wheel`: scroll
@@ -455,10 +468,17 @@ wheel TARGET DY [DX] [fine|pixels] [MODIFIER...]
 | `MODIFIER` | held during the wheel event, for example `ctrl` to zoom | none |
 
 ```uis
-wheel list:"Files" -120           # one notch down
-wheel list:"Files" -360           # three notches down
-wheel canvas:"Page" 120 ctrl      # Ctrl + wheel: zoom in
-wheel "Bereiche" -30 pixels       # a trackpad, 30 DIP
+# one notch down
+wheel list:"Files" -120
+
+# three notches down
+wheel list:"Files" -360
+
+# Ctrl + wheel: zoom in
+wheel canvas:"Page" 120 ctrl
+
+# a trackpad, 30 DIP
+wheel "Bereiche" -30 pixels
 ```
 
 ### `pointer`: switch to a pen or a finger
@@ -482,7 +502,9 @@ Decides what kind of pointer the following mouse commands are.
 
 ```uis
 pointer pen 60
-click 100,100          # a dot with 60 % pressure
+
+# a dot with 60 % pressure
+click 100,100
 pointer mouse
 ```
 
@@ -513,7 +535,9 @@ you leave it out.
 
 ```uis
 tap "Save"
-longpress listitem:"Report"       # opens the context menu
+
+# opens the context menu
+longpress listitem:"Report"
 ```
 
 ### `swipe` and `flick`: scroll and fling
@@ -534,10 +558,15 @@ speed and rolls on. A `wait` afterwards lets it roll out.
 | `hold` | the finger rests 100 ms before it lifts, so nothing rolls on | off |
 
 ```uis
-swipe 200,400 200,100             # scroll up by 300 DIP, the list rolls on
+# scroll up by 300 DIP, the list rolls on
+swipe 200,400 200,100
 wait 1000
-swipe 200,400 200,100 hold        # the same, but stop exactly there
-flick list:"Files" 0 -200         # a quick flick upwards
+
+# the same, but stop exactly there
+swipe 200,400 200,100 hold
+
+# a quick flick upwards
+flick list:"Files" 0 -200
 ```
 
 ### `pinch` and `pan2`: two fingers
@@ -554,8 +583,11 @@ pan2 TARGET DX DY [MS]
 | `MS` | duration in milliseconds | `300` |
 
 ```uis
-pinch canvas:"Map" 80 240         # spread the fingers: zoom in
-pan2 canvas:"Map" 100 0           # move the map with two fingers
+# spread the fingers: zoom in
+pinch canvas:"Map" 80 240
+
+# move the map with two fingers
+pan2 canvas:"Map" 100 0
 ```
 
 ### `finger`: single steps of a finger
@@ -589,7 +621,9 @@ Presses and releases one key or key combination after the other.
 
 ```uis
 key ctrl+s
-key tab tab enter                 # three keys, one after the other
+
+# three keys, one after the other
+key tab tab enter
 key ctrl+shift+f3
 ```
 
@@ -667,9 +701,13 @@ A second `keydown` of the same key is an auto-repeat.
 ```uis
 keydown shift
 click listitem:"A"
-click listitem:"D"                # selects A to D
+
+# selects A to D
+click listitem:"D"
 keyup shift
-keydown ctrl++ char "+"           # Ctrl and + on a German keyboard
+
+# Ctrl and + on a German keyboard
+keydown ctrl++ char "+"
 ```
 
 The app sees all of this with `ui.key_event_take`.
@@ -710,7 +748,9 @@ happens in the meantime, so the result is always the same.
 
 ```uis
 click "Show details"
-wait 300                          # let the animation finish
+
+# let the animation finish
+wait 300
 expect "Details" exists
 ```
 
@@ -799,7 +839,9 @@ expect TARGET rect X Y W H
 ```uis
 expect slider:"Volume" value 40..60
 expect #210 text "Ready"
-expect "Save" rect * * * 36       # only the height matters
+
+# only the height matters
+expect "Save" rect * * * 36
 ```
 
 ### `expect token`, `expect pixel`, `expect same`: colours and pictures
@@ -820,7 +862,9 @@ expect same FILE.png [X Y W H]
 shot build/before.png
 click "Bold"
 click "Bold"
-expect same build/before.png      # on and off again: nothing may be left over
+
+# on and off again: nothing may be left over
+expect same build/before.png
 ```
 
 ### `expect theme` and `expect style`
@@ -1012,7 +1056,8 @@ when its median is at most `MAX_US`. There are up to three runs, so a busy machi
 result.
 
 ```uis
-bench 300 anim 33000                      # 30 frames per second must be possible
+# 30 frames per second must be possible
+bench 300 anim 33000
 bench 60 wheel list:"Files" -120 16000
 ```
 

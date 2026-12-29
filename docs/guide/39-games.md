@@ -167,9 +167,14 @@ A game that drives its own window, with its own swapchain, finds the same at the
 In a run without a window the script plays the devices. `ui.pointer_lock(true)` locks at once.
 
 ```uis
-motion 30 -10                 # moves the locked pointer
-key esc                       # lets it go
-keydown z code 26             # Z at the place of W (KC_W is usage 26), as on a French keyboard
+# moves the locked pointer
+motion 30 -10
+
+# lets it go
+key esc
+
+# Z at the place of W (KC_W is usage 26), as on a French keyboard
+keydown z code 26
 keyup z code 26
 pad connect 0 xbox Testpad
 pad press 0 a

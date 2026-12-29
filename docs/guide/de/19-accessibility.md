@@ -554,12 +554,15 @@ a11y expect table:"Preise" role table
 a11y expect table:"Preise" grid 3 2
 a11y expect link:"Start" url "https://example.org/"
 
-a11y expand treeitem:"Dokumente"          # wie ein Screenreader es aufklappt
+# wie ein Screenreader es aufklappt
+a11y expand treeitem:"Dokumente"
 expect treeitem:"Briefe" exists
 a11y expect treeitem:"Briefe" parent treeitem:"Dokumente"
 
 click "Ansage"
-a11y expect announced "Gespeichert"       # was ui.announce gesagt hat
+
+# was ui.announce gesagt hat
+a11y expect announced "Gespeichert"
 ```
 
 | Befehl | Was er tut |

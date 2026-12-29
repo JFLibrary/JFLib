@@ -349,9 +349,11 @@ and markers name the sides as the user sees them.
 A plain `drag` lasts 128 ms and never gets past the hold. Tell the script to hold longer:
 
 ```uis
-drag tab:"Eigenschaften" 460,200 hold 320     # hold, then drag
+# hold, then drag
+drag tab:"Eigenschaften" 460,200 hold 320
 
-down tab:"Eigenschaften"                      # the same in single steps
+# the same in single steps
+down tab:"Eigenschaften"
 wait 320
 move 460,200
 up

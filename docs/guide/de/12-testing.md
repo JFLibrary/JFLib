@@ -236,7 +236,8 @@ das. Den Hintergrund erklärt [GPU.md](../../GPU.md) unter „Ausgabe der UI“.
 
 ## Grundlagen der Skripte
 
-Ein Skript hat einen Befehl pro Zeile. Leere Zeilen und Zeilen, die mit `#` beginnen, werden übergangen. Eine Zeile darf
+Ein Skript hat einen Befehl pro Zeile. Leere Zeilen und Zeilen, die mit `#` beginnen, werden übergangen. Ein
+Kommentar braucht eine eigene Zeile: Hinter einem Befehl wird `#` als Teil des Befehls gelesen. Eine Zeile darf
 bis zu 16 KiB lang sein. Alle Positionen und Größen sind in DIP angegeben (geräteunabhängige Pixel), deshalb
 funktioniert ein Skript bei jeder Skalierung.
 
@@ -372,9 +373,14 @@ Bewegt den Mauszeiger in die Mitte des Ziels, drückt die Taste und lässt sie w
 | `MODIFIER` | `shift`, `ctrl`, `alt`, während des Klicks gedrückt | keine |
 
 ```uis
-click "Save"                      # der Normalfall
-click #120 r                      # rechte Taste
-click listitem:"Report" ctrl      # Strg + Klick, erweitert die Auswahl
+# der Normalfall
+click "Save"
+
+# rechte Taste
+click #120 r
+
+# Strg + Klick, erweitert die Auswahl
+click listitem:"Report" ctrl
 ```
 
 ### `rclick` und `dblclick`: Rechtsklick und Doppelklick
@@ -437,10 +443,17 @@ Drückt bei `FROM`, bewegt sich in kleinen Schritten zu `TO` und lässt dort los
 | `eraser P0 P1` | dasselbe mit dem Radiererende des Stifts | Maus |
 
 ```uis
-drag listitem:"A" listitem:"C"               # eine Liste umsortieren
-drag 40,40 300,200 20 shift                  # 20 Schritte mit gedrückter Umschalttaste
-drag tab:"Log" 600,400 hold 300              # 300 ms ruhen, dann bewegen
-drag 50,50 250,50 pen 20 90                  # ein Stiftstrich, der stärker wird
+# eine Liste umsortieren
+drag listitem:"A" listitem:"C"
+
+# 20 Schritte mit gedrückter Umschalttaste
+drag 40,40 300,200 20 shift
+
+# 300 ms ruhen, dann bewegen
+drag tab:"Log" 600,400 hold 300
+
+# ein Stiftstrich, der stärker wird
+drag 50,50 250,50 pen 20 90
 ```
 
 ### `wheel`: scrollen
@@ -459,10 +472,17 @@ wheel TARGET DY [DX] [fine|pixels] [MODIFIER...]
 | `MODIFIER` | während des Ereignisses gedrückt, zum Beispiel `ctrl` zum Zoomen | keine |
 
 ```uis
-wheel list:"Files" -120           # eine Raste nach unten
-wheel list:"Files" -360           # drei Rasten nach unten
-wheel canvas:"Page" 120 ctrl      # Strg + Mausrad: vergrößern
-wheel "Bereiche" -30 pixels       # ein Trackpad, 30 DIP
+# eine Raste nach unten
+wheel list:"Files" -120
+
+# drei Rasten nach unten
+wheel list:"Files" -360
+
+# Strg + Mausrad: vergrößern
+wheel canvas:"Page" 120 ctrl
+
+# ein Trackpad, 30 DIP
+wheel "Bereiche" -30 pixels
 ```
 
 ### `pointer`: zu Stift oder Finger wechseln
@@ -486,7 +506,9 @@ Legt fest, welche Art von Zeiger die folgenden Mausbefehle benutzen.
 
 ```uis
 pointer pen 60
-click 100,100          # ein Punkt mit 60 % Druck
+
+# ein Punkt mit 60 % Druck
+click 100,100
 pointer mouse
 ```
 
@@ -516,7 +538,9 @@ longpress TARGET [MS]
 
 ```uis
 tap "Save"
-longpress listitem:"Report"       # öffnet das Kontextmenü
+
+# öffnet das Kontextmenü
+longpress listitem:"Report"
 ```
 
 ### `swipe` und `flick`: wischen mit Schwung
@@ -537,10 +561,15 @@ die Geschwindigkeit und rollt weiter. Ein `wait` danach lässt sie ausrollen.
 | `hold` | der Finger ruht 100 ms, bevor er sich hebt, damit nichts weiterrollt | aus |
 
 ```uis
-swipe 200,400 200,100             # um 300 DIP scrollen, die Liste rollt weiter
+# um 300 DIP scrollen, die Liste rollt weiter
+swipe 200,400 200,100
 wait 1000
-swipe 200,400 200,100 hold        # dasselbe, aber genau dort anhalten
-flick list:"Files" 0 -200         # ein schneller Wisch nach oben
+
+# dasselbe, aber genau dort anhalten
+swipe 200,400 200,100 hold
+
+# ein schneller Wisch nach oben
+flick list:"Files" 0 -200
 ```
 
 ### `pinch` und `pan2`: zwei Finger
@@ -557,8 +586,11 @@ pan2 TARGET DX DY [MS]
 | `MS` | Dauer in Millisekunden | `300` |
 
 ```uis
-pinch canvas:"Map" 80 240         # Finger spreizen: vergrößern
-pan2 canvas:"Map" 100 0           # die Karte mit zwei Fingern verschieben
+# Finger spreizen: vergrößern
+pinch canvas:"Map" 80 240
+
+# die Karte mit zwei Fingern verschieben
+pan2 canvas:"Map" 100 0
 ```
 
 ### `finger`: einzelne Schritte eines Fingers
@@ -592,7 +624,9 @@ Drückt eine Taste oder Tastenkombination nach der anderen und lässt sie wieder
 
 ```uis
 key ctrl+s
-key tab tab enter                 # drei Tasten nacheinander
+
+# drei Tasten nacheinander
+key tab tab enter
 key ctrl+shift+f3
 ```
 
@@ -670,9 +704,13 @@ Die Taste bleibt bis `keyup` gedrückt. `shift`, `ctrl` und `alt` gelten dabei a
 ```uis
 keydown shift
 click listitem:"A"
-click listitem:"D"                # wählt A bis D aus
+
+# wählt A bis D aus
+click listitem:"D"
 keyup shift
-keydown ctrl++ char "+"           # Strg und + auf einer deutschen Tastatur
+
+# Strg und + auf einer deutschen Tastatur
+keydown ctrl++ char "+"
 ```
 
 All das sieht die App mit `ui.key_event_take`.
@@ -713,7 +751,9 @@ in dieser Zeit nichts, deshalb ist das Ergebnis immer gleich.
 
 ```uis
 click "Show details"
-wait 300                          # die Animation zu Ende laufen lassen
+
+# die Animation zu Ende laufen lassen
+wait 300
 expect "Details" exists
 ```
 
@@ -802,7 +842,9 @@ expect TARGET rect X Y W H
 ```uis
 expect slider:"Volume" value 40..60
 expect #210 text "Ready"
-expect "Save" rect * * * 36       # nur die Höhe zählt
+
+# nur die Höhe zählt
+expect "Save" rect * * * 36
 ```
 
 ### `expect token`, `expect pixel`, `expect same`: Farben und Bilder
@@ -823,7 +865,9 @@ expect same FILE.png [X Y W H]
 shot build/before.png
 click "Bold"
 click "Bold"
-expect same build/before.png      # an und wieder aus: nichts darf übrig bleiben
+
+# an und wieder aus: nichts darf übrig bleiben
+expect same build/before.png
 ```
 
 ### `expect theme` und `expect style`
@@ -1015,7 +1059,8 @@ wenn sein Median höchstens `MAX_US` ist. Es gibt bis zu drei Durchgänge, damit
 verdirbt.
 
 ```uis
-bench 300 anim 33000                      # 30 Bilder pro Sekunde müssen möglich sein
+# 30 Bilder pro Sekunde müssen möglich sein
+bench 300 anim 33000
 bench 60 wheel list:"Files" -120 16000
 ```
 

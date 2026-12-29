@@ -268,7 +268,9 @@ A run without a window records the full screen state. In a script you check and 
 
 ```uis
 expect window main fullscreen
-system fullscreen off               # the platform changed it: UIC_FULLSCREEN
+
+# the platform changed it: UIC_FULLSCREEN
+system fullscreen off
 expect window main windowed
 ```
 

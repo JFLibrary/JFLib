@@ -13,9 +13,12 @@ window freezes. This chapter shows how to move such work away and how to get its
 
 ## Wait without blocking the window
 
-Hand an `async` block to `ui.spawn`. It runs on the UI thread between two passes, and its blocking parts go to a
-pool of threads of their own. In `App::frame` you look whether it is done. You need no `UIC_WAKE` handler and no
+Hand an `async` block to `ui.spawn`. It runs on the UI thread between two passes. While it waits at an `.await`, the
+window goes on. In `App::frame` you look whether it is done. You need no `UIC_WAKE` handler and no
 shared place for the result.
+
+> **Warning:** A blocking call inside the block blocks the window. Use the functions of `plat::aio`, or hand the call to
+> `spawn_blocking` and `.await` it. Both work in a pool of threads of their own.
 
 ### Example: copy a file with progress
 
@@ -106,7 +109,8 @@ A `CancelToken` stops work from outside. It has `cancel`, `is_cancelled`, `check
 
 Names, mounts and permissions are those of the blocking calls. Writes are atomic like `plat::write_file`, see
 `plat::AtomicFile` in [VFS.md](../VFS.md). If a write is cancelled, fails or is dropped, the temporary file is removed
-and the old file stays.
+and the old file stays. An Android document (`content://`) is written in place at `commit`: until then it stays as it was,
+but a `commit` that fails can leave a part, which is completed when `content://` is next used.
 
 > **Warning:** Do not drop the future of a `Writer::write` before it ends. Its job may still be writing, so all
 > later writes and the commit fail.

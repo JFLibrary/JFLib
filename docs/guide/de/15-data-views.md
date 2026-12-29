@@ -349,9 +349,11 @@ und Marken nennen die Seiten so, wie der Benutzer sie sieht.
 Ein einfaches `drag` dauert 128 ms und kommt nie über das Halten hinaus. Sag dem Skript, dass es länger halten soll:
 
 ```uis
-drag tab:"Eigenschaften" 460,200 hold 320     # halten, dann ziehen
+# halten, dann ziehen
+drag tab:"Eigenschaften" 460,200 hold 320
 
-down tab:"Eigenschaften"                      # dasselbe in einzelnen Schritten
+# dasselbe in einzelnen Schritten
+down tab:"Eigenschaften"
 wait 320
 move 460,200
 up

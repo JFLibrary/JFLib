@@ -64,7 +64,9 @@ docsrs, for the targets and features its [package.metadata.docs.rs] names, with 
 (--docs-toolchain "" takes the default toolchain).  It never installs a toolchain or a target.
 """
 import argparse
+import functools
 import hashlib
+import importlib.util
 import json
 import os
 import posixpath
@@ -181,7 +183,7 @@ def guide_text(root=ROOT):
             return "#" + anchors[full].get(frag, frag) if full in anchors else None
         return link
     out = [rebase_links(texts[f], posixpath.dirname(f), "docs", (), between(f)) for f in files]
-    return "\n".join([out[0]] + [lower_headings(t) for t in out[1:]])
+    return "\n".join([out[0]] + [lower_headings(t, f) for f, t in zip(files[1:], out[1:])])
 
 
 def outside_code(text):
@@ -201,13 +203,32 @@ def outside_code(text):
 
 
 def heading_slugs(text):
-    """GitHub's anchors of the headings, without the numbers of repeated ones (site.py's slug)"""
-    return [re.sub(r"[^\w\- ]", "", re.sub(r"[`*]", "", ln.lstrip("#")).strip().lower()).replace(" ", "-")
-            for ln, plain in outside_code(text) if plain and HEADING.match(ln)]
+    """GitHub's anchors of the headings, without the numbers of repeated ones: site.py reads the heading
+    (indent, closing #s, links, escapes), so that both make the same anchors"""
+    site = site_tool()
+    return [site.slug(site.plain(site.ATX.match(ln).group(2) or "")) for ln, plain in outside_code(text)
+            if plain and HEADING.match(ln)]
 
 
-def lower_headings(text):
-    return "\n".join("#" + ln if plain and HEADING.match(ln) else ln for ln, plain in outside_code(text))
+@functools.cache
+def site_tool():
+    """tools/site.py as a module (`import site` is Python's own)"""
+    spec = importlib.util.spec_from_file_location("jflib_site", Path(__file__).resolve().with_name("site.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def lower_headings(text, name):
+    """every heading one level lower; ValueError for one of the last level, which would be none any more"""
+    out = []
+    for ln, plain in outside_code(text):
+        if plain and HEADING.match(ln):
+            if ln.lstrip(" ").startswith("######"):
+                raise ValueError(f"{name}: \"{ln.strip()}\": the guide in one file has every heading one level lower, use at most #####")
+            ln = re.sub(r"^( *)#", r"\1##", ln)
+        out.append(ln)
+    return "\n".join(out)
 
 
 # Markdown as rebase_links and lib/jflib/build.rs (absolute_links) read it, line by line: a fence opens a
@@ -252,7 +273,7 @@ def rebase_links(text, src, dst, beside=(), known=None):
         elif full == ".":
             new = up
         elif posixpath.dirname(full) == dst:
-            new = posixpath.basename(full)
+            new = posixpath.basename(full) + ("/" if path.endswith("/") else "")
         else:
             new = up + full + ("/" if path.endswith("/") else "")
         return new + hash_ + frag

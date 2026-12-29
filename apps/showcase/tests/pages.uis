@@ -1,0 +1,140 @@
+#!args --verify-dirty
+# every page of the gallery opens (cmd 9000 N, the order of src/pages.rs), with the code of all its
+# cards shown (cmd 9001 1): each code is cut from the page's source, a name without its markers
+# says so.  The heading of a page is its title, the navigation marks its entry.
+size 1280 820
+cmd 9002 1
+cmd 9001 1
+cmd 9000 0
+wait 50
+expect #200 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 1
+wait 50
+expect #201 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 2
+wait 50
+expect #202 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 3
+wait 50
+expect #203 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 4
+wait 50
+expect #204 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 5
+wait 50
+expect #205 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 6
+wait 50
+expect #206 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 7
+wait 50
+expect #207 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 8
+wait 50
+expect #208 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 9
+wait 50
+expect #209 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 10
+wait 50
+expect #210 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 11
+wait 50
+expect #211 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 12
+wait 50
+expect #212 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 13
+wait 50
+expect #213 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 14
+wait 50
+expect #214 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 15
+wait 50
+expect #215 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 16
+wait 50
+expect #216 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 17
+wait 50
+expect #217 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 18
+wait 50
+expect #218 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 19
+wait 50
+expect #219 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 20
+wait 50
+expect #220 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 21
+wait 50
+expect #221 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 22
+wait 50
+expect #222 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 23
+wait 50
+expect #223 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 24
+wait 50
+expect #224 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 25
+wait 50
+expect #225 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 26
+wait 50
+expect #226 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 27
+wait 50
+expect #227 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 28
+wait 50
+expect #228 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 29
+wait 50
+expect #229 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 30
+wait 50
+expect #230 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 31
+wait 50
+expect #231 selected
+expect text:"No code of this name in the sources" missing
+cmd 9000 32
+wait 50
+expect #232 selected
+expect text:"No code of this name in the sources" missing
+expect_nowarn
