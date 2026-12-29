@@ -24,6 +24,7 @@ input in build/cov_fuzz/artifacts/NAME.  Needs the nightly toolchain and cargo-f
 Exit code 1 on any finding."""
 import argparse
 import concurrent.futures
+import hashlib
 import os
 import re
 import shutil
@@ -162,8 +163,20 @@ def run_one(name, seconds, seeds_dir):
     text = p.stdout + p.stderr
     cov = re.findall(r"cov: (\d+) ft: (\d+) corp: (\d+)", text)
     execs = re.findall(r"stat::number_of_executed_units:\s*(\d+)", text)
+    return name, p.returncode, cov[-1] if cov else None, int(execs[-1]) if execs else 0, findings(name), text[-3000:]
+
+
+def findings(name):
+    """the inputs libFuzzer left for a target; one that was in its corpus (code that changed since) leaves it: the
+    corpus is stored where others may read it"""
+    art = OUT / "artifacts" / name
     found = sorted(f.name for f in art.iterdir() if f.name.startswith(("crash-", "timeout-", "oom-", "leak-", "slow-unit-")))
-    return name, p.returncode, cov[-1] if cov else None, int(execs[-1]) if execs else 0, found, text[-3000:]
+    sums = {f.rsplit("-", 1)[1] for f in found}         # (KIND-SHA1 of the input)
+    if sums:
+        for f in (OUT / "corpus" / name).iterdir():
+            if hashlib.sha1(f.read_bytes()).hexdigest() in sums:
+                f.unlink()
+    return found
 
 
 def minimize(name, seeds_dir):
@@ -172,7 +185,7 @@ def minimize(name, seeds_dir):
     before = len(list(corpus.iterdir()))
     shutil.rmtree(small, ignore_errors=True)
     small.mkdir()
-    p = subprocess.run([str(program()), "-merge=1", "-timeout=10", "-rss_limit_mb=2048", f"-artifact_prefix={small.parent}/.{name}.",
+    p = subprocess.run([str(program()), "-merge=1", "-timeout=10", "-rss_limit_mb=2048", f"-artifact_prefix={OUT / 'artifacts' / name}/",
                         str(small), str(corpus)], capture_output=True, text=True, errors="replace", env=environment(name, seeds_dir), cwd=ROOT)
     if p.returncode or not any(small.iterdir()):        # (the corpus stays as it was)
         shutil.rmtree(small)
@@ -192,13 +205,19 @@ def main():
     ap.add_argument("--private", action="store_true", help="name a finding by its target alone")
     a = ap.parse_args()
     names = [n for n in a.only.split(",") if n] or NAMES + FILES
-    k, n = (int(x) for x in a.shard.split("/"))
-    if not 1 <= k <= n:
-        sys.exit("cov_fuzz: --shard K/N with 1 <= K <= N")
-    names = names[k - 1::n]
     for n in names:
         if n not in NAMES + FILES:
             sys.exit(f"cov_fuzz: unknown target {n}")
+    part = re.fullmatch(r"(\d+)/(\d+)", a.shard)
+    if not part or not 1 <= int(part[1]) <= int(part[2]):
+        sys.exit("cov_fuzz: --shard K/N with 1 <= K <= N")
+    names = names[int(part[1]) - 1::int(part[2])]
+    if not sys.platform.startswith("linux"):
+        # (the test apps that write the first corpus are built for Linux)
+        out = [n for n in names if n in FILES and n not in FILE_GLOBS and not (OUT / "corpus" / n).is_dir()]
+        if out:
+            print("cov_fuzz: left out, their first corpus is written on Linux (copy build/cov_fuzz/corpus from there): " + ", ".join(out))
+            names = [n for n in names if n not in out]
     if shutil.which("cargo-fuzz") is None or subprocess.run(["cargo", "+nightly", "--version"], capture_output=True).returncode:
         sys.exit("cov_fuzz: needs the nightly toolchain and cargo-fuzz (rustup toolchain install nightly; cargo install cargo-fuzz)")
     OUT.mkdir(parents=True, exist_ok=True)
@@ -219,21 +238,26 @@ def main():
     if p.returncode:
         sys.stderr.write(p.stdout[-4000:] + p.stderr[-4000:])
         sys.exit("cov_fuzz: the fuzz targets did not build")
-    bad = 0
+    bad = {}
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
         for name, rc, cov, execs, found, tail in pool.map(lambda n: run_one(n, a.seconds, seeds_dir), names):
             files = len(list((OUT / "corpus" / name).iterdir()))
             line = f"  {name:<16} {execs:>12,} runs  corpus {files:>5}  " + (f"cov {cov[0]} ft {cov[1]}" if cov else "no coverage line")
             if found or rc not in (0,):
-                bad += 1
+                bad[name] = found
                 line += "  FINDING" + ("" if a.private else ": " + (", ".join(found) if found else f"exit {rc}"))
                 if not found and not a.private:
                     sys.stderr.write(tail)
             print(line, flush=True)
         if a.minimize:
             sizes = list(pool.map(lambda n: minimize(n, seeds_dir), names))
+            for n in names:             # (the merge runs every input once more)
+                new = [f for f in findings(n) if f not in bad.get(n, [])]
+                if new:
+                    bad[n] = bad.get(n, []) + new
+                    print(f"  {n:<16} FINDING while minimizing" + ("" if a.private else ": " + ", ".join(new)))
             print(f"  the corpora minimized: {sum(b for b, _ in sizes):,} files -> {sum(e for _, e in sizes):,}")
-    print("cov_fuzz: " + ("no finding" if not bad else f"{bad} target(s) with findings, inputs in {(OUT / 'artifacts').relative_to(ROOT)}"))
+    print("cov_fuzz: " + ("no finding" if not bad else f"{len(bad)} target(s) with findings, inputs in {(OUT / 'artifacts').relative_to(ROOT)}"))
     return 1 if bad else 0
 
 

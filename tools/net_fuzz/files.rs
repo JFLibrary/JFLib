@@ -180,6 +180,8 @@ fn picture(c: &img_core::Codec, d: &[u8]) {
     if let Some(s) = c.scan {
         let _ = s(d, &mut ImgMeta::default(), img_core::IMGD_ICC | img_core::IMGD_EXIF | img_core::IMGD_XMP);
     }
+    // (the format told by its first bytes, straight alpha on the first frame too)
+    let _ = img_core::io::decode_ex(d, Some(&dec(0, IMGD_STRAIGHT)), Some(&mut ImgMeta::default()));
 }
 
 fn exif(d: &[u8]) {
@@ -312,6 +314,8 @@ fn hyphen(d: &[u8]) {
 
 fn targets() -> Vec<(&'static str, Fun)> {
     use diagram_io::{vdx, vsdx};
+    // (what an SVG, a document or a PDF embeds is decoded through img_core's table of codecs)
+    img_all::use_all_codecs();
     let mut v: Vec<(&'static str, Fun)> = vec![
         ("zip", Box::new(zip)),
         ("cfb", Box::new(cfb)),
