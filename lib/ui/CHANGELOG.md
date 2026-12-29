@@ -33,6 +33,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Fixed
 
 - `popup_open_at` on an open popup: the columns for icons and check marks follow the rows of the new place; they kept those of the menu before
+- `StyleList::scrollbar_room` is not asked for a view without bars (`SC_NOBAR`) and not on a phone or a tablet: no bar is drawn there, the content keeps the whole width. Neither for a compact navigation pane, whose icons stay in its middle
+- `ui.grid_begin` and the hex view lay out their columns before the room of the scroll bar (`StyleList::scrollbar_room`): the last column ran under the bar
+- A menu, a drop-down list or a flyout too tall for its window: with a style that keeps the room of the scroll bar (netlab) the bar stood beside the flyout's frame; the frame is as much wider now and stays inside the window
+- The hex view in a mirrored window: its offsets began under the scroll bar at the left
 - `number_box_f`, `slider_f` and `prop_slider_f` with a minimum that is no multiple of the step snap to the multiples of the step and the minimum (1 .. 600 by 10: 1, 10, 20 ...); they counted from the minimum, so a typed 120 became 121, and 10 became 10.01 with a minimum of 0.01 -- with the keyboard as in scripts. Ranges whose minimum is a multiple of the step, or that are whole steps long (0.5 .. 10.5 by 1), are as before
 - `font_picker` and `font_dialog`: a typed size keeps its decimal (10.5 became 11); the arrow keys go by whole points from there
 - Windows: the frame DWM draws around a window (the caption of a window with the system's frame, Windows 11's border) stayed light in the dark theme. The OS windows ask DWM for frames as dark as the theme now (`plat::set_frame_dark`; the border's colour stays the system's, and where DWM has no dark frames nothing changes) and switch with it (`theme_set`, the system's setting, high contrast). A theme known before the main window is made (`AF_DARK` / `AF_LIGHT`, `--theme`, the system's setting with high contrast and `jfgui_THEME`, which are read before the window on Windows now) gives it its frame before it is shown; one `App::init` chooses (a saved theme) comes after the window is shown, so its first frame can still be light.
@@ -49,6 +53,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Test scripts: while a button is down, `move`, `up` and a further `down` stay with the window of the press, as the system's pointer does and as `drag` has it. Over another window they went to that one before, and the widget pressed first stayed pressed. When the window of the press closes, the pointer is free
 - Test scripts: `down` and `up` fail with a word they do not know (`down "x" foo` pressed the left button) and with a target after the button (`down r "Save"` pressed where the pointer was)
 - Test scripts: `click`, `rclick` and `move` fail with a word they do not know, as `down`, `up` and `dblclick` do: `click "x" foo` pressed the left button, `rclick` and `move` ignored the rest of the line. A modifier is a whole word: `click "x" ctrl+shift` held Ctrl only and fails now, also in `dblclick`, `drag`, `wheel` and `bench` (write `ctrl shift`); so are `right`, `middle`, `pen` and `eraser` of `drag`, where `right+shift` lost Shift
+- A session with `--agent-json` or `--agent-mcp` has nothing but responses on standard output: what a headless run prints instead of doing it (`sound: ...`, `tray: ...`, `taskbar: ...`, `ui_open_url: ...`) and what the app writes with `plat::write_stdout` goes to standard error, from before `App::init` on; it stood between the JSON lines before
 - A focused widget with `HB_KEYS` keeps Alt, Alt+mnemonic and F10 too: the menu bar took them
 
 ## [0.2.2] - 2026-12-02

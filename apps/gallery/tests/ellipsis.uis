@@ -1,6 +1,6 @@
 # TX_ELLIPSIS (U1): texts cut with "…" at their placed width; the semantic record keeps the
 # whole text (selectors still match it) with value 1 when the text is cut
-size 1000 3000
+size 1012 3000
 theme light
 expect text:"Eine sehr lange Beschreibung, die nicht in die Breite passt" value 1
 expect text:"Eine sehr lange Beschreibung, die nicht in die Breite passt" rect 24 2773 120 20
@@ -10,7 +10,7 @@ expect text:"Kurzer Text" value 0
 expect text:"Farbpinsel: Klicken und ziehen, um mit der Primärfarbe zu malen, Rechtsklick für die Sekundärfarbe." value 0
 expect text:"800 × 600" rect 922 2805 54 16
 shot build/gal_ellipsis_wide.png 0 2760 1000 70
-size 500 3000
+size 512 3000
 expect text:"Farbpinsel: Klicken und ziehen, um mit der Primärfarbe zu malen, Rechtsklick für die Sekundärfarbe." value 1
 expect text:"800 × 600" rect 422 2805 54 16
 shot build/gal_ellipsis_narrow.png 0 2760 500 70

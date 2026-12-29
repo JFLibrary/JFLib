@@ -4,7 +4,7 @@
 # 2`: the gallery's test hook holds Ctrl, 1 Shift), Shift+wheel and a drag on the axis pan,
 # Shift+drag selects a range, the playhead's time drags it, + / - zoom, PgUp / PgDn page, a
 # double click on the axis shows the whole span
-size 1440 960
+size 1452 960
 wait 50
 click "Simulation"
 wait 50

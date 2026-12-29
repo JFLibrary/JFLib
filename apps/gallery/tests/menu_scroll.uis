@@ -1,0 +1,22 @@
+#!args --verify-dirty
+# a menu too tall for its window scrolls; its bar has room beside the rows (StyleList::scrollbar_room,
+# WinUI 12 DIP) and lies inside the frame: 4 + 276 + 4 DIP and the bar's 12, the rows as wide as ever
+size 700 160
+theme light
+wait 100
+click menu:"Datei"
+wait 400
+expect menuitem:"Neu" rect 8 4 276 32
+# the thumb (293 .. 295, near the top) is there, the frame (4 .. 300) goes on right of it
+expect pixel 294 40 #8A8A8A
+expect pixel 290 110 #F9F9F9
+expect pixel 297 110 #F9F9F9
+key esc
+wait 400
+# at the window's edge the frame with the bar stays inside: 298 - 296 = 2, the rows 4 further
+size 298 160
+wait 50
+click menu:"Datei"
+wait 400
+expect menuitem:"Neu" rect 6 4 276 32
+expect_nowarn

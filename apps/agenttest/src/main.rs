@@ -1280,8 +1280,123 @@ fn runtime_lifecycle_checks(checks: &mut Checks) {
     checks.check("runtime_drop_keeps_single_exit", exits.get() == 1);
 }
 
+/// an app that prints wherever it can: in App::init, with plat::write_stdout, and by all that a headless run prints
+/// instead of doing it (`--noisy --agent-json`, started by stdout_checks)
+struct Noisy;
+
+const NOISY_BUTTON: u32 = 7;
+const NOISY_LINES: [&str; 7] = [
+    "noisy: init",
+    "noisy: click",
+    "sound: information",
+    "tray: ",
+    "taskbar: ",
+    "ui_open_url: https://example.org",
+    "ui_open_folder: /tmp",
+];
+
+impl ui::App for Noisy {
+    fn init(&mut self, _ui: &mut ui::Ui) -> bool {
+        plat::write_stdout(b"noisy: init\n");
+        true
+    }
+    fn frame(&mut self, ui: &mut ui::Ui) {
+        if ui.button(NOISY_BUTTON, "Noise") & ui::EV_ACT != 0 {
+            plat::write_stdout(b"noisy: click\n");
+            ui.beep(plat::audio::SOUND_INFO);
+            ui.notify("Noise", "a notification", None);
+            ui.taskbar_progress(plat::taskbar::TaskbarProgress::Normal(0.5));
+            ui.open_url("https://example.org");
+            ui.open_folder("/tmp");
+        }
+    }
+}
+
+/// a whole request into the child's stdin, 5 s at most -> it is in
+fn send(child: &mut plat::process::Child, mut request: &[u8]) -> bool {
+    let deadline = plat::time_us() + 5_000_000;
+    while !request.is_empty() && plat::time_us() < deadline {
+        match child.write_stdin(request) {
+            Ok(Some(n)) => request = &request[n..],
+            Ok(None) => plat::sleep_ms(2),
+            Err(_) => return false,
+        }
+    }
+    request.is_empty()
+}
+
+/// a session over the real pipes: this program started again as the noisy app.  Each line on its stdout is a response,
+/// what the app and the library print is on its stderr
+fn stdout_checks(checks: &mut Checks) {
+    let Some(exe) = plat::current_exe() else {
+        return checks.check("stdout_own_program", false);
+    };
+    // (jfgui_SOUNDS=0 of whoever runs the suite would leave the sound's line out)
+    let env = [("jfgui_SOUNDS", Some("1"))];
+    let command = plat::process::Command { program: &exe, args: &["--noisy", "--agent-json"], cwd: None, env: &env };
+    let Ok(mut child) = command.spawn() else {
+        return checks.check("stdout_session_starts", false);
+    };
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let deadline = plat::time_us() + 20_000_000;
+    // both pipes read until stdout has that many whole lines, or (None) until both have ended
+    let mut read = |child: &mut plat::process::Child, lines: Option<usize>| {
+        let mut buffer = [0u8; 4096];
+        let mut ended = [false; 2];
+        while plat::time_us() < deadline {
+            let mut idle = true;
+            for (k, bytes) in [&mut out, &mut err].into_iter().enumerate() {
+                match if k == 0 { child.read_stdout(&mut buffer) } else { child.read_stderr(&mut buffer) } {
+                    Ok(Some(0)) | Err(_) => ended[k] = true,
+                    Ok(Some(n)) => {
+                        bytes.extend_from_slice(&buffer[..n]);
+                        idle = false;
+                    }
+                    Ok(None) => {}
+                }
+            }
+            if ended == [true; 2] || lines.is_some_and(|n| out.iter().filter(|b| **b == b'\n').count() >= n) {
+                break;
+            }
+            if idle {
+                plat::sleep_ms(2);
+            }
+        }
+        String::from_utf8_lossy(&out).into_owned()
+    };
+    let mut sent = send(&mut child, b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"state/inspect\",\"params\":{}}\n");
+    let state = if sent { read(&mut child, Some(1)) } else { String::new() };
+    // the revision the click needs: of the first response, wherever that line is
+    let revision = state.lines().find_map(|l| json::parse(l.as_bytes()).ok())
+        .and_then(|v| v.get("result")?.get("revision")?.as_u64()).unwrap_or(0);
+    let click = format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"actions/execute\",\"params\":{{\"action\":\"ui.click\",\"input\":{{\"id\":{NOISY_BUTTON}}},\"expectedRevision\":{revision}}}}}\n"
+    );
+    sent = sent && send(&mut child, click.as_bytes());
+    checks.check("stdout_requests_sent", sent);
+    if sent {
+        read(&mut child, Some(2));
+    }
+    child.close_stdin();
+    let stdout = read(&mut child, None);
+    let stderr = String::from_utf8_lossy(&err).into_owned();
+    let ids: Vec<Option<u64>> = stdout.lines()
+        .map(|l| json::parse(l.as_bytes()).ok().filter(|v| v.get("result").is_some()).and_then(|v| v.get("id")?.as_u64()))
+        .collect();
+    checks.check("stdout_only_responses", ids == [Some(1), Some(2)]);
+    if ids != [Some(1), Some(2)] {
+        plat::write_stdout(format!("  revision {revision}, stdout:\n{stdout}\n").as_bytes());
+    }
+    for line in NOISY_LINES {
+        checks.check(&format!("stderr_has {line}"), stderr.lines().any(|l| l.starts_with(line)));
+    }
+}
+
 fn main() -> i32 {
     let args = plat::args();
+    if args.iter().any(|arg| arg == "--noisy") {
+        return ui::run(&ui::AppDesc { title: "Noisy", w: 200, h: 100, ..ui::AppDesc::NONE }, &mut Noisy, &style::STYLE);
+    }
     if args.iter().any(|arg| arg == "--ipc-server") {
         let mut dispatcher = Dispatcher::new();
         dispatcher.set_enabled(true);
@@ -1338,6 +1453,7 @@ fn main() -> i32 {
     framing_checks(&mut checks);
     rpc_checks(&mut checks);
     runtime_lifecycle_checks(&mut checks);
+    stdout_checks(&mut checks);
     plat::write_stdout(
         format!(
             "agenttest: {} checks, {} failures\n",

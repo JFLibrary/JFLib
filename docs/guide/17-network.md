@@ -111,7 +111,7 @@ match client.get(&url, &Headers::new()) {
 
 `Client::new()` alone speaks http. The connector adds https, here with the certificate authorities the operating
 system trusts. `trust::system_connector_h2` offers HTTP/2 as well, and `Client::quic` with `trust::system_quic` tries
-HTTP/3 first.
+HTTP/3 first. Both are for `Client` alone: a `Session` (below) speaks HTTP/1.1 only, so give it the connector above.
 
 > **Note:** These calls block. In an app with a window use `request_async` or `download`, which run on the pool
 > for blocking work, or a [thread](09-threads.md) of your own.

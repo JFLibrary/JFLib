@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [process_pty.rs](#platprocess_ptyrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_crash.rs (Windows)](#platwin_crashrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [process_pty.rs](#platprocess_ptyrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [stdout.rs](#platstdoutrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_crash.rs (Windows)](#platwin_crashrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -419,6 +419,8 @@ Command line (every app):
   --shot FILE.png     headless: render the first frame, write a PNG, exit
   --script FILE       headless: run a UI test script (auto.rs)
   --dump              headless: print the widget tree (JSON lines) after --shot
+  --agent-json, --agent-mcp   headless: an agent's session over stdin and stdout (agent.rs);
+                      plat::write_stdout goes to stderr until the process ends (println! does not)
   --size WxH          client size in DIP (default: the AppDesc)
   --scale PERCENT     headless scale (100 = 96 dpi)
   --theme light|dark  force a theme (default: AppDesc flags, else the system)
@@ -2788,10 +2790,11 @@ list -- scroll views, scroll bars, lists, tabs and expanders (WinUI 3 style)
        PAD_n ...  Mouse wheel (the system's lines of 16 DIP per notch -- 48 DIP with three --
        smooth; a touchpad's pixels at once), overlay scroll bars (2 DIP, 6 DIP
        while pointed at, draggable thumb, click on the track pages), Tab focus is scrolled
-       into view.  A style whose bars stay visible (netlab) keeps their room free right of
-       the content of a view that scrolls only vertically, always, so nothing moves when
-       the bar comes (StyleList::scrollbar_room; views that also scroll sideways keep
-       floating bars).
+       into view.  JFLib's styles keep their bar's room free right of the content of a view
+       that scrolls only vertically, overflowing or not, so nothing moves when the bar comes
+       (StyleList::scrollbar_room; a style without it, 0, has bars that float over the
+       content).  No room: SC_NOBAR, views that also scroll sideways, a compact navigation
+       pane, phones and tablets.
   scroll_end()
   scroll_to(id, x, y)                    jump to a position in DIP (-1 keeps that axis)
   scroll_pos(id) -> (x, y)               current position in DIP
@@ -5543,8 +5546,9 @@ the widget families are being ported; a finished style overrides every function.
   - `fn scrollbar_min_thumb(&self, _ui: &mut Ui) -> i32`
   - `fn scrollbar_room(&self, _ui: &mut Ui) -> i32`
     room a view that scrolls only vertically keeps free right of its content for the bar,
-    overflowing or not, so the content ends before a bar that stays visible (px; 0 = the
-    bar floats over the content)
+    overflowing or not, so the content ends before a bar that stays visible (px; mostly
+    scrollbar_thickness; 0 = the bar floats over the content).  Not asked for SC_NOBAR views,
+    a compact navigation pane and on phones and tablets
   - `fn scrollbar(&self, _ui: &mut Ui, _sp: &Sp)`
     flags 1 = vertical, value expansion 0..256, s[0] track start, s[1] thumb length,
     value2 thumb offset (px)
@@ -12053,8 +12057,8 @@ the left button, no context menu: a canvas); if it moves after that, the same de
 finger left, the hover goes.
 
 With a finger (and at the start on Android, and in a phone's browser) there are no scroll bars:
-no pixels and no hit box in sbar_core, the room they would have stays, so nothing jumps; a mouse
-brings them back.  ui.touch_drag() marks a rectangle whose hit box is someone else's (the handle
+no pixels and no hit box in sbar_core, the room they would have stays, so nothing jumps (a phone or
+a tablet has none: list.rs, scr_room); a mouse brings them back.  ui.touch_drag() marks a rectangle whose hit box is someone else's (the handle
 inside a list row); widgets that need the finger say so themselves (HB_GRAB_*, the shape of their
 cursor, touch_grab).
 ```
@@ -13273,8 +13277,10 @@ LINE_LIMIT: usize = 1_048_576
   Finish a stream; a final nonempty record need not end in a newline.
 
 - **`fn serve_stdio(mut process: impl FnMut(&[u8]) -> Option<String>) -> i32`**
-  Run an explicitly selected stdio session. Only protocol responses reach stdout;
-  stream failures are reported on stderr. Application startup must select this path.
+  Run an explicitly selected stdio session. stdout is for protocol responses: what the program
+  writes with `plat::write_stdout` meanwhile goes to stderr, where stream failures are reported
+  too. `println!` of a program with std and `rt::os::write_stdout` go past that and must not be
+  used in a session. Application startup must select this path.
 
 ### `agent_io/src/ipc.rs`
 
@@ -31743,7 +31749,7 @@ but dl_sym and dl_close (a symbol of a library loaded at run time is the caller'
 
 Re-exports: `rt::os::exit`
 
-Re-exports: `rt::os::{write_stderr, write_stdout}`
+Re-exports: `rt::os::write_stderr`
 
 Re-exports: `rt::{VERSION, VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH}`
 
@@ -32255,8 +32261,9 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
             WSARecvMsg (Windows)
   interfaces() -> [Interface { index, name, up, loopback, multicast, addrs: [(ip, prefix)] }]
             Windows GetAdaptersAddresses (FriendlyName, OnLinkPrefixLength); Linux and
-            Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, /proc/net/if_inet6; Apple
-            getifaddrs.  Interface::on_link(ip, scope), ipv4(); in_prefix(ip, net, len)
+            Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, IPv6 from /proc/net/if_inet6
+            (Linux) and Bionic's getifaddrs (Android); Apple getifaddrs.
+            Interface::on_link(ip, scope), ipv4(); in_prefix(ip, net, len)
   MDNS_PORT, MDNS_V4, MDNS_V6, is_mdns_group(addr): mDNS's port and groups
   UnixListener::bind(path) / accept() / accept_timeout(ms); connect_unix(path, timeout_ms)
             (bind removes only a socket file nobody listens on; the drop only its own)
@@ -32274,11 +32281,12 @@ Windows', Linux's, Apple's and Android's; the browser has WebSocket instead (web
 page's WebSocket through the JS host, net.connect checked on the URL's host and port).
 
 Android (docs/ANDROID.md AN2) takes the Linux sockets with rt::kernel's numbers, names through
-Bionic's getaddrinfo (there is no /etc/resolv.conf), interfaces without netlink and without MAC
-addresses.  An app whose manifest lacks android.permission.INTERNET gets no IPv4 or IPv6 socket:
-socket() answers EACCES where the kernel checks the group inet, EPERM where netd's eBPF program
-checks (Android 15 on the emulator).  Either becomes NetErrorKind::Denied with that code and a
-word on the manifest (NetError::no_internet; a lookup that fails checks for it as well).
+Bionic's getaddrinfo (there is no /etc/resolv.conf), interfaces without netlink of our own (the IPv6
+addresses through Bionic's getifaddrs) and without MAC addresses.  An app whose manifest lacks
+android.permission.INTERNET gets no IPv4 or IPv6 socket: socket() answers EACCES where the kernel
+checks the group inet, EPERM where netd's eBPF program checks (Android 15 on the emulator).
+Either becomes NetErrorKind::Denied with that code and a word on the manifest
+(NetError::no_internet; a lookup that fails checks for it as well).
 
 The app's permissions (policy.rs, net.connect / net.listen) are checked before connect,
 bind, send_to and a name lookup; Unix sockets follow the file rules (fs.write on the path).
@@ -33177,6 +33185,27 @@ Android libc's kill; the browser has no processes.
   still counts on Linux, Apple and Android until it is reaped (`process::Child::try_wait`
   keeps it, dropping the `Child` reaps it).  Inside a Flatpak sandbox only the sandbox's own
   processes are seen (its PID namespace).  0 is never a process; the browser has none (false).
+
+### `plat/stdout.rs`
+
+Source: [`lib/plat/stdout.rs`](../../../lib/plat/stdout.rs)
+
+```text
+stdout -- standard output, and who has it: the program, or a protocol spoken over it
+
+  write_stdout(bytes)      text to standard output; to standard error while a protocol has it
+  ProtocolStdout::begin()  (agent_io::serve_stdio, the UI's --agent-json / --agent-mcp) while one lives
+                           standard output belongs to the protocol, whose lines only ::write writes
+
+Whatever prints goes through write_stdout -- the dry runs of a run without a window ("sound: ...",
+"tray: ..."), the app itself -- so no line of theirs gets between two responses.  println! of a program
+with std and rt::os::write_stdout go past it.
+```
+
+- **`fn write_stdout(b: &[u8])`**
+  Write bytes to standard output, or to standard error while a protocol has standard output: during
+  `agent_io::serve_stdio`, and in an app started with --agent-json or --agent-mcp from before
+  `App::init` until the process ends
 
 ### `plat/hosted.rs`
 
@@ -37209,7 +37238,8 @@ Bounded control-channel IO primitives. Only explicitly enabled callers read stdi
 
 - **`fn read_stdin(bytes: &mut [u8]) -> Result<usize, u32>`** *(Windows)*
   Read bytes from the process standard input. Zero denotes clean EOF.
-  Diagnostics use `write_stderr`; protocol responses use `write_stdout`.
+  Diagnostics use `write_stderr`. The responses of an agent session are `agent_io::serve_stdio`'s
+  to write: `write_stdout` goes to stderr while it runs.
 
 - **`fn read_stdin(bytes: &mut [u8]) -> Result<usize, u32>`** *(Linux)*
   Read bytes from the process standard input, retrying interrupted system calls and waiting

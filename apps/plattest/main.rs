@@ -1369,6 +1369,12 @@ fn t_files(t: &mut T) {
         plat::mkdir(&t.subp("ln/lib"));
         let made = plat::fs::symlink("../lib/x", &t.subp("ln/bin/x"), false);
         t.check(made && plat::fs::read_link(&t.subp("ln/bin/x")).as_deref() == Some("../lib/x"), "files: a symlink to ../lib/x without rules");
+        // plat_delete takes the link, not what it leads to: here nothing (ln/lib/x), then a folder with a file
+        let gone = plat::delete(&t.subp("ln/bin/x")) && plat::fs::read_link(&t.subp("ln/bin/x")).is_none();
+        t.write_small("ln/lib/f", b"x");
+        let to_dir = plat::fs::symlink("../lib", &t.subp("ln/bin/d"), true);
+        let gone_too = plat::delete(&t.subp("ln/bin/d")) && plat::fs::read_link(&t.subp("ln/bin/d")).is_none();
+        t.check(gone && to_dir && gone_too && plat::file_exists(&t.subp("ln/lib/f")) == 1, "files: plat_delete of a link: the link goes, a folder it leads to stays");
     }
     // ---- system directories
     let td = plat::temp_dir();

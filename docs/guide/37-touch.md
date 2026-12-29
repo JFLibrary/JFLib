@@ -137,7 +137,7 @@ drags instead of scrolling. `apps/androidGallery/pg_lists.rs` shows it. Apps oth
 and in a browser with `pointer: coarse` it is true from the first frame on.
 
 In this mode there are no scroll bars of any kind, also none from `ui.scrollbar`. The room they would take stays, so
-nothing jumps. A real mouse brings them back, also over DeX or USB, and its wheel on Android counts too.
+nothing jumps; on a phone or a tablet (`ui.mobile()`) a view keeps none. A real mouse brings them back, also over DeX or USB, and its wheel on Android counts too.
 
 ## Move and resize windows
 

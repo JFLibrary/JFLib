@@ -71,27 +71,63 @@ impl Default for S {
 #[derive(Default)]
 struct Calc {
     text: String,
+    // the exact number behind a shown result; None while the text is being typed
+    val: Option<f64>,
     acc: f64,
     op: Option<char>,
-    fresh: bool,
+    // an operator was pressed and no operand since: the next operator only replaces it
+    waits: bool,
+}
+
+// 15 significant digits, as many as an f64 always holds; the rest of its digits say nothing
+fn number(v: f64) -> String {
+    if !v.is_finite() {
+        return String::from("Error");
+    }
+    // + 0.0: no "-0"
+    let s = format!("{:.14e}", v + 0.0);
+    let (m, e) = s.split_once('e').unwrap_or((&s, "0"));
+    let exp: i32 = e.parse().unwrap_or(0);
+    let short = |s: &str| String::from(if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.') } else { s });
+    if (-6..15).contains(&exp) {
+        short(&format!("{:.*}", (14 - exp) as usize, v + 0.0))
+    } else {
+        format!("{}e{exp}", short(m))
+    }
+}
+
+// the power of ten of v's first digit
+fn exp10(v: f64) -> i32 {
+    format!("{v:e}").split_once('e').and_then(|(_, e)| e.parse().ok()).unwrap_or(0)
+}
+
+// a + b to the 15th digit of the larger one: 100.1 - 100 is 0.1 and 0.1 + 0.2 - 0.3 is 0, what an
+// f64 has below that is the rounding of its binary digits
+fn sum(a: f64, b: f64) -> f64 {
+    let r = a + b;
+    if r == 0.0 || !r.is_finite() {
+        return r;
+    }
+    let digits = exp10(r) - exp10(a.abs().max(b.abs())) + 14;
+    if digits < 0 { 0.0 } else { format!("{r:.*e}", digits as usize).parse().unwrap_or(r) }
 }
 
 impl Calc {
     fn value(&self) -> f64 {
-        self.text.parse().unwrap_or(0.0)
+        self.val.unwrap_or_else(|| self.text.parse().unwrap_or(0.0))
     }
 
     fn show(&mut self, v: f64) {
-        let s = format!("{v:.8}");
-        self.text = if v.is_finite() { String::from(s.trim_end_matches('0').trim_end_matches('.')) } else { String::from("Error") };
-        self.fresh = true;
+        self.text = number(v);
+        self.val = Some(v);
+        self.waits = false;
     }
 
     fn settle(&mut self) {
         let v = self.value();
         let r = match self.op {
-            Some('+') => self.acc + v,
-            Some('−') => self.acc - v,
+            Some('+') => sum(self.acc, v),
+            Some('−') => sum(self.acc, -v),
             Some('×') => self.acc * v,
             Some('÷') => self.acc / v,
             _ => v,
@@ -103,28 +139,42 @@ impl Calc {
     fn key(&mut self, k: &str) {
         match k {
             "C" => *self = Calc::default(),
+            // the sign of what is typed, which goes on after it
+            "±" if self.val.is_none() => {
+                if self.text.starts_with('-') {
+                    self.text.remove(0);
+                } else if !self.text.is_empty() {
+                    self.text.insert(0, '-');
+                }
+            }
             "±" => self.show(-self.value()),
             "%" => self.show(self.value() / 100.0),
+            // only what is typed: a result is no text to shorten ("4.3e109")
             "Del" => {
-                self.text.pop();
+                if self.val.is_none() {
+                    self.text.pop();
+                    if self.text == "-" {
+                        self.text.clear();
+                    }
+                }
             }
             "=" => {
                 self.settle();
                 self.op = None;
             }
             "+" | "−" | "×" | "÷" => {
-                if !self.fresh || self.op.is_none() {
+                if !self.waits {
                     self.settle();
                 }
                 self.op = k.chars().next();
-                self.fresh = true;
+                self.waits = true;
             }
             _ => {
-                if self.fresh {
+                if self.val.take().is_some() {
                     self.text.clear();
-                    self.fresh = false;
                 }
-                if self.text.len() < 14 && !(k == "." && self.text.contains('.')) {
+                self.waits = false;
+                if self.text.trim_start_matches('-').len() < 14 && !(k == "." && self.text.contains('.')) {
                     self.text.push_str(k);
                 }
             }
@@ -430,7 +480,15 @@ impl S {
             W_CALC => {
                 ui.box_begin(0, BOX_V | pad(10), 8);
                 let shown = if self.calc.text.is_empty() { "0" } else { self.calc.text.as_str() };
-                ui.text(TS_TITLE | TX_RIGHT, shown);
+                // a long number in smaller type, on a line of the same height: the keys stay put
+                let line = ui.ts_line(TS_TITLE);
+                let r = ui.place(0, line);
+                let ts = [TS_TITLE, TS_SUBTITLE].into_iter().find(|&ts| {
+                    ui.ts_font(ts);
+                    ui.text.width(shown) <= r[2]
+                });
+                ui.next_rect_px(r[0], r[1], r[2], r[3]);
+                ui.text(ts.unwrap_or(TS_BODY_STRONG | TX_ELLIPSIS) | TX_RIGHT, shown);
                 for (r, keys) in KEYS.chunks(4).enumerate() {
                     ui.next_size(-1, -1);
                     ui.box_begin(0, BOX_H, 6);

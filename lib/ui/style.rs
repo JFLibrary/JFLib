@@ -428,8 +428,9 @@ pub trait StyleList {
         0
     }
     /// room a view that scrolls only vertically keeps free right of its content for the bar,
-    /// overflowing or not, so the content ends before a bar that stays visible (px; 0 = the
-    /// bar floats over the content)
+    /// overflowing or not, so the content ends before a bar that stays visible (px; mostly
+    /// scrollbar_thickness; 0 = the bar floats over the content).  Not asked for SC_NOBAR views,
+    /// a compact navigation pane and on phones and tablets
     fn scrollbar_room(&self, _ui: &mut Ui) -> i32 {
         0
     }

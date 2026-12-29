@@ -15,7 +15,8 @@ What the output holds (the table DOCS below sets the pages, their titles, groups
   * index.html: the docs' start page, made from DOCS; de/index.html: the same in German.
   * one page per Markdown file of DOCS at its path with .html, without a leading docs/ (site_path:
     docs/STYLES.md -> STYLES.html; README.md -> README.html).  Pages that exist in German only say
-    so above their text.
+    so above their text.  While CHANGELOG.md has entries under [Unreleased], the start pages and the
+    pages of STATE_GROUPS say above their text that they may be ahead of the last release (last_release).
   * docs/GUIDE.md: GUIDE.html, the guide's introduction and contents; docs/guide/NN-name.md, its
     chapters: guide/NN-name.html.  A chapter above GUIDE_PAGE_LIMIT gets one page per ## section
     (guide/NN-section.html), the chapter's page keeps its introduction and lists them.  The
@@ -90,6 +91,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import changelog  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/JFLibrary/JFLib"
 BRANCH = "main"
@@ -125,6 +130,7 @@ MOVED = {
     "guide/31-svg-images-and-the-image-viewer": "31-images",
     "guide/32-markdown-html-viewer-and-lists-with-rows-of-different-height": "32-documents-and-lists",
     "guide/33-sound-streams-short-sounds-the-system-s-sounds-the-microphon": "33-sound",
+    "guide/33-sound-streams-short-sounds-the-system-s-sounds": "33-sound",        # in the docs of 0.2.2
     "guide/34-app-themes-and-the-style-at-run-time": "34-app-themes",
     "guide/35-windows-inside-an-area-a-taskbar-and-full-screen": "35-inner-windows",
     "guide/36-sensors-and-location-plat-sensors": "36-sensors",
@@ -183,6 +189,7 @@ DOCS = [
      "Ported code, Unicode data, fonts, and artwork with their copyright holders and licenses"),
 ]
 GROUPS = ["Start", "Guide", "Reference", "Apps", "Project"]
+STATE_GROUPS = ("Start", "Guide", "Reference")     # their pages say that they may be ahead of the last release
 # the title and the line of every document of DOCS on the German pages
 GERMAN = {
     "README.md": ("README", "Voraussetzungen, erste Schritte und wie das Repository aufgebaut ist"),
@@ -234,6 +241,7 @@ UI = {
         "home-h1": "The JFLib <em>docs.</em>",
         "home-lede": 'How to build apps with JFLib, and every function and type of the library. For what it can do, without '
                      'code, go to the <a href="{site}features.html">features</a>.',
+        "state": 'Development version: release {version} may not have all of this yet. <a href="{log}">What is new{badge}</a>',
         "home-guides": "Guides and references", "home-apps": "Apps",
         "groups": {}, "overview": "Overview", "sections": "Sections", "chapter": "In this chapter",
         "anchor": "Link to this section", "crumbs": "Breadcrumb", "nav": "Documentation", "drawer": "Navigation",
@@ -256,6 +264,7 @@ UI = {
         "home-lede": 'Wie du Apps mit JFLib schreibst, und jede Funktion und jeder Typ der Bibliothek. Was sie kann, ohne '
                      'Code, steht unter <a href="{site}features.html">Funktionen</a>. Seiten mit der Marke „en“ gibt es '
                      'nur auf Englisch.',
+        "state": 'Entwicklungsstand: Manches davon kann Version {version} noch nicht. <a href="{log}">Was neu ist{badge}</a>',
         "home-guides": "Handbuch und Referenzen", "home-apps": "Apps",
         "groups": {"Start": "Start", "Guide": "Handbuch", "Reference": "Referenz", "Apps": "Apps", "Project": "Projekt"},
         "overview": "Übersicht", "sections": "Abschnitte", "chapter": "In diesem Kapitel",
@@ -1051,6 +1060,7 @@ class Site:
         self.main = {}              # src -> its first page
         self.images = {}            # repository path of every image shown -> (width, height)
         self.errors, self.notes = [], []
+        self.ahead = last_release((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
         self.links = 0
         self.files = []             # what was written (site paths)
 
@@ -1305,14 +1315,21 @@ class Site:
         def caps(rows):
             return '<div class="caps">%s</div>' % "".join(
                 '<a class="cap" href="%s"><b>%s%s</b><span>%s</span></a>' % entry(e) for e in rows if e[0] not in tiled)
-        home.body = ('<section class="page-hero"><div class="wrap"><h1>%s</h1><p class="lede">%s</p><div class="tiles">%s</div>'
+        home.body = ('<section class="page-hero"><div class="wrap"><h1>%s</h1><p class="lede">%s</p>%s<div class="tiles">%s</div>'
                      '</div></section>\n<section class="hub"><div class="wrap"><h2>%s</h2>%s<h2>%s</h2>%s</div></section>'
-                     % (words["home-h1"], words["home-lede"].format(site=attr(website_root(home))), "".join(tiles),
+                     % (words["home-h1"], words["home-lede"].format(site=attr(website_root(home))), self.state(home), "".join(tiles),
                         words["home-guides"], caps(e for e in DOCS if e[2] != "Apps"),
                         words["home-apps"], caps(e for e in DOCS if e[2] == "Apps")))
         home.desc = words["home-desc"]
         home.title = words["home-title"]
         return home
+
+    def state(self, page):
+        """the line that says that the docs may be ahead of the last release, or nothing"""
+        if not self.ahead or page.doc and page.doc.group not in STATE_GROUPS:
+            return ""
+        return '<p class="state">%s</p>' % UI[page.ui]["state"].format(
+            version=esc(self.ahead), badge=lang_badge("en", page.ui), log=attr(relpath(page.path, self.main["CHANGELOG.md"]) + "#unreleased"))
 
     # ---- output
     def write(self):
@@ -1420,6 +1437,7 @@ class Site:
             if crumbs:
                 main.append('<nav class="crumbs" aria-label="%s">%s</nav>' % (attr(words["crumbs"]), " › ".join(
                     '<a href="%s">%s</a>' % (attr(relpath(p.path, c.path)), esc(c.nav)) for c in crumbs)))
+            main += filter(None, [self.state(p)])
             lang = p.doc.lang
             if lang != p.ui:
                 main.append('<p class="note">%s</p>' % words["foreign"].format(src="<code>%s</code>" % esc(p.doc.src)))
@@ -1477,6 +1495,12 @@ def is_guide(p):
 def guide_chapters(lang="en"):
     """the file names of the guide's chapters, in order"""
     return sorted(p.name for p in (ROOT / GUIDE_DIRS[lang][1]).glob("[0-9][0-9]-*.md"))
+
+
+def last_release(text):
+    """the version a CHANGELOG.md released last when it has entries under [Unreleased], else None: then
+    the docs describe that release"""
+    return None if changelog.without_entries(text) else next(iter(changelog.releases(text)), None)
 
 
 def website_root(p):
@@ -1710,7 +1734,7 @@ code,pre{font-family:var(--mono);font-variant-ligatures:none}
 .lang{display:inline-block;margin-left:6px;padding:0 5px;border:1px solid currentColor;border-radius:3px;font:400 .6875rem/16px var(--mono);letter-spacing:0;vertical-align:1px;opacity:.8}
 .scrim{display:none}
 .main{min-width:0;padding:34px clamp(16px,4vw,48px) 64px}
-.doc,.crumbs,.note,.pager,.source{max-width:800px;margin-inline:auto}
+.doc,.crumbs,.state,.note,.pager,.source{max-width:800px;margin-inline:auto}
 .doc{overflow-wrap:break-word}
 .toc{display:none}
 .toc p{margin:0 0 8px;color:var(--muted);font:600 .8125rem/1.4 var(--mono)}
@@ -1744,6 +1768,7 @@ blockquote{margin-left:0;padding:2px 16px;border-left:4px solid var(--line);colo
 .guide h2{margin-top:52px}.guide h3{margin-top:36px}.guide :is(h1,h2,h3,h4) code{padding:0;background:none;color:var(--link);font-size:.88em;letter-spacing:-.02em}
 .guide .subpages li{margin:0 0 7px}
 .crumbs{margin-bottom:14px;color:var(--muted);font-size:.875rem}.crumbs a{color:var(--muted)}
+.state{margin-bottom:14px;color:var(--muted);font-size:.875rem}.page-hero .state{margin:14px 0 0;font-size:.9375rem}
 .note{margin-bottom:22px;padding:10px 14px;border-left:4px solid var(--star);border-radius:4px;background:var(--canvas);font-size:.9375rem}.note code{font-size:.86em}
 .subpages{columns:2 220px;column-gap:28px}.subpages li{break-inside:avoid}
 .api ul.items{padding-left:0;list-style:none}
@@ -2180,6 +2205,10 @@ def selftest():
     for md, want in (("```uis\n# a\nclick \"A # b\"\n  #!only linux\nclick #12 r\n```", 0), ("```uis\nkey tab # a\nkey a\n```", 1)):
         if len(uis_problems(Text("a.md", md))) != want:
             fails.append(f"uis_problems: {md!r}: not {want}")
+    for md, want in (("# C\n\n## [Unreleased]\n\n### Added\n\n- a\n\n## [0.2.0] - 2026-01-01\n\n- b\n", "0.2.0"),
+                     ("# C\n\n## [Unreleased]\n\n## [0.2.0] - 2026-01-01\n\n- b\n", None), ("# C\n\n## [Unreleased]\n\n- a\n", None)):
+        if last_release(md) != want:
+            fails.append(f"last_release: {md!r}: not {want}")
     fails += [f"translation: {a!r} / {b!r}: not {same}" for a, b, same in TRANSLATION_CASES
               if (not translation_problems(Text("a.md", a), Text("b.md", b))) != same]
     for md, want in CASES:

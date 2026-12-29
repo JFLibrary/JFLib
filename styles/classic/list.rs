@@ -2,7 +2,7 @@
 //                                         [styles/classic/list.s; focus_rect: basic.s]
 //
 //   focus_rect(x, y, w, h)              dotted rectangle 2 DIP inside (basic.rs)
-//   scrollbar_thickness / margin / min_thumb -> 16 / 0 / 8 DIP, scrollbar(sp)
+//   scrollbar_thickness / margin / min_thumb / room -> 16 / 0 / 8 / 16 DIP, scrollbar(sp)
 //   list_drop_line(sp), list_row(sp)    black insertion line; navy selected rows
 //   tab_metrics(sp), tab(sp), tab_pill(sp)   raised tabs (the selected one 2 DIP higher)
 //   expander_size(sp), expander_header(sp), expander_body(sp)   raised bar, etched body
@@ -30,6 +30,9 @@ impl StyleList for Classic {
     }
     fn scrollbar_min_thumb(&self, ui: &mut Ui) -> i32 {
         ui.dp(8)
+    }
+    fn scrollbar_room(&self, ui: &mut Ui) -> i32 {
+        self.scrollbar_thickness(ui) // the bar is solid: the content ends before it
     }
     fn scrollbar(&self, ui: &mut Ui, sp: &Sp) {
         scrollbar(ui, sp)

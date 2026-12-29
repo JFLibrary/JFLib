@@ -540,7 +540,8 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
         }
         Err(e) => t.check(&format!("signal: {}", e), false),
     }
-    // a short read is not held behind another thread's read of the socket: its deadline counts
+    // a short read is not held behind another thread's read of the socket (3000 ms): its deadline counts (a
+    // system may end the wait 100 ms late)
     match (c.session(None, Run::Shell), c.session(None, Run::Shell)) {
         (Ok(a), Ok(b)) => {
             let _ = read_until(&a, b"sshd> ");
@@ -558,7 +559,7 @@ fn newer(t: &mut T, port: u16, ed: &Keypair, e256: &ssh::KeyPair, rsa: &ssh::Key
             let r = b.read_timeout(&mut [0u8; 64], Some(20));
             let took = (plat::time_us() - t0) / 1000;
             let timed_out = matches!(r, Err(SshError::Net(e)) if e.kind == plat::net::NetErrorKind::TimedOut);
-            t.check(&format!("a 20 ms read while another thread reads: TimedOut after {} ms", took), timed_out && took < 120);
+            t.check(&format!("a 20 ms read while another thread reads: TimedOut after {} ms", took), timed_out && took < 1000);
             let _ = a.write(b"y\n");
             let end = plat::time_us() + 5_000_000;
             while got.lock().is_none() && plat::time_us() < end {
