@@ -424,6 +424,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **modeltool:** a figure made elsewhere brings its bones along: `--vorlage` writes them as `.haut` beside the packed parts, `model.skin(sk, part, {weights, group})` hangs them on the script's skeleton; `--vorlage-bild --nur` and `--gruen`; self-test `vorlage`
 - **build:** The suite in parts for several machines: `build_rs.py test --quick --shard K/N` builds and tests the K-th of N parts of about the same work (tools/suite_times.json); the workflow suite.yml runs the rules, Clippy and every part for Linux and Windows on each push to main and each pull request, tools/ci_summary.py shows the failed scripts on the run's page, tools/ci/linux_session.sh gives a machine without a screen the desktop the scripts with real windows need. `apps/NAME/tests/prepare.py` makes files an app's scripts open, once before them (jfWord: rich_fields.uis and rich_field_remove.uis no longer need a run of check.py before)
 - **plat:** `CAP_PRINT_PAGES`: this system prints jobs of several pages (`PrintDoc`); `CAP_PRINT` is `plat::print`, one page. On Windows, Linux and Android both, on macOS only the second, on iOS and in the browser none. `plattest --test caps` calls every service `capabilities()` reports
+- **web:** The browser host hands `?page=` and `?style=` on to the app as `--page` and `--style`, beside `?theme=`: links to a page of an app, as the Feature Gallery (`apps/showcase`) has them
 
 ### Changed
 
@@ -496,6 +497,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** in a battle too whatever vehicle has nobody in it comes to rest, and the picture places only those that moved: of 180 vehicles 4 instead of 30 are awake on foot, 50 instead of 166 in a battle
 - **render3d:** plants: a kind that keeps to a band of heights (PlantKind::heights, reeds at a river) is looked for only where the land comes to it, and squares beside the view are left out before their heights are looked up: the same plants, less of the CPU's time and of the plants' buffer
 - **game2:** the soldiers of the training area have a new body: the figure of J4FF's game bent halfway onto the measures of our people, with half its triangles and our cloth, for the player, all crews and medics, six nations and eight roles; hands, eyes and shoulders searched anew for all 58 weapons, the field glasses and the drones' boxes; jacket and vest follow the arms and the back by a rule of their own (a raised arm pulled the jacket's side along)
+- **styles:** WinUI: a menu without icons and without rows that can be checked has no empty column at the left any more, as WinUI's MenuFlyout (up to 28 DIP narrower); an app whose toggles have no icon marks them with the new `CF_CHECKABLE` (`cmd_state`) or `ST_CHECKABLE` (`menu_item`), else the labels move when the first check mark appears. The other styles are unchanged
 
 ### Deprecated
 

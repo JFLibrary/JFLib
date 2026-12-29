@@ -1456,9 +1456,7 @@ impl Ui {
             let names = [tr("Fließtext"), tr("Überschrift 1"), tr("Überschrift 2"), tr("Überschrift 3"), tr("Zitat")];
             if self.rt_drop(id(2), id(3), names[para.style.min(4) as usize], self.dp(118), tr("Formatvorlage")) {
                 for (i, n) in names.iter().enumerate() {
-                    if para.style == i as u8 {
-                        self.next_flags(ST_CHECKED);
-                    }
+                    self.next_flags(ST_CHECKABLE | if para.style == i as u8 { ST_CHECKED } else { 0 });
                     if self.menu_item(id(10 + i as u32), n) & EV_ACT != 0 {
                         doc.set_style(i as u8);
                         acted = true;
@@ -1474,9 +1472,7 @@ impl Ui {
             let fam_label = if fmt.font.is_empty() { String::from(tr("Standardschrift")) } else { fmt.font.clone() };
             if self.rt_drop(id(4), id(5), &fam_label, self.dp(130), tr("Schriftart")) {
                 for (i, f) in fams.iter().enumerate().take(16) {
-                    if *f == fmt.font {
-                        self.next_flags(ST_CHECKED);
-                    }
+                    self.next_flags(ST_CHECKABLE | if *f == fmt.font { ST_CHECKED } else { 0 });
                     let l = if f.is_empty() { String::from(tr("Standardschrift")) } else { f.clone() };
                     if self.menu_item(id(60 + i as u32), &l) & EV_ACT != 0 {
                         doc.set_font(f);
@@ -1488,9 +1484,7 @@ impl Ui {
             let size = if fmt.size == 0 { if doc.size == 0 { 110 } else { doc.size } } else { fmt.size };
             if self.rt_drop(id(6), id(7), &size_text(size), self.dp(52), tr("Schriftgröße")) {
                 for (i, s) in SIZES.iter().enumerate() {
-                    if *s == size {
-                        self.next_flags(ST_CHECKED);
-                    }
+                    self.next_flags(ST_CHECKABLE | if *s == size { ST_CHECKED } else { 0 });
                     let l = size_text(*s);
                     if self.menu_item(id(80 + i as u32), &l) & EV_ACT != 0 {
                         doc.set_size(*s);

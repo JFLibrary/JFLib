@@ -1099,7 +1099,8 @@ checked row with an icon gives the flyout a check column and an icon column):
                                       the last widget opens `menu`
   context_target() -> id              the widget whose context menu is open
   menu_item(id, label) -> EV          row inside a flyout (next_icon, next_flags
-                                      ST_DISABLED / ST_CHECKED); activation closes popups
+                                      ST_DISABLED / ST_CHECKED / ST_CHECKABLE); activation
+                                      closes popups
   menu_item_keys(id, label, keys) -> EV   the same with the text of its keys at the row's
                                       end, for keys the app's own widgets handle (IDE1)
   key_text(vk, mods) -> "Strg+Umschalt+S"   a key as the accelerator texts write it
@@ -1220,7 +1221,7 @@ numbers for them.  (JD27) The submenu of a Mi::List row has a popup id of its ow
   command state; a click queues the command.  Hidden commands draw nothing.
 - **`fn menu_item(&mut self, id: u32, label: &str) -> u32`**
   ui_menu_item(id, label) -> EV_\*: menu row inside a flyout (next_icon; next_flags
-  ST_DISABLED / ST_CHECKED); activation closes every popup
+  ST_DISABLED / ST_CHECKED / ST_CHECKABLE); activation closes every popup
 - **`fn menu_item_keys(&mut self, id: u32, label: &str, keys: &str) -> u32`**
   menu_item with `keys` (key_text) at the end of the row: a row whose keys the app
   handles itself (no command of the table)
@@ -5563,7 +5564,8 @@ the widget families are being ported; a finished style overrides every function.
     row height px
   - `fn menu_item_size(&self, _ui: &mut Ui, _sp: &mut Sp) -> (i32, i32)`
     flags MIF_\*, label, label2 accelerator text, icon, ev; size must set s[1] =
-    accelerator width
+    accelerator width.  MIF_NOCOL: no row of the flyout has an icon or a check mark, so a
+    style may leave out the column for them (winui does, as WinUI's MenuFlyout)
   - `fn menu_item(&self, _ui: &mut Ui, _sp: &Sp)`
   - `fn menu_sep_size(&self, _ui: &mut Ui) -> i32`
   - `fn menu_sep(&self, _ui: &mut Ui, _sp: &Sp)`
@@ -5993,6 +5995,8 @@ ST_ON_ACCENT: u32 = 512
 ST_MENU: u32 = 1024
 /// Rounded identity/action button; supporting styles use a circular or pill surface.
 ST_ROUND: u32 = 2048
+/// menu_item: the row can have a check mark (as CF_CHECKABLE for commands)
+ST_CHECKABLE: u32 = 4096
 ```
 
 *built-in commands (App::command ids)*
@@ -6242,6 +6246,9 @@ FL_OVER: u32 = 32
 CF_DISABLED: u32 = 1
 CF_CHECKED: u32 = 2
 CF_HIDDEN: u32 = 4
+/// the command can have a check mark (a toggle, one of several choices): its menu keeps the column
+/// for the marks also while none is set, so the labels stay where they are
+CF_CHECKABLE: u32 = 8
 FD_OPEN: u32 = 0
 FD_SAVE: u32 = 1
 FD_FOLDER: u32 = 2
@@ -6435,6 +6442,8 @@ MIF_OPEN: u32 = 8
 MIF_SELECTED: u32 = 16
 MIF_LIST: u32 = 32
 MIF_TWOCOL: u32 = 64
+MIF_NOCOL: u32 = 128  // no row of the flyout has an icon or can have a check mark: a style may leave the column out
+MIF_CHECKABLE: u32 = 256  // the row can have a check mark (CF_CHECKABLE, ST_CHECKABLE)
 // (JD27) the rows of a Mi::List (Ui::menu_list_flags: one byte per row)
 ML_CHILD: u8 = 1  // in the submenu of the nearest row before it without ML_CHILD (Visio's FlyoutChild)
 ML_SEP: u8 = 2  // a separator line above the row (Visio's BeginGroup)
