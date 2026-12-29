@@ -431,6 +431,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **cargo-jflib:** Every package carries the list of the crates it is built from: `licenses/sbom.cdx.json` (CycloneDX 1.6), in all formats of `cargo jflib package`, `android`, `mac` and `web`
 - **build:** `build_rs.py check` wants every action of a workflow at a full commit; `cargo-deny` (deny.toml) checks the crates from outside: known holes, licences, sources
 - **build:** Coverage-guided fuzzing every night (.github/workflows/fuzz.yml) with a corpus that grows; tools/cov_fuzz.py also runs SSH, HTTP/2, HPACK, QUIC, QPACK and HTTP/3 and 39 readers of files (archives, tables, documents, pictures, fonts, PDF, drawings, glTF, dictionaries), 98 targets in one program instead of one per target
+- **Tests:** agenttest: who has standard output is checked with `--agent-mcp` too, for what an app prints after the last request (UIC_EXIT), and with `--script` and `--shot`, which keep printing to stdout
 
 ### Changed
 

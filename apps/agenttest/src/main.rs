@@ -1281,7 +1281,8 @@ fn runtime_lifecycle_checks(checks: &mut Checks) {
 }
 
 /// an app that prints wherever it can: in App::init, with plat::write_stdout, and by all that a headless run prints
-/// instead of doing it (`--noisy --agent-json`, started by stdout_checks)
+/// instead of doing it (`--noisy` with `--agent-json`, `--agent-mcp`, `--script` or `--shot`, started by
+/// stdout_checks); in an agent's session once more at UIC_EXIT, which a script and a picture do not reach
 struct Noisy;
 
 const NOISY_BUTTON: u32 = 7;
@@ -1290,10 +1291,12 @@ const NOISY_LINES: [&str; 7] = [
     "noisy: click",
     "sound: information",
     "tray: ",
-    "taskbar: ",
+    "taskbar: progress normal", // (not NOISY_EXIT)
     "ui_open_url: https://example.org",
     "ui_open_folder: /tmp",
 ];
+/// what an agent's session prints after its last response (UIC_EXIT)
+const NOISY_EXIT: &str = "taskbar: progress none";
 
 impl ui::App for Noisy {
     fn init(&mut self, _ui: &mut ui::Ui) -> bool {
@@ -1310,43 +1313,54 @@ impl ui::App for Noisy {
             ui.open_folder("/tmp");
         }
     }
-}
-
-/// a whole request into the child's stdin, 5 s at most -> it is in
-fn send(child: &mut plat::process::Child, mut request: &[u8]) -> bool {
-    let deadline = plat::time_us() + 5_000_000;
-    while !request.is_empty() && plat::time_us() < deadline {
-        match child.write_stdin(request) {
-            Ok(Some(n)) => request = &request[n..],
-            Ok(None) => plat::sleep_ms(2),
-            Err(_) => return false,
+    fn command(&mut self, ui: &mut ui::Ui, id: u32, _arg: u32) -> bool {
+        if id == ui::UIC_EXIT {
+            ui.taskbar_progress(plat::taskbar::TaskbarProgress::None);
         }
+        id == ui::UIC_EXIT
     }
-    request.is_empty()
 }
 
-/// a session over the real pipes: this program started again as the noisy app.  Each line on its stdout is a response,
-/// what the app and the library print is on its stderr
-fn stdout_checks(checks: &mut Checks) {
-    let Some(exe) = plat::current_exe() else {
-        return checks.check("stdout_own_program", false);
-    };
-    // (jfgui_SOUNDS=0 of whoever runs the suite would leave the sound's line out)
-    let env = [("jfgui_SOUNDS", Some("1"))];
-    let command = plat::process::Command { program: &exe, args: &["--noisy", "--agent-json"], cwd: None, env: &env };
-    let Ok(mut child) = command.spawn() else {
-        return checks.check("stdout_session_starts", false);
-    };
-    let (mut out, mut err) = (Vec::new(), Vec::new());
-    let deadline = plat::time_us() + 20_000_000;
-    // both pipes read until stdout has that many whole lines, or (None) until both have ended
-    let mut read = |child: &mut plat::process::Child, lines: Option<usize>| {
+/// this program started again as the noisy app, and what its two pipes brought so far
+struct NoisyRun {
+    child: plat::process::Child,
+    out: Vec<u8>,
+    err: Vec<u8>,
+    deadline: u64,
+}
+
+impl NoisyRun {
+    fn start(args: &[&str]) -> Option<NoisyRun> {
+        let exe = plat::current_exe()?;
+        let args: Vec<&str> = ["--noisy"].iter().chain(args).copied().collect();
+        // (jfgui_SOUNDS=0 of whoever runs the suite would leave the sound's line out)
+        let env = [("jfgui_SOUNDS", Some("1"))];
+        let child = plat::process::Command { program: &exe, args: &args, cwd: None, env: &env }.spawn().ok()?;
+        Some(NoisyRun { child, out: Vec::new(), err: Vec::new(), deadline: plat::time_us() + 20_000_000 })
+    }
+
+    /// a whole request into the child's stdin, 5 s at most -> it is in
+    fn send(&mut self, request: &str) -> bool {
+        let mut request = request.as_bytes();
+        let deadline = plat::time_us() + 5_000_000;
+        while !request.is_empty() && plat::time_us() < deadline {
+            match self.child.write_stdin(request) {
+                Ok(Some(n)) => request = &request[n..],
+                Ok(None) => plat::sleep_ms(2),
+                Err(_) => return false,
+            }
+        }
+        request.is_empty()
+    }
+
+    /// both pipes read until stdout has that many whole lines, or (None) until both have ended -> stdout so far
+    fn read(&mut self, lines: Option<usize>) -> String {
         let mut buffer = [0u8; 4096];
         let mut ended = [false; 2];
-        while plat::time_us() < deadline {
+        while plat::time_us() < self.deadline {
             let mut idle = true;
-            for (k, bytes) in [&mut out, &mut err].into_iter().enumerate() {
-                match if k == 0 { child.read_stdout(&mut buffer) } else { child.read_stderr(&mut buffer) } {
+            for (k, bytes) in [&mut self.out, &mut self.err].into_iter().enumerate() {
+                match if k == 0 { self.child.read_stdout(&mut buffer) } else { self.child.read_stderr(&mut buffer) } {
                     Ok(Some(0)) | Err(_) => ended[k] = true,
                     Ok(Some(n)) => {
                         bytes.extend_from_slice(&buffer[..n]);
@@ -1355,41 +1369,115 @@ fn stdout_checks(checks: &mut Checks) {
                     Ok(None) => {}
                 }
             }
-            if ended == [true; 2] || lines.is_some_and(|n| out.iter().filter(|b| **b == b'\n').count() >= n) {
+            if ended == [true; 2] || lines.is_some_and(|n| self.out.iter().filter(|b| **b == b'\n').count() >= n) {
                 break;
             }
             if idle {
                 plat::sleep_ms(2);
             }
         }
-        String::from_utf8_lossy(&out).into_owned()
+        String::from_utf8_lossy(&self.out).into_owned()
+    }
+
+    /// no more requests: the rest of both pipes -> stdout, stderr
+    fn end(mut self) -> (String, String) {
+        self.child.close_stdin();
+        let stdout = self.read(None);
+        (stdout, String::from_utf8_lossy(&self.err).into_owned())
+    }
+}
+
+/// one line: the action as a request of the protocol
+fn noisy_request(protocol: Protocol, id: u64, action: &str, input: Value, revision: Option<u64>) -> String {
+    let mut call = Value::object([("action", Value::string(action)), ("input", input)]);
+    if let Some(revision) = revision {
+        call.insert("expectedRevision", Value::u64(revision));
+    }
+    let (method, params) = match protocol {
+        Protocol::Json => ("actions/execute", call),
+        Protocol::Mcp => {
+            let tool = Value::object([("name", Value::string("jfgui.actions.execute")), ("arguments", call)]);
+            ("tools/call", modern(tool, "2026-07-28"))
+        }
     };
-    let mut sent = send(&mut child, b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"state/inspect\",\"params\":{}}\n");
-    let state = if sent { read(&mut child, Some(1)) } else { String::new() };
+    let line = Value::object([
+        ("jsonrpc", Value::string("2.0")),
+        ("id", Value::u64(id)),
+        ("method", Value::string(method)),
+        ("params", params),
+    ]);
+    json::stringify(&line).unwrap_or_default() + "\n"
+}
+
+/// a line of stdout that is the response to an action that was done -> its id and revision
+fn noisy_response(protocol: Protocol, line: &str) -> Option<(u64, u64)> {
+    let line = json::parse(line.as_bytes()).ok()?;
+    let result = line.get("result")?;
+    let done = match protocol {
+        Protocol::Json => result,
+        Protocol::Mcp => result.get("structuredContent")?.get("data")?, // (a refused action has no data)
+    };
+    Some((line.get("id")?.as_u64()?, done.get("revision")?.as_u64()?))
+}
+
+fn has_line(text: &str, start: &str) -> bool {
+    text.lines().any(|l| l.starts_with(start))
+}
+
+/// a session over the real pipes: each line on stdout is a response, what the app and the library print is on stderr
+fn stdout_session(checks: &mut Checks, protocol: Protocol) {
+    let (name, option) = match protocol {
+        Protocol::Json => ("json", "--agent-json"),
+        Protocol::Mcp => ("mcp", "--agent-mcp"),
+    };
+    let Some(mut run) = NoisyRun::start(&[option]) else {
+        return checks.check(&format!("stdout_{name}_starts"), false);
+    };
+    let mut sent = run.send(&noisy_request(protocol, 1, "ui.state", Value::object([]), None));
+    let state = if sent { run.read(Some(1)) } else { String::new() };
     // the revision the click needs: of the first response, wherever that line is
-    let revision = state.lines().find_map(|l| json::parse(l.as_bytes()).ok())
-        .and_then(|v| v.get("result")?.get("revision")?.as_u64()).unwrap_or(0);
-    let click = format!(
-        "{{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"actions/execute\",\"params\":{{\"action\":\"ui.click\",\"input\":{{\"id\":{NOISY_BUTTON}}},\"expectedRevision\":{revision}}}}}\n"
-    );
-    sent = sent && send(&mut child, click.as_bytes());
-    checks.check("stdout_requests_sent", sent);
+    let revision = state.lines().find_map(|l| noisy_response(protocol, l)).map(|r| r.1);
+    let button = Value::object([("id", Value::u64(NOISY_BUTTON as u64))]);
+    sent = sent && run.send(&noisy_request(protocol, 2, "ui.click", button, revision));
+    checks.check(&format!("stdout_{name}_requests_sent"), sent);
     if sent {
-        read(&mut child, Some(2));
+        run.read(Some(2));
     }
-    child.close_stdin();
-    let stdout = read(&mut child, None);
-    let stderr = String::from_utf8_lossy(&err).into_owned();
-    let ids: Vec<Option<u64>> = stdout.lines()
-        .map(|l| json::parse(l.as_bytes()).ok().filter(|v| v.get("result").is_some()).and_then(|v| v.get("id")?.as_u64()))
-        .collect();
-    checks.check("stdout_only_responses", ids == [Some(1), Some(2)]);
+    let (stdout, stderr) = run.end();
+    let ids: Vec<Option<u64>> = stdout.lines().map(|l| Some(noisy_response(protocol, l)?.0)).collect();
+    checks.check(&format!("stdout_{name}_only_responses"), ids == [Some(1), Some(2)]);
     if ids != [Some(1), Some(2)] {
-        plat::write_stdout(format!("  revision {revision}, stdout:\n{stdout}\n").as_bytes());
+        plat::write_stdout(format!("  revision {revision:?}, stdout:\n{stdout}\n").as_bytes());
     }
+    for line in NOISY_LINES.iter().chain([&NOISY_EXIT]) {
+        checks.check(&format!("stderr_{name}_has {line}"), has_line(&stderr, line));
+    }
+}
+
+/// the noisy app run to its end -> stdout, stderr
+fn noisy_output(checks: &mut Checks, name: &str, args: &[&str]) -> (String, String) {
+    let run = NoisyRun::start(args);
+    checks.check(&format!("stdout_{name}_starts"), run.is_some());
+    run.map(NoisyRun::end).unwrap_or_default()
+}
+
+/// who has standard output: the protocol in an agent's session, the program in a script or for a picture
+fn stdout_checks(checks: &mut Checks) {
+    stdout_session(checks, Protocol::Json);
+    stdout_session(checks, Protocol::Mcp);
+    let file = |end: &str| format!("{}/jfgui-agenttest-{}.{end}", plat::temp_dir().unwrap_or_default(), plat::process_id());
+    let (script, shot) = (file("uis"), file("png"));
+    checks.check("stdout_script_written", plat::write_file(&script, format!("click #{NOISY_BUTTON}\n").as_bytes()));
+    let (stdout, stderr) = noisy_output(checks, "script", &["--script", &script]);
     for line in NOISY_LINES {
-        checks.check(&format!("stderr_has {line}"), stderr.lines().any(|l| l.starts_with(line)));
+        checks.check(&format!("stdout_script_has {line}"), has_line(&stdout, line));
     }
+    checks.check("stderr_script_empty", stderr.is_empty());
+    let (stdout, stderr) = noisy_output(checks, "shot", &["--shot", &shot]);
+    checks.check("stdout_shot", has_line(&stdout, NOISY_LINES[0]) && has_line(&stdout, "wrote "));
+    checks.check("stderr_shot_empty", stderr.is_empty());
+    plat::delete(&script);
+    plat::delete(&shot);
 }
 
 fn main() -> i32 {
