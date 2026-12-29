@@ -6,18 +6,18 @@ iOS und im Browser. Unter Windows, Linux und macOS ist jeder Sensor `Unavailable
 
 ## Die Bewegungssensoren lesen
 
-Diese Seite startet zwei Sensoren und zeigt, wie das Gerät gehalten wird:
+Diese Seite startet drei Sensoren und zeigt, wie das Gerät gehalten wird:
 
 ```rust
-use plat::sensors::{self, SENSOR_GRAVITY, SENSOR_MAGNET, SensorState};
+use plat::sensors::{self, SENSOR_GRAVITY, SENSOR_MAGNET, SENSOR_ROTATION, SensorState};
 
 // beim Öffnen der Seite (wird der Guard freigegeben, stoppen sie)
-self.watch = Some(sensors::watch(SENSOR_GRAVITY | SENSOR_MAGNET));
+self.watch = Some(sensors::watch(SENSOR_GRAVITY | SENSOR_MAGNET | SENSOR_ROTATION));
 
 // App::frame: die neuesten Werte
-if sensors::state(SENSOR_MAGNET) == SensorState::Unavailable { ui.text(TS_BODY, "Kein Kompass"); }
+if sensors::state(SENSOR_GRAVITY) == SensorState::Unavailable { ui.text(TS_BODY, "Kein Lagesensor"); }
 if let Some(a) = sensors::attitude() {
-    let heading = a.heading.map_or(String::from("-"), |h| format!("{h:.0}"));
+    let heading = a.heading.map_or(String::from("Kein Kompass"), |h| format!("{h:.0}"));
     ui.text(TS_BODY, &format!("{:.1} {:.1} {heading}", a.pitch, a.roll));
 }
 
@@ -33,7 +33,8 @@ fn command(&mut self, ui: &mut Ui, id: u32, _arg: u32) -> bool {
 
 1. `watch` startet die Sensoren, die die Seite braucht. Sie laufen, solange du den zurückgegebenen Guard behältst.
 2. `state` sagt, ob das Gerät einen Sensor hat und ob er läuft. Ein fehlender Sensor ist kein Fehler.
-3. `attitude` macht aus den Messwerten Winkel.
+3. `attitude` macht aus den Messwerten Winkel. Die Himmelsrichtung kommt aus `SENSOR_ROTATION`, sonst aus der Schwerkraft und
+   `SENSOR_MAGNET`. Der Browser hat keinen Magnetsensor, fordere deshalb beide an.
 4. Ein neuer Messwert weckt den UI-Thread und kommt als `UIC_SENSOR` an. Du musst nie selbst nachfragen.
 
 Ohne Guard läuft nichts. Mehrere Guards für denselben Sensor werden gezählt, und der letzte stoppt ihn.
@@ -128,8 +129,9 @@ Eine neue Position oder ein neuer Zustand kommt als `UIC_LOCATION` an.
 
 ## Um die Berechtigungen bitten
 
-Die App braucht `sensors` und `location` in ihren `PERMISSIONS`, mit `ask`-Zeilen wie bei den anderen Rechten
-([PERMISSIONS.md](../../PERMISSIONS.md)). Ohne sie ist der Zustand `Denied`, und auf stderr steht `PERMDENY sensors`.
+`watch` braucht in den `PERMISSIONS` der App die Zeile `sensors`, `location_watch` braucht `location`. Mit `ask` davor entscheidet
+der Benutzer, wie bei den anderen Rechten ([PERMISSIONS.md](../../PERMISSIONS.md)). Ohne die Zeile ist der Zustand `Denied`, und
+auf stderr steht `PERMDENY sensors` oder `PERMDENY location`.
 
 Hat der Benutzer eine `ask`-Zeile beantwortet (`UIC_PERMISSION`), dann starte den Guard neu.
 

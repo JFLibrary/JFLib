@@ -470,7 +470,7 @@ nur, um das zu erzwingen.
 |---|---|
 | `reveal(i)` | scrollt eine Zeile ganz in die Ansicht, genau erst, wenn die Zeilen auf dem Weg gemessen sind |
 | `scroll_to(i)` | zeigt eine Zeile ganz oben |
-| `first_visible()` | die erste sichtbare Zeile |
+| `first_visible()` | die erste sichtbare Zeile und wie viele Pixel davon oben hinausgescrollt sind |
 | `scroll_pos()`, `set_scroll_pos(px)` | die Position in Pixeln |
 | `total_height()` | die Höhe aller Zeilen |
 

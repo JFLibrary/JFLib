@@ -459,7 +459,7 @@ A row whose content changed is measured again the next time it is built. You nee
 |---|---|
 | `reveal(i)` | scrolls a row fully into view, exactly once the rows on the way are measured |
 | `scroll_to(i)` | shows a row at the top |
-| `first_visible()` | the first visible row |
+| `first_visible()` | the first visible row, and how many pixels of it are scrolled out at the top |
 | `scroll_pos()`, `set_scroll_pos(px)` | the position in pixels |
 | `total_height()` | the height of all rows |
 

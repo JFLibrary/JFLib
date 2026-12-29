@@ -9,15 +9,15 @@ and macOS every sensor is `Unavailable`.
 This page starts two sensors and shows how the device is held:
 
 ```rust
-use plat::sensors::{self, SENSOR_GRAVITY, SENSOR_MAGNET, SensorState};
+use plat::sensors::{self, SENSOR_GRAVITY, SENSOR_MAGNET, SENSOR_ROTATION, SensorState};
 
 // on opening the page (dropping the guard stops them)
-self.watch = Some(sensors::watch(SENSOR_GRAVITY | SENSOR_MAGNET));
+self.watch = Some(sensors::watch(SENSOR_GRAVITY | SENSOR_MAGNET | SENSOR_ROTATION));
 
 // App::frame: the latest values
-if sensors::state(SENSOR_MAGNET) == SensorState::Unavailable { ui.text(TS_BODY, "Kein Kompass"); }
+if sensors::state(SENSOR_GRAVITY) == SensorState::Unavailable { ui.text(TS_BODY, "Kein Lagesensor"); }
 if let Some(a) = sensors::attitude() {
-    let heading = a.heading.map_or(String::from("-"), |h| format!("{h:.0}"));
+    let heading = a.heading.map_or(String::from("Kein Kompass"), |h| format!("{h:.0}"));
     ui.text(TS_BODY, &format!("{:.1} {:.1} {heading}", a.pitch, a.roll));
 }
 
@@ -33,7 +33,8 @@ fn command(&mut self, ui: &mut Ui, id: u32, _arg: u32) -> bool {
 
 1. `watch` starts the sensors that the page needs. They run as long as you keep the returned guard.
 2. `state` tells whether the device has a sensor and whether it runs. A missing sensor is no error.
-3. `attitude` turns the readings into angles.
+3. `attitude` turns the readings into angles. The heading comes from `SENSOR_ROTATION`, or else from gravity and
+   `SENSOR_MAGNET`. The browser has no magnetic sensor, so ask for both.
 4. A new reading wakes the UI thread and arrives as `UIC_SENSOR`. You never have to poll.
 
 Nothing runs without a guard. Several guards for the same sensor are counted, and the last one stops it.
@@ -127,8 +128,9 @@ A new position or a new state arrives as `UIC_LOCATION`.
 
 ## Ask for the permissions
 
-The app needs `sensors` and `location` in its `PERMISSIONS`, with `ask` lines like the other rights
-([PERMISSIONS.md](../PERMISSIONS.md)). Without them the state is `Denied`, and stderr shows `PERMDENY sensors`.
+`watch` needs the line `sensors` in the app's `PERMISSIONS`, `location_watch` needs `location`. With `ask` in front the user
+decides, as for the other rights ([PERMISSIONS.md](../PERMISSIONS.md)). Without the line the state is `Denied`, and stderr
+shows `PERMDENY sensors` or `PERMDENY location`.
 
 After the user answered an `ask` line (`UIC_PERMISSION`), start the guard again.
 

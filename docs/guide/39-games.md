@@ -182,7 +182,8 @@ pad axis 0 lx 0.5
 pad disconnect 0
 ```
 
-For `code N` the script uses this platform's scan code. [Chapter 12](12-testing.md) describes the commands.
+`code N` names the place of the key as a USB HID usage, the same number on every system. The platform's own scan code would be
+`scan N`. [Chapter 12](12-testing.md) describes the commands.
 
 `apps/inputtest` shows the lock, the summed motion, the keys by place and the pads. Its `README.md` has a check list for
 trying it by hand on each platform.

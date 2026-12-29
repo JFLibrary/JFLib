@@ -81,8 +81,8 @@ let ev = ui.hex_view(ID_HEX, &mut self.hex, &self.pdu, &marks);
 if let Some(key) = ev.clicked_key {
     self.select_field(key); // ein Byte wurde angeklickt: die kleinste Markierung, die es enthält
 }
-// umgekehrt: ein anderswo gewähltes Feld wählt seine Bytes aus, die Ansicht scrollt dorthin
-self.hex.sel = Some((off, len));
+// umgekehrt, einmal, wenn anderswo ein Feld gewählt wurde: seine Bytes auswählen, die Ansicht scrollt dorthin
+if let Some((off, len)) = self.chosen.take() { self.hex.sel = Some((off, len)); }
 ```
 
 Eine Zeile sieht so aus:

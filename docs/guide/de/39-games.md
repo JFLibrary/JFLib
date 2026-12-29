@@ -185,7 +185,8 @@ pad axis 0 lx 0.5
 pad disconnect 0
 ```
 
-Für `code N` nimmt das Skript den Scancode dieser Plattform. [Kapitel 12](12-testing.md) beschreibt die Befehle.
+`code N` nennt die Lage der Taste als USB-HID-Usage, auf jedem System dieselbe Zahl. Der eigene Scancode der Plattform wäre
+`scan N`. [Kapitel 12](12-testing.md) beschreibt die Befehle.
 
 `apps/inputtest` zeigt die Sperre, die aufsummierte Bewegung, die Tasten nach ihrem Platz und die Gamepads. Die
 `README.md` dort hat eine Checkliste, um es auf jeder Plattform von Hand auszuprobieren.

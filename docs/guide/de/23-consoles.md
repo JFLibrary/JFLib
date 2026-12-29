@@ -12,7 +12,7 @@ Geräte von Cisco, und eine nachgemachte Shell.
 Lade zuerst eine Schrift mit fester Breite. Bette sie in die App ein, mit ihrer Lizenz daneben:
 
 ```rust
-static MONO: &[u8] = include_bytes!("../../lib/doc_view/assets/DejaVuSansMono.ttf");
+static MONO: &[u8] = include_bytes!("../../../lib/doc_view/assets/DejaVuSansMono.ttf"); // von apps/NAME/src/main.rs aus
 
 fn init(&mut self, ui: &mut Ui) -> bool {
     let f = ui.text.load_mem(MONO, 0);   // eine Monospace-Schrift einbetten (Lizenz daneben)

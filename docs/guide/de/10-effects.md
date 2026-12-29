@@ -59,7 +59,8 @@ Der Kopf der Crate in [API.md](../../API.md) erklärt den ganzen Vertrag. Die Da
 ## In mehreren Threads rendern
 
 `render` darf in mehreren Threads gleichzeitig laufen, jeder mit einem eigenen Rechteck. Die Rechtecke dürfen sich nicht
-überlappen. Das Ergebnis hängt nie davon ab, wie du das Bild aufteilst.
+überlappen. Das Ergebnis hängt nie davon ab, wie du das Bild aufteilst. Ausnahmen sind die beiden Flags in der
+Tabelle: Ein solcher Effekt bekommt Streifen über die volle Breite oder das ganze Bild in einem Aufruf.
 
 | Name | Wozu es da ist |
 |---|---|

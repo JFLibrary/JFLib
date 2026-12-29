@@ -41,7 +41,7 @@ behind.
 | `read_file(path)` | returns the content, or `None` |
 | `write_file(path, data)` | replaces the file, returns `true` when it worked |
 | `file_exists(path)` | 0 missing, 1 file, 2 folder |
-| `file_exists_checked(path)` | tells a missing path (`Some(0)`) from an access error (`None`). Linux also rejects special files. |
+| `file_exists_checked(path)` | tells a missing path (`Some(0)`) from an access error (`None`). Linux also rejects special files. A mount that is no folder on disk answers `Some(0)` for both. |
 | `mkdir(path)` | creates a folder and its missing parents |
 | `delete(path)` | deletes a file or an empty folder for good |
 | `rename(old, new)` | renames or moves |

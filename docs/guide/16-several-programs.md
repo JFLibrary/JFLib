@@ -68,3 +68,6 @@ manager. Elsewhere the program is a plain process.
 
 On macOS the service is a launchd daemon. Android has no system services for apps, so `install`, `uninstall`, `start` and
 `stop` answer with an error there.
+
+> **Note:** Only the service manager of Windows sets `stop_requested()`, and then gives the program 20 s. On Linux systemd
+> ends the program with SIGTERM, without a word to `run`. Keep your data so that it survives that at any time.

@@ -12,7 +12,7 @@ Cisco's devices, and a made-up shell.
 Load a font with fixed width first. Embed it in the app, with its licence next to it:
 
 ```rust
-static MONO: &[u8] = include_bytes!("../../lib/doc_view/assets/DejaVuSansMono.ttf");
+static MONO: &[u8] = include_bytes!("../../../lib/doc_view/assets/DejaVuSansMono.ttf"); // from apps/NAME/src/main.rs
 
 fn init(&mut self, ui: &mut Ui) -> bool {
     let f = ui.text.load_mem(MONO, 0);   // embed a monospace font (licence next to it)
