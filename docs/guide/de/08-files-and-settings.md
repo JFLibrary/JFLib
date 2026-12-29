@@ -42,7 +42,7 @@ nach einem Absturz nie eine halbe Datei zurück.
 | `read_file(path)` | liefert den Inhalt oder `None` |
 | `write_file(path, data)` | ersetzt die Datei, liefert `true`, wenn es geklappt hat |
 | `file_exists(path)` | 0 fehlt, 1 Datei, 2 Ordner |
-| `file_exists_checked(path)` | unterscheidet einen fehlenden Pfad (`Some(0)`) von einem Zugriffsfehler (`None`). Unter Linux lehnt es auch Spezialdateien ab. |
+| `file_exists_checked(path)` | unterscheidet einen fehlenden Pfad (`Some(0)`) von einem Zugriffsfehler (`None`). Unter Linux lehnt es auch Spezialdateien ab. Ein Mount, der kein Ordner auf der Platte ist, antwortet in beiden Fällen `Some(0)`. |
 | `mkdir(path)` | legt einen Ordner samt fehlenden übergeordneten Ordnern an |
 | `delete(path)` | löscht eine Datei oder einen leeren Ordner endgültig |
 | `rename(old, new)` | benennt um oder verschiebt |

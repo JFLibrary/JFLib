@@ -69,3 +69,7 @@ Dienststeuerung (Service Control Manager). Sonst ist das Programm ein normaler P
 
 Unter macOS ist der Dienst ein launchd-Daemon. Android kennt keine Systemdienste für Apps, deshalb antworten `install`,
 `uninstall`, `start` und `stop` dort mit einem Fehler.
+
+> **Hinweis:** Nur die Dienstverwaltung von Windows setzt `stop_requested()` und lässt dem Programm dann 20 s Zeit. Unter Linux
+> beendet systemd das Programm mit SIGTERM, ohne dass `run` davon erfährt. Halte deine Daten so, dass sie das jederzeit
+> überstehen.

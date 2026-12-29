@@ -1632,7 +1632,8 @@ In `frame` you place the canvas and react to its input. Here the user paints wit
 ui.next_size(320, 200);
 let d: DrawRef = self.board.clone();
 let inp = ui.canvas(ID_CANVAS, Some(d), 0, self.board_ver).clone();
-if inp.ev & EV_HELD != 0 && inp.btn & (1 << BTN_LEFT) != 0 {
+let news = inp.pressed != 0 || inp.pts.len() > 1; // a press, or points beside the last known one
+if news && inp.ev & EV_HELD != 0 && inp.btn & (1 << BTN_LEFT) != 0 {
     let mut img = self.board.img.borrow_mut();
     let mut dc = gfx::Dc::new(img.w, img.h);
     dc.set_color(self.color);
@@ -1647,6 +1648,7 @@ if inp.ev & EV_HELD != 0 && inp.btn & (1 << BTN_LEFT) != 0 {
 1. `ui.canvas` returns a borrow of `ui`. Clone the input before you call more methods of `ui`.
 2. The version tells the renderer that the content changed. Raise it after every change.
 3. `ui.repass()` runs the frame function again, so the new version counts at once.
+4. In that second pass the button is still held, but there is nothing new. `news` is false then, so the passes end.
 
 `canvas_damage(id, x, y, w, h)` redraws a part without a new version.
 
@@ -2609,6 +2611,9 @@ ui.dialog_end(); // always
 The dialog is open while `dlg_open` is not 0. The type is `Shared<i32>`, because the library writes to it too:
 Esc and every button set it back to 0.
 
+When the question came up because the user closes the window, `CMD_SAVE` also has to end the app: call `ui.quit()` once
+saving has worked. If it fails, the window stays open.
+
 `dialog_buttons` takes up to three labels, `None` leaves a button out:
 
 | Button | Result |
@@ -3066,7 +3071,7 @@ const DT_ROW: u32 = DT_USER0; // the app's own kind
 let ev = ui.button(ID_ITEM + i, &name);
 match ui.drag_source(ID_ITEM + i, ev) {
     DS_START => {
-        let mut d = DragData::of_app(DT_ROW, &[i as u8]);
+        let mut d = DragData::of_app(DT_ROW, &i.to_le_bytes());
         d.text = Some(name.clone()); // other programs (and text targets) take the text
         d.effects = DE_MOVE | DE_COPY;
         ui.drag_set(d);              // in the same pass, else nothing is dragged
@@ -3095,6 +3100,7 @@ if ui.drop_target(ID_BASKET, DT_ROW | DT_TEXT) == DS_DROP {
     let d = ui.drop_data();   // and ui.drop_effect(), ui.drop_pos()
     self.pending = Some(d.clone()); // apply after the widgets were drawn, then ui.repass()
 }
+ui.box_end();
 ```
 
 The second argument names the kinds of content this target takes.
@@ -3384,7 +3390,7 @@ behind.
 | `read_file(path)` | returns the content, or `None` |
 | `write_file(path, data)` | replaces the file, returns `true` when it worked |
 | `file_exists(path)` | 0 missing, 1 file, 2 folder |
-| `file_exists_checked(path)` | tells a missing path (`Some(0)`) from an access error (`None`). Linux also rejects special files. |
+| `file_exists_checked(path)` | tells a missing path (`Some(0)`) from an access error (`None`). Linux also rejects special files. A mount that is no folder on disk answers `Some(0)` for both. |
 | `mkdir(path)` | creates a folder and its missing parents |
 | `delete(path)` | deletes a file or an empty folder for good |
 | `rename(old, new)` | renames or moves |
@@ -3931,6 +3937,7 @@ shared place for the result.
 
 > **Warning:** A blocking call inside the block blocks the window. Use the functions of `plat::aio`, or hand the call to
 > `spawn_blocking` and `.await` it. Both work in a pool of threads of their own.
+> Only in the browser without shared memory there are no threads, so a long call blocks the window there as well.
 
 #### Example: copy a file with progress
 
@@ -4227,7 +4234,8 @@ The header of the crate in [API.md](API.md) explains the whole contract. The fil
 ### Render on several threads
 
 `render` may run on several threads at once, each with a rectangle of its own. The rectangles must not overlap. The
-output never depends on how you split the image.
+output never depends on how you split the image. The two flags in the table are the exceptions: such an effect gets bands
+over the full width, or the whole image in one call.
 
 | Name | What it is for |
 |---|---|
@@ -4728,6 +4736,9 @@ Run it with your project's test command, or start the program yourself:
 cargo jflib test                               # every tests/*.uis of the project
 target/debug/notes --script tests/smoke.uis    # one script
 ```
+
+`shot` creates no folders. `cargo jflib test` makes them for you. Before you start a script yourself, create the folder
+`build`.
 
 A check that does not hold prints one line and the script goes on, so one run shows every problem:
 
@@ -5410,8 +5421,8 @@ Input methods for Chinese or Japanese, and on-screen keyboards, do not send sing
 
 ### Commands: waiting
 
-A script runs on a virtual clock. Without a waiting command no time passes at all, however long your
-computer needs. That is why a script behaves the same on every run.
+A script runs on a virtual clock. It moves only when a command moves it, however long your computer needs. Besides the
+commands below these are gestures that take time, such as `dblclick`, `drag`, `longpress` and `swipe`. That is why a script behaves the same on every run.
 
 | Command | Use it when |
 |---|---|
@@ -7227,6 +7238,9 @@ manager. Elsewhere the program is a plain process.
 On macOS the service is a launchd daemon. Android has no system services for apps, so `install`, `uninstall`, `start` and
 `stop` answer with an error there.
 
+> **Note:** Only the service manager of Windows sets `stop_requested()`, and then gives the program 20 s. On Linux systemd
+> ends the program with SIGTERM, without a word to `run`. Keep your data so that it survives that at any time.
+
 ## 17. Network programs
 
 JFLib brings what a network program needs: an HTTP server and client, TLS, DNS, mail, SSH, a crash-safe store,
@@ -8753,7 +8767,7 @@ let mic = crypto::hmac_sha1(&kck, &eapol::mic_input(&pdu).unwrap_or_default());
 eapol::set_mic(&mut pdu, mic[..16].try_into().unwrap_or(&[0; 16]));
 ```
 
-Each message carries a MIC, a checksum that only the owner of the key can compute. `eapol` does no cryptography
+Every message but the first carries a MIC, a checksum that only the owner of the key can compute. `eapol` does no cryptography
 itself. You get the bytes the MIC covers from `mic_input`: the message with its MIC field zeroed. Compute the
 MIC with HMAC-SHA1-128 or AES-CMAC from `crypto`, then put it in with `set_mic`.
 
@@ -8821,6 +8835,7 @@ logins (RFC 2865) and accounting (RFC 2866).
 let hidden = radius::hide_password(b"secret", key, &auth, crypto::md5_parts);
 let mut p = radius::Packet::new(radius::ACCESS_REQUEST, id, auth);
 p.push(radius::Attr::text(radius::A_USER_NAME, "admin"));
+p.push(radius::Attr::bytes(radius::A_USER_PASSWORD, &hidden));
 ```
 
 | Item | What it does |
@@ -10058,7 +10073,9 @@ let saved: Option<Vec<u8>> = secret_get("imap.example.org", &self.user);
 The value stays until you delete it, also after the app has ended. Do that when the user signs out:
 
 ```rust
-let _ = secret_delete("imap.example.org", &self.user);
+if let Err(e) = secret_delete("imap.example.org", &self.user) {
+    self.error = Some(format!("Das Passwort ist noch gespeichert ({e})."));
+}
 ```
 
 | Function | What it does |
@@ -11191,7 +11208,7 @@ Cisco's devices, and a made-up shell.
 Load a font with fixed width first. Embed it in the app, with its licence next to it:
 
 ```rust
-static MONO: &[u8] = include_bytes!("../../lib/doc_view/assets/DejaVuSansMono.ttf");
+static MONO: &[u8] = include_bytes!("../../../lib/doc_view/assets/DejaVuSansMono.ttf"); // from apps/NAME/src/main.rs
 
 fn init(&mut self, ui: &mut Ui) -> bool {
     let f = ui.text.load_mem(MONO, 0);   // embed a monospace font (licence next to it)
@@ -11293,9 +11310,12 @@ line is built on `textbox_surface`, so input methods, clipboard and selection wo
 Every visible line is a `K_TEXT` record in the widget tree, and the input line is the text box `ID_CON + 1`:
 
 ```uis
+# the privileged level of termtest
+type "enable\n"
 expect text:"Router#" exists
 
-# the input line in termtest
+# the input line
+type "show "
 expect #1001 text "show "
 ```
 
@@ -11343,8 +11363,8 @@ A symbol names no colours, only roles. `SymPalette` says which colour a role has
 
 #### Show the state of a device
 
-Change the colour of a role: `pal.c[SYM_OK as usize] = ...`. For a device without power, `pal.powered_off()` turns LEDs and
-screens off. Draw it at opacity 115, which is 45 %.
+Change the colour of a role: `pal.c[SYM_OK as usize] = ...`. For a device without power, `let pal = pal.powered_off();`
+gives you a palette with the LEDs and screens off. Draw it at opacity 115, which is 45 %.
 
 ### Draw your own symbols in SVG
 
@@ -11354,7 +11374,8 @@ Put the SVG files into `apps/NAME/icons/` and convert them:
 python tools/vsym.py apps/NAME
 ```
 
-The tool reads `apps/NAME/icons/*.svg` and writes `src/workspace/icons/symbols_data.rs`. That file holds
+The tool reads `apps/NAME/icons/*.svg` and writes
+`apps/NAME/src/workspace/icons/symbols_data.rs`. That file holds
 `SYMBOLS: &[(&str, &str)]`, a list of names and art.
 
 | Rule for the SVG | Details |
@@ -11464,13 +11485,13 @@ The hex view shows bytes as hex and ASCII side by side. The app and the user sha
 ```rust
 // state: hex: HexState; fields: (offset, length, id) of the decoded layers
 let marks: Vec<HexMark> = fields.iter().map(|f| HexMark { start: f.0, len: f.1, color: 0, key: f.2 }).collect();
+// once, when a field was chosen elsewhere: select its bytes, the view scrolls to them
+if let Some((off, len)) = self.chosen.take() { self.hex.sel = Some((off, len)); }
 ui.next_size(-1, 240); // without next_size it fills its parent
 let ev = ui.hex_view(ID_HEX, &mut self.hex, &self.pdu, &marks);
 if let Some(key) = ev.clicked_key {
     self.select_field(key); // a byte was clicked: the smallest mark holding it
 }
-// the other way round: a field chosen elsewhere selects its bytes, the view scrolls to them
-self.hex.sel = Some((off, len));
 ```
 
 A row looks like this:
@@ -12296,6 +12317,7 @@ for e in ui.code_events(ID_CODE) {
             }
         }
         CodeEv::Breakpoint(line) => self.toggle_breakpoint(line),
+        _ => {} // more kinds may come
     }
 }
 ```
@@ -14001,7 +14023,7 @@ A row whose content changed is measured again the next time it is built. You nee
 |---|---|
 | `reveal(i)` | scrolls a row fully into view, exactly once the rows on the way are measured |
 | `scroll_to(i)` | shows a row at the top |
-| `first_visible()` | the first visible row |
+| `first_visible()` | the first visible row, and how many pixels of it are scrolled out at the top |
 | `scroll_pos()`, `set_scroll_pos(px)` | the position in pixels |
 | `total_height()` | the height of all rows |
 
@@ -14258,15 +14280,18 @@ One channel is mono, two are left and right, six are 5.1 as FL FR FC LFE BL BR.
 
 ```rust
 let mut s = Stream::open(&Config::new(44_100, 2))?;   // 40 ms, the app's name
-let n = s.write(&samples);                        // whole frames taken; s.writable() before
-s.write_i16(&pcm16);                              // 16-bit samples, converted
-s.finish();                                       // State::Ended once the ring is played
+
+// from a timer, until everything is written (pos starts at 0)
+let n = s.write(&samples[pos..]);                 // whole frames taken; s.writable() before
+pos += n * 2;                                     // two channels: two samples per frame
+if pos == samples.len() { s.finish(); }           // State::Ended once the ring is played
 ```
 
 The stream has a ring, a buffer that your app fills and the audio thread empties.
 
-`write` never blocks. It takes as many whole frames as fit and returns their number. `writable()` tells beforehand how
-many that are.
+`write` never blocks. It takes as many whole frames as fit and returns their number, so keep the rest
+for the next time. `writable()` tells beforehand how many that are. `write_i16` does the same with 16-bit samples and
+converts them.
 
 A stream that runs dry plays silence and counts an underrun, see `underruns()`. After `finish()` an empty ring is
 no underrun.
@@ -15124,16 +15149,20 @@ and macOS every sensor is `Unavailable`.
 This page starts two sensors and shows how the device is held:
 
 ```rust
-use plat::sensors::{self, SENSOR_GRAVITY, SENSOR_MAGNET, SensorState};
+use plat::sensors::{self, SENSOR_GRAVITY, SENSOR_MAGNET, SENSOR_ROTATION};
 
 // on opening the page (dropping the guard stops them)
-self.watch = Some(sensors::watch(SENSOR_GRAVITY | SENSOR_MAGNET));
+self.watch = Some(sensors::watch(SENSOR_GRAVITY | SENSOR_MAGNET | SENSOR_ROTATION));
 
 // App::frame: the latest values
-if sensors::state(SENSOR_MAGNET) == SensorState::Unavailable { ui.text(TS_BODY, "Kein Kompass"); }
 if let Some(a) = sensors::attitude() {
-    let heading = a.heading.map_or(String::from("-"), |h| format!("{h:.0}"));
+    let heading = match a.heading {
+        Some(h) if a.absolute => format!("{h:.0}"),       // from north
+        _ => String::from("Kein Kompass"),
+    };
     ui.text(TS_BODY, &format!("{:.1} {:.1} {heading}", a.pitch, a.roll));
+} else {
+    ui.text(TS_BODY, "Keine Lage");                       // no sensor, or no reading yet
 }
 
 // App::command: UIC_SENSOR with the SENSOR_* bits, UIC_LOCATION with the state: a new frame
@@ -15148,7 +15177,8 @@ fn command(&mut self, ui: &mut Ui, id: u32, _arg: u32) -> bool {
 
 1. `watch` starts the sensors that the page needs. They run as long as you keep the returned guard.
 2. `state` tells whether the device has a sensor and whether it runs. A missing sensor is no error.
-3. `attitude` turns the readings into angles.
+3. `attitude` turns the readings into angles. The heading comes from `SENSOR_ROTATION`, or else from gravity and
+   `SENSOR_MAGNET`. The browser has no magnetic sensor, so ask for both.
 4. A new reading wakes the UI thread and arrives as `UIC_SENSOR`. You never have to poll.
 
 Nothing runs without a guard. Several guards for the same sensor are counted, and the last one stops it.
@@ -15171,7 +15201,7 @@ lies flat with the screen up, gravity is z = +9.81.
 | Field | Meaning |
 |---|---|
 | `pitch`, `roll`, `side` | the tilt in degrees |
-| `heading` | 0 to 360 degrees, clockwise from north. It is where the top points when the device lies flat, and where the back points when it is upright. |
+| `heading` | 0 to 360 degrees, clockwise from north, or from where the device pointed at the start when `absolute` is false. It is where the top points when the device lies flat, and where the back points when it is upright. |
 | `absolute` | whether the heading really starts at north |
 | `up` | the direction away from the earth, in the device's axes |
 
@@ -15242,8 +15272,9 @@ A new position or a new state arrives as `UIC_LOCATION`.
 
 ### Ask for the permissions
 
-The app needs `sensors` and `location` in its `PERMISSIONS`, with `ask` lines like the other rights
-([PERMISSIONS.md](../../../docs/PERMISSIONS.md)). Without them the state is `Denied`, and stderr shows `PERMDENY sensors`.
+`watch` needs the line `sensors` in the app's `PERMISSIONS`, `location_watch` needs `location`. With `ask` in front the user
+decides, as for the other rights ([PERMISSIONS.md](../../../docs/PERMISSIONS.md)). Without the line the state is `Denied`, and stderr
+shows `PERMDENY sensors` or `PERMDENY location`.
 
 After the user answered an `ask` line (`UIC_PERMISSION`), start the guard again.
 
@@ -15955,7 +15986,8 @@ pad axis 0 lx 0.5
 pad disconnect 0
 ```
 
-For `code N` the script uses this platform's scan code. [Chapter 12](#12-testing-always-verify) describes the commands.
+`code N` names the place of the key as a USB HID usage, the same number on every system. The platform's own scan code would be
+`scan N`. [Chapter 12](#12-testing-always-verify) describes the commands.
 
 `apps/inputtest` shows the lock, the summed motion, the keys by place and the pads. Its `README.md` has a check list for
 trying it by hand on each platform.
@@ -16030,15 +16062,20 @@ let page = doc.add_page(pdf::A4.0, pdf::A4.1); // points, 1/72 inch
 let font = doc.add_font(font_bytes, 0)?;       // a .ttf, .otf or a collection's face
 doc.canvas(page, pdf::Origin::TopLeft).text(font, 12.0, 50.0, 60.0, "Hello");
 let bytes = doc.write()?;
-plat::write_file("documents://hello.pdf", &bytes);
+if !plat::write_file("documents://hello.pdf", &bytes) {
+    // not saved: no permission or no space, say
+}
 ```
 
 1. `add_page` adds a page in A4. Sizes in a PDF are points, 1/72 of an inch.
 2. `add_font` embeds a font. The number picks a face when the file is a collection of several.
 3. `text` writes "Hello" in size 12, with its baseline starting 50 points from the left and 60 from the top.
-4. `write` returns the finished file as bytes, and `write_file` saves it in the user's documents.
+4. `write` returns the finished file as bytes, and `write_file` saves it in the user's documents. It returns `false` when that failed.
 
 An app with a `PERMISSIONS` file needs the line `fs.write $DOCUMENTS/**` in it for the last step.
+
+> **Note:** On Android and in the browser `documents://` is a private folder of the app. To give the user the file there, save
+> it through the file dialog ([chapter 7](#7-dialogs-windows-title-bar-files)).
 
 ### Find the right crate
 

@@ -28,6 +28,7 @@ ui.workspace = true
 style_classic.workspace = true
 style_kde.workspace = true
 style_macos.workspace = true
+style_netlab.workspace = true
 style_winui.workspace = true
 # (no aliases in the workspace: these two styles are not published)
 style_backupcraft = { package = "jflib-style-backupcraft", path = "../../styles/backupcraft" }

@@ -105,7 +105,7 @@ pub static PAGES: [Page; 33] = [
     pg(P::Motion, "animation", "Animation", 5, "Easing curves, colour fades and a scene drawn in every frame.", "animation easing motion particles transition"),
     pg(P::Effects, "effects", "Image effects", 5, "Blurs, distortions, artistic filters and adjustments on a picture.", "blur filter image effect photo oil pixelate twist"),
     pg(P::Vector, "svg", "SVG and image viewer", 5, "Vector pictures sharp at every size, with zoom and pan.", "svg vector image zoom pan viewer"),
-    pg(P::Styles, "styles", "Styles and themes", 6, "Six styles, light and dark, accents, corners and spacing, changed while the app runs.", "theme style dark light accent winui macos kde classic office"),
+    pg(P::Styles, "styles", "Styles and themes", 6, "Seven styles, light and dark, accents, corners and spacing, changed while the app runs.", "theme style dark light accent winui macos kde classic office netlab backupcraft"),
     pg(P::Languages, "languages", "Languages and regions", 6, "Library texts in seven languages, regional formats and mirrored layouts.", "language locale i18n translation number currency rtl plural"),
     pg(P::Access, "accessibility", "Accessibility", 6, "Text scale, high contrast, reduced motion and the keyboard.", "a11y screen reader contrast keyboard focus"),
 ];

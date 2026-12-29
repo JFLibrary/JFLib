@@ -38,6 +38,9 @@ ui.dialog_end(); // immer
 Der Dialog ist offen, solange `dlg_open` nicht 0 ist. Der Typ ist `Shared<i32>`, weil auch die Bibliothek
 hineinschreibt: Esc und jede Schaltfläche setzen ihn auf 0 zurück.
 
+Kam die Frage, weil der Benutzer das Fenster schließt, muss `CMD_SAVE` auch die App beenden: Rufe `ui.quit()` auf, sobald
+das Speichern geklappt hat. Scheitert es, bleibt das Fenster offen.
+
 `dialog_buttons` nimmt bis zu drei Beschriftungen, `None` lässt eine Schaltfläche weg:
 
 | Schaltfläche | Ergebnis |
@@ -505,7 +508,7 @@ const DT_ROW: u32 = DT_USER0; // die eigene Art der App
 let ev = ui.button(ID_ITEM + i, &name);
 match ui.drag_source(ID_ITEM + i, ev) {
     DS_START => {
-        let mut d = DragData::of_app(DT_ROW, &[i as u8]);
+        let mut d = DragData::of_app(DT_ROW, &i.to_le_bytes());
         d.text = Some(name.clone()); // andere Programme (und Ziele für Text) nehmen den Text
         d.effects = DE_MOVE | DE_COPY;
         ui.drag_set(d);              // im selben Durchlauf, sonst wird nichts gezogen
@@ -534,6 +537,7 @@ if ui.drop_target(ID_BASKET, DT_ROW | DT_TEXT) == DS_DROP {
     let d = ui.drop_data();   // dazu ui.drop_effect(), ui.drop_pos()
     self.pending = Some(d.clone()); // erst nach dem Zeichnen anwenden, dann ui.repass()
 }
+ui.box_end();
 ```
 
 Das zweite Argument nennt die Arten von Inhalt, die dieses Ziel annimmt.

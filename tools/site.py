@@ -1425,6 +1425,10 @@ class Site:
                 main.append('<p class="note">%s</p>' % words["foreign"].format(src="<code>%s</code>" % esc(p.doc.src)))
             la = ' lang="%s"' % lang if lang != p.ui else ""
             cls = " api" if p.doc.src == "docs/API.md" else " guide" if is_guide(p) else ""
+            if is_guide(p) and p.parent and p.kids:             # anchors that moved to the pages of the sections (site.js)
+                moved = {a: relpath(p.path, k.path) for k in p.kids for b in walk(k.blocks) if b["t"] == "h" for a in [b["id"]]}
+                main.append('<script type="application/json" id="jf-moved">%s</script>' % json.dumps(
+                    moved, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
             main.append('<article class="doc%s"%s>\n%s\n%s\n</article>' % (cls, la, p.body, p.extra))
             pager = []
             for cls, q in (("prev", p.prev), ("next", p.next)):
@@ -1482,8 +1486,9 @@ def website_root(p):
 
 # ---------------------------------------------------------------- translations
 CODE_WORD = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.S)
+SHELLS = ("sh", "bash", "shell", "powershell", "ps1")
 # the comments of a code block's language: a translation may have its own, the rest is the same
-COMMENT = {**dict.fromkeys(("rust", "rs", "js", "javascript", "mjs"), r"//[^\n]*"), "uis": r"^[ \t]*#(?=[ \t]|$)[^\n]*",
+COMMENT = {**dict.fromkeys(("rust", "rs", "js", "javascript", "mjs"), r"//[^\n]*|/\*[\s\S]*?\*/"), "uis": r"^[ \t]*#(?=[ \t]|$)[^\n]*",
            **dict.fromkeys(("sh", "bash", "shell", "powershell", "ps1", "toml", "ini", "text"),
                            r"(?:^|(?<=[ \t]))#(?=[ \t]|$)[^\n]*")}
 
@@ -1508,7 +1513,8 @@ def outline(doc):
             out[-1][2].append((len(b["head"]), len(b["rows"])))
         elif b["t"] == "code":
             rx = COMMENT.get(b["lang"])
-            text = re.sub(rx, "", b["text"], flags=re.M) if rx else b["text"]
+            strings = r'"(?:\\.|[^"\\\n])*"' + (r"|'[^'\n]*'" if b["lang"] in SHELLS else "")     # no comments in them
+            text = re.sub("(" + strings + ")|" + rx, lambda m: m.group(1) or "", b["text"], flags=re.M) if rx else b["text"]
             out[-1][3].append((b["lang"], [ln.rstrip() for ln in text.split("\n") if ln.strip()]))
         for t in texts(b):
             out[-1][4].update(" ".join(m.group(2).split()) for m in CODE_WORD.finditer(t))
@@ -1819,6 +1825,13 @@ SITE_JS = r"""(function () {
     sync();
   });
   sync();
+  // a link to a section of a chapter that has a page of its own by now
+  var moved = d.getElementById("jf-moved"), frag = "";
+  try { frag = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+  if (moved && frag && !d.getElementById(frag)) {
+    var to = JSON.parse(moved.textContent)[frag];
+    if (to) location.replace(to + location.hash);
+  }
   // the language menu; the choice is the website's (jflib-lang)
   var lm = d.querySelector("details.langs"), chosen = stored("jflib-lang");
   d.addEventListener("click", function (e) { if (lm.open && !lm.contains(e.target)) lm.open = false; });
@@ -2141,6 +2154,10 @@ TRANSLATION_CASES = [
     ("# A\n\n`x`\n\n```rust\nf(); // one\n```", "# B\n\nder `x`\n\n```rust\nf(); // eins\n```", True),
     ("# A\n\n```text\na  # one\n```", "# B\n\n```text\na  # eins\n```", True),
     ("# A\n\n```text\na\n```", "# B\n\n```text\nb\n```", False),
+    ('# A\n\n```rust\nf("https://a.b/c"); // one\n```', '# B\n\n```rust\nf("https://a.b/c"); // eins\n```', True),
+    ('# A\n\n```rust\nf("https://a.b/c");\n```', '# B\n\n```rust\nf("https://a.b/d");\n```', False),
+    ("# A\n\n```sh\necho 'a # old'\n```", "# B\n\n```sh\necho 'a # new'\n```", False),
+    ("# A\n\n```sh\necho a # old\n```", "# B\n\n```sh\necho a # alt\n```", True),
     ("# A\n\n```rs\nf();\n```", "# B\n\n```rs\ng();\n```", False),
     ("# A\n\n`x`", "# B\n\n`y`", False),
     ("# A\n\n## C", "# B", False),

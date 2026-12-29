@@ -139,15 +139,18 @@ Ein Kanal ist mono, zwei sind links und rechts, sechs sind 5.1 als FL FR FC LFE 
 
 ```rust
 let mut s = Stream::open(&Config::new(44_100, 2))?;   // 40 ms, der Name der App
-let n = s.write(&samples);                        // so viele ganze Frames; vorher s.writable()
-s.write_i16(&pcm16);                              // 16-Bit-Samples, umgerechnet
-s.finish();                                       // State::Ended, sobald der Ring gespielt ist
+
+// von einem Timer aus, bis alles geschrieben ist (pos beginnt bei 0)
+let n = s.write(&samples[pos..]);                 // so viele ganze Frames; vorher s.writable()
+pos += n * 2;                                     // zwei Kanäle: zwei Samples pro Frame
+if pos == samples.len() { s.finish(); }           // State::Ended, sobald der Ring gespielt ist
 ```
 
 Der Stream hat einen Ring. Das ist ein Puffer, den deine App füllt und den der Audio-Thread leert.
 
-`write` blockiert nie. Es nimmt so viele ganze Frames, wie hineinpassen, und gibt ihre Zahl zurück. Mit `writable()`
-erfährst du vorher, wie viele das sind.
+`write` blockiert nie. Es nimmt so viele ganze Frames, wie hineinpassen, und gibt ihre Zahl zurück. Den Rest
+hebst du für das nächste Mal auf. Mit `writable()` erfährst du vorher, wie viele das sind. `write_i16` macht dasselbe mit
+16-Bit-Samples und rechnet sie um.
 
 Ein Stream, dem die Samples ausgehen, spielt Stille und zählt einen Aussetzer, siehe `underruns()`. Nach
 `finish()` gilt ein leerer Ring nicht als Aussetzer.

@@ -41,8 +41,9 @@ die Palette aus.
 
 ### Den Zustand eines Geräts zeigen
 
-Ändere die Farbe einer Rolle: `pal.c[SYM_OK as usize] = ...`. Bei einem Gerät ohne Strom schaltet `pal.powered_off()` LEDs
-und Bildschirme aus. Zeichne es mit der Deckkraft 115, das sind 45 %.
+Ändere die Farbe einer Rolle: `pal.c[SYM_OK as usize] = ...`. Für ein Gerät ohne Strom bekommst du mit
+`let pal = pal.powered_off();` eine Palette, in der LEDs und Bildschirme aus sind. Zeichne es mit der Deckkraft 115, das sind
+45 %.
 
 ## Eigene Symbole in SVG zeichnen
 
@@ -52,7 +53,8 @@ Leg die SVG-Dateien nach `apps/NAME/icons/` und wandle sie um:
 python tools/vsym.py apps/NAME
 ```
 
-Das Werkzeug liest `apps/NAME/icons/*.svg` und schreibt `src/workspace/icons/symbols_data.rs`. Diese Datei enthält
+Das Werkzeug liest `apps/NAME/icons/*.svg` und schreibt
+`apps/NAME/src/workspace/icons/symbols_data.rs`. Diese Datei enthält
 `SYMBOLS: &[(&str, &str)]`, eine Liste aus Namen und Zeichnungen.
 
 | Regel für das SVG | Einzelheiten |

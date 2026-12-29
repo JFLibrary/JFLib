@@ -14,15 +14,21 @@ let page = doc.add_page(pdf::A4.0, pdf::A4.1); // Punkte, 1/72 Zoll
 let font = doc.add_font(font_bytes, 0)?;       // eine .ttf, .otf oder ein Schnitt aus einer Sammlung
 doc.canvas(page, pdf::Origin::TopLeft).text(font, 12.0, 50.0, 60.0, "Hello");
 let bytes = doc.write()?;
-plat::write_file("documents://hello.pdf", &bytes);
+if !plat::write_file("documents://hello.pdf", &bytes) {
+    // nicht gespeichert: etwa keine Berechtigung oder kein Platz
+}
 ```
 
 1. `add_page` fügt eine Seite in A4 hinzu. Größen in einem PDF sind Punkte, 1/72 Zoll.
 2. `add_font` bettet eine Schrift ein. Die Zahl wählt den Schnitt, wenn die Datei eine Sammlung aus mehreren ist.
 3. `text` schreibt „Hello“ in Größe 12. Die Grundlinie beginnt 50 Punkte vom linken und 60 vom oberen Rand.
 4. `write` gibt die fertige Datei als Bytes zurück, und `write_file` speichert sie in den Dokumenten des Benutzers.
+   Es gibt `false` zurück, wenn das scheitert.
 
 Hat die App eine Datei `PERMISSIONS`, braucht der letzte Schritt darin die Zeile `fs.write $DOCUMENTS/**`.
+
+> **Hinweis:** Unter Android und im Browser ist `documents://` ein privater Ordner der App. Soll der Benutzer die Datei dort
+> bekommen, speichere sie über den Dateidialog ([Kapitel 7](07-dialogs-and-windows.md)).
 
 ## Die richtige Crate finden
 

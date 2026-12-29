@@ -172,7 +172,7 @@ impl S {
     }
 
     pub fn icons(&mut self, ui: &mut Ui, kit: &mut Kit) {
-        kit.example(ui, "icons.all", "Icon browser", "Named constants, drawn by the active style. jfOffice and BackupCraft bring a smaller set of their own and show a page for the rest.", |ui| {
+        kit.example(ui, "icons.all", "Icon browser", "Named constants, drawn by the active style. jfOffice, BackupCraft and NetLab bring sets of their own; what a set lacks shows as a page.", |ui| {
             // <icons.all>
             row(ui, 16, |ui| {
                 ui.next_size(240, 0);

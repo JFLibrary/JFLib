@@ -135,15 +135,18 @@ One channel is mono, two are left and right, six are 5.1 as FL FR FC LFE BL BR.
 
 ```rust
 let mut s = Stream::open(&Config::new(44_100, 2))?;   // 40 ms, the app's name
-let n = s.write(&samples);                        // whole frames taken; s.writable() before
-s.write_i16(&pcm16);                              // 16-bit samples, converted
-s.finish();                                       // State::Ended once the ring is played
+
+// from a timer, until everything is written (pos starts at 0)
+let n = s.write(&samples[pos..]);                 // whole frames taken; s.writable() before
+pos += n * 2;                                     // two channels: two samples per frame
+if pos == samples.len() { s.finish(); }           // State::Ended once the ring is played
 ```
 
 The stream has a ring, a buffer that your app fills and the audio thread empties.
 
-`write` never blocks. It takes as many whole frames as fit and returns their number. `writable()` tells beforehand how
-many that are.
+`write` never blocks. It takes as many whole frames as fit and returns their number, so keep the rest
+for the next time. `writable()` tells beforehand how many that are. `write_i16` does the same with 16-bit samples and
+converts them.
 
 A stream that runs dry plays silence and counts an underrun, see `underruns()`. After `finish()` an empty ring is
 no underrun.

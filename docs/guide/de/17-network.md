@@ -1551,7 +1551,7 @@ let mic = crypto::hmac_sha1(&kck, &eapol::mic_input(&pdu).unwrap_or_default());
 eapol::set_mic(&mut pdu, mic[..16].try_into().unwrap_or(&[0; 16]));
 ```
 
-Jede Nachricht trägt einen MIC, eine Prüfsumme, die nur berechnen kann, wer den Schlüssel hat. `eapol` macht
+Jede Nachricht außer der ersten trägt einen MIC, eine Prüfsumme, die nur berechnen kann, wer den Schlüssel hat. `eapol` macht
 selbst keine Kryptografie. Die Bytes, die der MIC abdeckt, bekommst du von `mic_input`: die Nachricht mit Nullen
 im MIC-Feld. Berechne den MIC mit HMAC-SHA1-128 oder AES-CMAC aus `crypto` und trage ihn mit `set_mic` ein.
 
@@ -1619,6 +1619,7 @@ die Pakete für Anmeldungen (RFC 2865) und Abrechnung (RFC 2866).
 let hidden = radius::hide_password(b"secret", key, &auth, crypto::md5_parts);
 let mut p = radius::Packet::new(radius::ACCESS_REQUEST, id, auth);
 p.push(radius::Attr::text(radius::A_USER_NAME, "admin"));
+p.push(radius::Attr::bytes(radius::A_USER_PASSWORD, &hidden));
 ```
 
 | Element | Was es tut |

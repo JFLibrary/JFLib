@@ -40,8 +40,8 @@ A symbol names no colours, only roles. `SymPalette` says which colour a role has
 
 ### Show the state of a device
 
-Change the colour of a role: `pal.c[SYM_OK as usize] = ...`. For a device without power, `pal.powered_off()` turns LEDs and
-screens off. Draw it at opacity 115, which is 45 %.
+Change the colour of a role: `pal.c[SYM_OK as usize] = ...`. For a device without power, `let pal = pal.powered_off();`
+gives you a palette with the LEDs and screens off. Draw it at opacity 115, which is 45 %.
 
 ## Draw your own symbols in SVG
 
@@ -51,7 +51,8 @@ Put the SVG files into `apps/NAME/icons/` and convert them:
 python tools/vsym.py apps/NAME
 ```
 
-The tool reads `apps/NAME/icons/*.svg` and writes `src/workspace/icons/symbols_data.rs`. That file holds
+The tool reads `apps/NAME/icons/*.svg` and writes
+`apps/NAME/src/workspace/icons/symbols_data.rs`. That file holds
 `SYMBOLS: &[(&str, &str)]`, a list of names and art.
 
 | Rule for the SVG | Details |

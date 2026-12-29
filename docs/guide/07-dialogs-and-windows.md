@@ -38,6 +38,9 @@ ui.dialog_end(); // always
 The dialog is open while `dlg_open` is not 0. The type is `Shared<i32>`, because the library writes to it too:
 Esc and every button set it back to 0.
 
+When the question came up because the user closes the window, `CMD_SAVE` also has to end the app: call `ui.quit()` once
+saving has worked. If it fails, the window stays open.
+
 `dialog_buttons` takes up to three labels, `None` leaves a button out:
 
 | Button | Result |
@@ -495,7 +498,7 @@ const DT_ROW: u32 = DT_USER0; // the app's own kind
 let ev = ui.button(ID_ITEM + i, &name);
 match ui.drag_source(ID_ITEM + i, ev) {
     DS_START => {
-        let mut d = DragData::of_app(DT_ROW, &[i as u8]);
+        let mut d = DragData::of_app(DT_ROW, &i.to_le_bytes());
         d.text = Some(name.clone()); // other programs (and text targets) take the text
         d.effects = DE_MOVE | DE_COPY;
         ui.drag_set(d);              // in the same pass, else nothing is dragged
@@ -524,6 +527,7 @@ if ui.drop_target(ID_BASKET, DT_ROW | DT_TEXT) == DS_DROP {
     let d = ui.drop_data();   // and ui.drop_effect(), ui.drop_pos()
     self.pending = Some(d.clone()); // apply after the widgets were drawn, then ui.repass()
 }
+ui.box_end();
 ```
 
 The second argument names the kinds of content this target takes.

@@ -534,7 +534,8 @@ In `frame` you place the canvas and react to its input. Here the user paints wit
 ui.next_size(320, 200);
 let d: DrawRef = self.board.clone();
 let inp = ui.canvas(ID_CANVAS, Some(d), 0, self.board_ver).clone();
-if inp.ev & EV_HELD != 0 && inp.btn & (1 << BTN_LEFT) != 0 {
+let news = inp.pressed != 0 || inp.pts.len() > 1; // a press, or points beside the last known one
+if news && inp.ev & EV_HELD != 0 && inp.btn & (1 << BTN_LEFT) != 0 {
     let mut img = self.board.img.borrow_mut();
     let mut dc = gfx::Dc::new(img.w, img.h);
     dc.set_color(self.color);
@@ -549,6 +550,7 @@ if inp.ev & EV_HELD != 0 && inp.btn & (1 << BTN_LEFT) != 0 {
 1. `ui.canvas` returns a borrow of `ui`. Clone the input before you call more methods of `ui`.
 2. The version tells the renderer that the content changed. Raise it after every change.
 3. `ui.repass()` runs the frame function again, so the new version counts at once.
+4. In that second pass the button is still held, but there is nothing new. `news` is false then, so the passes end.
 
 `canvas_damage(id, x, y, w, h)` redraws a part without a new version.
 

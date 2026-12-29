@@ -51,6 +51,9 @@ cargo jflib test                               # jede tests/*.uis des Projekts
 target/debug/notes --script tests/smoke.uis    # ein Skript
 ```
 
+`shot` legt keine Ordner an. `cargo jflib test` erledigt das für dich. Bevor du ein Skript selbst startest, lege den Ordner
+`build` an.
+
 Stimmt eine Prüfung nicht, erscheint eine Zeile, und das Skript läuft weiter. So siehst du alle Probleme in einem
 Durchgang:
 
@@ -736,8 +739,8 @@ Eingabemethoden für Chinesisch oder Japanisch und Bildschirmtastaturen schicken
 
 ## Befehle: Warten
 
-Ein Skript läuft mit einer virtuellen Uhr. Ohne einen Wartebefehl vergeht überhaupt keine Zeit, egal wie lange dein
-Rechner braucht. Deshalb verhält sich ein Skript bei jedem Lauf gleich.
+Ein Skript läuft mit einer virtuellen Uhr. Sie geht nur weiter, wenn ein Befehl sie weiterstellt, egal wie lange dein Rechner
+braucht. Außer den Befehlen unten sind das Gesten, die Zeit brauchen, etwa `dblclick`, `drag`, `longpress` und `swipe`. Deshalb verhält sich ein Skript bei jedem Lauf gleich.
 
 | Befehl | Wann du ihn benutzt |
 |---|---|

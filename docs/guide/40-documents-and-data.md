@@ -14,15 +14,20 @@ let page = doc.add_page(pdf::A4.0, pdf::A4.1); // points, 1/72 inch
 let font = doc.add_font(font_bytes, 0)?;       // a .ttf, .otf or a collection's face
 doc.canvas(page, pdf::Origin::TopLeft).text(font, 12.0, 50.0, 60.0, "Hello");
 let bytes = doc.write()?;
-plat::write_file("documents://hello.pdf", &bytes);
+if !plat::write_file("documents://hello.pdf", &bytes) {
+    // not saved: no permission or no space, say
+}
 ```
 
 1. `add_page` adds a page in A4. Sizes in a PDF are points, 1/72 of an inch.
 2. `add_font` embeds a font. The number picks a face when the file is a collection of several.
 3. `text` writes "Hello" in size 12, with its baseline starting 50 points from the left and 60 from the top.
-4. `write` returns the finished file as bytes, and `write_file` saves it in the user's documents.
+4. `write` returns the finished file as bytes, and `write_file` saves it in the user's documents. It returns `false` when that failed.
 
 An app with a `PERMISSIONS` file needs the line `fs.write $DOCUMENTS/**` in it for the last step.
+
+> **Note:** On Android and in the browser `documents://` is a private folder of the app. To give the user the file there, save
+> it through the file dialog ([chapter 7](07-dialogs-and-windows.md)).
 
 ## Find the right crate
 

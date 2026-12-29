@@ -543,7 +543,8 @@ In `frame` platzierst du den Canvas und reagierst auf seine Eingaben. Hier wird 
 ui.next_size(320, 200);
 let d: DrawRef = self.board.clone();
 let inp = ui.canvas(ID_CANVAS, Some(d), 0, self.board_ver).clone();
-if inp.ev & EV_HELD != 0 && inp.btn & (1 << BTN_LEFT) != 0 {
+let news = inp.pressed != 0 || inp.pts.len() > 1; // ein Druck oder Punkte neben dem letzten bekannten
+if news && inp.ev & EV_HELD != 0 && inp.btn & (1 << BTN_LEFT) != 0 {
     let mut img = self.board.img.borrow_mut();
     let mut dc = gfx::Dc::new(img.w, img.h);
     dc.set_color(self.color);
@@ -558,6 +559,8 @@ if inp.ev & EV_HELD != 0 && inp.btn & (1 << BTN_LEFT) != 0 {
 1. `ui.canvas` leiht sich `ui` aus (ein Borrow). Klone die Eingabe, bevor du weitere Methoden von `ui` aufrufst.
 2. Die Version sagt dem Renderer, dass sich der Inhalt geändert hat. Erhöhe sie nach jeder Änderung.
 3. `ui.repass()` führt die Frame-Funktion noch einmal aus, damit die neue Version sofort gilt.
+4. In diesem zweiten Durchlauf ist die Taste noch gedrückt, aber es gibt nichts Neues. `news` ist dann falsch, und die
+   Durchläufe enden.
 
 `canvas_damage(id, x, y, w, h)` zeichnet einen Teil neu, ohne dass sich die Version ändert.
 

@@ -450,6 +450,7 @@ for e in ui.code_events(ID_CODE) {
             }
         }
         CodeEv::Breakpoint(line) => self.toggle_breakpoint(line),
+        _ => {} // more kinds may come
     }
 }
 ```

@@ -12,7 +12,7 @@ Cisco's devices, and a made-up shell.
 Load a font with fixed width first. Embed it in the app, with its licence next to it:
 
 ```rust
-static MONO: &[u8] = include_bytes!("../../lib/doc_view/assets/DejaVuSansMono.ttf");
+static MONO: &[u8] = include_bytes!("../../../lib/doc_view/assets/DejaVuSansMono.ttf"); // from apps/NAME/src/main.rs
 
 fn init(&mut self, ui: &mut Ui) -> bool {
     let f = ui.text.load_mem(MONO, 0);   // embed a monospace font (licence next to it)
@@ -114,9 +114,12 @@ line is built on `textbox_surface`, so input methods, clipboard and selection wo
 Every visible line is a `K_TEXT` record in the widget tree, and the input line is the text box `ID_CON + 1`:
 
 ```uis
+# the privileged level of termtest
+type "enable\n"
 expect text:"Router#" exists
 
-# the input line in termtest
+# the input line
+type "show "
 expect #1001 text "show "
 ```
 

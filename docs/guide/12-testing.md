@@ -50,6 +50,9 @@ cargo jflib test                               # every tests/*.uis of the projec
 target/debug/notes --script tests/smoke.uis    # one script
 ```
 
+`shot` creates no folders. `cargo jflib test` makes them for you. Before you start a script yourself, create the folder
+`build`.
+
 A check that does not hold prints one line and the script goes on, so one run shows every problem:
 
 ```text
@@ -731,8 +734,8 @@ Input methods for Chinese or Japanese, and on-screen keyboards, do not send sing
 
 ## Commands: waiting
 
-A script runs on a virtual clock. Without a waiting command no time passes at all, however long your
-computer needs. That is why a script behaves the same on every run.
+A script runs on a virtual clock. It moves only when a command moves it, however long your computer needs. Besides the
+commands below these are gestures that take time, such as `dblclick`, `drag`, `longpress` and `swipe`. That is why a script behaves the same on every run.
 
 | Command | Use it when |
 |---|---|

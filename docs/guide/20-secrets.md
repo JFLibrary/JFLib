@@ -22,7 +22,9 @@ let saved: Option<Vec<u8>> = secret_get("imap.example.org", &self.user);
 The value stays until you delete it, also after the app has ended. Do that when the user signs out:
 
 ```rust
-let _ = secret_delete("imap.example.org", &self.user);
+if let Err(e) = secret_delete("imap.example.org", &self.user) {
+    self.error = Some(format!("Das Passwort ist noch gespeichert ({e})."));
+}
 ```
 
 | Function | What it does |

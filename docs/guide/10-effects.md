@@ -58,7 +58,8 @@ The header of the crate in [API.md](../API.md) explains the whole contract. The 
 ## Render on several threads
 
 `render` may run on several threads at once, each with a rectangle of its own. The rectangles must not overlap. The
-output never depends on how you split the image.
+output never depends on how you split the image. The two flags in the table are the exceptions: such an effect gets bands
+over the full width, or the whole image in one call.
 
 | Name | What it is for |
 |---|---|

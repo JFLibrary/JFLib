@@ -19,6 +19,7 @@ shared place for the result.
 
 > **Warning:** A blocking call inside the block blocks the window. Use the functions of `plat::aio`, or hand the call to
 > `spawn_blocking` and `.await` it. Both work in a pool of threads of their own.
+> Only in the browser without shared memory there are no threads, so a long call blocks the window there as well.
 
 ### Example: copy a file with progress
 
