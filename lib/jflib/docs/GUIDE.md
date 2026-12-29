@@ -3380,8 +3380,8 @@ For a file on disk `write_file` is atomic. It writes a temporary file and rename
 behind.
 
 > **Note:** A document of another app on Android (`content://`) cannot be replaced by a rename, so it is written in place.
-> Until the write ends, other apps may read a part of it. If the app crashes meanwhile, the document is completed when
-> `content://` is next used. For a mount of your own, its provider decides.
+> Until the write ends, other apps may read a part of it. If the app crashes meanwhile, JFLib tries to
+> complete the document when the app uses `content://` after its next start. For a mount of your own, its provider decides.
 
 #### The file functions
 
@@ -4029,7 +4029,8 @@ A `CancelToken` stops work from outside. It has `cancel`, `is_cancelled`, `check
 Names, mounts and permissions are those of the blocking calls. Writes are atomic like `plat::write_file`, see
 `plat::AtomicFile` in [VFS.md](../../../docs/VFS.md). If a write is cancelled, fails or is dropped, the temporary file is removed
 and the old file stays. An Android document (`content://`) is written in place at `commit`: until then it stays as it was,
-but a `commit` that fails can leave a part, which is completed when `content://` is next used.
+but a `commit` that fails can leave a part. JFLib tries to complete it when the app uses
+`content://` after its next start.
 
 > **Warning:** Do not drop the future of a `Writer::write` before it ends. Its job may still be writing, so all
 > later writes and the commit fail.
@@ -5089,20 +5090,18 @@ dblclick listitem:"Report"
 
 ```syntax
 move TARGET
-down TARGET [BUTTON]
+down [TARGET] [BUTTON]
 up [TARGET] [BUTTON]
 ```
 
 | Command | What it does |
 |---|---|
 | `move` | moves the pointer without a button, for hover effects and tooltips |
-| `down` | moves to the target and presses the button, which stays down |
+| `down` | presses the button, which stays down, at the target or where the pointer is now |
 | `up` | releases the button, at the target or where the pointer is now |
 
-`BUTTON` is `l`, `r` or `m` as for `click`.
-
-> **Note:** `down` and `up` read an argument that starts with `l`, `r` or `m` as the button. Targets such as
-> `listitem:"Report"` or `radio:"Large"` therefore need another form here: the label alone, the id or a position.
+`BUTTON` is `l`, `r` or `m` as for `click`, or the whole word `left`, `right` or `middle`. It can stand alone: `down r`
+presses the right button where the pointer is now.
 
 ```uis
 move "Save"
@@ -5112,6 +5111,9 @@ down slider:"Volume"
 move 300,80
 up
 ```
+
+While a button is down, the pointer stays with the window of the press, as on the desktop. `move` and `up` over another
+window therefore reach the first one, and nothing in the other window reacts until the button is up.
 
 #### `drag`: drag with the button held
 
@@ -11139,8 +11141,7 @@ expect listitem:"R1" selected
 # else the next press would be a double click
 wait 600
 
-# a point, not a listitem
-down 470,164
+down listitem:"R1"
 move 520,200
 up
 
@@ -11150,7 +11151,6 @@ wheel 470,164 120 ctrl
 
 | Watch out for | Why |
 |---|---|
-| `down` and `up` take a point | They read a first letter `l`, `r` or `m` as the button, so `listitem:` does not work there. |
 | `wait 600` between a click and a drag of the same node | A second press within the double-click time activates the node. |
 | Space or Ctrl held down | Hold them with `keydown space` and `keyup space`. An app can also set `DiagramState::test_keys` (1 Space, 2 Ctrl) from a command, as diagramtest does with `cmd 900 1`. |
 
