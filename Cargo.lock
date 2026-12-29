@@ -2031,6 +2031,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "showcase"
+version = "0.0.0"
+dependencies = [
+ "jflib-build",
+ "jflib-datetime",
+ "jflib-fx",
+ "jflib-gfx",
+ "jflib-img-core",
+ "jflib-plat",
+ "jflib-style-backupcraft",
+ "jflib-style-classic",
+ "jflib-style-jfoffice",
+ "jflib-style-kde",
+ "jflib-style-macos",
+ "jflib-style-netlab",
+ "jflib-style-winui",
+ "jflib-ui",
+]
+
+[[package]]
 name = "smallvec"
 version = "1.16.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

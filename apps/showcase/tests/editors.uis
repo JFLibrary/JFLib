@@ -1,0 +1,66 @@
+#!args --verify-dirty
+# the terminal answers and pings, the grid filters and sorts, the styles change at run time
+size 1280 820
+cmd 9002 1
+# ---- the terminal
+cmd 9000 25
+wait 50
+click "ping example.com"
+wait 3200
+expect text:"--- example.com: 5 sent, 5 received, 0 % lost" exists
+click "ls -l"
+wait 50
+expect text:"-rw-r--r--  demo   1.1 kB  counter.rs" exists
+expect_nowarn
+# ---- the data grid: 50,000 rows, a filter, a sort
+cmd 9000 16
+wait 50
+expect text:"50,000 of 50,000 orders" exists
+expect text:"100000" exists
+click "Total"
+wait 50
+expect text:"100000" missing
+click 378,158
+type "ada berg"
+wait 50
+expect text:"50,000 of 50,000 orders" missing
+expect text:"Ada Berg" missing
+expect_nowarn
+# ---- the 100,000 lines
+cmd 9000 23
+wait 50
+click "100,000 lines"
+wait 100
+shot build/showcase/long.png
+# ---- styles, by the drop-down of the top bar and by the cards of the page
+cmd 9000 30
+wait 50
+expect style winui
+click button:"KDE"
+wait 50
+expect style kde
+click button:"Classic"
+wait 50
+expect style classic
+click button:"jfOffice"
+wait 50
+expect style jfoffice
+click button:"macOS"
+wait 50
+expect style macos
+click button:"BackupCraft"
+wait 50
+expect style backupcraft
+click button:"NetLab"
+wait 50
+expect style netlab
+click button:"WinUI"
+wait 50
+expect style winui
+click "Ocean"
+wait 50
+expect theme "Ocean"
+click "Back to the style"
+wait 50
+expect theme none
+expect_nowarn
