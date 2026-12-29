@@ -163,7 +163,7 @@ impl CodeAssist for JfsAssist {
         if line == "ganzWort" {
             return Some(CompList { start: TextPos::new(at.line, 0), items: vec![CompItem { after: Some(4), ..CompItem::new("ganz", CI_FIELD, "") }] });
         }
-        if line == "fooBar" {
+        if line == "fooBar" || line == "fooo" {
             return Some(CompList { start: TextPos::new(at.line, 0), items: vec![CompItem { after: Some(0), insert: String::from("foot"), ..CompItem::new("foo", CI_FIELD, "") }] });
         }
         let src = doc.text();

@@ -154,9 +154,9 @@ pub enum CodeEv {
 pub(crate) struct Pop {
     pub(crate) open: bool,
     pub(crate) start: TextPos,
-    /// what stood behind the caret when the list was made (the caret may move without typing), and the caret's byte
-    /// then: places behind it have moved by what the line grew since
-    pub(crate) tail: String,
+    /// the line when the list was made (the caret may move without typing), and the caret's byte then: places behind
+    /// it have moved by what the line grew since
+    pub(crate) line: String,
     pub(crate) from: usize,
     pub(crate) items: Vec<CompItem>,
     /// the items that match the typed part, in the order shown
@@ -186,7 +186,7 @@ impl Pop {
                 self.open = true;
                 self.start = l.start;
                 self.from = caret.byte;
-                self.tail = String::from(&doc.line(caret.line)[caret.byte..]);
+                self.line = String::from(doc.line(caret.line));
                 self.items = l.items;
                 self.typed = None;
                 self.quiet = None;
@@ -215,7 +215,7 @@ impl Pop {
             return false;
         }
         // places behind the caret hold only as long as the text there does
-        if !t.ends_with(&self.tail) && self.items.iter().any(|i| i.after.is_some() || !i.edits.is_empty()) {
+        if t != self.line && t[c.byte..] != self.line[self.from..] && self.items.iter().any(|i| i.after.is_some() || !i.edits.is_empty()) {
             self.close();
             return false;
         }
@@ -287,7 +287,7 @@ impl Pop {
 
     // a byte behind the caret of the request, in the line t as it is now
     fn moved(&self, t: &str, b: usize) -> usize {
-        (b + t.len()).saturating_sub(self.from + self.tail.len()).min(t.len())
+        (b + t.len()).saturating_sub(self.line.len()).min(t.len())
     }
 
     // where what an item replaces ends in line t, the caret at byte c

@@ -237,4 +237,12 @@ expect listitem:"foo" exists
 key delete
 expect listitem:"foo" missing
 expect #3000 text "fo bar"
+# ---- (also when the line still ends the same)
+key ctrl+a
+type "fooo"
+key home right right ctrl+space
+expect listitem:"foo" exists
+key delete
+expect listitem:"foo" missing
+expect #3000 text "foo"
 expect_nowarn
