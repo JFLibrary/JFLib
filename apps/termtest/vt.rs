@@ -191,6 +191,13 @@ fn check() -> i32 {
     st.set_size(20, 3);
     t(st.text() == "1234日5", "vt: ... without a gap when the line is joined");
 
+    // a painted line (its end erased in a colour) stays one line and keeps its colour
+    let mut st = screen(20, 4, "\x1b[44mblau\x1b[K\x1b[0m\r\n\x1b[41mzwei Zeilen lang, rot\x1b[K\x1b[0m\r\nx");
+    st.set_size(12, 5);
+    let painted = |st: &VtState, r: usize| st.screen_ansi().lines().nth(r).map(String::from).unwrap_or_default();
+    t(painted(&st, 0) == "\x1b[0;44mblau        \x1b[0m", "vt: a painted line is cut at a narrower width, not wrapped");
+    t(painted(&st, 1) == "\x1b[0;41mzwei Zeilen \x1b[0m" && painted(&st, 2) == "\x1b[0;41mlang, rot   \x1b[0m" && painted(&st, 3) == "x", "vt: ... the last part of a wrapped one keeps its colour to the edge");
+
     // the scrollback
     let mut st = VtState::new(100);
     for i in 0..500 {
@@ -218,6 +225,9 @@ fn check() -> i32 {
     t(answer("\x1b[18t") == "\x1b[8;24;80t", "vt: the size");
     t(answer("\x1b[1;38;5;200;48;2;1;2;3m\x1bP$qm\x1b\\") == "\x1bP1$r0;1;38:5:200;48:2::1:2:3m\x1b\\", "vt: the attributes");
     t(answer("\x1b]11;?\x07").starts_with("\x1b]11;rgb:") && answer("\x1b]4;1;?\x1b\\").ends_with("\x1b\\"), "vt: colours, answered with the end they were asked with");
+    // nobody reads the answers: they end at a limit, and none is cut in two
+    let many = answer(&"\x1b]11;?\x07".repeat(5000));
+    t(many.len() < 70_000 && many.split_terminator('\x07').all(|a| a.starts_with("\x1b]11;rgb:") && a.len() == 23), "vt: unread answers are bounded and whole");
     t(answer("\x1b]52;c;?\x07\x1b]52;c;aGFsbG8=\x07").is_empty(), "vt: the clipboard stays closed");
 
     // titles, links, pasting

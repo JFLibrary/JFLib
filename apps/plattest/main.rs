@@ -562,6 +562,8 @@ fn plattest() -> i32 {
         Some("launch") => t_spawn::t_launch,     // process::launch: a program on its own
         Some("launched") => t_spawn::t_launched, // its program: writes its words
         #[cfg(not(target_os = "android"))]
+        Some("pty-ignoring") => t_pty::t_pty_ignoring, // its process that ignores the signals
+        #[cfg(not(target_os = "android"))]
         Some("pty") => t_pty::t_pty,             // Command::spawn_pty: a program in a terminal
         Some("alive") => t_spawn::t_alive,       // process_alive: this process, a child
         Some("alive-child") => t_spawn::t_alive_child, // its child: sleeps until ended

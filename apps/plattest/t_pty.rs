@@ -132,6 +132,25 @@ fn windows_shells(wine: bool) -> Vec<(bool, String)> {
     r
 }
 
+/// the process of the check above: it ignores the signals itself
+pub fn t_pty_ignoring(t: &mut T) {
+    let (mut out, Some(mut p)) = (Vec::new(), start(&["-c", "echo bereit; exec cat"])) else {
+        t.check(false, "pty: starts");
+        return;
+    };
+    until(&mut p, &mut out, 5000, |s, _| s.contains("bereit"));
+    let _ = p.write(&[3]);
+    let ok = until(&mut p, &mut out, 1500, |_, p| p.ended() == Some(130));
+    t.check(ok, "pty: Ctrl+C");
+    drop(p);
+    // (hanging up kills after a while what ignores the signal: here it has to end by itself)
+    let (mut out, Some(mut p)) = (Vec::new(), start(&["-c", "echo bereit; exec sleep 60"])) else { return };
+    until(&mut p, &mut out, 5000, |s, _| s.contains("bereit"));
+    let t0 = time_us();
+    drop(p);
+    t.check(time_us() - t0 < 100_000, "pty: SIGHUP");
+}
+
 fn unix(t: &mut T) {
     // a terminal of the size asked for
     let mut out = Vec::new();
@@ -201,6 +220,18 @@ fn unix(t: &mut T) {
     let xs = out.iter().filter(|&&b| b == b'x').count();
     t.check(code == Some(0) && xs == 3_000_000 && out.ends_with(b"ENDE\r\n"), "pty: 3 MB arrive in full, the end last");
     drop(p);
+
+    // signals this process ignores (an app started with & in a script, or by nohup) are not ignored
+    // in the terminal: a second plattest, started so, does the check
+    let exe = plat::current_exe().unwrap_or_default();
+    let ignoring = Command { program: "sh", args: &["-c", "trap '' HUP INT QUIT TERM; exec \"$0\" --test pty-ignoring", &exe], cwd: None, env: &[] };
+    let code = ignoring.spawn().ok().and_then(|mut c| {
+        (0..2500).find_map(|_| {
+            sleep_ms(4);
+            c.try_wait().ok().flatten()
+        })
+    });
+    t.check(code == Some(0), &format!("pty: Ctrl+C and hanging up work also when this process ignores the signals ({code:?})"));
 
     // what a shell leaves in the background does not keep the terminal open
     let (mut out, Some(mut p)) = (Vec::new(), start(&["-c", "trap '' HUP; sleep 3 & echo da; exit 4"])) else { return };

@@ -365,7 +365,9 @@ pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, R
             if failure >= 0 { if let Some(d) = &dir { failure = syscall3(SYS_CHDIR, d.as_ptr() as usize, 0, 0); } }
             if failure >= 0 {
                 syscall3(SYS_CLOSE_RANGE, 3, 0xFFFF_FFFF, 4); // close_range(3, ~0, CLOSE_RANGE_CLOEXEC)
-                syscall6(SYS_RT_SIGACTION, 13, dfl.as_ptr() as usize, 0, 8, 0, 0); // rt_sigaction(SIGPIPE, SIG_DFL)
+                // every signal back to SIG_DFL: this process may have been started with SIGINT, SIGQUIT or
+                // SIGHUP ignored (& in a script, nohup), and the shell would pass that on to its programs
+                for sig in 1..32 { syscall6(SYS_RT_SIGACTION, sig, dfl.as_ptr() as usize, 0, 8, 0, 0); }
                 syscall6(SYS_RT_SIGPROCMASK, 2, nomask.as_ptr() as usize, 0, 8, 0, 0); // rt_sigprocmask(SIG_SETMASK, {})
                 failure = syscall3(SYS_EXECVE, exe.as_ptr() as usize, argv.as_ptr() as usize, envp.as_ptr() as usize);
             }

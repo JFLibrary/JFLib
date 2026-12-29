@@ -186,9 +186,12 @@ impl Grid {
                     out.push_back(row);
                     continue;
                 }
-                // (cells nobody wrote to do not make a line longer)
-                while row.cells.last().is_some_and(|c| c.ch == 0 || c.ch == 32 && c.a == Attr::default()) {
-                    row.cells.pop();
+                // cells nobody wrote to do not make a line longer: a painted end (erased in a colour)
+                // is cut at the new edge, not wrapped
+                let end = row.cells.iter().rposition(|c| c.ch != 0 && (c.ch != 32 || c.a != Attr::default())).map_or(0, |i| i + 1);
+                let mut paint = row.cells.split_off(end);
+                while paint.last().is_some_and(|c| c.a == Attr::default()) {
+                    paint.pop();
                 }
                 acc.append(&mut row.cells);
                 let mut a = 0;
@@ -205,7 +208,12 @@ impl Grid {
                     if off.is_some_and(|o| o < e || w == Wrap::No) {
                         (at, cur.1) = (out.len(), off.take().unwrap_or(0) - a);
                     }
-                    out.push_back(Row { cells: acc[a..e].to_vec(), wrap: w });
+                    let mut cells = acc[a..e].to_vec();
+                    if w == Wrap::No {
+                        cells.append(&mut paint);
+                        cells.truncate(nc);
+                    }
+                    out.push_back(Row { cells, wrap: w });
                     a = e;
                     if w == Wrap::No {
                         break;
@@ -678,7 +686,7 @@ impl VtState {
             St::Osc | St::Dcs => {
                 match b {
                     0x1B => self.st = if self.st == St::Osc { St::OscEsc } else { St::DcsEsc },
-                    7 if self.st == St::Osc => self.string_end(b"\x07"),
+                    7 if self.st == St::Osc => self.string_end("\x07"),
                     0x18 | 0x1A => self.st = St::Ground,
                     _ if self.buf.len() <= STR_MAX => self.buf.push(b),
                     _ => {}
@@ -686,7 +694,7 @@ impl VtState {
                 return;
             }
             St::OscEsc | St::DcsEsc => {
-                self.string_end(b"\x1b\\");
+                self.string_end("\x1b\\");
                 if b != b'\\' {
                     self.st = St::Esc; // (another sequence began: the string ends here)
                     self.feed(b);
@@ -1490,7 +1498,7 @@ impl VtState {
     // ---------------------------------------------------------------- strings
 
     // an OSC or DCS string ended (end: how, answers end alike)
-    fn string_end(&mut self, end: &[u8]) {
+    fn string_end(&mut self, end: &str) {
         let osc = matches!(self.st, St::Osc | St::OscEsc);
         self.st = St::Ground;
         let b = core::mem::take(&mut self.buf);
@@ -1517,7 +1525,7 @@ impl VtState {
         self.buf.clear();
     }
 
-    fn osc(&mut self, s: &str, end: &[u8]) {
+    fn osc(&mut self, s: &str, end: &str) {
         let (num, rest) = s.split_once(';').unwrap_or((s, ""));
         match num {
             "0" | "2" => self.title = rest.chars().filter(|c| !c.is_control()).take(256).collect(),
@@ -1552,10 +1560,9 @@ impl VtState {
         }
     }
 
-    fn answer_colour(&mut self, what: &str, c: u32, end: &[u8]) {
+    fn answer_colour(&mut self, what: &str, c: u32, end: &str) {
         let (r, g, b) = (c >> 16 & 255, c >> 8 & 255, c & 255);
-        self.answer(&format!("\x1b]{what};rgb:{r:02x}{r:02x}/{g:02x}{g:02x}/{b:02x}{b:02x}"));
-        self.input.extend_from_slice(end);
+        self.answer(&format!("\x1b]{what};rgb:{r:02x}{r:02x}/{g:02x}{g:02x}/{b:02x}{b:02x}{end}"));
     }
 
     /// colour i of the 256 as 0xFFRRGGBB: the 16 of the theme, xterm's cube and greys

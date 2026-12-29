@@ -325,7 +325,7 @@ const SIGCONT: c_int = 19;
 /// the terminal's side of a program (process_pty.rs)
 pub(super) struct Tty { pid: i32, master: Fd, status: Option<i32> }
 /// its output, read on a thread of its own
-pub(super) struct Reader { master: Fd, pid: i32 }
+pub(super) struct Reader { master: Fd, pid: i32, hold: Option<Fd>, rest: usize }
 
 // posix_spawn starts a session but cannot give it its terminal, and a fork in a process with
 // threads is not safe here: /bin/sh, the first process of the session, opens the terminal (which
@@ -350,7 +350,8 @@ pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, R
         if grantpt(master.0) != 0 || unlockpt(master.0) != 0 || ptsname_r(master.0, name.as_mut_ptr().cast(), name.len()) != 0 { return Err(ffi::errno() as u32); }
     }
     let name = core::str::from_utf8(name.split(|&b| b == 0).next().unwrap_or(&[])).map_err(|_| 5u32)?;
-    // our own hold on the program's side until the program has it (the size needs it open)
+    // our own hold on the program's side until the program has it (the size needs it open, and the
+    // reader must not see the end of a terminal nobody has opened yet)
     let (slave, null) = (z(name), z("/dev/null"));
     // SAFETY: open with a NUL-terminated path.
     let hold = Fd(unsafe { ffi::open(slave.as_ptr().cast(), O_RDWR | O_NOCTTY | ffi::O_CLOEXEC) });
@@ -372,8 +373,12 @@ pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, R
     let envs = environment(c.env);
     let mut envp: Vec<usize> = envs.iter().map(|s| s.as_ptr() as usize).collect(); envp.push(0);
     let mut sp = Spawn::new(POSIX_SPAWN_SETSID)?;
-    // SAFETY: file actions on the initialized object; the paths live until run.
+    // every signal back to its default (but SIGKILL and SIGSTOP): this process may have been started
+    // with SIGINT, SIGQUIT or SIGHUP ignored (& in a script, nohup), and the shell would pass that on
+    let all: u32 = !(1 << (SIGKILL - 1) | 1 << (17 - 1));
+    // SAFETY: file actions and attributes on the initialized objects; the paths and the set live until run.
     unsafe {
+        posix_spawnattr_setsigdefault(&mut sp.attr, &all);
         for dst in 0..3 { posix_spawn_file_actions_addopen(&mut sp.actions, dst, null.as_ptr().cast(), O_RDWR, 0); }
         if let Some(d) = &dir { posix_spawn_file_actions_addchdir_np(&mut sp.actions, d.as_ptr().cast()); }
     }
@@ -388,17 +393,13 @@ pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, R
         return Err(e);
     }
     nonblock(&master);
-    // the reader must not see the end of a terminal nobody has opened yet: hold goes once the
-    // program's side is taken (its session has the terminal), at the latest after a second
-    let tty = Tty { pid, master, status: None };
-    for _ in 0..500 {
-        let mut group = 0i32;
-        // SAFETY: tcgetpgrp on the owned master.
-        if unsafe { ioctl(tty.master.0, TIOCGPGRP, &mut group as *mut i32) } == 0 && group == pid || !matches!(status_of(pid), Ok(None)) { break; }
-        crate::sleep_ms(2);
-    }
-    drop(hold);
-    Ok((tty, Reader { master: Fd(out), pid }))
+    Ok((Tty { pid, master, status: None }, Reader { master: Fd(out), pid, hold: Some(hold), rest: 65536 }))
+}
+// the process group the terminal is given to
+fn group_of(master: &Fd) -> Option<i32> {
+    let mut group = 0i32;
+    // SAFETY: tcgetpgrp on the owned master.
+    (unsafe { ioctl(master.0, TIOCGPGRP, &mut group as *mut i32) } == 0 && group > 0).then_some(group)
 }
 fn set_size(fd: &Fd, cols: u16, rows: u16) -> Result<(), u32> {
     let size = [rows, cols, 0, 0];
@@ -406,27 +407,36 @@ fn set_size(fd: &Fd, cols: u16, rows: u16) -> Result<(), u32> {
     if unsafe { ioctl(fd.0, TIOCSWINSZ, size.as_ptr()) } < 0 { Err(ffi::errno() as u32) } else { Ok(()) }
 }
 impl Reader {
-    /// wait for output -> its bytes; 0: the program ended (its session's terminal goes with it)
-    /// and everything it wrote was read
+    /// wait for output -> its bytes; 0: the program ended and everything it wrote was read.  The
+    /// end is asked for now and then: a program left in the background may keep the terminal open.
     pub(super) fn read(&mut self, bytes: &mut [u8]) -> usize {
+        let mut last = false; // the program ended: what is still on its way gets a moment
         loop {
-            match read(&self.master, bytes) {
-                Ok(Some(n)) if n > 0 => return n,
-                Ok(None) => {
-                    // (select: poll does not know terminals on every macOS)
-                    let mut set = [0u32; 32];
-                    if self.master.0 < 1024 {
-                        set[self.master.0 as usize / 32] |= 1 << (self.master.0 % 32);
-                        // SAFETY: an fd_set of 1024 bits, no timeout.
-                        unsafe { select(self.master.0 + 1, set.as_mut_ptr(), core::ptr::null_mut(), core::ptr::null_mut(), core::ptr::null_mut()); }
-                    } else {
-                        crate::sleep_ms(15);
-                    }
+            let gone = !matches!(status_of(self.pid), Ok(None));
+            let open = match read(&self.master, bytes) {
+                Ok(Some(n)) if n > 0 => {
+                    // (what a terminal holds at most is read after the end, not a job's output for ever)
+                    if gone { if self.rest < n { return 0; } self.rest -= n; }
+                    return n;
                 }
-                _ => {
-                    while matches!(status_of(self.pid), Ok(None)) { crate::sleep_ms(20); }
-                    return 0;
-                }
+                Ok(None) => true,
+                _ => false, // nobody has it open now; while the program runs it may open it again
+            };
+            // the program has its side, or never will; nothing waits to be read now, for which the
+            // last close would wait
+            if self.hold.is_some() && (gone || group_of(&self.master) == Some(self.pid)) { self.hold = None; }
+            if gone && (last || !open) { return 0; }
+            last = gone;
+            let ms: i64 = if gone || !open { 20 } else if self.hold.is_some() { 5 } else { 100 };
+            if open && self.master.0 < 1024 {
+                // (select: poll does not know terminals on every macOS)
+                let mut set = [0u32; 32];
+                set[self.master.0 as usize / 32] |= 1 << (self.master.0 % 32);
+                let mut time = [0i64, ms * 1000]; // struct timeval: seconds, microseconds (32 bits, padding)
+                // SAFETY: an fd_set of 1024 bits and a timeval, both live during the call.
+                unsafe { select(self.master.0 + 1, set.as_mut_ptr(), core::ptr::null_mut(), core::ptr::null_mut(), time.as_mut_ptr().cast()); }
+            } else {
+                crate::sleep_ms(ms.min(20) as u32);
             }
         }
     }
@@ -445,10 +455,7 @@ impl Tty {
         Ok(self.status)
     }
     pub(super) fn foreground(&self) -> Option<u32> {
-        let mut group = 0i32;
-        // SAFETY: tcgetpgrp on the owned master.
-        let r = unsafe { ioctl(self.master.0, TIOCGPGRP, &mut group as *mut i32) };
-        (r == 0 && group > 0 && group != self.pid).then_some(group as u32)
+        group_of(&self.master).filter(|g| *g != self.pid).map(|g| g as u32)
     }
     /// as a terminal that closes: SIGHUP to the foreground and the shell (which passes it to its
     /// jobs), SIGKILL for those that stay; what runs in the background on purpose (nohup) lives on
