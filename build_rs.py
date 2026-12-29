@@ -848,7 +848,7 @@ def workflow_lint(folder=None):
     folder = folder or ROOT / ".github" / "workflows"
     for f in sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]):
         lines = f.read_text(encoding="utf-8").splitlines()
-        i = 0
+        i = above = 0                               # (above: the indent of the key a value in a line of its own belongs to)
         while i < len(lines):
             ln, at = lines[i], i + 1
             i += 1
@@ -870,10 +870,12 @@ def workflow_lint(folder=None):
                 continue
             key = re.match(r"(?:[\w.-]+|'[^']*'|\"[^\"]*\")\s*:\s+(?:[&!]\S*\s+)*", rest)
             value = rest[key.end():] if key else rest
+            deep = len(head) if key else len(head.rstrip()) - 1 if "-" in head else above
+            above = len(head)
             if value[:1] not in ("|", ">", "{", "["):
                 continue
             # a text of several lines, or YAML in braces: all that is indented deeper belongs to it
-            text, deep = [value], len(head) if key else len(head.rstrip()) - 1
+            text = [value]
             while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > deep
                                       or value[0] in "{[" and lines[i].lstrip()[0] in "}]"):
                 text.append(lines[i])

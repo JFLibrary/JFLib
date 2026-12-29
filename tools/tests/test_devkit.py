@@ -810,6 +810,9 @@ class WorkflowLint(Temp):
                     f"- uses: actions/checkout@{sha}", f"- uses: 'actions/checkout@{sha}' # newest", '- uses: "docker://alpine:3.22"', "- 'uses' : actions/checkout@v6",
                     # after a text of several lines
                     "- run: |\n          echo\n      - uses: actions/checkout@v4", "- name: a\n        run: >-  # b\n          echo\n        uses: actions/checkout@v4",
+                    # after a value in a line of its own
+                    "- env:\n          { a: b }\n        uses: actions/checkout@v6", "- run:\n          |\n          uses: x@v1\n      - uses: actions/checkout@v6",
+                    "- env:\n            { a: b,\n         uses: c }", "-\n        { a: b, uses: actions/checkout@v6 }",
                     # an anchor, an alias, the value in the next line
                     "- uses: &checkout actions/checkout@v6", "- uses: *checkout", "- uses:\n          actions/checkout@v6", "- uses: >-\n          actions/checkout@v6",
                     # in braces, a pinned one too
