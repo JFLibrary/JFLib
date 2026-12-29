@@ -882,7 +882,18 @@ Seit dem 29.12.2026 ist `targetSdk` 36 (`TARGET_API` in `tools/android.py` und `
 
 Geprüft mit `apps/androidGallery/tests/android_back.py`:
 
-@@RESULTS@@
+- **Emulator (x86-64, API 35):** 31 von 31. Taste und Geste führen von einer Seite zur Startseite und von dort aus der
+  App; die gehaltene Geste zeigt auf der Startseite die Vorschau des Systems, zurückgenommen bleibt die App, wie sie
+  war; die offene Tastatur schließt zuerst; eine neu angelegte Activity hat ihren Callback wieder. 800 dp und 600 dp
+  hoch und quer und ein Streifen von 320 dp: Das Fenster füllt die Anzeige, Prozess und Seite bleiben.
+- **Ohne die Zeile im Manifest** (derselbe Emulator, Gruppen `key`, `keyboard`, `anew`): Zurück wirkt genauso.
+- **Mit Ziel 36 dort weiter grün:** `GalleryInstrumentation` 78, `GalleryA11yInstrumentation` 31,
+  `GalleryOwnImeInstrumentation` 10, `GalleryPresentInstrumentation`, `android_system.py`, `android_files.py`,
+  `android_touch.py` 44, `coretest` im App-Prozess 8313 von 8313.
+- **Offen: Android 16 selbst** (API 36). Erst dort gelten die Regeln des Ziels 36 für die Ausrichtung.
+
+Aufgefallen: Nach dem Schließen der Tastatur gibt das Textfeld beim nächsten Zurück nur den Fokus ab (Esc), erst das
+übernächste verlässt die Seite. Das war schon vorher so.
 
 ## Bewusst nicht
 
