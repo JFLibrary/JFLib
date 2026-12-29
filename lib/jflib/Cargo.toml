@@ -13,7 +13,7 @@ build = "build.rs"
 # DEP_JFLIB_STD for the app's build script (jflib-build): a program with std links differently
 links = "jflib"
 readme = "README.md"
-# docs/GUIDE.md and docs/API.md are copies of the repository's (in git, so `cargo publish` takes them from any
+# docs/GUIDE.md (with its chapters, docs/guide, in one file) and docs/API.md are copies of the repository's (in git, so `cargo publish` takes them from any
 # checkout) with their relative links rebased for this folder: tools/gendoc.py writes both API.md,
 # `python tools/crates_accept.py --template` the guide, build_rs.py check compares them
 include = ["src/**", "build.rs", "README.md", "CHANGELOG.md", "LICENSE-*", "docs/*.md", "template/**"]

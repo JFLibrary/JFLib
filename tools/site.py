@@ -12,11 +12,19 @@ its start page, features and apps made by hand; its build puts this output into 
 Top bar, footer, colours and type follow that website (src/layout.html, src/site.css there).
 
 What the output holds (the table DOCS below sets the pages, their titles, groups and languages):
-  * index.html: the docs' start page, made from DOCS.
+  * index.html: the docs' start page, made from DOCS; de/index.html: the same in German.
   * one page per Markdown file of DOCS at its path with .html, without a leading docs/ (site_path:
-    docs/STYLES.md -> STYLES.html; README.md -> README.html).  German pages say so above their text.
-  * docs/GUIDE.md: GUIDE.html (introduction and contents) and one page per "## N." section,
-    guide/NN-title.html.
+    docs/STYLES.md -> STYLES.html; README.md -> README.html).  Pages that exist in German only say
+    so above their text.
+  * docs/GUIDE.md: GUIDE.html, the guide's introduction and contents; docs/guide/NN-name.md, its
+    chapters: guide/NN-name.html.  A chapter above GUIDE_PAGE_LIMIT gets one page per ## section
+    (guide/NN-section.html), the chapter's page keeps its introduction and lists them.  The
+    addresses of the pages before the chapters had files of their own lead on to them (MOVED).
+  * docs/GUIDE.de.md and docs/guide/de/NN-name.md, the German guide: the same pages below de/, with
+    the same file names, the navigation, top bar and footer in German (UI).  The language menu of the top bar
+    leads from a page to the same page in the other language; on a page that has none it says so.
+    The choice is stored under the website's key (jflib-lang); nobody is redirected, a line above
+    the text offers the German page to German browsers, as on the website.
   * docs/API.md (tools/gendoc.py): API.html (its contents) and one page per crate, api/CRATE.html;
     a crate with more than API_PAGE_LIMIT bytes of Markdown gets one page per ### section
     (api/CRATE--SECTION.html), such a section above the limit one per #### file.  Every item gets
@@ -44,7 +52,9 @@ Markdown: what the repository's docs use -- ATX headings, paragraphs, **strong**
 entities, GFM tables (alignment, \\| in cells), fenced code (also inside list items), nested
 ordered and unordered lists (tight and loose, lazy continuation lines), block quotes, rules,
 and the inline HTML <br>, <img src alt width height> and <a id="..."></a>.  Any other HTML is
-shown as text.  Code blocks get colours for rust, sh / powershell, json and js.
+shown as text.  Code blocks get colours for rust, sh / powershell, json, js, uis (test scripts) and
+syntax (a command's syntax: CAPITALS are placeholders).  A quote that starts with **Note:**, **Tip:**
+or **Warning:** (German **Hinweis:**, **Tipp:**, **Achtung:**) becomes a coloured box.
 
 --check (`build_rs.py test` runs it): the converter's own cases; then a build into a temporary
 folder (or --out) and: every page of DOCS, every guide section and every crate has its page;
@@ -52,7 +62,9 @@ every internal link and anchor resolves, also every entry of the search index; e
 script and stylesheet exists, none comes from another host; links to repository files point at
 files that exist (with the exact case), their #anchors at headings there; what leaves the output
 folder is one of WEBSITE_FILES from the right depth, and every page links to all WEBSITE_PAGES
-(the website itself is not there: its files are not looked at); the HTML nests correctly
+of its language (the website itself is not there: its files are not looked at); a translation has
+the same headings, tables, code blocks and `code` words as its original, section by section, so a
+change to one of the two that misses the other fails (translation_problems); the HTML nests correctly
 (html.parser); every page has a <title>, a description and a language; no absolute local path
 (the checkout, the home folder, the output folder) is in the output; a second build gives the
 same bytes.  Exit code 1 on any failure.
@@ -83,12 +95,49 @@ REPO = "https://github.com/JFLibrary/JFLib"
 BRANCH = "main"
 MARKER = ".jflib-site"
 API_PAGE_LIMIT = 64 * 1024              # bytes of Markdown per API page before it is split
+GUIDE_PAGE_LIMIT = 14 * 1024            # characters of a guide chapter before its ## sections get pages
+GUIDE = "docs/GUIDE.md"
+GUIDE_DIRS = {"en": ("docs/GUIDE.md", "docs/guide"), "de": ("docs/GUIDE.de.md", "docs/guide/de")}
+# where the chapters were until December 2026 (site paths without .html) -> the chapter's file name
+MOVED = {
+    "guide/01-rules-of-the-code-base": "01-rules",
+    "guide/03-the-model-immediate-mode": "03-model",
+    "guide/06-commands-menus-accelerators-popups": "06-commands-and-menus",
+    "guide/07-dialogs-windows-title-bar-files": "07-dialogs-and-windows",
+    "guide/08-files-settings-images": "08-files-and-settings",
+    "guide/11-styles-theme-fonts": "11-styles-and-fonts",
+    "guide/12-testing-always-verify": "12-testing",
+    "guide/15-data-views-and-app-shells": "15-data-views",
+    "guide/16-several-programs-per-app-app-local-crates": "16-several-programs",
+    "guide/17-network-programs": "17-network",
+    "guide/19-accessibility-screen-readers": "19-accessibility",
+    "guide/20-secrets-passwords-tokens-keys": "20-secrets",
+    "guide/21-desktop-integration-keeping-awake-autostart-taskbar-file-typ": "21-desktop-integration",
+    "guide/22-diagrams-nodes-ports-and-edges": "22-diagrams",
+    "guide/23-consoles-ui-terminal": "23-consoles",
+    "guide/24-multi-colour-vector-symbols": "24-symbols",
+    "guide/25-event-timeline-and-hex-view": "25-timeline-and-hex-view",
+    "guide/26-command-trees-base-cmdtree": "26-command-trees",
+    "guide/27-keyboard-operation": "27-keyboard",
+    "guide/28-rich-text-and-code-editors-ui-richtext-ui-code-editor": "28-text-editors",
+    "guide/29-scripts-script-compiler-and-vm": "29-scripts",
+    "guide/30-live-inspector": "30-inspector",
+    "guide/31-svg-images-and-the-image-viewer": "31-images",
+    "guide/32-markdown-html-viewer-and-lists-with-rows-of-different-height": "32-documents-and-lists",
+    "guide/33-sound-streams-short-sounds-the-system-s-sounds-the-microphon": "33-sound",
+    "guide/34-app-themes-and-the-style-at-run-time": "34-app-themes",
+    "guide/35-windows-inside-an-area-a-taskbar-and-full-screen": "35-inner-windows",
+    "guide/36-sensors-and-location-plat-sensors": "36-sensors",
+    "guide/37-the-finger": "37-touch",
+    "guide/39-games-pointer-lock-raw-mouse-motion-key-positions-game-pads": "39-games",
+    "guide/40-pdf-tables-drawings-and-other-files": "40-documents-and-data",
+}
 IMAGE_TYPES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
 NOT_IN_REPO = ("build",)                # git-ignored: a link there is broken on GitHub
 
 # ---------------------------------------------------------------- configuration
 # (source, title in the navigation, group, language of the text, its line on the start page);
-# GUIDE.md and API.md are split
+# GUIDE.md has its chapters in docs/guide/, API.md is split
 DOCS = [
     ("README.md", "README", "Start", "en", "Prerequisites, quick starts, and how the repository is laid out"),
     ("docs/GUIDE.md", "Developer guide", "Guide", "en",
@@ -134,7 +183,96 @@ DOCS = [
      "Ported code, Unicode data, fonts, and artwork with their copyright holders and licenses"),
 ]
 GROUPS = ["Start", "Guide", "Reference", "Apps", "Project"]
-LANGUAGES = {"de": "German"}
+# the title and the line of every document of DOCS on the German pages
+GERMAN = {
+    "README.md": ("README", "Voraussetzungen, erste Schritte und wie das Repository aufgebaut ist"),
+    "docs/GUIDE.md": ("Entwicklerhandbuch", "App-Modell, Layout, Bedienelemente, Menüs, Dialoge, Dateien und Testskripte"),
+    "docs/API.md": ("API-Referenz", "Jede öffentliche Funktion und jeder Typ der Bibliothek, Crate für Crate"),
+    "docs/STYLES.md": ("Styles", "Aussehen, Schnittstellen der Styles und ihre Dateien"),
+    "docs/VFS.md": ("Virtuelle Dateien und Assets", "app://, config://, data://, cache://, mem://, eigene Laufwerke und mitgelieferte Dateien"),
+    "docs/PERMISSIONS.md": ("Berechtigungen", "Welche Dateien, Programme, URLs und Geräte eine App benutzen darf"),
+    "docs/SECRETS.md": ("Geheimnisse", "Passwörter, Tokens und Schlüssel im Schlüsselspeicher des Systems"),
+    "docs/PACKAGING.md": ("Pakete", "Windows-Installer, Debian-Pakete, AppImage, Flatpak, MSIX, RPM und Icons"),
+    "docs/VERSIONING.md": ("Versionen", "Die Version der Bibliothek, öffentliche API, SemVer-Regeln, Abkündigungen und Releases"),
+    "docs/UPDATES.md": ("Updates", "Signierte Updates, die beim nächsten Start eingespielt und bei Fehlern zurückgenommen werden"),
+    "docs/AGENT_WEB.md": ("Web und Agentensteuerung", "Der Browser-Host und die Schnittstellen für CLI, JSON und MCP"),
+    "docs/WASM_COMPUTE.md": ("Rechnen in WASM", "SIMD und parallele Aufgaben im Browser"),
+    "lib/netio/README.md": ("Netzwerk", "HTTP, TLS, Zertifikate, WebSocket, DNS, SSH und E-Mail"),
+    "lib/pdf/README.md": ("PDF", "PDF-Dateien schreiben, lesen, anzeigen und ändern"),
+    "lib/sheet_io/README.md": ("Tabellen", "Excel-Arbeitsmappen und CSV-Dateien"),
+    "lib/formats/README.md": ("JSON, XML, Kodierungen", "Datenformate als Text, mit Grenzen"),
+    "lib/dxf/README.md": ("DXF", "Zeichnungen im Austauschformat von AutoCAD"),
+    "lib/diagram_io/README.md": ("Visio-Dateien", "Die VSDX-Familie lesen und schreiben"),
+    "docs/GPU.md": ("GPU-Schicht", "Direkter Zugriff auf die Grafikkarte: Rechnen, Zeichnen, Swapchains"),
+    "docs/RENDER3D.md": ("3D-Engine", "Meshes, Materialien mit Texturen, Szenen aus Instanzen, Sichtbarkeit auf der GPU"),
+    "docs/RENDER2D.md": ("2D-Renderer", "Linien und Polylinien für CAD: Ebenen, Stile, f64-Koordinaten, Sichtbarkeit auf der GPU"),
+    "docs/GLTF.md": ("glTF-Import", "glTF-2.0-Szenen (.gltf, .glb) ohne GPU lesen, als nicht vertrauenswürdige Eingabe geprüft"),
+    "docs/PHYSICS.md": ("Physik", "Kollisionsformen und Abfragen für Spiele, auf jedem Ziel bitgleich"),
+    "docs/GAMECORE.md": ("Spielkern", "Entities und Komponenten, fester Takt, Eingaben, Kameras und die Brücke zur 3D-Engine"),
+    "docs/GEOM.md": ("Modellieren", "Modelle in JFScript beschrieben: Meshes aus Grundkörpern und Profilen, Prüfungen, Bilder, glTF"),
+    "docs/TRANSPORT.md": ("Transport für Spiele", "WebSocket, das Netzwerk im Browser und ein Nachrichtenkanal über UDP und WebSocket"),
+    "docs/NETCODE.md": ("Netcode", "Mehrspieler: ein Server, der entscheidet, Vorhersage, Delta-Snapshots, Lag-Ausgleich, Räume"),
+    "docs/VOICECHAT.md": ("Sprachchat", "Mehrere Menschen im Gespräch: Codec, Client, Server-Relay, Räume und Kanäle"),
+    "docs/GAME1.md": ("Spiel 1", "Das erste Spiel auf der Engine: ein Mehrspieler-Shooter im Comic-Stil"),
+    "docs/SHADER.md": ("Shader (SPIR-V)", "SPIR-V schreiben, lesen und prüfen"),
+    "docs/WGSL.md": ("WGSL-Compiler", "Vom WGSL-Text zum geprüften, typisierten Modul und weiter zu SPIR-V"),
+    "apps/jfWord/README.md": ("jfWord", "Textverarbeitung und Stand der Funktionen"),
+    "apps/buildManager/README.md": ("Build Manager", "Profile, Warteschlange, Tests, Starten und Releases"),
+    "apps/BackupCraft/README.md": ("BackupCraft", "Server, Agenten, Konsole und bcctl: Einrichtung, Aufbau, Sicherheitsmodell, Tests"),
+    "apps/androidGallery/README.md": ("Android Gallery", "APKs, Voraussetzungen für Android, Eingabe und Stand der Portierung"),
+    "styles/jfoffice/README.md": ("jfOffice-Style", "Der Style der Office-Apps"),
+    "CHANGELOG.md": ("Änderungsprotokoll", "Was sich mit jeder Version der Bibliothek geändert hat"),
+    "docs/ROADMAP.md": ("Roadmap", "Wohin die Bibliothek will: Ziele, Etappen bis 1.0, die Arbeitsliste mit ihren Messwerten"),
+    "THIRD_PARTY_NOTICES.md": ("Lizenzen Dritter", "Portierter Code, Unicode-Daten, Schriften und Grafiken mit ihren Rechteinhabern und Lizenzen"),
+}
+# the texts around the pages, per language; the names of the website's pages are its own
+# (src/i18n/strings.json of jflibWebsite)
+UI = {
+    "en": {
+        "name": "English", "badge": {"de": "German"}, "docs": "Docs", "home-title": "JFLib Docs",
+        "home-desc": "The documentation of JFLib: developer guide, API reference, changelog and roadmap.",
+        "home-h1": "The JFLib <em>docs.</em>",
+        "home-lede": 'How to build apps with JFLib, and every function and type of the library. For what it can do, without '
+                     'code, go to the <a href="{site}features.html">features</a>.',
+        "home-guides": "Guides and references", "home-apps": "Apps",
+        "groups": {}, "overview": "Overview", "sections": "Sections", "chapter": "In this chapter",
+        "anchor": "Link to this section", "crumbs": "Breadcrumb", "nav": "Documentation", "drawer": "Navigation",
+        "toc": "On this page", "pager": "Previous and next page", "prev": "Previous", "next": "Next",
+        "source": "Source: {link} in the JFLib repository.",
+        "foreign": "This page is in German, like its source {src}.",
+        "language": "Language", "missing": "not for this page",
+        "skip": "Skip to the content", "brand": "JFLib home", "main": "Main",
+        "menu": ("Features", "Examples", "Apps", "Compare", "News", "Docs"),
+        "search": "Search the docs", "search-label": "Search titles, headings and API items",
+        "theme": "Switch between light and dark",
+        "license": "JFLib is dual-licensed under the {mit} or the {apache}.",
+        "licenses": ("MIT License", "Apache License 2.0"),
+        "foot": ("Third-party notices", "Legal notice", "Privacy"),
+    },
+    "de": {
+        "name": "Deutsch", "badge": {"en": "Englisch"}, "docs": "Doku", "home-title": "JFLib-Doku",
+        "home-desc": "Die Dokumentation von JFLib: Entwicklerhandbuch, API-Referenz, Änderungsprotokoll und Roadmap.",
+        "home-h1": "Die JFLib-<em>Doku.</em>",
+        "home-lede": 'Wie du Apps mit JFLib schreibst, und jede Funktion und jeder Typ der Bibliothek. Was sie kann, ohne '
+                     'Code, steht unter <a href="{site}features.html">Funktionen</a>. Seiten mit der Marke „en“ gibt es '
+                     'nur auf Englisch.',
+        "home-guides": "Handbuch und Referenzen", "home-apps": "Apps",
+        "groups": {"Start": "Start", "Guide": "Handbuch", "Reference": "Referenz", "Apps": "Apps", "Project": "Projekt"},
+        "overview": "Übersicht", "sections": "Abschnitte", "chapter": "In diesem Kapitel",
+        "anchor": "Link zu diesem Abschnitt", "crumbs": "Brotkrumen", "nav": "Dokumentation", "drawer": "Navigation",
+        "toc": "Auf dieser Seite", "pager": "Vorherige und nächste Seite", "prev": "Zurück", "next": "Weiter",
+        "source": "Quelle: {link} im JFLib-Repository.",
+        "foreign": "",
+        "language": "Sprache", "missing": "nicht für diese Seite",
+        "skip": "Zum Inhalt springen", "brand": "JFLib-Startseite", "main": "Hauptmenü",
+        "menu": ("Funktionen", "Beispiele", "Apps", "Vergleich", "News", "Doku"),
+        "search": "Doku durchsuchen", "search-label": "Titel, Überschriften und API durchsuchen",
+        "theme": "Zwischen hell und dunkel wechseln",
+        "license": "JFLib steht wahlweise unter der {mit} oder der {apache}.",
+        "licenses": ("MIT-Lizenz", "Apache-Lizenz 2.0"),
+        "foot": ("Lizenzen Dritter", "Impressum", "Datenschutz"),
+    },
+}
 # the coloured tiles of the start page, the way in for most readers
 TILES = [("docs/GUIDE.md", "b-indigo"), ("docs/API.md", "b-blue"), ("CHANGELOG.md", "b-orange"), ("docs/ROADMAP.md", "b-green")]
 # the website, one folder above the output: the only files that pages and style sheet reach there
@@ -147,7 +285,8 @@ FONT_PARTS = (("latin", "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, 
               ("latin-ext", "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, "
                             "U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, "
                             "U+2C60-2C7F, U+A720-A7FF"))
-WEBSITE_FILES = frozenset(WEBSITE_PAGES + tuple("fonts/%s-%s.woff2" % (f[2], p[0]) for f in FONTS for p in FONT_PARTS))
+SITE_URL = "https://jflib.org/docs/"        # where the website shows the output (the language versions of a page)
+WEBSITE_FILES = frozenset(WEBSITE_PAGES + tuple("de/" + p for p in WEBSITE_PAGES) + tuple("fonts/%s-%s.woff2" % (f[2], p[0]) for f in FONTS for p in FONT_PARTS))
 
 
 class SiteError(Exception):
@@ -634,6 +773,13 @@ HIGHLIGHT = {
     "js": (re.compile(r"(?P<c>//[^\n]*|/\*[\s\S]*?\*/)|(?P<s>\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`)"
                       r"|(?P<n>\b\d+(?:\.\d+)?\b)|(?P<i>\b[A-Za-z_$][\w$]*\b)"), JS_KW),
 }
+# test scripts (docs/guide/12-testing.md): "# text" and "#!only" are comments, #120 a widget, #RRGGBB a colour
+HIGHLIGHT["uis"] = (re.compile(
+    r"(?P<c>^[ \t]*\#(?=[ \t!]|$)[^\n]*)|(?P<s>\"(?:\\.|[^\"\\\n])*\")"
+    r"|(?P<a>^[ \t]*only\b[^:\n]*:)|(?P<k>(?:^[ \t]*|(?<=: ))[a-z_][a-z_0-9]*\b(?!:))"
+    r"|(?P<n>\#[0-9A-Fa-f]+\b|(?<![\w.])-?\d+\b)", re.M), frozenset())
+HIGHLIGHT["syntax"] = (re.compile(r"(?P<k>^[ \t]*[a-z_][a-z_0-9]*)|(?P<s>\"[^\"\n]*\")|(?P<v>\b[A-Z][A-Z0-9_]*\b(?:\.png)?)"
+                                  r"|(?P<c>[\[\]|]|\.\.\.)", re.M), frozenset())
 HIGHLIGHT.update(rs=HIGHLIGHT["rust"], bash=HIGHLIGHT["sh"], shell=HIGHLIGHT["sh"], powershell=HIGHLIGHT["sh"],
                  ps1=HIGHLIGHT["sh"], javascript=HIGHLIGHT["js"], mjs=HIGHLIGHT["js"])
 
@@ -659,7 +805,11 @@ def highlight(code, lang):
 
 
 # ---------------------------------------------------------------- blocks -> HTML
-def render(blocks, inl, demote=0, tight=False):
+CALLOUT = re.compile(r"\*\*(?:(Note|Hinweis)|(Tip|Tipp)|(Warning|Achtung)):\*\*")
+CODE_CELL = re.compile(r"`[^`]{1,36}`")
+
+
+def render(blocks, inl, demote=0, tight=False, anchor="Link to this section"):
     out = []
     for b in blocks:
         t = b["t"]
@@ -669,11 +819,12 @@ def render(blocks, inl, demote=0, tight=False):
                 out.append(h if tight or re.fullmatch(r'<a id="[^"]*"></a>', h) else "<p>" + h + "</p>")
         elif t == "h":
             lv = max(1, min(6, b["level"] - demote))
-            out.append('<h%d id="%s">%s<a class="hl" href="#%s" aria-label="Link to this section">#</a></h%d>'
-                       % (lv, attr(b["id"]), inl(b["text"]), attr(b["id"]), lv))
+            out.append('<h%d id="%s">%s<a class="hl" href="#%s" aria-label="%s">#</a></h%d>'
+                       % (lv, attr(b["id"]), inl(b["text"]), attr(b["id"]), attr(anchor), lv))
         elif t == "code":
             cls = ' class="lang-%s"' % attr(b["lang"]) if b["lang"] else ""
-            out.append('<pre class="code"><code%s>%s</code></pre>' % (cls, highlight(b["text"], b["lang"])))
+            out.append('<pre class="code%s"><code%s>%s</code></pre>'
+                       % (" syn" if b["lang"] == "syntax" else "", cls, highlight(b["text"], b["lang"])))
         elif t == "list":
             tag = "ol" if b["ordered"] else "ul"
             a = ' start="%d"' % b["start"] if b["ordered"] and b["start"] != 1 else ""
@@ -681,19 +832,24 @@ def render(blocks, inl, demote=0, tight=False):
             lis = []
             for it in b["items"]:
                 ida = ' id="%s"' % attr(it["id"]) if it.get("id") else ""
-                lis.append("<li%s>%s</li>" % (ida, render(it["blocks"], inl, demote, not b["loose"])))
+                lis.append("<li%s>%s</li>" % (ida, render(it["blocks"], inl, demote, not b["loose"], anchor)))
             out.append("<%s%s>\n%s\n</%s>" % (tag, a, "\n".join(lis), tag))
         elif t == "table":
             def row(cs, cell):
-                return "<tr>" + "".join('<%s%s>%s</%s>' % (cell, ' style="text-align:%s"' % al if al else "", inl(c), cell)
-                                        for c, al in zip(cs, b["aligns"])) + "</tr>"
+                nw = cell == "td" and CODE_CELL.fullmatch(cs[0])        # one short `name`: not broken
+                return "<tr>" + "".join('<%s%s%s>%s</%s>' % (
+                    cell, ' class="nw"' if nw and not k else "", ' style="text-align:%s"' % al if al else "", inl(c), cell)
+                    for k, (c, al) in enumerate(zip(cs, b["aligns"]))) + "</tr>"
             body = "\n".join(row(r, "td") for r in b["rows"])
             out.append('<div class="table"><table>\n<thead>%s</thead>\n<tbody>\n%s\n</tbody>\n</table></div>'
                        % (row(b["head"], "th"), body))
         elif t == "hr":
             out.append("<hr>")
         elif t == "quote":
-            out.append("<blockquote>\n%s\n</blockquote>" % render(b["blocks"], inl, demote))
+            first = b["blocks"][0] if b["blocks"] else {}
+            m = CALLOUT.match(first["text"]) if first.get("t") == "p" else None
+            cls = ' class="call %s"' % ("info", "tip", "warn")[m.lastindex - 1] if m else ""
+            out.append("<blockquote%s>\n%s\n</blockquote>" % (cls, render(b["blocks"], inl, demote, False, anchor)))
     return "\n".join(out)
 
 
@@ -774,16 +930,24 @@ def site_path(rel):
     return rel[5:] if rel.startswith("docs/") else rel
 
 
-def lang_badge(lang):
-    return '<span class="lang" title="%s">%s</span>' % (LANGUAGES[lang], lang) if lang in LANGUAGES else ""
+def lang_badge(lang, ui="en"):
+    """the mark of a document in another language than the page around it"""
+    name = UI[ui]["badge"].get(lang)
+    return '<span class="lang" title="%s">%s</span>' % (name, lang) if name else ""
+
+
+def doc_text(src, title, line, ui):
+    """a document's title and line on the pages of the language `ui`"""
+    return GERMAN.get(src, (title, line)) if ui == "de" else (title, line)
 
 
 # ---------------------------------------------------------------- pages
 class Doc:
     """one Markdown file: blocks with GitHub anchors on every heading"""
 
-    def __init__(self, src, title, group, lang):
+    def __init__(self, src, title, group, lang, of=None):
         self.src, self.title, self.group, self.lang = src, title, group, lang
+        self.of = of or src         # the document of DOCS it belongs to
         text = (ROOT / src).read_bytes().decode("utf-8").replace("\r\n", "\n")
         self.blocks = parse_blocks(text.split("\n"))[0]
         seen = set()
@@ -811,6 +975,8 @@ class Page:
         self.body = self.desc = ""
         self.extra = ""             # HTML after the text: the list of sub pages
         self.prev = self.next = None
+        self.ui = "en"              # the language of the page's surroundings (UI)
+        self.alt = {}               # {language: the same page in it}, with the page itself; empty: no translation
 
     def chain(self):
         p, out = self, []
@@ -878,7 +1044,9 @@ class Site:
         self.out = Path(out).resolve()
         self.docs = {}              # src -> Doc
         self.top = []               # the pages of DOCS (with their kids)
-        self.pages = []             # every page in reading order (not the start page)
+        self.split = {}             # chapter file of the guide -> the names of its sections' pages
+        self.translated = {}        # language -> {source of DOCS: the first page of its translation}
+        self.pages = []             # every page in reading order (not the start pages)
         self.anchors = {}           # src -> {anchor: page path}
         self.main = {}              # src -> its first page
         self.images = {}            # repository path of every image shown -> (width, height)
@@ -893,24 +1061,30 @@ class Site:
                 raise SiteError(f"{src} (in the DOCS table of tools/site.py) does not exist")
             d = self.docs[src] = Doc(src, title, group, lang)
             base = site_path(src[:-3])
-            if src == "docs/GUIDE.md":
-                self.top.append(self.split_guide(d, base))
+            if src == GUIDE:
+                self.top.append(self.load_guide(d, "en"))
             elif src == "docs/API.md":
                 self.top.append(self.split_api(d, base))
             else:
                 self.top.append(Page(base + ".html", title, d, d.blocks))
         order = []
 
-        def visit(p):
-            order.append(p)
+        def visit(p, out):
+            out.append(p)
             for k in p.kids:
-                visit(k)
+                visit(k, out)
         for p in self.top:
-            visit(p)
-        self.pages = order
-        for a, b in zip(order, order[1:]):
-            a.next, b.prev = b, a
-        for p in order:
+            visit(p, order)
+        chains = [order]
+        for lang in UI:
+            if lang != "en":
+                chains.append([])
+                visit(self.load_translation(lang), chains[-1])
+        for chain in chains:
+            for a, b in zip(chain, chain[1:]):
+                a.next, b.prev = b, a
+        self.pages = [p for chain in chains for p in chain]
+        for p in self.pages:
             amap = self.anchors.setdefault(p.doc.src, {})
             self.main.setdefault(p.doc.src, p.path)
             for b in walk(p.blocks):
@@ -925,19 +1099,60 @@ class Site:
             if p.doc.src == "docs/API.md":
                 self.api_items(p)
 
-    def split_guide(self, d, base):
-        head, secs = split_at(d.blocks, 2)
-        index = Page(base + ".html", d.title, d, head)
+    def load_guide(self, d, lang):
+        """the pages of the guide in one language: docs/GUIDE.md and its chapters, large ones split -> its first page"""
+        folder = GUIDE_DIRS[lang][1]
+        there = "" if lang == "en" else lang + "/"
+        index = Page(there + "GUIDE.html", d.title, d, d.blocks)
         names = set()
-        for sec in secs:
-            h = sec[0]["plain"]
-            m = re.match(r"(\d+)\.\s+(.*)", h)
-            name = "%02d-%s" % (int(m.group(1)), fslug(m.group(2))) if m else fslug(h)
-            while name in names:
-                name += "-x"
-            names.add(name)
-            Page("%s/%s.html" % (base.lower(), name), h, d, sec, demote=1, parent=index)
+        for file in guide_chapters(lang):
+            src = "%s/%s" % (folder, file)
+            c = self.docs[src] = Doc(src, d.title, d.group, lang, GUIDE)
+            if not c.blocks or c.blocks[0]["t"] != "h" or c.blocks[0]["level"] != 1:
+                raise SiteError(f"{src} does not start with # N. TITLE")
+            names.add(file[:-3])
+            cp = Page("%sguide/%s.html" % (there, file[:-3]), chapter_nav(c.blocks[0]["plain"]), c, c.blocks, parent=index)
+            if any(b["t"] == "h" and b["level"] == 2 for b in c.blocks) and (
+                    size(c.blocks) > GUIDE_PAGE_LIMIT if lang == "en" else self.split[file]):
+                cp.blocks, subs = split_at(c.blocks, 2)
+                if lang != "en" and len(subs) != len(self.split[file]):
+                    raise SiteError(f"{src}: {len(subs)} sections, the English chapter has {len(self.split[file])}")
+                made = []
+                for k, sub in enumerate(subs):              # a translation's page has the original's name
+                    name = file[:3] + fslug(sub[0]["plain"]) if lang == "en" else self.split[file][k]
+                    while name in names:
+                        name += "-x"
+                    names.add(name)
+                    made.append(name)
+                    Page("%sguide/%s.html" % (there, name), sub[0]["plain"], c, sub, demote=1, parent=cp)
+                if lang == "en":
+                    self.split[file] = made
+            elif lang == "en":
+                self.split[file] = []
         return index
+
+    def load_translation(self, lang):
+        """the guide in another language: the same pages as the English one, below LANG/ -> its first page"""
+        orig = next(p for p in self.top if p.doc.src == GUIDE)
+        src = GUIDE_DIRS[lang][0]
+        if not (ROOT / src).is_file():
+            raise SiteError(f"{src} does not exist")
+        d = self.docs[src] = Doc(src, doc_text(GUIDE, orig.doc.title, "", lang)[0], orig.doc.group, lang, GUIDE)
+        if guide_chapters(lang) != guide_chapters("en"):
+            raise SiteError("%s: the chapters are not those of %s: %s" % (GUIDE_DIRS[lang][1], GUIDE_DIRS["en"][1], ", ".join(
+                sorted(set(guide_chapters(lang)) ^ set(guide_chapters("en"))))))
+        first = self.load_guide(d, lang)
+
+        def twin(p, q):
+            q.ui = lang
+            p.alt = q.alt = {"en": p, lang: q}
+            for a, b in zip(p.kids, q.kids):
+                twin(a, b)
+        twin(orig, first)
+        for p, q in zip([orig] + orig.kids, [first] + first.kids):
+            self.errors += translation_problems(p.doc, q.doc)
+        self.translated.setdefault(lang, {})[GUIDE] = first
+        return first
 
     def split_api(self, d, base):
         head, crates = split_at(d.blocks, 2)
@@ -1056,46 +1271,60 @@ class Site:
     def render_pages(self):
         for p in self.pages:
             inl = Inline(Ctx(self, p.doc.src, p.path))
-            p.body = render(p.blocks, inl, p.demote)
-            if p.kids and (p.parent or p.doc.src != "docs/API.md"):      # API.md has its contents
-                lis = "".join('<li><a href="%s">%s</a></li>' % (attr(relpath(p.path, k.path)), esc(k.nav))
+            p.body = render(p.blocks, inl, p.demote, anchor=UI[p.ui]["anchor"])
+            guide = is_guide(p)
+            if p.kids and p.parent or p.kids and not guide and p.doc.src != "docs/API.md":     # these two have contents
+                lis = "".join('<li><a href="%s">%s</a></li>' % (attr(relpath(p.path, k.path)), inl(k.blocks[0]["text"], False))
                               for k in p.kids)
-                p.extra = '<h2 class="sub">Sections</h2>\n<ul class="subpages">%s</ul>' % lis
+                p.extra = '<h2 class="sub">%s</h2>\n<ul class="subpages">%s</ul>' % (
+                    UI[p.ui]["chapter" if guide else "sections"], lis)
             chain = [q.nav for q in p.chain()[::-1]]          # API reference, crate, section ...
             fallback = "JFLib %s: %s" % (chain[0], " – ".join(chain[1:])) if p.parent else "JFLib: " + p.doc.title
             p.desc = describe(p.blocks, fallback)
 
-    def home(self):
-        """index.html: the way into the docs, from the table DOCS"""
+    def first(self, src, ui, page):
+        """the href from `page` to the document `src`, on German pages to its German version if there is one"""
+        q = self.translated.get(ui, {}).get(src)
+        return relpath(page, q.path if q else self.main[src])
+
+    def home(self, ui="en"):
+        """index.html, de/index.html: the way into the docs, from the table DOCS"""
+        words = UI[ui]
+        home = Page("index.html" if ui == "en" else ui + "/index.html", words["docs"], None, [])
+        home.ui = ui
+
+        def entry(e):
+            src, title, _, lang, line = e
+            title, line = doc_text(src, title, line, ui)
+            own = src in self.translated.get(ui, {})
+            return attr(self.first(src, ui, home.path)), esc(title), "" if own else lang_badge(lang, ui), esc(line)
         entries = {e[0]: e for e in DOCS}
-        tiles = []
-        for src, cls in TILES:
-            _, title, _, lang, text = entries[src]
-            tiles.append('<a class="%s" href="%s"><b>%s%s</b><span>%s</span></a>' % (
-                cls, attr(self.main[src]), esc(title), lang_badge(lang), esc(text)))
+        tiles = ['<a class="%s" href="%s"><b>%s%s</b><span>%s</span></a>' % ((cls,) + entry(entries[src])) for src, cls in TILES]
         tiled = {src for src, _ in TILES}
 
         def caps(rows):
             return '<div class="caps">%s</div>' % "".join(
-                '<a class="cap" href="%s"><b>%s%s</b><span>%s</span></a>' % (
-                    attr(self.main[src]), esc(title), lang_badge(lang), esc(text))
-                for src, title, _, lang, text in rows if src not in tiled)
-        home = Page("index.html", "Docs", None, [])
-        home.body = ('<section class="page-hero"><div class="wrap"><h1>The JFLib <em>docs.</em></h1><p class="lede">How to '
-                     'build apps with JFLib, and every function and type of the library. For what it can do, without '
-                     'code, go to the <a href="../features.html">features</a>.</p><div class="tiles">%s</div></div></section>\n'
-                     '<section class="hub"><div class="wrap"><h2>Guides and references</h2>%s<h2>Apps</h2>%s</div></section>'
-                     % ("".join(tiles), caps(e for e in DOCS if e[2] != "Apps"), caps(e for e in DOCS if e[2] == "Apps")))
-        home.desc = "The documentation of JFLib: developer guide, API reference, changelog and roadmap."
-        home.title = "JFLib Docs"
+                '<a class="cap" href="%s"><b>%s%s</b><span>%s</span></a>' % entry(e) for e in rows if e[0] not in tiled)
+        home.body = ('<section class="page-hero"><div class="wrap"><h1>%s</h1><p class="lede">%s</p><div class="tiles">%s</div>'
+                     '</div></section>\n<section class="hub"><div class="wrap"><h2>%s</h2>%s<h2>%s</h2>%s</div></section>'
+                     % (words["home-h1"], words["home-lede"].format(site=attr(website_root(home))), "".join(tiles),
+                        words["home-guides"], caps(e for e in DOCS if e[2] != "Apps"),
+                        words["home-apps"], caps(e for e in DOCS if e[2] == "Apps")))
+        home.desc = words["home-desc"]
+        home.title = words["home-title"]
         return home
 
     # ---- output
     def write(self):
         prepare(self.out)
-        self.put("index.html", self.page_html(self.home()))
+        homes = {ui: self.home(ui) for ui in UI}
+        for h in homes.values():
+            h.alt = homes
+            self.put(h.path, self.page_html(h))
         for p in self.pages:
             self.put(p.path, self.page_html(p))
+        for old, new in MOVED.items():
+            self.put(old + ".html", MOVED_PAGE.format(name=new, url=attr(SITE_URL + "guide/" + new + ".html")))
         self.put("assets/site.css", site_css())
         self.put("assets/site.js", SITE_JS)
         self.put("assets/favicon.svg", FAVICON)
@@ -1115,11 +1344,15 @@ class Site:
         self.files.append(rel)
 
     def search_index(self):
-        """{pages: [[path, title]], entries: [[text, kind, page, anchor]]}; an item's anchor is 0 when it
-        follows from its name (Type::name -> Type.name, else kind.name), as site.js derives it"""
-        pages, entries = [["index.html", "Docs"]], [["Docs", "page", 0, ""]]
-        for i, p in enumerate(self.pages, 1):
-            pages.append([p.path, p.full_title()])
+        """{pages: [[path, title, language]], entries: [[text, kind, page, anchor]]}; an item's anchor is 0
+        when it follows from its name (Type::name -> Type.name, else kind.name), as site.js derives it; a
+        page's language is there only when it has a translation: site.js shows the one of the reader's"""
+        pages, entries = [], []
+        for i, ui in enumerate(UI):
+            pages.append(["index.html" if ui == "en" else ui + "/index.html", UI[ui]["docs"], ui])
+            entries.append([UI[ui]["docs"], "page", i, ""])
+        for i, p in enumerate(self.pages, len(UI)):
+            pages.append([p.path, p.full_title()] + ([p.ui] if p.alt else []))
             entries.append([p.nav, "page", i, ""])
             entries += [[t, "section", i, a] for lv, a, t in p.heads]
             for n, k, a in p.items:
@@ -1129,65 +1362,185 @@ class Site:
         return "window.JFLIB_SEARCH=%s;\n" % data
 
     def sidebar(self, page):
+        ui, words = page.ui, UI[page.ui]
         cur = set(id(p) for p in page.chain())
 
         def item(p, label=None):
             a = ' aria-current="page"' if p is page else ""
-            badge = lang_badge(p.doc.lang) if not p.parent else ""
+            if ui == "en" and not page.alt and p.alt:       # a page without German: site.js leads German readers back
+                a += ' data-de="%s"' % attr(relpath(page.path, p.alt["de"].path))
+            badge = lang_badge(p.doc.lang, ui) if not p.parent else ""
             h = '<li><a href="%s"%s>%s%s</a>' % (attr(relpath(page.path, p.path)), a, esc(label or p.nav), badge)
             if p.kids and id(p) in cur:
                 h += "<ul>%s</ul>" % "".join(item(k) for k in p.kids)
             return h + "</li>"
-        out = ['<nav id="jf-nav" class="sidebar" aria-label="Documentation">']
+        out = ['<nav id="jf-nav" class="sidebar" aria-label="%s">' % attr(words["nav"])]
         for g in GROUPS:
-            lis = [item(p) for p in self.top if p.doc.group == g]
+            lis = []
+            for p in self.top:
+                if p.doc.group == g:
+                    own = self.translated.get(ui, {}).get(p.doc.src)
+                    lis.append(item(own or p, None if own else doc_text(p.doc.src, p.nav, "", ui)[0]))
             if g == "Start":
-                lis.insert(0, '<li><a href="%s">Overview</a></li>' % attr(relpath(page.path, "index.html")))
-            out.append('<p class="grp">%s</p><ul>%s</ul>' % (g, "".join(lis)))
+                a = "" if page.alt else ' data-de="%s"' % attr(relpath(page.path, "de/index.html"))
+                lis.insert(0, '<li><a href="%s"%s>%s</a></li>' % (attr(relpath(page.path, "index.html" if ui == "en" else ui + "/index.html")),
+                                                                  a, esc(words["overview"])))
+            out.append('<p class="grp">%s</p><ul>%s</ul>' % (esc(words["groups"].get(g, g)), "".join(lis)))
         out.append("</nav>")
         return "\n".join(out)
 
+    def lang_menu(self, page):
+        """the language menu of the top bar (as the website's): the page in the other language, or that there is none"""
+        rows = []
+        here = page.ui if page.alt or page.doc is None else page.doc.lang
+        for lang in UI:
+            name = UI[lang]["name"]
+            if lang in page.alt:
+                rows.append('<li><a href="%s" hreflang="%s" lang="%s" data-lang="%s"%s>%s</a></li>' % (
+                    attr(relpath(page.path, page.alt[lang].path)), lang, lang, lang, ' aria-current="true"' if lang == here else "", name))
+            elif lang == here:
+                rows.append('<li><a href="#jf-main" aria-current="true">%s</a></li>' % name)
+            else:
+                rows.append('<li><span class="off">%s <small>%s</small></span></li>' % (name, esc(UI[page.ui]["missing"])))
+        return ('<details class="langs"><summary aria-label="%s: %s">%s<span>%s</span></summary><ul>%s</ul></details>'
+                % (attr(UI[page.ui]["language"]), UI[here]["name"], ICONS["globe"], here.upper(), "".join(rows)))
+
     def page_html(self, p):
         root = "../" * p.path.count("/")
+        words = UI[p.ui]
         home = p.doc is None
         if home:
             title, button, content = p.title, "", '<main id="jf-main">\n%s\n</main>' % p.body
         else:
             title = p.full_title() + " · JFLib"
-            button = ('<button class="icon-btn" id="jf-menu" type="button" aria-label="Navigation" aria-expanded="false" '
-                      'aria-controls="jf-nav">%s</button>\n    ' % ICONS["menu"])
+            button = ('<button class="icon-btn" id="jf-menu" type="button" aria-label="%s" aria-expanded="false" '
+                      'aria-controls="jf-nav">%s</button>\n    ' % (attr(words["drawer"]), ICONS["menu"]))
             main = []
             crumbs = p.chain()[1:][::-1]
             if crumbs:
-                main.append('<nav class="crumbs" aria-label="Breadcrumb">%s</nav>' % " › ".join(
-                    '<a href="%s">%s</a>' % (attr(relpath(p.path, c.path)), esc(c.nav)) for c in crumbs))
+                main.append('<nav class="crumbs" aria-label="%s">%s</nav>' % (attr(words["crumbs"]), " › ".join(
+                    '<a href="%s">%s</a>' % (attr(relpath(p.path, c.path)), esc(c.nav)) for c in crumbs)))
             lang = p.doc.lang
-            if lang in LANGUAGES:
-                main.append('<p class="note">This page is in %s, like its source <code>%s</code>.</p>'
-                            % (LANGUAGES[lang], esc(p.doc.src)))
-            la = ' lang="%s"' % lang if lang != "en" else ""
-            api = " api" if p.doc.src == "docs/API.md" else ""
-            main.append('<article class="doc%s"%s>\n%s\n%s\n</article>' % (api, la, p.body, p.extra))
+            if lang != p.ui:
+                main.append('<p class="note">%s</p>' % words["foreign"].format(src="<code>%s</code>" % esc(p.doc.src)))
+            la = ' lang="%s"' % lang if lang != p.ui else ""
+            cls = " api" if p.doc.src == "docs/API.md" else " guide" if is_guide(p) else ""
+            if is_guide(p) and p.parent and p.kids:             # anchors that moved to the pages of the sections (site.js)
+                moved = {a: relpath(p.path, k.path) for k in p.kids for b in walk(k.blocks) if b["t"] == "h" for a in [b["id"]]}
+                main.append('<script type="application/json" id="jf-moved">%s</script>' % json.dumps(
+                    moved, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
+            main.append('<article class="doc%s"%s>\n%s\n%s\n</article>' % (cls, la, p.body, p.extra))
             pager = []
-            for cls, q, word in (("prev", p.prev, "Previous"), ("next", p.next, "Next")):
+            for cls, q in (("prev", p.prev), ("next", p.next)):
                 if q:
                     pager.append('<a class="%s" href="%s"><span>%s</span>%s</a>' % (
-                        cls, attr(relpath(p.path, q.path)), word, esc(q.nav)))
+                        cls, attr(relpath(p.path, q.path)), esc(words[cls]), esc(q.nav)))
             if pager:
-                main.append('<nav class="pager" aria-label="Previous and next page">%s</nav>' % "".join(pager))
-            main.append('<p class="source">Source: <a href="%s">%s</a> in the JFLib repository.</p>'
-                        % (attr(github(p.doc.src)), esc(p.doc.src)))
+                main.append('<nav class="pager" aria-label="%s">%s</nav>' % (attr(words["pager"]), "".join(pager)))
+            main.append('<p class="source">%s</p>' % words["source"].format(
+                link='<a href="%s">%s</a>' % (attr(github(p.doc.src)), esc(p.doc.src))))
             toc = ""
             heads = [h for h in p.heads if h[0] <= 3]
             if len(heads) >= 2:
-                toc = '<aside class="toc" aria-label="On this page"><p>On this page</p><ul>%s</ul></aside>' % "".join(
-                    '<li class="l%d"><a href="#%s">%s</a></li>' % (lv, attr(a), esc(t)) for lv, a, t in heads)
+                toc = '<aside class="toc" aria-label="%s"><p>%s</p><ul>%s</ul></aside>' % (
+                    attr(words["toc"]), esc(words["toc"]),
+                    "".join('<li class="l%d"><a href="#%s">%s</a></li>' % (lv, attr(a), esc(t)) for lv, a, t in heads))
             content = ('<div class="layout%s">\n%s\n<div class="scrim" id="jf-scrim"></div>\n<main id="jf-main" class="main">\n'
                        '%s\n</main>\n%s\n</div>' % (" has-toc" if toc else "", self.sidebar(p), "\n".join(main), toc))
+        alternates = "".join('<link rel="alternate" hreflang="%s" href="%s">\n' % (code, attr(SITE_URL + quote(p.alt[lang].path)))
+                             for code, lang in [(x, x) for x in p.alt] + [("x-default", "en")]) if p.alt else ""
+        site = website_root(p)
+        menu = "".join('\n      <a href="%s%s">%s</a>' % (site, f, esc(w)) for f, w in zip(WEBSITE_PAGES[1:6], words["menu"]))
+        mit, apache = ('<a href="%s">%s</a>' % (github("LICENSE-" + n), esc(w)) for n, w in zip(("MIT", "APACHE"), words["licenses"]))
+        notices, legal, privacy = map(esc, words["foot"])
         return PAGE.format(
-            title=esc(title), desc=attr(p.desc), root=root, current="page" if home else "true", menu_button=button,
-            content=content, notices=attr(relpath(p.path, self.main["THIRD_PARTY_NOTICES.md"])), license=LICENSE_LINE,
-            repo=REPO, icons=ICONS)
+            lang=p.ui, title=esc(title), desc=attr(p.desc), alternates=alternates, root=root, site=site, skip=esc(words["skip"]),
+            brand=attr(words["brand"]), main=attr(words["main"]), menu=menu, docs=esc(words["menu"][5]),
+            home="index.html" if p.ui == "en" else p.ui + "/index.html", current="page" if home else "true", menu_button=button,
+            lang_menu=self.lang_menu(p), search=attr(words["search"]), search_label=attr(words["search-label"]),
+            theme=attr(words["theme"]), content=content,
+            foot='%s <a href="%s">%s</a> · <a href="%slegal.html">%s</a> · <a href="%sprivacy.html">%s</a>' % (
+                words["license"].format(mit=mit, apache=apache), attr(relpath(p.path, self.main["THIRD_PARTY_NOTICES.md"])),
+                notices, site, legal, site, privacy),
+            hint=attr(relpath(p.path, p.alt["de"].path)) if p.ui == "en" and p.alt else "", repo=REPO, icons=ICONS)
+
+
+def chapter_nav(title):
+    """a chapter's name in the navigation: "33. Sound: streams, short sounds" -> "33. Sound\""""
+    return title.partition(": ")[0]
+
+
+def is_guide(p):
+    return p.doc is not None and p.doc.of == GUIDE
+
+
+def guide_chapters(lang="en"):
+    """the file names of the guide's chapters, in order"""
+    return sorted(p.name for p in (ROOT / GUIDE_DIRS[lang][1]).glob("[0-9][0-9]-*.md"))
+
+
+def website_root(p):
+    """from a page of the output to the website's pages in the page's language (with the last /)"""
+    return "../" * (p.path.count("/") + 1) + ("" if p.ui == "en" else p.ui + "/")
+
+
+# ---------------------------------------------------------------- translations
+CODE_WORD = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.S)
+SHELLS = ("sh", "bash", "shell", "powershell", "ps1")
+# the comments of a code block's language: a translation may have its own, the rest is the same
+COMMENT = {**dict.fromkeys(("rust", "rs", "js", "javascript", "mjs"), r"//[^\n]*|/\*[\s\S]*?\*/"), "uis": r"^[ \t]*#(?=[ \t]|$)[^\n]*",
+           **dict.fromkeys(("sh", "bash", "shell", "powershell", "ps1", "toml", "ini", "text"),
+                           r"(?:^|(?<=[ \t]))#(?=[ \t]|$)[^\n]*")}
+
+
+UIS_COMMENT = re.compile(r'^(?![ \t]*#)(?:[^"#\n]|"(?:\\.|[^"\\\n])*"|#(?![ \t]))*[ \t]#(?=[ \t])[^\n]*', re.M)
+
+
+def uis_problems(doc):
+    """test scripts with a comment after a command: the script language has comments on lines of their own only"""
+    return [f"{doc.src}: a comment after a command of a test script (give it a line of its own): {m.group().strip()}"
+            for b in walk(doc.blocks) if b["t"] == "code" and b["lang"] == "uis" for m in UIS_COMMENT.finditer(b["text"])]
+
+
+def outline(doc):
+    """a document's blocks by heading -> [(the heading, its level, the tables' sizes, the code blocks without
+    their comments, the set of `code` words)]"""
+    out = [["(the beginning)", 0, [], [], set()]]
+    for b in walk(doc.blocks):
+        if b["t"] == "h":
+            out.append([b["plain"], b["level"], [], [], set()])
+        elif b["t"] == "table":
+            out[-1][2].append((len(b["head"]), len(b["rows"])))
+        elif b["t"] == "code":
+            rx = COMMENT.get(b["lang"])
+            strings = r'"(?:\\.|[^"\\\n])*"' + (r"|'[^'\n]*'" if b["lang"] in SHELLS else "")     # no comments in them
+            text = re.sub("(" + strings + ")|" + rx, lambda m: m.group(1) or "", b["text"], flags=re.M) if rx else b["text"]
+            out[-1][3].append((b["lang"], [ln.rstrip() for ln in text.split("\n") if ln.strip()]))
+        for t in texts(b):
+            out[-1][4].update(" ".join(m.group(2).split()) for m in CODE_WORD.finditer(t))
+    return out
+
+
+def translation_problems(orig, trans):
+    """where the translation does not say what the original says: headings, tables, code blocks, `code` words"""
+    a, b = outline(orig), outline(trans)
+    la, lb = [x[1] for x in a], [x[1] for x in b]
+    if la != lb:
+        k = next((i for i, (x, y) in enumerate(zip(la, lb)) if x != y), min(len(la), len(lb)))
+        name = lambda o: o[k][0] if k < len(o) else "(the end)"
+        return [f"{trans.src}: its headings are not those of {orig.src}: heading {k} is \"{name(b)}\" there, \"{name(a)}\" in the original"]
+    out = []
+    for (h, _, ta, ca, wa), (g, _, tb, cb, wb) in zip(a, b):
+        at = f"{trans.src}: \"{g}\" (\"{h}\" in {orig.src})"
+        if ta != tb:
+            out.append(f"{at}: tables (columns, rows) {tb}, the original has {ta}")
+        if ca != cb:
+            k = next((i for i, (x, y) in enumerate(zip(ca, cb)) if x != y), min(len(ca), len(cb)))
+            out.append(f"{at}: {len(cb)} code blocks, {len(ca)} in the original; the first that differs is number {k + 1}")
+        if wa != wb:
+            some = lambda s: ", ".join("`%s`" % x for x in sorted(s)[:6]) or "nothing"
+            out.append(f"{at}: `code` missing: {some(wa - wb)}; `code` the original does not have: {some(wb - wa)}")
+    return out
 
 
 def prepare(out):
@@ -1219,8 +1572,6 @@ def build(out):
 # ---------------------------------------------------------------- the look
 # Top bar, footer, colours and type are the website's (src/layout.html and src/site.css of
 # jflibWebsite); what changes there changes here.
-LICENSE_LINE = ('JFLib is dual-licensed under the <a href="%s">MIT License</a> or the <a href="%s">Apache License '
-                '2.0</a>.' % (github("LICENSE-MIT"), github("LICENSE-APACHE")))
 THEME_BOOT = ('try{var t=localStorage.getItem("jflib-theme");if(t==="dark"||t==="light")'
               'document.documentElement.setAttribute("data-theme",t)}catch(e){}')
 ICONS = {
@@ -1230,6 +1581,9 @@ ICONS = {
             '"50,2 63,36 100,38 71,60 81,97 50,75 19,97 29,60 0,38 37,36" fill="currentColor"/></svg>',
     "search": '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M10.7 11.8a6 6 0 1 1 1.1-1.1'
               'l3 3a.8.8 0 1 1-1.1 1.1zM11.5 7a4.5 4.5 0 1 0-9 0 4.5 4.5 0 0 0 9 0"/></svg>',
+    "globe": '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle '
+             'cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 '
+             '5.6 12 3z"/></g></svg>',
     "menu": '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 2.8a.8.8 0 0 1 .8-.8h12.4a.8.8'
             ' 0 0 1 0 1.5H1.8A.8.8 0 0 1 1 2.8m0 5a.8.8 0 0 1 .8-.8h12.4a.8.8 0 0 1 0 1.5H1.8A.8.8 0 0 1 1 7.8m.8 4.2'
             'h12.4a.8.8 0 0 1 0 1.5H1.8a.8.8 0 0 1 0-1.5"/></svg>',
@@ -1238,43 +1592,53 @@ FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x=
            'fill="#00A2E8"/><circle cx="23" cy="10" r="8" fill="#22B14C"/><polygon points="16,11 19.4,20.2 29,20.6 '
            '21.4,26.4 24.2,31.2 16,27 7.8,31.2 10.6,26.4 3,20.6 12.6,20.2" fill="#FF7F27"/></svg>\n')
 PAGE = """<!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">
+{alternates}<link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{root}assets/site.css">
 <script>""" + THEME_BOOT.replace("{", "{{").replace("}", "}}") + """</script>
 </head>
-<body data-root="{root}">
-<a class="skip" href="#jf-main">Skip to the content</a>
+<body data-root="{root}" data-hint="{hint}">
+<a class="skip" href="#jf-main">{skip}</a>
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="{root}../index.html" aria-label="JFLib home"><span class="mark" aria-hidden="true">{icons[mark]}</span>JFLib</a>
-    <nav class="menu" aria-label="Main">
-      <a href="{root}../features.html">Features</a>
-      <a href="{root}../examples.html">Examples</a>
-      <a href="{root}../apps.html">Apps</a>
-      <a href="{root}../compare.html">Compare</a>
-      <a href="{root}../news.html">News</a>
-      <a href="{root}index.html" aria-current="{current}">Docs</a>
+    <a class="brand" href="{site}index.html" aria-label="{brand}"><span class="mark" aria-hidden="true">{icons[mark]}</span>JFLib</a>
+    <nav class="menu" aria-label="{main}">{menu}
+      <a href="{root}{home}" aria-current="{current}">{docs}</a>
       <a href="{repo}">GitHub</a>
     </nav>
-    {menu_button}<div class="search" role="search">{icons[search]}<input id="jf-q" type="search" placeholder="Search the docs" aria-label="Search titles, headings and API items" autocomplete="off" spellcheck="false"><ul id="jf-results" class="results" hidden></ul></div>
-    <button class="icon-btn" id="jf-theme" type="button" aria-label="Switch between light and dark">◐</button>
+    {menu_button}<div class="search" role="search">{icons[search]}<input id="jf-q" type="search" placeholder="{search}" aria-label="{search_label}" autocomplete="off" spellcheck="false"><ul id="jf-results" class="results" hidden></ul></div>
+    {lang_menu}
+    <button class="icon-btn" id="jf-theme" type="button" aria-label="{theme}">◐</button>
   </div>
 </header>
 {content}
 <footer class="foot">
   <div class="wrap">
-    <span>{license} <a href="{notices}">Third-party notices</a> · <a href="{root}../legal.html">Legal notice</a> · <a href="{root}../privacy.html">Privacy</a></span>
+    <span>{foot}</span>
   </div>
 </footer>
 <script src="{root}assets/site.js"></script>
 </body>
+</html>
+"""
+MOVED_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moved · JFLib</title>
+<meta name="description" content="This chapter of the JFLib developer guide has a new address.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{url}">
+<script>location.replace("{name}.html" + location.hash)</script>
+<meta http-equiv="refresh" content="0; url={name}.html">
+</head>
+<body><p>This chapter moved: <a href="{name}.html">{name}</a></p></body>
 </html>
 """
 LIGHT = {
@@ -1325,6 +1689,14 @@ code,pre{font-family:var(--mono);font-variant-ligatures:none}
 .search{position:relative;flex:0 1 260px;min-width:0}
 .search svg{position:absolute;left:10px;top:10px;width:16px;height:16px;color:var(--muted);pointer-events:none}
 .search input{width:100%;height:36px;padding:0 12px 0 34px;color:var(--ink);background:var(--canvas);border:1px solid var(--line);border-radius:4px;font:inherit;font-size:.9375rem;-webkit-appearance:none;appearance:none}
+.langs{position:relative;flex:none}
+.langs summary{display:flex;align-items:center;gap:5px;height:36px;padding:0 9px;border-radius:4px;color:var(--ink);font:600 .8125rem/1 var(--mono);cursor:pointer;list-style:none}
+.langs summary::-webkit-details-marker{display:none}.langs summary:hover,.langs[open] summary{background:var(--canvas)}.langs summary svg{width:17px;height:17px}
+.langs ul{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:160px;margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
+.langs li a,.langs .off{display:block;padding:8px 12px;border-radius:4px;color:var(--ink);text-decoration:none}.langs li a:hover{background:var(--canvas)}
+.langs li a[aria-current]{font-weight:700;box-shadow:inset 3px 0 0 var(--brand)}.langs .off{color:var(--muted)}.langs .off small{display:block;font-size:.75rem}
+.lang-hint{position:relative;z-index:40;padding:10px 0;color:var(--on-indigo);background:var(--band-indigo)}.lang-hint .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.lang-hint a{color:inherit;font-weight:700}.lang-hint button{margin-left:auto;padding:4px 10px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;cursor:pointer;font:inherit}
 .results{position:absolute;top:44px;right:0;width:min(460px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow)}
 .results a{display:block;padding:6px 10px;border-radius:4px;color:var(--ink);line-height:1.35;text-decoration:none}.results a:hover,.results .sel a{background:var(--canvas)}
 .results small{display:block;color:var(--muted);font-size:.75rem}.results .none{padding:8px 10px;color:var(--muted);font-size:.875rem}
@@ -1356,12 +1728,21 @@ code,pre{font-family:var(--mono);font-variant-ligatures:none}
 .doc :not(pre)>code{padding:.1em .34em;border-radius:3px;background:var(--icode);font-size:.86em}
 pre.code{overflow-x:auto;padding:14px 16px;color:var(--code-fg);background:var(--code-bg);border-radius:8px;font-size:.875rem;line-height:1.6;tab-size:4}
 pre.code code{font-size:inherit}
+pre.syn{padding:12px 16px;color:var(--muted);background:var(--canvas);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:4px}
+.syn .k{color:var(--ink);font-weight:600}.syn .v{color:var(--link)}.syn .s{color:var(--link)}.syn .c{color:var(--muted)}
 .k{color:var(--code-kw)}.s{color:var(--code-str)}.c{color:var(--code-dim)}.n{color:var(--code-del)}.m,.a,.l{color:var(--code-attr)}.t{color:var(--code-add)}
 .table{overflow-x:auto}table{border-collapse:collapse;font-size:.9375rem}th,td{padding:7px 12px;border:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--canvas);font-weight:700}tbody tr:nth-child(2n) td{background:var(--zebra)}
+.nw{white-space:nowrap}
 .doc img{max-width:100%;height:auto;border-radius:6px}
 hr{margin:32px 0;border:0;border-top:1px solid var(--line)}
 blockquote{margin-left:0;padding:2px 16px;border-left:4px solid var(--line);color:var(--muted)}
 .doc :is(h1,h2,h3,h4,li):target,.api ul.items>li:target{background:var(--mark);border-radius:4px}
+.call{padding:12px 16px;border-left:4px solid var(--brand);border-radius:4px;background:var(--canvas);color:var(--ink)}.call p:last-child{margin:0}
+.call.tip{border-color:var(--circle)}.call.warn{border-color:var(--star)}
+.guide{line-height:1.65}.guide p,.guide ul,.guide ol,.guide pre,.guide .table,.guide blockquote{margin-bottom:20px}.guide li{margin:7px 0}
+.guide .table{line-height:1.5}.guide .table table{width:100%}.guide th,.guide td{padding:9px 12px;border-width:0 0 1px}.guide tbody tr:nth-child(2n) td{background:none}
+.guide h2{margin-top:52px}.guide h3{margin-top:36px}.guide :is(h1,h2,h3,h4) code{padding:0;background:none;color:var(--link);font-size:.88em;letter-spacing:-.02em}
+.guide .subpages li{margin:0 0 7px}
 .crumbs{margin-bottom:14px;color:var(--muted);font-size:.875rem}.crumbs a{color:var(--muted)}
 .note{margin-bottom:22px;padding:10px 14px;border-left:4px solid var(--star);border-radius:4px;background:var(--canvas);font-size:.9375rem}.note code{font-size:.86em}
 .subpages{columns:2 220px;column-gap:28px}.subpages li{break-inside:avoid}
@@ -1377,7 +1758,8 @@ blockquote{margin-left:0;padding:2px 16px;border-left:4px solid var(--line);colo
 .page-hero .lede{margin:18px 0 0;max-width:56ch;font-size:clamp(1.0625rem,1.5vw,1.25rem);line-height:1.5}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:clamp(28px,4vw,44px)}
 .tiles a{display:grid;align-content:start;gap:10px;min-width:0;padding:18px 16px 22px;border-radius:6px;text-decoration:none}.tiles a:hover{filter:brightness(1.08)}
-.tiles b{font:800 clamp(1.45rem,2.3vw,2rem)/1.1 var(--display);letter-spacing:-.018em}.tiles a>span{font-size:.9688rem;line-height:1.4}
+.tiles b{font:800 clamp(1.45rem,2.3vw,2rem)/1.1 var(--display);letter-spacing:-.018em}.tiles a>*{min-width:0;overflow-wrap:break-word}.tiles a>span{font-size:.9688rem;line-height:1.4}
+:lang(de) .tiles b{font-size:clamp(1.3rem,1.9vw,1.55rem)}
 .b-indigo{color:var(--on-indigo);background:var(--band-indigo)}.b-indigo>span{color:var(--soft-indigo)}
 .b-blue{color:var(--on-blue);background:var(--band-blue)}.b-blue>span{color:var(--soft-blue)}
 .b-orange{color:var(--on-orange);background:var(--band-orange)}.b-orange>span{color:var(--soft-orange)}
@@ -1399,7 +1781,7 @@ html{--bar:97px}
 }
 @media (max-width:760px){.brand{margin-right:4px}.menu a{padding:6px 7px}}
 @media (max-width:560px){.tiles,.caps{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:480px){.brand{gap:6px;font-size:1.05rem}.mark{display:none}.menu{gap:0}.menu a{padding:6px 4px;font-size:.8125rem}}
+@media (max-width:480px){.langs summary span{display:none}.langs summary{padding:0 6px}.brand{gap:6px;font-size:1.05rem}.mark{display:none}.menu{gap:0}.menu a{padding:6px 4px;font-size:.8125rem}}
 @media (prefers-reduced-motion:reduce){.sidebar{transition:none}}
 """
 
@@ -1418,7 +1800,12 @@ def site_css():
 
 SITE_JS = r"""(function () {
   "use strict";
-  var d = document, html = d.documentElement, root = d.body.getAttribute("data-root") || "";
+  var d = document, html = d.documentElement, root = d.body.getAttribute("data-root") || "", ui = html.lang;
+  // the texts of this script on German pages; hint: the line on English pages that offers the German one
+  var DE = { "Light theme": "Helles Design", "Dark theme": "Dunkles Design", "Nothing found": "Nichts gefunden", section: "Abschnitt" };
+  function t(k) { return ui === "de" && DE[k] || k; }
+  function stored(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   // light / dark: the system's setting until the button is used, then the stored choice
   var tb = d.getElementById("jf-theme");
   function dark() {
@@ -1428,16 +1815,45 @@ SITE_JS = r"""(function () {
   function sync() {
     var on = dark();
     tb.setAttribute("aria-pressed", String(on));
-    tb.setAttribute("aria-label", on ? "Light theme" : "Dark theme");
-    tb.title = on ? "Light theme" : "Dark theme";
+    tb.title = t(on ? "Light theme" : "Dark theme");
+    tb.setAttribute("aria-label", tb.title);
   }
   tb.addEventListener("click", function () {
-    var t = dark() ? "light" : "dark";
-    html.setAttribute("data-theme", t);
-    try { localStorage.setItem("jflib-theme", t); } catch (e) {}
+    var v = dark() ? "light" : "dark";
+    html.setAttribute("data-theme", v);
+    store("jflib-theme", v);
     sync();
   });
   sync();
+  // a link to a section of a chapter that has a page of its own by now
+  var moved = d.getElementById("jf-moved"), frag = "";
+  try { frag = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+  if (moved && frag && !d.getElementById(frag)) {
+    var to = JSON.parse(moved.textContent)[frag];
+    if (to) location.replace(to + location.hash);
+  }
+  // the language menu; the choice is the website's (jflib-lang)
+  var lm = d.querySelector("details.langs"), chosen = stored("jflib-lang");
+  d.addEventListener("click", function (e) { if (lm.open && !lm.contains(e.target)) lm.open = false; });
+  lm.addEventListener("keydown", function (e) { if (e.key === "Escape") { lm.open = false; lm.querySelector("summary").focus(); } });
+  [].forEach.call(lm.querySelectorAll("a[data-lang]"), function (a) {
+    a.addEventListener("click", function () { store("jflib-lang", a.getAttribute("data-lang")); a.href = a.href.split("#")[0]; });
+  });
+  // a page that exists in English only: its navigation leads German readers back to the German pages
+  if (chosen === "de") [].forEach.call(d.querySelectorAll("a[data-de]"), function (a) { a.href = a.getAttribute("data-de"); });
+  // an English page with a German version tells German readers so
+  var hint = d.body.getAttribute("data-hint");
+  if (hint && (chosen ? chosen === "de" : /^de/i.test((navigator.languages || [navigator.language || ""])[0]))) {
+    var bar = d.createElement("div");
+    bar.className = "lang-hint"; bar.lang = "de";
+    bar.innerHTML = '<div class="wrap"><span>Diese Seite gibt es auch auf Deutsch.</span><a>Auf Deutsch lesen</a>' +
+      '<button type="button" aria-label="Hinweis schließen">&#10005;</button></div>';
+    bar.querySelector("a").href = hint;
+    bar.querySelector("a").addEventListener("click", function () { store("jflib-lang", "de"); });
+    bar.querySelector("button").addEventListener("click", function () { bar.remove(); store("jflib-lang", "en"); });
+    var head = d.querySelector(".topbar");
+    head.parentNode.insertBefore(bar, head.nextSibling);
+  }
   // the navigation as a drawer on narrow screens
   var mb = d.getElementById("jf-menu");
   function nav(open) { d.body.classList.toggle("nav-open", open); if (mb) mb.setAttribute("aria-expanded", String(open)); }
@@ -1462,24 +1878,25 @@ SITE_JS = r"""(function () {
     box.textContent = ""; hits = []; sel = -1;
     if (!words.length || !data) { box.hidden = true; return; }
     for (var i = 0; i < data.entries.length; i++) {
-      var e = data.entries[i], t = e[0].toLowerCase(), all = t + " " + data.pages[e[2]][1].toLowerCase(), ok = true;
+      var e = data.entries[i], pg = data.pages[e[2]], s = e[0].toLowerCase(), all = s + " " + pg[1].toLowerCase(), ok = true;
+      if (pg[2] && pg[2] !== ui) continue;                  // a page in both languages: the reader's only
       for (var w = 0; w < words.length && ok; w++) ok = all.indexOf(words[w]) >= 0;
       if (!ok) continue;
-      var at = t.indexOf(words[0]);
+      var at = s.indexOf(words[0]);
       var rank = e[1] === "page" ? 0 : e[1] === "section" ? 1 : 2;
-      hits.push([(t === words[0] ? 0 : at === 0 ? 1 : at > 0 ? 2 : 3) * 3 + rank, t.length, i]);
+      hits.push([(s === words[0] ? 0 : at === 0 ? 1 : at > 0 ? 2 : 3) * 3 + rank, s.length, i]);
     }
     hits.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
     hits = hits.slice(0, 30);
     if (!hits.length) {
-      var li = d.createElement("li"); li.className = "none"; li.textContent = "Nothing found"; box.appendChild(li);
+      var li = d.createElement("li"); li.className = "none"; li.textContent = t("Nothing found"); box.appendChild(li);
     }
     hits.forEach(function (h) {
       var e = data.entries[h[2]], p = data.pages[e[2]], li = d.createElement("li"), a = d.createElement("a"), s = d.createElement("small");
       var at = e[3] === 0 ? (e[0].indexOf("::") >= 0 ? e[0].replace("::", ".") : e[1] + "." + e[0]) : e[3];
       a.href = root + p[0] + (at ? "#" + at : "");
       a.textContent = e[0];
-      s.textContent = (e[1] === "page" ? "" : e[1] + " · ") + p[1];
+      s.textContent = (e[1] === "page" ? "" : t(e[1]) + " · ") + p[1];
       a.appendChild(s); li.appendChild(a); box.appendChild(li);
     });
     box.hidden = false;
@@ -1501,8 +1918,8 @@ SITE_JS = r"""(function () {
   });
   q.addEventListener("blur", function () { setTimeout(function () { box.hidden = true; }, 200); });
   d.addEventListener("keydown", function (e) {
-    var t = d.activeElement && d.activeElement.tagName;
-    if (e.key === "/" && t !== "INPUT" && t !== "TEXTAREA") { e.preventDefault(); q.focus(); }
+    var tag = d.activeElement && d.activeElement.tagName;
+    if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA") { e.preventDefault(); q.focus(); }
     else if (e.key === "Escape") nav(false);
   });
 })();
@@ -1531,7 +1948,7 @@ class Scan(HTMLParser):
         elif tag in ("img", "script") and "src" in a:
             self.refs.append((tag, a["src"], line))
         elif tag == "link" and "href" in a:
-            self.refs.append(("style", a["href"], line))
+            self.refs.append(("alternate" if a.get("rel") in ("alternate", "canonical") else "style", a["href"], line))
         if tag == "html":
             self.lang = a.get("lang")
         elif tag == "meta" and a.get("name") == "description":
@@ -1565,6 +1982,12 @@ class Scan(HTMLParser):
         if self.in_title:
             self.title += data
 
+    @staticmethod
+    def of(text):
+        s = Scan()
+        s.feed(text)
+        return s.done()
+
     def done(self):
         self.close()
         self.errors += [f"line {line}: <{t}> is never closed" for t, line in self.stack]
@@ -1590,24 +2013,31 @@ def website_file(page, url):
 def check_site(site):
     out, fails = site.out, []
     files = {p.relative_to(out).as_posix(): p for p in out.rglob("*") if p.is_file()}
-    want = ["index.html"] + [p.path for p in site.pages]
+    want = ["index.html", "de/index.html"] + [p.path for p in site.pages] + [old + ".html" for old in MOVED]
     want += [site_path(src[:-3]) + ".html" for src, *_ in DOCS]
-    guide = site.docs["docs/GUIDE.md"]
-    n_guide = sum(1 for b in guide.blocks if b["t"] == "h" and b["level"] == 2)
+    n_guide = len(guide_chapters())
     n_api = sum(1 for b in site.docs["docs/API.md"].blocks if b["t"] == "h" and b["level"] == 2 and b["plain"] != "Contents")
-    got_guide = sum(1 for p in site.pages if p.path.startswith("guide/"))
+    got_guide = sum(1 for p in site.pages if p.path.startswith("guide/") and not p.parent.parent)
     got_api = sum(1 for p in site.pages if p.path.startswith("api/") and p.parent and not p.parent.parent)
     if got_guide != n_guide or n_guide < 10:
-        fails.append(f"docs/GUIDE.md has {n_guide} sections, the site {got_guide} pages of them")
+        fails.append(f"docs/guide has {n_guide} chapters, the site {got_guide} pages of them")
+    for k, file in enumerate(guide_chapters(), 1):
+        for lang, (_, folder) in GUIDE_DIRS.items():
+            title = site.docs["%s/%s" % (folder, file)].blocks[0]["plain"]
+            if not title.startswith("%d. " % k) or not file.startswith("%02d-" % k):
+                fails.append(f"{folder}/{file}: \"{title}\" is chapter {k} by its place")
+    for p in site.pages:                                        # the guide's first page has its contents in the text
+        if is_guide(p) and not p.parent:
+            linked = {url for kind, url, _ in Scan.of(p.body).refs if kind == "link"}
+            fails += [f"{p.doc.src}: the introduction does not link to \"{k.nav}\"" for k in p.kids if relpath(p.path, k.path) not in
+                      {u.partition("#")[0] for u in linked}]
     if got_api != n_api or n_api < 10:
         fails.append(f"docs/API.md has {n_api} crates, the site {got_api} pages of them")
     fails += [f"{w}: the page is missing" for w in sorted(set(want)) if w not in files]
     scans = {}
     for f in sorted(files):
         if f.endswith(".html"):
-            scans[f] = Scan()
-            scans[f].feed(files[f].read_bytes().decode("utf-8"))
-            scans[f].done()
+            scans[f] = Scan.of(files[f].read_bytes().decode("utf-8"))
     ids = {f: set(s.ids) for f, s in scans.items()}
     nref = 0
     for f, s in scans.items():
@@ -1618,12 +2048,16 @@ def check_site(site):
             fails.append(f"{f}: no description")
         if not s.lang:
             fails.append(f"{f}: no lang")
+        moved = f[:-5] in MOVED
         dup = sorted({i for i in s.ids if s.ids.count(i) > 1}) if len(s.ids) != len(ids[f]) else []
         fails += [f"{f}: the id {i} is used twice" for i in dup]
         website = set()
         for kind, url, line in s.refs:
             if EXTERNAL.match(url):
-                if kind in ("style", "script"):
+                if kind == "alternate":
+                    if not url.startswith(SITE_URL) or unquote(url[len(SITE_URL):]) not in files:
+                        fails.append(f"{f}:{line}: the language version {url} does not exist")
+                elif kind in ("style", "script"):
                     fails.append(f"{f}:{line}: {url} loads from another host")
                 continue
             nref += 1
@@ -1640,7 +2074,8 @@ def check_site(site):
                 fails.append(f"{f}:{line}: the image {target} is empty")
             elif frag and target.endswith(".html") and unquote(frag) not in ids[target]:
                 fails.append(f"{f}:{line}: {url}: no #{unquote(frag)} in {target}")
-        fails += [f"{f}: no link to {w} of the website" for w in WEBSITE_PAGES if w not in website]
+        fails += [f"{f}: no link to {w} of the website" for w in
+                  ((s.lang + "/" if s.lang != "en" else "") + w for w in WEBSITE_PAGES) if w not in website and not moved]
     css = files.get("assets/site.css")
     for url in re.findall(r"url\(([^)]*)\)", css.read_bytes().decode("utf-8") if css else ""):
         if not website_file("assets/site.css", url) and posixpath.normpath("assets/" + url) not in files:
@@ -1661,6 +2096,8 @@ def check_site(site):
             low = p.read_bytes().decode("utf-8", "replace").lower()
             fails += [f"{f}: holds the local path {n}" for n in needles if n in low]
     fails += ["generator: " + e for e in site.errors]
+    for d in site.docs.values():
+        fails += uis_problems(d)
     return fails, nref
 
 
@@ -1687,7 +2124,7 @@ CASES = [
      '<a id="here"></a>\n<p>x<br>y <img src="p.png" alt="" width="20" loading="lazy" decoding="async"></p>'),
     ("| a | b |\n|---|:-:|\n| `x \\| y` | [l](u.md) |",
      '<div class="table"><table>\n<thead><tr><th>a</th><th style="text-align:center">b</th></tr></thead>\n<tbody>\n'
-     '<tr><td><code>x | y</code></td><td style="text-align:center"><a href="u.html">l</a></td></tr>\n</tbody>\n'
+     '<tr><td class="nw"><code>x | y</code></td><td style="text-align:center"><a href="u.html">l</a></td></tr>\n</tbody>\n'
      '</table></div>'),
     ("text:\n- a\n  more\n  - b\nlazy\n- c", "<p>text:</p>\n<ul>\n<li>a\nmore\n<ul>\n<li>b\nlazy</li>\n</ul></li>\n"
      "<li>c</li>\n</ul>"),
@@ -1712,9 +2149,39 @@ WEBSITE_CASES = [
 ]
 
 
+# (a text, its translation, does the second say what the first says?)
+TRANSLATION_CASES = [
+    ("# A\n\n`x`\n\n```rust\nf(); // one\n```", "# B\n\nder `x`\n\n```rust\nf(); // eins\n```", True),
+    ("# A\n\n```text\na  # one\n```", "# B\n\n```text\na  # eins\n```", True),
+    ("# A\n\n```text\na\n```", "# B\n\n```text\nb\n```", False),
+    ('# A\n\n```rust\nf("https://a.b/c"); // one\n```', '# B\n\n```rust\nf("https://a.b/c"); // eins\n```', True),
+    ('# A\n\n```rust\nf("https://a.b/c");\n```', '# B\n\n```rust\nf("https://a.b/d");\n```', False),
+    ("# A\n\n```sh\necho 'a # old'\n```", "# B\n\n```sh\necho 'a # new'\n```", False),
+    ("# A\n\n```sh\necho a # old\n```", "# B\n\n```sh\necho a # alt\n```", True),
+    ("# A\n\n```rs\nf();\n```", "# B\n\n```rs\ng();\n```", False),
+    ("# A\n\n`x`", "# B\n\n`y`", False),
+    ("# A\n\n## C", "# B", False),
+    ("# A\n\n|a|b|\n|---|---|\n|1|2|", "# B\n\n|a|b|\n|---|---|\n|1|2|\n|3|4|", False),
+]
+
+
+class Text:
+    """a document of the cases above"""
+    def __init__(self, src, md):
+        self.src, self.blocks = src, parse_blocks(md.split("\n"))[0]
+        for b in walk(self.blocks):
+            if b["t"] == "h":
+                b["plain"] = plain(b["text"])
+
+
 def selftest():
     fails = [f"website_file: {page} {url}: not {want}" for page, url, want in WEBSITE_CASES
              if website_file(page, url) != want]
+    for md, want in (("```uis\n# a\nclick \"A # b\"\n  #!only linux\nclick #12 r\n```", 0), ("```uis\nkey tab # a\nkey a\n```", 1)):
+        if len(uis_problems(Text("a.md", md))) != want:
+            fails.append(f"uis_problems: {md!r}: not {want}")
+    fails += [f"translation: {a!r} / {b!r}: not {same}" for a, b, same in TRANSLATION_CASES
+              if (not translation_problems(Text("a.md", a), Text("b.md", b))) != same]
     for md, want in CASES:
         blocks = parse_blocks(md.split("\n"))[0]
         for b in walk(blocks):

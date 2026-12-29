@@ -10,7 +10,7 @@ in German.
 
 | Document | Content |
 |---|---|
-| [GUIDE.md](GUIDE.md) | writing an app: the model, layout, every widget family, menus, dialogs, windows, files, codecs, threads, effects, the test script language, testing, pitfalls |
+| [GUIDE.md](GUIDE.md) | writing an app, 40 chapters in [guide/](guide): the model, layout, every widget family, menus, dialogs, windows, files, codecs, threads, effects, the test script language, testing, pitfalls. In German: [GUIDE.de.md](GUIDE.de.md) |
 | [API.md](API.md) | the API reference, generated from the doc comments (`python tools/gendoc.py`, `--check`) |
 | [STYLES.md](STYLES.md) | the style model (`ui::Style` + sub-traits), the styles, writing and checking a style |
 | [VFS.md](VFS.md) | one file namespace: `app://` (bundled `apps/NAME/assets`), `config://`, `data://`, `cache://`, `mem://`, your own mounts (folders, overlays, ZIP) |

@@ -52,7 +52,7 @@ def shapes():
     text = b"Restore-Points werden dedupliziert, komprimiert und verschluesselt. " * 20000
     words = [bytes(rnd.choice(b"abcdefghijklmnopqrstuvwxyz") for _ in range(rnd.randint(2, 9))) for _ in range(3000)]
     prose = b" ".join(rnd.choice(words) for _ in range(150_000))
-    guide = (ROOT / "docs" / "GUIDE.md").read_bytes()
+    guide = (ROOT / "lib" / "jflib" / "docs" / "GUIDE.md").read_bytes()     # the whole guide, all chapters
     return {
         "empty": b"",
         "small": b"abc",

@@ -88,7 +88,7 @@ def external_lock(root=ROOT):
 def set_version(new, root=ROOT):
     """write the version: [workspace.package], the exact versions of [workspace.dependencies] and
     modplat's own, the workspace's entries of Cargo.lock, and MAJOR.MINOR where an app's
-    dependency names it (DEP_VERSION_FILES: the template, the guide)"""
+    dependency names it (dep_version_files: the template, the guide)"""
     root = Path(root)
 
     def edit(rel, change):
@@ -104,7 +104,7 @@ def set_version(new, root=ROOT):
     edit("Cargo.lock", lambda t: re.sub(r'(name = "(?:cargo-)?jflib(?:-[a-z0-9-]+)?"\r?\nversion = )"[^"]*"', rf'\g<1>"{new}"', t))
     # what `cargo jflib new` writes and the guide shows: jflib = "MAJOR.MINOR" (found before 0.2.0: the
     # template still asked for 0.1 after the release)
-    for rel in DEP_VERSION_FILES:
+    for rel in dep_version_files(root):
         if (root / rel).is_file():
             edit(rel, lambda t: set_dep_versions(t, new))
 
@@ -112,8 +112,15 @@ def set_version(new, root=ROOT):
 # the files that name the library's version as an app's dependency does: `jflib = "X.Y"`,
 # `jflib-build = "X.Y"`, `jflib = { features = [..], version = "X.Y" }` (dep_version_problems)
 DEP_VERSION_FILES = ("lib/jflib/template/Cargo.toml.in", "lib/cargo_jflib/template/Cargo.toml.in",
-                     "docs/GUIDE.md", "lib/jflib/docs/GUIDE.md")
+                     "lib/jflib/docs/GUIDE.md")
 DEP_VERSION = re.compile(r'(\bjflib(?:-build)?\s*=\s*(?:\{[^}\n]*?version\s*=\s*)?")(\d+\.\d+)(")')
+
+
+def dep_version_files(root=ROOT):
+    """DEP_VERSION_FILES and every file of the guide: its contents and chapters in each language"""
+    docs = Path(root) / "docs"
+    guide = [*docs.glob("GUIDE*.md"), *(docs / "guide").rglob("*.md")]
+    return [*DEP_VERSION_FILES, *sorted(p.relative_to(root).as_posix() for p in guide)]
 
 
 def set_dep_versions(text, version):
@@ -123,11 +130,11 @@ def set_dep_versions(text, version):
 
 
 def dep_version_problems(root=ROOT):
-    """the files of DEP_VERSION_FILES that ask for another MAJOR.MINOR than the library's version"""
+    """the files of dep_version_files that ask for another MAJOR.MINOR than the library's version"""
     root = Path(root)
     want = ".".join(version(root).split(".")[:2])
     bad = []
-    for rel in DEP_VERSION_FILES:
+    for rel in dep_version_files(root):
         p = root / rel
         if p.is_file():
             for v in sorted({m.group(2) for m in DEP_VERSION.finditer(p.read_text(encoding="utf-8"))} - {want}):
