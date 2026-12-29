@@ -208,6 +208,9 @@ impl Ui {
         }
         self.box_begin(part(id, 0), BOX_V, 0);
         let outer = self.box_rect();
+        // the columns end where the rows do: before the room of their scroll bar (list.rs)
+        let sf = SC_V | SCR_F_LIST;
+        let avail = (outer[2] - self.scr_room(sf)).max(0);
         // column geometry: user widths, the fill column takes what is left
         if st.widths.len() != cols.len() {
             st.widths.resize(cols.len(), 0);
@@ -219,12 +222,12 @@ impl Ui {
             .collect();
         let fill = cols.iter().position(|c| c.flags & GC_FILL != 0).unwrap_or(cols.len().saturating_sub(1));
         let total: i32 = ws.iter().sum();
-        if !ws.is_empty() && total < outer[2] {
-            ws[fill] += outer[2] - total;
-        } else if !ws.is_empty() && total > outer[2] && st.widths[fill] == 0 {
+        if !ws.is_empty() && total < avail {
+            ws[fill] += avail - total;
+        } else if !ws.is_empty() && total > avail && st.widths[fill] == 0 {
             // too narrow: the fill column gives way down to its minimum (then the grid scrolls)
             let floor = self.dp(cols[fill].min.max(48));
-            ws[fill] = (ws[fill] - (total - outer[2])).max(floor.min(ws[fill]));
+            ws[fill] = (ws[fill] - (total - avail)).max(floor.min(ws[fill]));
         }
         let mut colv = Vec::with_capacity(cols.len());
         let mut x = 0;
@@ -301,7 +304,7 @@ impl Ui {
         if let Some(c) = st.cur.and_then(|k| keys.iter().position(|&x| x == k)) {
             self.kb_ctx_redirect(id, id.wrapping_add(1).wrapping_add(c as u32));
         }
-        let vev = self.scr_open(id, SC_V | SCR_F_LIST, HB_FOCUS | HB_OWNKEYS);
+        let vev = self.scr_open(id, sf, HB_FOCUS | HB_OWNKEYS);
         let count = keys.len() as i32;
         st.f = GridFrame {
             id,

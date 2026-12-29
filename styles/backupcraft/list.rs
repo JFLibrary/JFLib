@@ -30,6 +30,9 @@ impl StyleList for BackupCraft {
     fn scrollbar_min_thumb(&self, ui: &mut Ui) -> i32 {
         ui.dp(32)
     }
+    fn scrollbar_room(&self, ui: &mut Ui) -> i32 {
+        self.scrollbar_thickness(ui) // the thumb stays visible: the content ends before the bar
+    }
     fn scrollbar(&self, ui: &mut Ui, sp: &Sp) {
         scrollbar(ui, sp)
     }

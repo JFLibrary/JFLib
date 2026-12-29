@@ -15,6 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Fixed
 
 - The caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
+- Views and lists that scroll only vertically keep the room of the scroll bar (12 DIP) free beside their content, overflowing or not (`StyleList::scrollbar_room`), as in netlab: the bar no longer lies over the content's right edge. In a compact navigation pane it still floats, so the icons stay in the pane's middle
 
 ## [0.2.2] - 2026-12-02
 

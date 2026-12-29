@@ -772,6 +772,7 @@ impl Ui {
             (s.measw, s.meash)
         };
         let anchor = self.wp.popup.pp[idx].anchor;
+        let nat = fw;
         let mut forced = 0; // forced width px (0 = natural)
         if flags & FL_MINW != 0 && fw < anchor[2] {
             fw = anchor[2];
@@ -795,6 +796,14 @@ impl Ui {
         if fh > room {
             fh = room;
             scroll = true;
+            // the rows keep their width, the bar's room comes beside them (list.rs, scr_room): the
+            // frame is as wide as the view inside it
+            fw = nat + self.scr_room(SC_V);
+            forced = 0;
+            if flags & FL_MINW != 0 && fw < anchor[2] {
+                fw = anchor[2];
+                forced = fw;
+            }
         }
         // position (x, y) in px
         let mut x = anchor[0];

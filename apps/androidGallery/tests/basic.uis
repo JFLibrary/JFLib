@@ -22,5 +22,7 @@ type "ARM64"
 expect text:"Hallo ARM64!" exists
 # A smaller viewport (e.g. Android's soft keyboard) keeps the focused field visible.
 size 390 500
-expect #300 rect 36 440 318 44
+# (a phone's page keeps its whole width, elsewhere 12 DIP are the scroll bar's)
+only ios, android: expect #300 rect 36 440 318 44
+only !ios, !android: expect #300 rect 36 440 306 44
 expect #300 focused

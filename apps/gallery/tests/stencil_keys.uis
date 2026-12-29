@@ -82,7 +82,7 @@ click checkbox:"Viele Shapes"
 focus tab:"Allgemein"
 key end
 expect tab:"Viele Shapes" selected
-expect tab:"Viele Shapes" rect 0 218 260 30
+expect tab:"Viele Shapes" rect 0 218 248 30
 expect button:"Shape 1" exists
 expect button:"Shape 300" missing
 focus button:"Shape 1"
