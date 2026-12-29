@@ -866,6 +866,12 @@ impl Ui {
     // script_exec(line) -> true = quit
     fn script_exec(&mut self, app: &mut dyn App, line: &[u8]) -> bool {
         self.sc.line = line.to_vec(); // a copy of the line for messages
+        // a window of a press that closed lost the pointer for good, also when it opens again
+        for finger in [false, true] {
+            if self.held_window(finger).is_none() {
+                self.sc.held[finger as usize] = Held::default();
+            }
+        }
         let mut l = skip_ws(line);
         if l.is_empty() || l[0] == b'#' {
             return false;
@@ -1561,6 +1567,7 @@ impl Ui {
 
     // queue an event of window w without a position (focus in / out), processed by the caller
     fn push_window_event(&mut self, typ: u8, w: u32) {
+        self.hold_focus(typ, w);
         let ev = Event { typ, btn: 0, mods: self.sc.script_mods as u8, win: (w & (WIN_MAX as u32 - 1)) as u8, x: 0, y: 0, data: 0 };
         plat::evq_push(ev);
     }
@@ -1573,6 +1580,7 @@ impl Ui {
         if matches!(typ, plat::E_MOVE | plat::E_DOWN | plat::E_UP) {
             self.hold(finger, typ, btn, w, x, y);
         }
+        self.hold_focus(typ, w);
         let ev = Event {
             typ,
             btn: btn as u8,
@@ -1603,6 +1611,14 @@ impl Ui {
             (h.x, h.y) = (x, y);
         }
         self.sc.held[finger as usize] = h;
+    }
+
+    // hold_focus(typ, w): a window that loses the keyboard lets the buttons go, as the system does
+    // (input_event: mbtn = 0)
+    fn hold_focus(&mut self, typ: u8, w: u32) {
+        if typ == plat::E_FOCUS_OUT && self.sc.held[0].win == w {
+            self.sc.held[0] = Held::default();
+        }
     }
 
     // held_window(finger): the window that has the pointer (the finger), None: nothing is down,
