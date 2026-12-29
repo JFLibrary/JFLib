@@ -76,11 +76,11 @@ Like all of JFLib, the crate comes through the one dependency
 version and are released together. File names may be paths of the operating system or the
 names with a scheme that JFLib's platform layer knows, such as `documents://`.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-RTF from the clipboard is read in the double-byte code pages 932, 936, 949 and 950 as well. DOCX
-packages go through `jflib-archive`'s `opc`, XML and encodings through `jflib-formats`. Everything
-is in the [changelog](https://docs.rs/crate/jflib-doc-io/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-doc-io/latest/source/CHANGELOG.md) says the
+same.
 
 ## Documentation
 

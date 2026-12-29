@@ -94,12 +94,13 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::game`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-The crate is new: the core of the game engine, with a `World` of entities and components, input
-actions with game pads, assets that load in the background, and netcode with rooms, prediction and
-reliable events. The engine is still being built, so later 0.x releases may change its API.
-Everything is in the [changelog](https://docs.rs/crate/jflib-game/latest/source/CHANGELOG.md).
+Systems for games with a story (`interact`, `story`, `cutscene`), and large worlds in cells: `cells`
+loads and drops them around the player, `cellfile` stores them, now in three versions of one format,
+`worldstate` takes over a world that was baked anew. An app may send messages of its own over the
+netcode's connections. Everything is in the
+[changelog](https://docs.rs/crate/jflib-game/latest/source/CHANGELOG.md).
 
 ## Documentation
 

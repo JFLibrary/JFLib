@@ -75,11 +75,10 @@ Like all of JFLib, the crate comes through the one dependency
 GIF and SVG at start-up by itself; JPEG XL needs `img_all::use_all_codecs()` once. All of JFLib's
 crates share one version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-The squeeze steps of a decode have a budget (2^24 channel entries in all), so a crafted file ends in
-an error soon. A file with 32-bit float samples is recognised and its decode is `ERR_UNSUPPORTED`.
-The Brotli decoder moved to `jflib-compress`. Everything is in the
+A file may announce a colour profile of at most 16 MiB (256 before): a few hundred bytes could cost
+seconds and 256 MiB. A file with a larger one is refused. Everything is in the
 [changelog](https://docs.rs/crate/jflib-img-jxl/latest/source/CHANGELOG.md).
 
 ## Documentation

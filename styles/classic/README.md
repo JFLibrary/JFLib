@@ -40,10 +40,10 @@ ui.set_style("classic");
 the person installing it choose. Of this crate `jflib` promises only `STYLE`. All of JFLib's
 crates share one version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-The style's name and description come in English, French, Spanish, Italian, Dutch, Polish, Arabic
-and Hebrew too, for the pages of the setup. Everything is in the
+Lists and views keep the room of the scroll bar free: it no longer lies over their content.
+Everything is in the
 [changelog](https://docs.rs/crate/jflib-style-classic/latest/source/CHANGELOG.md).
 
 ## Documentation

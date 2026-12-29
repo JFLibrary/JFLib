@@ -250,12 +250,16 @@ version and are released together. Its sockets go through the platform layer, so
 of an app's `PERMISSIONS` file apply (`net.connect` for the server's address, `net.listen` for a
 server's sockets; in the browser `net.connect` on the WebSocket URL's host and port).
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-The crate is new: message channels for games over UDP and over a WebSocket, with a reliable, ordered
-channel beside the packets. The UDP channel is encrypted and authenticated. The crate grows with the
-game engine, so later 0.x releases may change its API. Everything is in the
-[changelog](https://docs.rs/crate/jflib-netchan/latest/source/CHANGELOG.md).
+**Peers on 0.2 and 0.3:** messages larger than a packet go out in pieces, which 0.2.2 does not
+understand. Update servers and the rendezvous first, or set `max_unreliable` to 0. `ServerConfig`
+and `ClientConfig` have new fields.
+
+New are congestion control over UDP and connections between players behind routers: a netchan server
+introduces them, and relays where no direct way opens. Everything is in the
+[changelog](https://docs.rs/crate/jflib-netchan/latest/source/CHANGELOG.md), what an app has to
+change in the [upgrade guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md).
 
 ## Documentation
 

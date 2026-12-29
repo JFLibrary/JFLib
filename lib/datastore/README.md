@@ -263,12 +263,15 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::datastore`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-Secondary indexes (`Store::add_index`), encryption at rest (`Store::open_encrypted`, `rekey`) and
-Android. Fixes: a second `compact()` on Windows, a torn last log frame that holds a frame mark, and
-a `rekey` that let go of the lock too early. Everything is in the
-[changelog](https://docs.rs/crate/jflib-datastore/latest/source/CHANGELOG.md).
+**Breaking:** the records live in a file (`data.jfs`) and no longer in memory, so a store may be
+larger than memory and opens without reading every record. A store of 0.2 is converted at its first
+open, and 0.2 cannot read the result: copy its folder first. The closure of `Store::write` gets a
+`View` whose reads can fail, the type `Data` is gone, `drop_index` returns a `Result`; ids and
+records have limits. Indexes are stored with the records. Everything is in the
+[changelog](https://docs.rs/crate/jflib-datastore/latest/source/CHANGELOG.md), what an app has to
+change in the [upgrade guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md).
 
 ## Documentation
 

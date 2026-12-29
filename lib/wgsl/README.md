@@ -73,11 +73,11 @@ Like all of JFLib, the crate comes through the one dependency
 version and are released together. It runs on every platform JFLib supports. The `buffer_view`
 extension is not supported yet; the documentation lists what else is missing.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-`a && b` and `a || b` in SPIR-V go through a u32: Intel's Windows driver took a true bool for false.
-An assignment to a swizzle stores only its components, and `false && f()` is no const-expression.
-Everything is in the [changelog](https://docs.rs/crate/jflib-wgsl/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-wgsl/latest/source/CHANGELOG.md) says the
+same.
 
 ## Documentation
 

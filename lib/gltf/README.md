@@ -60,11 +60,10 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::gltf`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-`write_document` writes a document as a .glb. Scenes are counted without walking every node once a
-scene, the image files count against `Limits::buffer_bytes` together, and the JSON goes through
-`jflib-formats`. Everything is in the
+Skins, animations and morph targets are read, apart from the rest: a file whose animation breaks a
+rule loads without it. `load_without_images` leaves the pictures out. Everything is in the
 [changelog](https://docs.rs/crate/jflib-gltf/latest/source/CHANGELOG.md).
 
 ## Documentation

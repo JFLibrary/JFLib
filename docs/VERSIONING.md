@@ -162,7 +162,9 @@ describes the format and the rules in detail.
 
 ## Releasing the library
 
-1. `python build_rs.py api-diff`: read the breaking changes and decide the version.
+1. `python build_rs.py api-diff`: read the breaking changes and decide the version. When there are any,
+   [UPGRADING.md](UPGRADING.md) gets a section "From A.B to X.Y": what an app has to change, found by the
+   compiler's message, and what behaves differently. Try it on a program that is on the last release.
 2. `python build_rs.py changelog` shows `[Unreleased]`; add what is missing, here and in the
    crates' changelogs (below). Rewrite the section "What's new in X.Y.Z" of every crate's
    `README.md` for the new version: a few sentences about its changelog, or that it has no
@@ -170,7 +172,8 @@ describes the format and the rules in detail.
 3. `python build_rs.py release X.Y.Z` renames `[Unreleased]` to `[X.Y.Z] - DATE` (a new empty
    `[Unreleased]` above it) here and in every crate's `CHANGELOG.md`, writes the version to `Cargo.toml` and `Cargo.lock` and the snapshot `docs/api/X.Y.Z.txt`. It
    refuses a version that is not newer than the last release or too small for the API changes,
-   and READMEs whose "What's new" names another version
+   a release that breaks apps without its section in UPGRADING.md, and READMEs whose "What's new"
+   names another version
    (`--force` cuts it anyway, with a warning; `--date` sets the date).
 4. `python build_rs.py test --quick` (both targets) and `python tools/gendoc.py --check`, then
    commit and tag: `git tag vX.Y.Z`. The tools never commit, tag or push.

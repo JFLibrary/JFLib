@@ -28,7 +28,7 @@ cargo jflib package           # a setup for Windows and a .deb, every style insi
 ```
 
 `cargo jflib new` writes the template that lies in this package as `template/`. Without the tool,
-copy it (`cp -r ~/.cargo/registry/src/*/jflib-0.2.*/template hallo`, then rename `Cargo.toml.in`
+copy it (`cp -r ~/.cargo/registry/src/*/jflib-0.3.*/template hallo`, then rename `Cargo.toml.in`
 to `Cargo.toml`).
 
 | File | What it is for |
@@ -53,7 +53,7 @@ where you can, and look in `docs/API.md` before adding a crate. An app that need
 `std` turns on the feature `std` (`cargo jflib new --std` writes such an app):
 
 ```toml
-jflib = { features = ["std"], version = "0.2" }
+jflib = { features = ["std"], version = "0.3" }
 ```
 
 Then `src/lib.rs` has no `#![no_std]`, `src/main.rs` is `extern crate hallo; fn main() {
@@ -131,20 +131,21 @@ switch at run time (`jflib::style_kde::STYLE`).
   only the `sandbox` line confines it, as far as the operating system enforces the manifest
   (docs/PERMISSIONS.md, "OS sandbox").
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-**0.2.2 breaks parts of the API although its number does not say so.** A program that uses TLS,
-certificates or DNS records directly may need changes: `netio::tls::Identity::key` is an
-`x509::PrivateKey`, `netio::tls::keysched` takes the hash, `netio::roots::verify_system` and
-`plat::certs::verify_tls_server` have more arguments and answer `Refused`, `netpkt::x509` is the
-crate `x509` (`CertSpec` is `CertBuilder`), `netpkt::dns::RData` is `#[non_exhaustive]`, and
-`plat::gpu_thread_spawn` takes a boxed closure. `jflib = "=0.2.1"` stays on the release before.
+**0.3.0 breaks parts of the API.** Most apps change two numbers and are done; what changes for SSH,
+`datastore`, the widgets of diagram editors and in what an app sees and does is in the [upgrade
+guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md). Copy the folder of a
+`datastore` store before its first open with 0.3.
 
-New are sixteen crates, among them `pdf`, `formats`, `x509`, `dxf`, `sheet_io`, the decoders
-`img_jp2` and `img_jbig2`, the diagram crates `diagram_core`, `diagram_io` and `diagram_view`, and
-the game engine's `game`, `physics`, `geom` and `netchan`. TLS got session resumption, OCSP stapling
-and more keys, DNS got DNSSEC, DANE, DoT and DoH, and `cas`, `datastore` and `netio` run on Android.
-Many fixes bound what a crafted file or a hostile peer can cost. Everything is in the
+New crates: `netfs` (S3, WebDAV, SFTP), `voice` (voice chat) and `anim` (skeletal animation). HTTP
+clients and servers speak HTTP/2 and HTTP/3, SSH is written anew, names on the local network are
+found by mDNS, PDFs are signed, and `datastore` keeps its records on disk. Apps hear the microphone,
+run programs in a terminal (`ui.vt`) and check spelling while you type. The game engine grew most:
+`render3d`, `physics` and `game` carry worlds of several kilometres.
+
+Every night fuzzers try the readers of files and protocols, and every package lists the crates it is
+built from. Everything is in the
 [changelog](https://docs.rs/crate/jflib/latest/source/CHANGELOG.md).
 
 ## License

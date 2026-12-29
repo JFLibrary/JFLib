@@ -62,12 +62,11 @@ administrator rights. The reason goes to standard output and into the log. The u
 carries this command as its `QuietUninstallString`. Without `--quiet`, the same options preset the
 pages.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-The setup speaks German, English, French, Spanish, Italian, Dutch, Polish, Arabic and Hebrew,
-installs for all users, and works without questions (`--quiet`). A folder for all users belongs to
-the administrators, and the uninstaller removes only the shortcuts the setup made. Everything is in
-the [changelog](https://docs.rs/crate/jflib-installer/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-installer/latest/source/CHANGELOG.md) says the
+same.
 
 ## Documentation
 

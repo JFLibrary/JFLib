@@ -57,10 +57,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::img_all`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-`use_all_codecs` registers JPEG 2000 (`IMGF_JP2`) and JBIG2 (`IMGF_JBIG2`). Everything is in the
-[changelog](https://docs.rs/crate/jflib-img-all/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-img-all/latest/source/CHANGELOG.md) says the
+same.
 
 ## Documentation
 

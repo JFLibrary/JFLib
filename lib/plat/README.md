@@ -178,17 +178,15 @@ target. jflib's features `std` (an app that uses crates with the standard librar
 (panics an app catches leave it running) turn on the features of the same names here. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-**Breaking:** `certs::verify_tls_server` takes an OCSP response, extra CAs and the time and answers
-`Refused`, and `gpu_thread_spawn` takes a boxed closure. An `E_KEY_DOWN` or `E_KEY_UP` event's `y`
-carries the key's character above its location.
+The microphone (`audio::Capture`, with the permission `audio.input`), sound on macOS and iOS,
+programs in a terminal of their own (`Command::spawn_pty`), the machine's network interfaces, mDNS
+(the permission `net.mdns`), write deadlines for TCP, dark window frames on Windows and
+`boot_time_us`.
 
-Android has threads, sockets, files, printing and system fonts; `net` works on every target. New are
-game pads, the pointer lock, a share sheet (`share`), the scan dialog (`scan`), the browser's
-WebSocket and the keys' positions. On Windows `fs::Dir` opens every entry relative to its folder's
-handle and system libraries come from System32 only; the Linux sandbox refuses io_uring and the new
-mount calls. Everything is in the
+On macOS and iOS `capabilities()` names only what is there. On Windows a client's IPv6 socket
+reaches IPv4 addresses too. A write with a time limit no longer waits past it. Everything is in the
 [changelog](https://docs.rs/crate/jflib-plat/latest/source/CHANGELOG.md).
 
 ## Documentation

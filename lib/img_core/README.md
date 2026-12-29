@@ -124,13 +124,10 @@ img_all::use_all_codecs();                        // or use_core_codecs(): PNG, 
 transforms; an app's runtime passes the platform's worker pool. Without one everything runs on
 the calling thread and gives the same bytes.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-`icc_cms` transforms colours between ICC profiles of every device space, `JDF_RAW_CMYK` gives a CMYK
-JPEG's samples as stored, and `IMGF_JP2` and `IMGF_JBIG2` are the slots of the two new formats.
-`inflate`, `deflate`, `gzip` and `checksum` call `jflib-compress`; the tables `CLORDER`, `LBASE`,
-`LEXT`, `DBASE`, `DEXT` and `rev16` of `inflate` are gone with the code. Everything is in the
-[changelog](https://docs.rs/crate/jflib-img-core/latest/source/CHANGELOG.md).
+A picture with a side over the limit is refused at once with `ERR_DIMS`, also under a memory budget.
+Everything is in the [changelog](https://docs.rs/crate/jflib-img-core/latest/source/CHANGELOG.md).
 
 ## Documentation
 

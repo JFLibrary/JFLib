@@ -129,12 +129,11 @@ version and are released together. To show a scene of your own inside a window b
 [`jflib-ui`](https://crates.io/crates/jflib-ui) has `ui.gpu_view`, which hands your content the
 UI's own device.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-Vulkan needs less memory for uploads and empty blocks, and a buffer dropped while another thread
-submits is destroyed only afterwards. A render pass without a draw keeps its clear colour on Intel's
-Windows driver, the browser's `write_texture` checks the data behind the offset, and Metal keeps the
-contents of `Bindless` tables alive and counts its frames for each swapchain. Everything is in the
+`Device::memory_budget` tells what the system lets the device use. On Windows a request for GPU
+memory that fails while the page file grows is made again instead of costing the device, and large
+uploads no longer lie in staging buffers all at once. Everything is in the
 [changelog](https://docs.rs/crate/jflib-gpu/latest/source/CHANGELOG.md).
 
 ## Documentation

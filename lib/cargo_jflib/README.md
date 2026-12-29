@@ -112,13 +112,14 @@ commands and their options, the `PACKAGE` keys and the environment variables thi
 part of what JFLib's version number promises. Keep it at the version of the app's `jflib`; the
 host pages it puts around the app for the browser and Android belong to that version.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-The setup it builds speaks nine languages and carries the styles' names in them.
-`cargo jflib android` asks for `android.permission.INTERNET` where the app uses the network, the
-permission key `gamepad` reaches Flatpak, and the .deb orders pre-releases before their release.
-`jfgui_SIGN_PFX_PASS` is taken out of the environment at the start, so no process it starts sees it.
-Everything is in the [changelog](https://docs.rs/crate/cargo-jflib/latest/source/CHANGELOG.md).
+Every package carries the list of the crates it is built from (`licenses/sbom.cdx.json`, CycloneDX),
+and a .dmg the licence texts, which were missing. The permissions `net.mdns` and `audio.input` reach
+every package format. `cargo jflib web` refuses an app whose jflib is newer than the tool, so update
+both together; the browser host gets three fixes for the mouse and the GPU. `cargo jflib test` opens
+no microphone. Everything is in the
+[changelog](https://docs.rs/crate/cargo-jflib/latest/source/CHANGELOG.md).
 
 ## Documentation
 

@@ -697,6 +697,7 @@ rust-analyzer reads the Cargo workspace in the root `Cargo.toml` directly.
 | [Secrets](docs/SECRETS.md) | Passwords, tokens, and keys in the system's secret store (Credential Manager, Secret Service) |
 | [Third-party notices](THIRD_PARTY_NOTICES.md) | Ported third-party code, Unicode data, fonts, and artwork with their copyright holders and licenses (texts in `licenses/`) |
 | [Versions](docs/VERSIONING.md) | The library's version, the public API and its SemVer rules, deprecations, `build_rs.py api-diff` and releases |
+| [Upgrading](docs/UPGRADING.md) | What an app has to change for a release that breaks the API |
 | [Changelog](CHANGELOG.md) | What changed in each release of the library |
 | [Roadmap](docs/ROADMAP.md) | Where the library is going: goals, stages up to 1.0, the work list with its measures (German); what was done until December 2026: [ROADMAP_2026.md](docs/ROADMAP_2026.md) |
 | [Linux test plan](docs/LINUX_TESTPLAN.md) | What is checked on real Linux desktops and what is still to check on KDE, GNOME and X11 (German) |

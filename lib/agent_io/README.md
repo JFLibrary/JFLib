@@ -71,11 +71,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::agent_io`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-Nothing in this crate. It is released again as 0.2.2 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-agent-io/latest/source/CHANGELOG.md) says the
-same.
+While `agent_io::serve_stdio` runs, standard output has nothing but its responses: what the app
+writes with `plat::write_stdout` goes to standard error. Everything is in the
+[changelog](https://docs.rs/crate/jflib-agent-io/latest/source/CHANGELOG.md).
 
 ## Documentation
 

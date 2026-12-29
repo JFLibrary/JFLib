@@ -32,10 +32,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::img_bmp`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-The metadata scan takes the size of an embedded PNG or JPEG wherever the decoder decodes one.
-Everything is in the [changelog](https://docs.rs/crate/jflib-img-bmp/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-img-bmp/latest/source/CHANGELOG.md) says the
+same.
 
 ## Documentation
 

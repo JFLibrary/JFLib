@@ -10,6 +10,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- `netfs` (Amazon S3, WebDAV and SFTP; not in the browser), `voice` (voice chat) and `anim` (skeletal animation)
+- docs/UPGRADING.md in the repository: what an app on 0.2 has to change for 0.3, by the compiler's message and by
+  what behaves differently
+
+### Changed
+
+- 0.3.0 breaks parts of the API: `netpkt::ssh` and `netio::ssh`, `datastore` (whose stores are converted at their
+  first open; 0.2 cannot read them afterwards), the widgets of diagram editors in `ui`, `diagram_core`. The changelogs
+  of these crates have the details
+- `docs/GUIDE.md` of the package is the whole developer guide in one file, written anew
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

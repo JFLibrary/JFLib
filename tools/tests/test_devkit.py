@@ -914,6 +914,15 @@ class CrateDocsTest(Temp):
             "lib/b/CHANGELOG.md has no '## [Unreleased]' section",
             "lib/b/CHANGELOG.md: [0.0.9] is no release of CHANGELOG.md"]))
 
+    def test_upgrade_guide(self):
+        guide = "# Upgrading\n\n## From 0.2 to 0.3\n\ntext\n"
+        self.assertEqual(changelog.upgrade_problem("0.3.0", "0.2.2", ["a break"], guide), "")
+        self.assertIn('"## From 0.3 to 0.4"', changelog.upgrade_problem("0.4.0", "0.3.1", ["a break"], guide))
+        self.assertIn("0.2 to 1.0", changelog.upgrade_problem("1.0.0", "0.2.2", ["a break"], guide))
+        # nothing breaks, or a patch forced out with a break: no section of its own
+        self.assertEqual(changelog.upgrade_problem("0.4.0", "0.3.1", [], guide), "")
+        self.assertEqual(changelog.upgrade_problem("0.3.1", "0.3.0", ["a break"], guide), "")
+
     def test_release_stage(self):
         self.tree("# jflib-b\n\n## What's new in 0.2.0\n")
         self.write("lib/b/CHANGELOG.md", changelog.crate_log("jflib-b", "0.1.0"))

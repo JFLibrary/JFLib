@@ -70,11 +70,10 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::base`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-`xml` and `encoding` live in `jflib-formats` now and are re-exported here. `pattern::Regex` follows
-jumps and splits with a list instead of recursion, so a crafted pattern no longer uses up the stack.
-Everything is in the [changelog](https://docs.rs/crate/jflib-base/latest/source/CHANGELOG.md).
+An INI file that begins with two byte order marks reads back as it was. Found by fuzzing. Everything
+is in the [changelog](https://docs.rs/crate/jflib-base/latest/source/CHANGELOG.md).
 
 ## Documentation
 

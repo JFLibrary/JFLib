@@ -71,10 +71,11 @@ browser and on a PC.
 It comes along with [`jflib`](https://crates.io/crates/jflib), as `jflib::simd` (hidden in the
 documentation, see above). All of JFLib's crates share one version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-WebAssembly SIMD128 follows SSE's NaN rule, like the NEON and scalar code. Everything is in the
-[changelog](https://docs.rs/crate/jflib-simd/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-simd/latest/source/CHANGELOG.md) says the
+same.
 
 ## Documentation
 

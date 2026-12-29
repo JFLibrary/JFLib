@@ -102,13 +102,11 @@ Until 0.2.1, JSON and the typed records were `agent_core::json` and `agent_core:
 the encodings `base::xml` and `base::encoding`. Those paths remain as re-exports of this crate's
 modules, so existing code keeps compiling.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-The crate is new: the JSON, the typed records, the XML and the text encodings that were in
-`agent_core` and `base` until 0.2.1, which keep their paths as re-exports. New with it are a strict
-pull reader for XML with namespaces (`xml::Reader`) next to the forgiving one, every single-byte
-encoding of the WHATWG Encoding Standard and the multi-byte ones of Chinese, Japanese and Korean.
-Everything is in the [changelog](https://docs.rs/crate/jflib-formats/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-formats/latest/source/CHANGELOG.md) says the
+same.
 
 ## Documentation
 

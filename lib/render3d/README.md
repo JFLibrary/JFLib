@@ -103,11 +103,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::render3d`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-Meshes, materials and textures can be removed. New are double-sided and blended materials, an
-orthographic camera (`Camera::ortho`: a `Camera` built with all its fields needs one more), a
-cartoon look, outlines, FXAA, a viewmodel and particles. Everything is in the
+The large step of this crate: levels of detail with a cross-fade, impostors, terrain, plants, water,
+smoke and fire, an atmosphere with clouds, far shadows, skinning on the GPU, textures as BC7 and
+KTX2, anti-aliasing over time, and `Quality` by the class of the graphics card. What is off by
+default leaves the picture as it was. Everything is in the
 [changelog](https://docs.rs/crate/jflib-render3d/latest/source/CHANGELOG.md).
 
 ## Documentation

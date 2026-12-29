@@ -167,12 +167,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::cas`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-The storage is a trait (`cas::Store`), the crate runs on Android, and a lost index file is repaired
-from the pack's end alone. Fixes: `gc` deleted every pack when the snapshots folder could not be
-read, and a `repo.json` without its MAC no longer opens. `Folder` works through open folders, so
-links below the repository lead nowhere else. Everything is in the
+A repository may lie on a server: `remote::S3Store`, `DavStore` and `SftpStore` keep it in an S3
+bucket, a WebDAV folder or an SFTP folder, in the layout of a local one and under a lock that is
+safe there. An index whose pack is gone is no longer loaded, and a change of `repo.json` is made to
+the stored one. Everything is in the
 [changelog](https://docs.rs/crate/jflib-cas/latest/source/CHANGELOG.md).
 
 ## Documentation

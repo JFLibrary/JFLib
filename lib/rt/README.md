@@ -52,11 +52,10 @@ running, and `rt::panic_take()` tells what it said. The guide explains it under
 Windows (x86-64 and ARM64), Linux (x86-64 and ARM64), macOS and iOS on Apple silicon, Android,
 and the browser (wasm32).
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-`rt::kernel` and `rt::os` are there on Android, with more system calls; `outline_lse` tells how
-atomics on Linux ARM64 run, and `fx::sqrt_portable` is the one correctly rounded portable square
-root. `pow(1.0, y)` is 1 for every finite y. Everything is in the
+`heap::stats` tells what the allocator holds. On Windows a program no longer ends when the page file
+has to grow first. Everything is in the
 [changelog](https://docs.rs/crate/jflib-rt/latest/source/CHANGELOG.md).
 
 ## Documentation

@@ -231,6 +231,15 @@ def crate_doc_problems(root=ROOT, release=None, cut=False):
     return bad
 
 
+def upgrade_problem(version, base, breaking, text):
+    """a release that breaks apps says in docs/UPGRADING.md (its text) what they change -> the problem or """""
+    old, new = (".".join(v.split(".")[:2]) for v in (base, version))
+    head = f"## From {old} to {new}"
+    if not breaking or old == new or re.search(rf"^{re.escape(head)}\s*$", text, re.M):
+        return ""
+    return f'docs/UPGRADING.md has no section "{head}": what an app on {old} has to change (api-diff lists the breaks)'
+
+
 def release(version, date=None, force=False):
     """the release steps (see the module docstring) -> the lines to print"""
     import apidiff
@@ -256,6 +265,11 @@ def release(version, date=None, force=False):
             if not force:
                 raise ChangelogError(msg + "; --force cuts it anyway")
             out.append("warning: " + msg)
+        guide = ROOT / "docs" / "UPGRADING.md"
+        missing = upgrade_problem(version, base, d["breaking"], guide.read_text(encoding="utf-8") if guide.is_file() else "")
+        if missing and not force:
+            raise ChangelogError(missing + "; --force cuts it anyway")
+        out += [f"warning: {missing}"] if missing else []
     if not unreleased(text).strip():
         out.append("note: [Unreleased] is empty")
     # the crates' files: every README tells what is new in this version, every CHANGELOG can be cut

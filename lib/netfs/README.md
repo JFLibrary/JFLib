@@ -139,13 +139,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::netfs`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-The crate is new: S3 with SigV4 (get, ranges, head, put, delete, listings in pages), checked against
-AWS's own signing examples, WebDAV (files, folders, PROPFIND, MOVE, locks) and SFTP (files in
-flight, fsync, atomic rename, new sessions after a broken connection); all against test servers
-that break their answers on purpose, and against rclone and OpenSSH. It comes with the next release;
-the [changelog](https://docs.rs/crate/jflib-netfs/latest/source/CHANGELOG.md) has the details.
+This crate is new: files on servers over JFLib's own network stack. `s3::Bucket` for Amazon S3 and
+services with its API, `dav::Dav` for WebDAV, `sftp::Sftp` for SFTP over any stream, with retries,
+conditional writes and answers checked against what was asked. Everything is in the
+[changelog](https://docs.rs/crate/jflib-netfs/latest/source/CHANGELOG.md).
 
 ## Documentation
 

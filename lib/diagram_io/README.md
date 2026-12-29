@@ -88,13 +88,16 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::diagram_io`. All of JFLib's crates share
 one version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.3.0
 
-The crate is new: it reads and writes the six files of Visio's VSDX family, keeps what it does not
-know and refuses hostile files with a clear error. It also reads the XML formats of Visio 2003 to
-2010 and binary stencils (.vss), and builds stencils and templates from text sources. The crate
-grows with JFDiagrammer, so later 0.x releases may change its API. Everything is in the
-[changelog](https://docs.rs/crate/jflib-diagram-io/latest/source/CHANGELOG.md).
+**Breaking:** `stencil::CATEGORIES` and `template::REGISTERS` are longer, and `stencil::Built` has
+more fields.
+
+Comments, headers and footers are read and written. Stencil sources take SVG drawings, layers and
+line patterns of their own; template starters lay out organization charts and schedules, also from
+iCalendar files. Dates and field marks are read as Visio 16 shows them. Everything is in the
+[changelog](https://docs.rs/crate/jflib-diagram-io/latest/source/CHANGELOG.md), what an app has to
+change in the [upgrade guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md).
 
 ## Documentation
 
