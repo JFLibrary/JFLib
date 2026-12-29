@@ -260,6 +260,20 @@ drag tab:"Gliederung" 930,312 hold 320
 window main
 expect window 501 closed
 expect text:"L: [Dateien] | R: [Eigenschaften], [Gliederung] | U: [Ausgabe], [Suche] | F: - | V: Verlauf" exists
+# ... the same in single steps, onto a marker of the main window
+wait 600
+dblclick tab:"Gliederung"
+expect window 501 open
+window 501
+down tab:"Gliederung"
+wait 320
+move 150,200
+window main
+move button:"Rechts andocken"
+expect button:"Rechts andocken" hover
+up button:"Rechts andocken"
+expect window 501 closed
+expect text:"L: [Dateien] | R: [Eigenschaften], [Gliederung] | U: [Ausgabe], [Suche] | F: - | V: Verlauf" exists
 # 150 %: the frame is a hairline of that scale
 click button:"Zurücksetzen"
 scale 150
