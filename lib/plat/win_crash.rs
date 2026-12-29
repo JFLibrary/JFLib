@@ -224,7 +224,7 @@ fn module_of(addr: u64, name: &mut StackText<80>) -> Option<u64> {
 }
 
 /// this process's PEB (the TEB's field +0x60)
-fn peb() -> Option<u64> {
+pub(crate) fn peb() -> Option<u64> {
     let p: u64;
     // SAFETY: gs (x64) / x18 (ARM64) points at this thread's TEB; one read.
     #[cfg(target_arch = "x86_64")]

@@ -204,4 +204,22 @@ expect #3000 text "// neu\n1\nfont-family!"
 key ctrl+z
 key ctrl+z
 expect #3000 text "1\nfont-fa"
+# ---- the caret moved, the text did not: what stands behind stays where it is; then a letter more
+key ctrl+a
+type "fo; bar"
+key home right right ctrl+space
+expect listitem:"foo" exists
+key left tab
+expect #3000 text "foo; baz"
+key ctrl+z
+key home right right ctrl+space
+type "o"
+key tab
+expect #3000 text "foo; baz"
+# ---- an item that ends at the caret leaves the rest of the word
+key ctrl+a
+type "fooBar"
+key home right right right ctrl+space
+key tab
+expect #3000 text "footBar"
 expect_nowarn

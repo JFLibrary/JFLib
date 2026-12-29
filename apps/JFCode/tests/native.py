@@ -66,6 +66,10 @@ expect button:"Angehalten: Haltepunkt" exists
 key f10
 wait real 1500
 expect button:"Angehalten: Schritt" exists
+# 93: Neu starten, with the build again
+cmd 93
+wait real 5000
+expect button:"Angehalten: Haltepunkt" exists
 """
 # a commit that a hook refuses keeps its message; the second try goes through and empties the box
 HOOK = "#!/bin/sh\ntest -f .git/ja || { touch .git/ja; echo nein >&2; exit 1; }\n"

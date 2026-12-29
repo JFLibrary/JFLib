@@ -117,4 +117,9 @@ click button:"Abspielen"
 key ctrl+f
 type "\"zwei worte\" h"
 expect text:"1/1" exists
+# an erased last cell is a blank there, not the gap before a wide character
+cmd 3
+key ctrl+a
+type "wx f"
+expect text:"1/1" exists
 expect_nowarn

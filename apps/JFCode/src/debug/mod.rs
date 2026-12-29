@@ -339,7 +339,7 @@ impl Debug {
         }
         match (&mut self.run, self.v.st) {
             (Some(Run::Jfs(j)), St::Paused) => {
-                let r = j.eval(e, self.v.frame);
+                let r = j.text(e, self.v.frame);
                 let c = if r.ty == "!" { 31 } else { 0 };
                 self.v.say(c, &r.value);
             }
@@ -354,7 +354,7 @@ impl Debug {
             return None;
         }
         if let Some(Run::Jfs(j)) = &mut self.run {
-            let r = j.eval(w, self.v.frame);
+            let r = j.text(w, self.v.frame);
             return (r.ty != "!").then(|| format!("{} = {}", w, util::cut(&r.value, 300)));
         }
         let v = self.v.scopes.iter().filter_map(|s| self.v.vars.get(&s.kids)).flatten().find(|v| v.name == w)?;

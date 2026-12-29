@@ -305,8 +305,22 @@ impl Doc {
             Some(now[i].clone())
         };
         self.own.iter().for_each(|d| drop(take(d)));
-        self.lsp = self.lsp.iter().filter_map(&mut take).collect();
-        self.build = self.build.iter().filter_map(take).collect();
+        let lsp: Vec<Option<Diag>> = self.lsp.iter().map(&mut take).collect();
+        // one that show_diags left out for a server's goes with that one
+        self.build = self
+            .build
+            .iter()
+            .filter_map(|b| match self.lsp.iter().position(|l| Self::same(l, b)) {
+                None => take(b),
+                Some(i) => lsp[i].as_ref().map(|n| Diag { line: b.line + n.line - self.lsp[i].line, end_line: b.end_line + n.line - self.lsp[i].line, ..b.clone() }),
+            })
+            .collect();
+        self.lsp = lsp.into_iter().flatten().collect();
+    }
+
+    // a server says what the build says as well
+    fn same(l: &Diag, b: &Diag) -> bool {
+        l.line == b.line && l.severity == b.severity
     }
 
     /// what the language server found
@@ -321,8 +335,7 @@ impl Doc {
         self.shown = self.code.revision();
         let mut v = self.own.clone();
         v.extend(self.lsp.iter().cloned());
-        // (a server says what the build says as well)
-        v.extend(self.build.iter().filter(|b| !self.lsp.iter().any(|l| l.line == b.line && l.severity == b.severity)).cloned());
+        v.extend(self.build.iter().filter(|b| !self.lsp.iter().any(|l| Self::same(l, b))).cloned());
         self.code.set_diagnostics(&v);
     }
 

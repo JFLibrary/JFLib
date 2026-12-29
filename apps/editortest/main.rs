@@ -153,6 +153,15 @@ impl CodeAssist for JfsAssist {
             let it = CompItem { back: 5, edits: vec![TextEdit::new(zero, zero, "// neu\n")], ..CompItem::new("font-family", CI_FIELD, "") };
             return Some(CompList { start: TextPos::new(at.line, i + 5), items: vec![it, CompItem::new("fett", CI_FIELD, "")] });
         }
+        // items that say where what they replace ends, one with a change behind it on the same line
+        if line == "fo; bar" {
+            let bar = TextEdit::new(TextPos::new(at.line, 4), TextPos::new(at.line, 7), "baz");
+            let it = CompItem { after: Some(0), edits: vec![bar], ..CompItem::new("foo", CI_FIELD, "") };
+            return Some(CompList { start: TextPos::new(at.line, 0), items: vec![it] });
+        }
+        if line == "fooBar" {
+            return Some(CompList { start: TextPos::new(at.line, 0), items: vec![CompItem { after: Some(0), insert: String::from("foot"), ..CompItem::new("foo", CI_FIELD, "") }] });
+        }
         let src = doc.text();
         let c = script::ls::complete(&src, doc.flat(at) as u32, &script::ls::CompleteCx::default());
         let items = c.items.into_iter().map(|i| CompItem { label: i.label, detail: i.detail, doc: i.doc, kind: item_kind(i.kind), ..CompItem::default() }).collect();

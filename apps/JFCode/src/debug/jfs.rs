@@ -343,7 +343,12 @@ impl Jfs {
             return false;
         }
         // the program's clock stands while it is stopped
-        let d = if core::mem::take(&mut self.still) { 0 } else { now.wrapping_sub(self.seen) };
+        let d = if core::mem::take(&mut self.still) {
+            self.release();
+            0
+        } else {
+            now.wrapping_sub(self.seen)
+        };
         self.seen = now;
         self.host.clock += d as u64 * MS;
         let end = plat::time_us() + BUDGET;
@@ -461,9 +466,6 @@ impl Jfs {
             })
             .collect();
         v.frame = 0;
-        for p in core::mem::take(&mut self.vals) {
-            self.vm.unpin(p);
-        }
         self.scopes(v);
         for i in 0..v.watches.len() {
             let e = v.watches[i].0.clone();
@@ -495,6 +497,13 @@ impl Jfs {
         });
     }
 
+    // what the window showed of the stop, or of another call, is no longer held
+    fn release(&mut self) {
+        for p in core::mem::take(&mut self.vals) {
+            self.vm.unpin(p);
+        }
+    }
+
     fn var(&mut self, name: &str, x: Value) -> Var {
         let many = self.vm.list(x).map_or_else(|| matches!(x, Value::Map(_)) && !self.vm.children(x).is_empty(), |l| !l.is_empty());
         let kids = if many {
@@ -509,6 +518,7 @@ impl Jfs {
 
     // the scopes of the chosen call; their ids lie above every value's
     pub fn scopes(&mut self, v: &mut View) {
+        self.release();
         let f = v.frame;
         let parts = [(t("Lokal"), self.vm.locals(f)), (t("Erfasst"), self.vm.upvalues(f)), (t("Global"), self.vm.frame_globals(f))];
         for (i, (name, l)) in parts.into_iter().enumerate() {
@@ -535,7 +545,15 @@ impl Jfs {
         v.vars.insert(id, vars);
     }
 
-    /// ty "!": why it has no value
+    /// its text alone (the console, a tooltip): the value is not held
+    pub fn text(&mut self, e: &str, frame: usize) -> Var {
+        match self.vm.eval(frame, e) {
+            Ok(x) => Var { name: String::from(e), value: self.vm.preview(x, 200), ty: String::from(self.vm.type_of(x)), kids: 0 },
+            Err(m) => Var { name: String::from(e), value: m, ty: String::from("!"), kids: 0 },
+        }
+    }
+
+    /// a watch, its children can be opened; ty "!": why it has no value
     pub fn eval(&mut self, e: &str, frame: usize) -> Var {
         match self.vm.eval(frame, e) {
             Ok(x) => self.var(e, x),

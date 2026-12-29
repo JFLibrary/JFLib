@@ -126,8 +126,7 @@ const LINE_MAX: usize = 64 << 10;
 /// the length of the first piece of b (longer than LINE_MAX): it ends neither in a colour nor in a character
 fn whole(b: &[u8]) -> usize {
     let mut n = LINE_MAX;
-    if let Some(i) = b[LINE_MAX - 64..LINE_MAX].iter().rposition(|c| *c == 0x1b) {
-        let i = LINE_MAX - 64 + i;
+    if let Some(i) = b[..LINE_MAX].iter().rposition(|c| *c == 0x1b).filter(|i| *i > 0) {
         let open = match &b[i + 1..LINE_MAX] {
             [] => true,
             [b'[', r @ ..] => !r.iter().any(|c| (0x40..0x7f).contains(c)),

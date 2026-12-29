@@ -95,6 +95,22 @@ fn ignore_ctrl_c(on: bool) {
 #[cfg(not(windows))]
 fn ignore_ctrl_c(_: bool) {}
 
+// ... and whether it does (ConsoleFlags in the parameters the PEB names)
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn ignores_ctrl_c() -> bool {
+    #[link(name = "ntdll", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn RtlGetCurrentPeb() -> *const u8;
+    }
+    // SAFETY: two reads in structures that live as long as the process.
+    unsafe { *(*(RtlGetCurrentPeb().add(0x20) as *const *const u8)).add(0x18) & 1 != 0 }
+}
+#[cfg(not(windows))]
+fn ignores_ctrl_c() -> bool {
+    true
+}
+
 fn windows(t: &mut T) {
     // with this process's own handles (redirected here), then without any, as an app started from
     // the desktop: the output is the console's both times
@@ -130,7 +146,9 @@ fn windows_shells(wine: bool) -> Vec<(bool, String)> {
 
     ignore_ctrl_c(true);
     let shell = start(&["/d", "/q", if wine { "/c" } else { "/k" }, if wine { "cmd /d /q /k prompt $G <CON >CON 2>&1" } else { "prompt $G" }]);
+    let still = ignores_ctrl_c();
     ignore_ctrl_c(false);
+    check(still && (!cfg!(windows) || !ignores_ctrl_c()), "pty: this process goes on ignoring Ctrl+C when it did");
     let (mut out, Some(mut p)) = (Vec::new(), shell) else {
         check(false, "pty: an interactive cmd.exe starts");
         return r;
@@ -245,7 +263,10 @@ fn unix(t: &mut T) {
     // ... also while it writes and nobody reads (macOS: a shell that ends waits for the reader of its output)
     let mut slow = 0;
     for _ in 0..5 {
-        let Some(p) = start(&["-c", "exec yes x"]) else { return };
+        let Some(p) = start(&["-c", "exec yes x"]) else {
+            t.check(false, "pty: sh starts for a program that writes on");
+            return;
+        };
         sleep_ms(100);
         let t0 = time_us();
         drop(p);

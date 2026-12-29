@@ -12699,12 +12699,13 @@ editor that the app answers (CodeEv, ui.code_events), and the popups that show t
                           word at a position (lines by '\n'; long ones are wrapped)
                           signature(doc, at) -> Option<SigHelp>   inside a call's parentheses
                           Every method has a default that offers nothing.
-  CompItem { label, detail, doc, kind: CI_*, insert, back, edits }   an item: what the list
+  CompItem { label, detail, doc, kind: CI_*, insert, back, after, edits }   an item: what the list
                           shows, a short line beside it (a signature), a description (shown
                           under the list for the selected item), its kind (a letter in a
                           badge), the text it inserts ("": the label); back: so many bytes
                           before the list's start belong to the word too (the `font-` of
-                          `font-f`); edits: what else changes with it (an import at the top)
+                          `font-f`); after: so many bytes behind the caret go (None: the
+                          rest of the word); edits: what else changes with it (an import at the top)
   CompList { start, items }   the items replace the word from start to the end of the word
                           at the caret
   SigHelp { label, params, active, doc }   "split(sep, n)", the byte ranges of the
@@ -12755,6 +12756,7 @@ POP_ROWS: usize = 10
   - `kind: u8`
   - `insert: String` -- the text it inserts ("": the label)
   - `back: usize` -- bytes before the list's start that it replaces too; they count as typed
+  - `after: Option<usize>` -- bytes behind the caret complete() saw that it replaces (None: to the end of the word)
   - `edits: Vec<TextEdit>` -- changes elsewhere that come with it (an import), positions in the text complete() saw; one
     undo step with the item
 

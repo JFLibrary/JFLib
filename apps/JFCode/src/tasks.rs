@@ -118,7 +118,7 @@ pub fn strings(v: &Value, k: &str, root: &str, file: &str) -> Vec<String> {
 pub fn under(root: &str, p: &str) -> String {
     if p.is_empty() {
         String::from(root)
-    } else if p.starts_with(['/', '\\']) || p.contains(':') {
+    } else if util::rooted(p) {
         String::from(p)
     } else {
         util::join(root, p)
@@ -363,7 +363,7 @@ impl Matcher {
 /// the file a compiler names: from the folder it ran in, or from one above (a workspace's root)
 pub fn file_from(cwd: &str, p: &str) -> String {
     let p = p.replace('\\', "/");
-    if p.starts_with('/') || p.contains(":/") {
+    if util::rooted(&p) {
         return util::clean(&p);
     }
     let mut d = cwd;

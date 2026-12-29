@@ -119,6 +119,7 @@ Das Programm {} gibt es nicht	The program {} does not exist
 Die Aufgabe {} gibt es nicht (build in launch.json)	There is no task {} (build in launch.json)
 Kein Debug-Adapter gefunden: installiere lldb (lldb-dap) oder gdb ab Version 14	No debug adapter found: install lldb (lldb-dap) or gdb 14 or later
 Der Debug-Adapter hat sich beendet (Code {})	The debug adapter ended (code {})
+Ihm fehlt eine DLL (dem lldb-dap von LLVM meist die von Python)	A DLL is missing (LLVM's lldb-dap usually lacks Python's)
 Haltepunkt	Breakpoint
 Schritt	Step
 Angehalten	Paused
@@ -293,6 +294,7 @@ Keine Probleme gefunden	No problems found
 Sucht … {} von {} Dateien	Searching … {} of {} files
 Keine Ergebnisse	No results
 {} Ergebnisse in {} Dateien	{} results in {} files
+Die ersten {} Ergebnisse in {} Dateien, es gibt mehr	The first {} results in {} files, there are more
 Gehe zu Datei…	Go to file…
 Seitenleiste	Side bar
 Unteres Panel	Bottom panel

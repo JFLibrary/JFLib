@@ -94,6 +94,12 @@ pub(crate) struct Row {
 }
 
 impl Row {
+    // the last of its cols cells is the gap before a wide character that went to the next line (a program may have
+    // written into it since)
+    fn pads(&self, cols: usize) -> bool {
+        self.wrap == Wrap::Pad && self.cells.len() == cols && self.cells[cols - 1].ch == 0
+    }
+
     fn is_blank(&self) -> bool {
         self.wrap == Wrap::No && self.cells.iter().all(|c| (c.ch == 0 || c.ch == 32) && c.a == Attr::default())
     }
@@ -174,8 +180,7 @@ impl Grid {
                 let wrap = if i + 1 == n { Wrap::No } else { row.wrap };
                 if wrap != Wrap::No {
                     row.grow(oc);
-                    // (a program may have written into the gap since)
-                    row.cells.truncate(if wrap == Wrap::Pad && row.cells[oc - 1].ch == 0 { oc - 1 } else { oc });
+                    row.cells.truncate(if row.pads(oc) { oc - 1 } else { oc });
                     acc.append(&mut row.cells);
                     continue;
                 }
@@ -587,6 +592,11 @@ impl VtState {
     /// line i goes on in the next one
     pub(crate) fn wraps(&self, i: u64) -> bool {
         self.line(i).is_some_and(|r| r.wrap != Wrap::No)
+    }
+
+    /// the last cell of line i is the gap before a wide character that went to the next one
+    pub(crate) fn pads(&self, i: u64) -> bool {
+        self.line(i).is_some_and(|r| r.pads(self.cols))
     }
 
     /// the first and the last line of the whole line that line i is part of

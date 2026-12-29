@@ -131,16 +131,17 @@ im Terminal, auch wenn die von JFCode umgeleitet ist. Wie schnell viel Ausgabe d
 war ausgelastet, und dieselbe Ausgabe stockte auch in einem Pseudoterminal ohne JFCode.
 
 * **Behoben:** Strg+C tat nichts, wenn JFCode selbst mit „Strg+C ignorieren“ gestartet war (von Skripten und manchen
-  Startern); Windows vererbt das. `spawn_tty` nimmt es zurück, `pty.uis` prüft es.
+  Startern); Windows vererbt das. `spawn_tty` nimmt es für den Start zurück und stellt es danach
+  wieder her, `pty.uis` prüft beides.
 * **Behoben:** `git status` und `git diff` von JFCode schrieben nebenbei den Index. Endete JFCode mittendrin, blieb
   `.git/index.lock` liegen und kein git-Befehl ging mehr; auch im Betrieb störten sich beide. Jetzt mit
   `--no-optional-locks`, `check.uis` prüft es.
 * **Offen, Debugger:** Das `lldb-dap` von LLVM braucht `python311.dll`, auf dem Rechner ist nur Python 3.13; auch mit
-  einem geliehenen Python 3.11 stürzt es ab (`0xC0000409`), ebenso ohne JFCode. JFCode meldet nur „Der Debug-Adapter hat
-  sich beendet (Code -1073741515)“; dass eine DLL fehlt, sagt es nicht.
+  einem geliehenen Python 3.11 stürzt es ab (`0xC0000409`), ebenso ohne JFCode. JFCode meldete nur „Der Debug-Adapter hat
+  sich beendet (Code -1073741515)“; jetzt sagt es dazu, dass eine DLL fehlt (auf Windows noch nicht gesehen).
 * **Offen, `rust-analyzer`:** nicht installiert (`rustup component add rust-analyzer`).
-* **Kleinigkeit:** Startet der Sprachserver nicht, steht hinter seinem Namen in der Statusleiste ein leeres Kästchen: `✕`
-  fehlt in der Schrift (`src/shell.rs`).
+* **Behoben:** Startete der Sprachserver nicht, stand hinter seinem Namen in der Statusleiste ein leeres Kästchen: `✕`
+  fehlt in der Schrift, jetzt steht dort `×`.
 
 ### macOS 27.2.1, Mac mini M2, 2026-12-29
 

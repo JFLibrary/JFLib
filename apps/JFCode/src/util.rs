@@ -19,10 +19,17 @@ pub fn norm(p: &str) -> String {
     drive(if t.is_empty() || t.ends_with(':') { format!("{t}/") } else { String::from(t) })
 }
 
+/// p says where it lies: "/a", "\\server", "C:/a", "mem://a" (not "bin/tool:debug")
+pub fn rooted(p: &str) -> bool {
+    let b = p.as_bytes();
+    let scheme = p.split_once("://").is_some_and(|(s, _)| !s.is_empty() && s.bytes().all(|c| c.is_ascii_alphanumeric()));
+    p.starts_with(['/', '\\']) || scheme || b.len() > 1 && b[0].is_ascii_alphabetic() && b[1] == b':' && matches!(b.get(2), None | Some(b'/' | b'\\'))
+}
+
 /// an absolute path of a name of the command line
 pub fn absolute(p: &str) -> String {
     let p = drive(p.replace('\\', "/"));
-    if p.starts_with('/') || p.as_bytes().get(1) == Some(&b':') || p.contains("://") {
+    if rooted(&p) {
         return clean(&p);
     }
     clean(&join(&norm(&plat::cwd()), &p))
@@ -179,7 +186,8 @@ pub fn utf16_of_byte(t: &str, b: usize) -> usize {
 /// file:// + the path with %XX (language servers); of //server/share the server is the host
 pub fn uri(p: &str) -> String {
     let mut s = String::from("file://");
-    let p = p.strip_prefix("//").unwrap_or(p);
+    // (file://localhost/a is /a: the share of a server of that name keeps its two slashes)
+    let p = p.strip_prefix("//").filter(|r| !r.starts_with("localhost/")).unwrap_or(p);
     if !p.starts_with('/') && p.as_bytes().get(1) == Some(&b':') {
         s.push('/');
     }

@@ -144,6 +144,11 @@ impl App for VtTest {
             }
             return true;
         }
+        // (cmd 3: a row of 20 cells wrapped after its last one, that one erased since)
+        if id == 3 {
+            self.st.write(format!("\x1b[2J\x1b[H{}xeF\x1b[1;20H\x1b[44m\x1b[X\x1b[0m\x1b[3;1H", "w".repeat(18)).as_bytes());
+            return true;
+        }
         if id == C_APP {
             self.log.push(String::from("App-Befehl"));
             return true;

@@ -318,7 +318,7 @@ impl Code {
         }
         if let Some(cl) = self.servers.clients.iter().find(|s| s.lang == lang.id) {
             let s = match (&cl.failed, cl.progress.as_str()) {
-                (Some(_), _) => format!("{} ✕", cl.name),
+                (Some(_), _) => format!("{} ×", cl.name),
                 (None, "") => String::from(cl.name),
                 (None, p) => format!("{}: {}", cl.name, p),
             };

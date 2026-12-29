@@ -73,6 +73,9 @@ fn util_(t: &mut T) {
     t.eq((util::path_of_uri("file:///a:b.rs"), util::path_of_uri("file:///c:"), util::path_of_uri("file://localhost/a")), (String::from("/a:b.rs"), String::from("C:/"), String::from("/a")), "ein Doppelpunkt allein ist kein Laufwerk");
     t.eq(util::clean_on(true, "//server/share/x/../a.rs"), "//server/share/a.rs", "eine Netzwerkfreigabe");
     t.eq(util::clean_on(true, "//server/share/../.."), "//server/share", "darüber liegt nichts");
+    t.eq(util::path_of_uri(&util::uri("//localhost/share/a.rs")), "//localhost/share/a.rs", "eine Freigabe des eigenen Rechners");
+    t.is(["/a", "C:/a", "c:", "C:\\a", "\\\\s\\a", "mem://a"].iter().all(|p| util::rooted(p)) && ["a", "bin/tool:debug", "a:b", "", "a/b://c"].iter().all(|p| !util::rooted(p)), "wo ein Pfad beginnt");
+    t.eq((crate::tasks::under("/w", "bin/tool:debug"), crate::tasks::under("/w", "/x"), crate::tasks::under("/w", "")), (String::from("/w/bin/tool:debug"), String::from("/x"), String::from("/w")), "ein Pfad einer Aufgabe");
     t.eq(util::uri("//server/share/a b.rs"), "file://server/share/a%20b.rs", "ihre Adresse");
     t.eq(util::path_of_uri("file://server/share/a%20b.rs"), "//server/share/a b.rs", "und zurück");
     t.eq(util::parent("/a"), "/", "parent");
@@ -307,7 +310,7 @@ fn tasks_(t: &mut T) {
     // the pieces end neither in a character nor in a colour, wherever these lie
     let mut ok = true;
     for k in 65_520..65_545 {
-        for mark in ["ä", "🙂", "\u{1b}[1;31mx", "\u{1b}[0m"] {
+        for mark in ["ä", "🙂", "\u{1b}[1;31mx", "\u{1b}[0m", &format!("\u{1b}[{}m", "1;".repeat(300))] {
             let s = format!("{}{mark}{}", ".".repeat(k), "-".repeat(100));
             let (mut l, mut got) = (Lines::default(), String::new());
             l.feed(s.as_bytes(), |x| got.push_str(x));
@@ -387,6 +390,10 @@ fn search_(t: &mut T) {
     x.start(&l, "mem://such");
     while x.step(&[], 5) && x.running {}
     t.eq((x.hits, x.done_files, x.found[1].hits.len()), (20_000, 2, 5_000), "die Grenze gilt für alle Dateien zusammen");
+    t.is(x.cut && !x.found[0].cut && x.found[1].cut, "sie sagt, dass es mehr gibt");
+    t.eq(x.replace_all(&mut []), (2, 20_000), "ersetzt wird, was die Liste zeigt");
+    let rest = |p: &str| plat::read_file(p).map_or(0, |b| String::from_utf8_lossy(&b).matches("rot").count());
+    t.eq((rest(&l[0]), rest(&l[1])), (0, 10_000), "der Rest bleibt");
 
     // the tree and the list of files: a change in the middle of a walk, a folder that is another one now
     for p in ["a/x", "b/y"] {
@@ -411,6 +418,26 @@ fn search_(t: &mut T) {
     let mut w = crate::ws::Ws::default();
     t.is(w.rename("mem://gross/Foo", "mem://gross/foo").is_err(), "eine andere Datei gleichen Namens");
     t.eq(plat::read_file("mem://gross/foo"), Some(b"2".to_vec()), "sie bleibt");
+    // a folder that cannot be read may hold another foo: the name stays
+    struct Blind;
+    impl plat::vfs::Provider for Blind {
+        fn kind(&self, p: &str) -> u32 {
+            if p.contains('/') || p.is_empty() { 1 } else { 2 }
+        }
+        fn read(&self, _: &str) -> Option<Vec<u8>> {
+            None
+        }
+        fn list(&self, _: &str, _: &mut dyn FnMut(&str, bool, u64)) -> bool {
+            false
+        }
+        fn rename(&self, _: &str, _: &str) -> bool {
+            true
+        }
+    }
+    plat::vfs::mount("blind", alloc::sync::Arc::new(Blind));
+    t.is(w.rename("blind://a/Foo", "blind://a/foo").is_err(), "ein Ordner, der sich nicht lesen lässt");
+    t.is(w.rename("blind://a/Foo", "blind://a/Bar").is_err(), "auch dort ein vorhandener Name");
+    plat::vfs::unmount("blind");
     t.is(w.rename("mem://gross/Foo", "mem://gross/FOO").is_ok() && plat::file_exists("mem://gross/FOO") == 1, "nur die Schreibung geändert");
     t.eq(crate::spelled("mem://gross", "/foo"), Some(String::from("mem://gross/foo")), "der Name, wie er da steht");
     t.eq(crate::spelled("mem://baum", "/C/X"), Some(String::from("mem://baum/c/x")), "der Name in anderer Schreibung");
@@ -490,6 +517,16 @@ fn files(t: &mut T) {
     t.eq((at(&d).as_str(), d.build[0].line, d.build[1].line), ("1oh 5ach", 5, 1), "Fehler eines Baus wandern mit");
     d.set_lsp(alloc::vec![Diag::new(2, 1, 2, DIAG_INFO, "hm")]);
     t.eq(at(&d), "1oh 2hm 5ach", "neben denen eines Sprachservers");
+    // one that a server says too is not shown twice, and still there when the server takes its own back
+    let mut d = Doc::new(1, "x", "a\nb\nc\n", Lang::by_id("text"));
+    d.build = alloc::vec![Diag::new(2, 1, 2, DIAG_ERROR, "Bau")];
+    d.set_lsp(alloc::vec![Diag::new(2, 1, 2, DIAG_ERROR, "Server")]);
+    t.eq(at(&d), "2Server", "ein Fehler, den beide melden");
+    d.code.set_selection(TextSel::at(TextPos { line: 0, byte: 0 }));
+    d.code.insert("neu\n");
+    d.refresh();
+    d.set_lsp(Vec::new());
+    t.eq(at(&d), "3Bau", "der des Baus ist mitgewandert");
     // breakpoints follow the lines
     let mut d = Doc::new(1, "x", "a\nb\nc\n", Lang::by_id("jfs"));
     d.toggle_bp(2);
@@ -553,12 +590,20 @@ fn debug_(t: &mut T) {
     d.v.watches.push((String::from("[[1], [2, 3]]"), Default::default()));
     d.watch();
     let id = d.v.watches[1].1.kids;
-    for _ in 0..200 {
-        d.eval("\"x\".repeat(100000).len()");
+    let big = "x".repeat(4_000_000);
+    for _ in 0..20 {
+        d.eval(&format!("\"{big}\" + \"y\""));
     }
+    t.is(d.v.console.text().trim_end().ends_with('…'), "große Werte in der Konsole");
     d.expand(id);
     t.eq(d.v.vars.get(&id).map_or(String::new(), |l| l.iter().map(|v| v.value.clone()).collect::<Vec<String>>().join(" ")), "[1] [2, 3]", "ein Wert bleibt, solange er gezeigt wird");
     d.v.watches.pop();
+    // what the console says is text: large lists do not add up (the VM may take 256 MiB)
+    for _ in 0..80 {
+        d.eval(&format!("[\"{big}\" + \"y\"]"));
+    }
+    let last = d.v.console.text();
+    t.is(last.trim_end().lines().last().is_some_and(|l| l.contains("xxx")), &format!("viele Auswertungen: {}", crate::util::cut(last.trim_end().lines().last().unwrap_or(""), 90)));
     d.step(Step::Over);
     t.eq(go(&mut d, &mut now).join(","), "a.jfs:6", "Prozedurschritt");
     d.step(Step::Out);

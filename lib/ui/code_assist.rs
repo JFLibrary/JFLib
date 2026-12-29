@@ -9,12 +9,13 @@
 //                           word at a position (lines by '\n'; long ones are wrapped)
 //                           signature(doc, at) -> Option<SigHelp>   inside a call's parentheses
 //                           Every method has a default that offers nothing.
-//   CompItem { label, detail, doc, kind: CI_*, insert, back, edits }   an item: what the list
+//   CompItem { label, detail, doc, kind: CI_*, insert, back, after, edits }   an item: what the list
 //                           shows, a short line beside it (a signature), a description (shown
 //                           under the list for the selected item), its kind (a letter in a
 //                           badge), the text it inserts ("": the label); back: so many bytes
 //                           before the list's start belong to the word too (the `font-` of
-//                           `font-f`); edits: what else changes with it (an import at the top)
+//                           `font-f`); after: so many bytes behind the caret go (None: the
+//                           rest of the word); edits: what else changes with it (an import at the top)
 //   CompList { start, items }   the items replace the word from start to the end of the word
 //                           at the caret
 //   SigHelp { label, params, active, doc }   "split(sep, n)", the byte ranges of the
@@ -77,6 +78,8 @@ pub struct CompItem {
     pub insert: String,
     /// bytes before the list's start that it replaces too; they count as typed
     pub back: usize,
+    /// bytes behind the caret complete() saw that it replaces (None: to the end of the word)
+    pub after: Option<usize>,
     /// changes elsewhere that come with it (an import), positions in the text complete() saw; one
     /// undo step with the item
     pub edits: Vec<TextEdit>,
@@ -151,8 +154,9 @@ pub enum CodeEv {
 pub(crate) struct Pop {
     pub(crate) open: bool,
     pub(crate) start: TextPos,
-    /// the caret's byte when the list was made: what its line holds behind moved since
-    pub(crate) from: usize,
+    /// the caret's byte and the length of its line when the list was made: what stood behind it has moved by what the
+    /// line grew since (the caret may move without typing)
+    pub(crate) from: (usize, usize),
     pub(crate) items: Vec<CompItem>,
     /// the items that match the typed part, in the order shown
     pub(crate) shown: Vec<usize>,
@@ -180,7 +184,7 @@ impl Pop {
             Some(l) if !l.items.is_empty() && l.start.line == caret.line && l.start.byte <= caret.byte => {
                 self.open = true;
                 self.start = l.start;
-                self.from = caret.byte;
+                self.from = (caret.byte, doc.line(caret.line).len());
                 self.items = l.items;
                 self.typed = None;
                 self.quiet = None;
@@ -284,12 +288,14 @@ impl Pop {
         let text = if it.insert.is_empty() { it.label.clone() } else { it.insert.clone() };
         let c = doc.selection().caret;
         let t = doc.line(c.line);
-        let end = c.byte + t[c.byte.min(t.len())..].chars().take_while(|&ch| is_word(ch)).map(char::len_utf8).sum::<usize>();
+        let moved = |b: usize| (b + t.len()).saturating_sub(self.from.1).min(t.len());
+        let word = c.byte + t[c.byte.min(t.len())..].chars().take_while(|&ch| is_word(ch)).map(char::len_utf8).sum::<usize>();
+        let end = it.after.map(|n| moved(self.from.0 + n)).filter(|&e| t.is_char_boundary(e) && e >= self.start.byte).unwrap_or(word);
         let (a, b) = (TextPos::new(c.line, self.start.byte - head(t, self.start.byte, it.back).len()), TextPos::new(c.line, end));
         let label = tr("Vervollständigen");
         let mut all = it.edits.clone();
-        for p in all.iter_mut().flat_map(|e| [&mut e.a, &mut e.b]).filter(|p| p.line == c.line && p.byte >= self.from) {
-            p.byte = (p.byte + c.byte).saturating_sub(self.from);
+        for p in all.iter_mut().flat_map(|e| [&mut e.a, &mut e.b]).filter(|p| p.line == c.line && p.byte >= self.from.0) {
+            p.byte = moved(p.byte);
         }
         all.push(TextEdit::new(a, b, &text));
         // (changes that overlap the word are none that go together with it)

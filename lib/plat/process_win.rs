@@ -383,6 +383,18 @@ pub(super) struct Reader { output: Handle }
 /// COORD { X, Y } as the register it is passed in
 fn coord(cols: u16, rows: u16) -> u32 { cols as u32 | (rows as u32) << 16 }
 
+// this process ignores Ctrl+C: bit 0 of ConsoleFlags in its RTL_USER_PROCESS_PARAMETERS (+0x18), which the PEB names
+// (+0x20); no function of Windows tells it.  Not readable: false, then the flag stays off after spawn_tty
+fn ignores_ctrl_c() -> bool {
+    crate::peb().is_some_and(|p| {
+        // SAFETY: both structures exist as long as the process, with this layout on x64 and ARM64.
+        unsafe {
+            let params = core::ptr::read((p + 0x20) as *const u64);
+            params != 0 && core::ptr::read_volatile((params + 0x18) as *const u32) & 1 != 0
+        }
+    })
+}
+
 pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, Reader), u32> {
     if !batch_ok(c.program, c.args) { return Err(87); }
     let [create, resize, close] = [&b"CreatePseudoConsole\0"[..], b"ResizePseudoConsole\0", b"ClosePseudoConsole\0"].map(|n| proc_of(b"kernel32.dll\0", n));
@@ -416,19 +428,21 @@ pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, R
     // become the program's: STARTF_USESTDHANDLES with none given, then it takes the console's
     // SAFETY: GetStdHandle(STD_INPUT_HANDLE ..= STD_ERROR_HANDLE) reads three values.
     if (10u32..13).any(|n| !matches!(unsafe { GetStdHandle(n.wrapping_neg()) }, 0 | -1)) { sx.info.rest[14] = 0x100; }
-    // a process started with Ctrl+C ignored (by a script, in a process group of its own) passes that on,
-    // and nothing in the terminal could be interrupted: this one takes it again
-    // SAFETY: no handler, only the flag of this process that its children inherit.
-    unsafe { SetConsoleCtrlHandler(0, 0); }
     let mut pi = [0isize; 3];
     // SAFETY: PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE takes the handle itself; live UTF-16 strings, no inherited handles; the
     // child starts suspended (CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT).
+    // A process started with Ctrl+C ignored (by a script, in a process group of its own) passes that on, and nothing in the
+    // terminal could be interrupted: the flag is off while the program starts, and back afterwards.
     let (ok, err) = unsafe {
+        let ignores = ignores_ctrl_c();
+        SetConsoleCtrlHandler(0, 0);
         let attr_ok = UpdateProcThreadAttribute(list, 0, 0x20016, h as usize, 8, 0, 0);
         let ok = if attr_ok == 0 { 0 } else { CreateProcessW(application.as_ref().map_or(core::ptr::null(), |a| a.as_ptr()), line.as_mut_ptr(), 0, 0, 0,
             0x0008_0404, if env.is_empty() { 0 } else { env.as_ptr() as usize },
             dir.as_ref().map_or(core::ptr::null(), |d| d.as_ptr()), &sx.info, &mut pi) };
-        let err = GetLastError(); DeleteProcThreadAttributeList(list); (ok, err)
+        let err = GetLastError(); DeleteProcThreadAttributeList(list);
+        if ignores { SetConsoleCtrlHandler(0, 1); }
+        (ok, err)
     };
     if ok == 0 { return Err(err); }
     let process = Handle(pi[0]);

@@ -271,6 +271,10 @@ impl Dap {
                 v.say(90, l);
             }
             v.say(31, &tf("Der Debug-Adapter hat sich beendet (Code {})", &[&format!("{c}")]));
+            // STATUS_DLL_NOT_FOUND
+            if c as u32 == 0xC000_0135 {
+                v.say(33, t("Ihm fehlt eine DLL (dem lldb-dap von LLVM meist die von Python)"));
+            }
         }
         if self.ended {
             v.st = St::Off;

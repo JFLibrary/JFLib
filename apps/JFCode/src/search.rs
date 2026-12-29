@@ -1,5 +1,6 @@
 // search -- Suchen and Ersetzen over all files of the folder, in slices on the UI thread (the timer goes on with it)
 
+use alloc::collections::BTreeSet;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -20,6 +21,8 @@ pub struct Hit {
 pub struct FileHits {
     pub path: String,
     pub hits: Vec<Hit>,
+    /// it has more matches than the list takes
+    pub cut: bool,
 }
 
 #[derive(Default)]
@@ -33,6 +36,8 @@ pub struct Search {
     pub show_replace: bool,
     pub found: Vec<FileHits>,
     pub hits: usize,
+    /// there are more matches, or files that were not looked at
+    pub cut: bool,
     /// the files still to read, from the end
     todo: Vec<String>,
     pub running: bool,
@@ -56,6 +61,7 @@ impl Search {
         self.found.clear();
         self.tree = TreeState::default();
         self.hits = 0;
+        self.cut = false;
         self.done_files = 0;
         self.ran = self.query.clone();
         let inc: Vec<String> = self.include.split(',').map(|x| x.trim().trim_start_matches("*").to_lowercase()).filter(|x| !x.is_empty()).collect();
@@ -103,13 +109,16 @@ impl Search {
                 let Ok(s) = String::from_utf8(b) else { continue };
                 find(&CodeDoc::from_text(&s.replace("\r\n", "\n")), &self.ran, self.opts())
             };
+            let cut = hits.len() > HITS_MAX - self.hits;
             hits.truncate(HITS_MAX - self.hits);
+            self.cut |= cut;
             if !hits.is_empty() {
                 self.hits += hits.len();
                 self.tree.expanded.insert(crate::ws::key(&p));
-                self.found.push(FileHits { path: p, hits });
+                self.found.push(FileHits { path: p, hits, cut });
             }
             if self.hits >= HITS_MAX {
+                self.cut |= !self.todo.is_empty();
                 self.todo.clear();
             }
         }
@@ -120,9 +129,19 @@ impl Search {
     /// every match of the results replaced (of the text they belong to, ran): open documents get an undo step, the others are written -> (files, places)
     pub fn replace_all(&mut self, docs: &mut [Doc]) -> (usize, usize) {
         let (mut nf, mut nh) = (0, 0);
+        let (ran, to, opts) = (&self.ran, &self.replace, self.opts());
+        // of a file with more matches than the list shows only those it shows
+        let all = |f: &FileHits, c: &mut CodeDoc| -> usize {
+            if !f.cut {
+                return c.replace_all(ran, to, opts);
+            }
+            let shown: BTreeSet<(usize, usize)> = f.hits.iter().map(|h| (h.line, h.a)).collect();
+            let e: Vec<TextEdit> = c.find_all(ran, opts).into_iter().filter(|(a, _)| shown.contains(&(a.line, a.byte))).map(|(a, b)| TextEdit::new(a, b, to)).collect();
+            if c.apply_edits(&e, t("Alle ersetzen")) { e.len() } else { 0 }
+        };
         for f in &self.found {
             if let Some(d) = docs.iter_mut().find(|d| d.path == f.path && d.is_text()) {
-                let n = d.code.replace_all(&self.ran, &self.replace, self.opts());
+                let n = all(f, &mut d.code);
                 nh += n;
                 nf += (n > 0) as usize;
                 continue;
@@ -131,7 +150,7 @@ impl Search {
             if !d.is_text() || d.foreign {
                 continue;
             }
-            let n = d.code.replace_all(&self.ran, &self.replace, self.opts());
+            let n = all(f, &mut d.code);
             if n > 0 && d.save().is_ok() {
                 nh += n;
                 nf += 1;
@@ -152,7 +171,8 @@ impl Search {
         if self.hits == 0 {
             return String::from(t("Keine Ergebnisse"));
         }
-        i18n::tf("{} Ergebnisse in {} Dateien", &[&alloc::format!("{}", self.hits), &alloc::format!("{}", self.found.len())])
+        let (n, f) = (alloc::format!("{}", self.hits), alloc::format!("{}", self.found.len()));
+        if self.cut { i18n::tf("Die ersten {} Ergebnisse in {} Dateien, es gibt mehr", &[&n, &f]) } else { i18n::tf("{} Ergebnisse in {} Dateien", &[&n, &f]) }
     }
 }
 
@@ -166,7 +186,7 @@ fn contains(h: &[u8], low: &[u8]) -> bool {
 fn find(d: &CodeDoc, q: &str, opts: u8) -> Vec<Hit> {
     d.find_all(q, opts)
         .into_iter()
-        .take(HITS_MAX)
+        .take(HITS_MAX + 1)
         .filter(|(a, b)| a.line == b.line)
         .map(|(a, b)| {
             let l = d.line(a.line);

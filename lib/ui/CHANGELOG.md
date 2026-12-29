@@ -24,7 +24,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `CF_CHECKABLE` (`cmd_state`) and `ST_CHECKABLE` (`menu_item`): a menu row that can have a check mark; its menu keeps the column for the marks also while none is set. The lists of the rich-text editor's toolbar use it
 - `MIF_NOCOL`: menu rows carry it while no row of their flyout has an icon or can be checked, so a style may leave the column for them out (`jflib-style-winui` does); `MIF_CHECKABLE`
 - `ui.vt` and `VtState`: the screen of a terminal for real programs (a shell, vim, top), xterm's control sequences with 256 and RGB colours, the second screen, scrolling regions, mouse and bracketed paste, a scrollback that wraps anew at another width, wide characters, links; selecting, copying, search, Ctrl+click (`VtEv::Open`). `apps/termtest/tests/vt_ref.py` compares it with tmux
-- `CompItem::back` and `CompItem::edits`: a completion item may replace bytes before the list's start (a CSS name with `-`), which count as typed, and bring changes elsewhere (an import), one undo step with the item. Code that writes out every field of `CompItem` needs `..CompItem::default()`
+- `CompItem::back`, `CompItem::after` and `CompItem::edits`: a completion item may replace bytes before the list's start (a CSS name with `-`), which count as typed, say where what it replaces ends, and bring changes elsewhere (an import), one undo step with the item. Code that writes out every field of `CompItem` needs `..CompItem::default()`
 
 ### Changed
 

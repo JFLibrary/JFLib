@@ -232,7 +232,7 @@ impl Finds for VtState {
             let Some(row) = self.line(l).filter(|_| !needle.is_empty()) else { break };
             let wraps = self.wraps(l);
             // the gap before a wide character that went to the next row is no blank
-            let n = if wraps && row.cells.len() == self.cols && row.cells.last().is_some_and(|c| c.ch == 0) { self.cols - 1 } else { row.cells.len() };
+            let n = row.cells.len() - self.pads(l) as usize;
             for (i, c) in row.cells[..n].iter().enumerate().filter(|(_, c)| c.ch != TAIL) {
                 s.clear();
                 self.cell_text(*c, &mut s);
