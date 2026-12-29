@@ -428,6 +428,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **web:** The browser host hands `?page=` and `?style=` on to the app as `--page` and `--style`, beside `?theme=`: links to a page of an app, as the Feature Gallery (`apps/showcase`) has them
 - **plat:** `jfgui_AUDIO_INPUT=device`: a `Capture` opens the microphone also in a headless run or a dry run, where it hears silence otherwise
 - **JFCode:** JFCode, a code editor in the arrangement of VSCode and the look of the NetLab style (`apps/JFCode`): explorer, tabs in two groups, search and replace over all files, Git, terminal, tasks with their errors in the text, command palette, language servers, previews of Markdown and HTML, a debugger for JFScript inside the app and for native programs through a debug adapter (lldb-dap, gdb); grammars for Rattle, AnTT, UIS, Python, C, shell, YAML, WGSL and diffs; German and English
+- **plat:** `plat::process::Command::spawn_pty(cols, rows)` -> `Pty`: a program in a terminal of its own (Linux and macOS a pseudo terminal, Windows ConPTY from version 10 1809; Android ENOTSUP): `read`, `write`, `resize`, `ended`, `foreground` (what a shell runs), `id`; a thread of its own waits for output and calls `plat::wake`, unread output is bounded, dropping it hangs up. Tested on Linux and under Wine; the macOS part is type-checked only
+- **ui:** `ui.vt` and `VtState`: the screen of a terminal for real programs (a shell, vim, top), xterm's control sequences with 256 and RGB colours, the second screen, scrolling regions, mouse and bracketed paste, a scrollback that wraps anew at another width, wide characters, links; selecting, copying, search, Ctrl+click (`VtEv::Open`). `apps/termtest/tests/vt_ref.py` compares it with tmux
+- **rt:** `os::SYS_PIDFD_OPEN` (x86-64 and ARM64)
 
 ### Changed
 
@@ -646,6 +649,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **ui:** Test scripts: while a button is down, `move`, `up` and a further `down` stay with the window of the press, as the system's pointer does and as `drag` has it. Over another window they went to that one before, and the widget pressed first stayed pressed. When the window of the press closes, the pointer is free
 - **ui:** Test scripts: `down` and `up` fail with a word they do not know (`down "x" foo` pressed the left button) and with a target after the button (`down r "Save"` pressed where the pointer was)
 - **ui:** Test scripts: `click`, `rclick` and `move` fail with a word they do not know, as `down`, `up` and `dblclick` do: `click "x" foo` pressed the left button, `rclick` and `move` ignored the rest of the line. A modifier is a whole word: `click "x" ctrl+shift` held Ctrl only and fails now, also in `dblclick`, `drag`, `wheel` and `bench` (write `ctrl shift`); so are `right`, `middle`, `pen` and `eraser` of `drag`, where `right+shift` lost Shift
+- **ui:** A focused widget with `HB_KEYS` keeps Alt, Alt+mnemonic and F10 too: the menu bar took them
 
 ### Security
 

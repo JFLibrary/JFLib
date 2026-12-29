@@ -1037,8 +1037,32 @@ impl TermState {
     }
 }
 
+/// what the search bar shows and does: the console (TermState) and the screen (vt_view.rs)
+pub(crate) trait Finds {
+    /// the search text, the match shown and the number of matches
+    fn find_state(&mut self) -> (&mut String, usize, usize);
+    fn find_update(&mut self);
+    fn find_step(&mut self, older: bool);
+    fn find_close(&mut self);
+}
+
+impl Finds for TermState {
+    fn find_state(&mut self) -> (&mut String, usize, usize) {
+        (&mut self.find_text, self.find_idx, self.find_hits.len())
+    }
+    fn find_update(&mut self) {
+        TermState::find_update(self);
+    }
+    fn find_step(&mut self, older: bool) {
+        TermState::find_step(self, older);
+    }
+    fn find_close(&mut self) {
+        TermState::find_close(self);
+    }
+}
+
 // a character folded for the case-insensitive search
-fn fold(c: char) -> char {
+pub(crate) fn fold(c: char) -> char {
     c.to_lowercase().next().unwrap_or(c)
 }
 
@@ -1137,18 +1161,18 @@ impl Rb {
 }
 
 // the palette: 16 colours, default text and background, selection, search matches
-struct Pal {
-    c: [u32; 16],
-    fg: u32,
-    bg: u32,
-    sel: u32,
-    sel_fg: u32,
-    hit: u32,
-    hit_cur: u32,
+pub(crate) struct Pal {
+    pub(crate) c: [u32; 16],
+    pub(crate) fg: u32,
+    pub(crate) bg: u32,
+    pub(crate) sel: u32,
+    pub(crate) sel_fg: u32,
+    pub(crate) hit: u32,
+    pub(crate) hit_cur: u32,
 }
 
 // the brightness of 0x..RRGGBB (0..255)
-fn luma(c: u32) -> u32 {
+pub(crate) fn luma(c: u32) -> u32 {
     ((c >> 16 & 255) * 299 + (c >> 8 & 255) * 587 + (c & 255) * 114) / 1000
 }
 
@@ -1180,13 +1204,13 @@ impl Pal {
 
 // font, size (24.8), cell width, line height, baseline; per_cell: a proportional fallback
 #[derive(Clone, Copy)]
-struct Metrics {
-    font: u32,
-    size: i32,
-    cw: i32,
-    lh: i32,
-    base: i32,
-    per_cell: bool,
+pub(crate) struct Metrics {
+    pub(crate) font: u32,
+    pub(crate) size: i32,
+    pub(crate) cw: i32,
+    pub(crate) lh: i32,
+    pub(crate) base: i32,
+    pub(crate) per_cell: bool,
 }
 
 /// shared state (Ui::m.term): the monospace font of the consoles
@@ -1208,7 +1232,7 @@ impl Ui {
         (m.font, m.cw)
     }
 
-    fn term_metrics(&mut self, font: Option<u32>, size_pt: f32) -> Metrics {
+    pub(crate) fn term_metrics(&mut self, font: Option<u32>, size_pt: f32) -> Metrics {
         let (font, per_cell) = match font.or(self.m.term.mono) {
             Some(f) if self.text.valid(f) => (f, false),
             _ => match self.font_load(&FontSel::new("monospace", size_pt as f64)) {
@@ -1240,7 +1264,7 @@ impl Ui {
         Metrics { font, size, cw, lh, base, per_cell }
     }
 
-    fn term_palette(&self) -> Pal {
+    pub(crate) fn term_palette(&self) -> Pal {
         let dark = self.theme_dark();
         let bg = over(self.color(T_BG), self.color(T_INPUT_ACTIVE));
         let fg = over(bg, self.color(T_TEXT));
@@ -1722,7 +1746,7 @@ impl Ui {
             }
         }
         if st.find_open {
-            self.term_find_bar(id, st, r, sbw);
+            self.term_find_bar(id, st, r, sbw, sid);
         }
         if st.scr.bell {
             st.scr.bell = false;
@@ -1966,16 +1990,14 @@ impl Ui {
     }
 
     // the search bar at the top right: text, "n/m", older, newer, close
-    fn term_find_bar(&mut self, id: u32, st: &mut TermState, r: [i32; 4], sbw: i32) {
+    // (the box id + 3, its buttons id + 4 ..= id + 6; back is the widget that gets the focus then)
+    pub(crate) fn term_find_bar(&mut self, id: u32, st: &mut dyn Finds, r: [i32; 4], sbw: i32, back: u32) {
         let (fid, up_id, down_id, close_id) = (id.wrapping_add(3), id.wrapping_add(4), id.wrapping_add(5), id.wrapping_add(6));
         let h = self.dp(30);
         let g = self.dp(4);
         let tb_w = self.dp(160);
-        let count = if st.find_hits.is_empty() {
-            String::from(if st.find_text.is_empty() { "" } else { "0/0" })
-        } else {
-            alloc::format!("{}/{}", st.find_idx + 1, st.find_hits.len())
-        };
+        let (text, at, n) = st.find_state();
+        let count = if n == 0 { String::from(if text.is_empty() { "" } else { "0/0" }) } else { alloc::format!("{}/{}", at + 1, n) };
         self.ts_font(TS_CAPTION);
         let cw = self.text.width(&count).max(self.dp(36));
         let pw = g + tb_w + g + cw + g + h * 3 + g;
@@ -1987,9 +2009,10 @@ impl Ui {
         self.hit(0, HB_BLOCK); // clicks between the parts do not select
         let mut x = px + g;
         self.next_rect_px(x, py + g, tb_w, h);
-        let before = st.find_text.clone();
-        self.textbox(fid, Some(crate::i18n::tr("Suchen")), &mut st.find_text, 256);
-        if st.find_text != before {
+        let text = st.find_state().0;
+        let before = text.clone();
+        self.textbox(fid, Some(crate::i18n::tr("Suchen")), text, 256);
+        if *text != before {
             st.find_update();
             self.repass();
         }
@@ -2019,7 +2042,7 @@ impl Ui {
                     }
                     None => {
                         st.find_close();
-                        self.wp.ctx.focus = id.wrapping_add(1);
+                        self.wp.ctx.focus = back;
                         self.wp.ctx.focus_visible = false;
                     }
                 }

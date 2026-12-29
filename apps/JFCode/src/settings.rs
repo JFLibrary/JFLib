@@ -1,6 +1,8 @@
 // settings -- what the page Einstellungen shows (base::settings, config://settings.ini), and the session: the folder,
 // the open files, the layout (config://session.ini)
 
+use alloc::string::String;
+
 use base::{Key, Schema, Settings};
 
 pub const THEME: Key<usize> = Key::choice("view.theme", 0, &[("system", "Wie das System"), ("light", "Hell"), ("dark", "Dunkel")]).label("Design");
@@ -12,12 +14,14 @@ pub const FORMAT: Key<bool> = Key::bool("files.format", false).label("Beim Speic
 pub const TRIM: Key<bool> = Key::bool("files.trim", false).label("Leerzeichen am Zeilenende beim Speichern entfernen");
 pub const SESSION: Key<bool> = Key::bool("files.session", true).label("Letzten Ordner beim Start öffnen");
 pub const SERVERS: Key<bool> = Key::bool("lang.servers", true).label("Sprachserver verwenden").help("rust-analyzer, clangd und andere, wenn sie installiert sind");
+pub const SHELL: Key<String> = Key::text("terminal.shell", "", 400).label("Shell").help("Programm mit Argumenten; leer: die Shell des Systems. Gilt für neue Terminals");
 
-pub static SCHEMA: Schema = Schema::new(1, &[THEME.d, FONT.d, TAB.d, FOLDS.d, AUTOSAVE.d, FORMAT.d, TRIM.d, SESSION.d, SERVERS.d]).sections(&[
+pub static SCHEMA: Schema = Schema::new(1, &[THEME.d, FONT.d, TAB.d, FOLDS.d, AUTOSAVE.d, FORMAT.d, TRIM.d, SESSION.d, SERVERS.d, SHELL.d]).sections(&[
     ("view", "Ansicht"),
     ("editor", "Editor"),
     ("files", "Dateien"),
     ("lang", "Sprachen"),
+    ("terminal", "Terminal"),
 ]);
 
 pub fn open(test: bool) -> Settings {

@@ -1,7 +1,7 @@
 // app -- JFCode's state and what every command does (the window: shell.rs, editor.rs, side.rs, panel.rs)
 //
 // Documents live in `docs`; the two editor groups hold tabs that name them.  Everything that takes time -- the walk over
-// the folder, the search, git, terminals, tasks, language servers, the debugger -- is polled by one timer (tick), whose
+// the folder, the search, git, tasks, language servers, the debugger -- is polled by one timer (tick), whose
 // pace follows what is going on; nothing runs on another thread but the folder's watcher.
 
 use alloc::collections::BTreeMap;
@@ -173,7 +173,7 @@ pub struct Code {
     pub hold: bool,
     pub reveal_tree: bool,
     pub watch_new: String,
-    pub menus: (&'static [Mi], &'static [Mi]),
+    pub menus: [&'static [Mi]; 3],
     pub menu_tab: (usize, usize),
     /// the timer runs out at this ui.now()
     armed: Option<u32>,
@@ -1187,7 +1187,7 @@ impl Code {
         at(self.ws.walking() || self.search.running, 1);
         at(self.git.busy() || self.runner.running(), 16);
         at(self.git_due.is_some() || self.docs.iter().any(|d| d.due.is_some()), 100);
-        at(self.terms.iter().any(|t| t.busy()), 16);
+        at(self.terms.iter().any(|t| t.waits()), 16);
         at(!self.servers.clients.is_empty(), if self.servers.busy() { 40 } else { 150 });
         at(self.dbg.on(), self.dbg.pace());
         at(self.set.get(&settings::AUTOSAVE) && self.docs.iter().any(|d| d.dirty() && !d.path.is_empty()), 300);
@@ -1237,9 +1237,7 @@ impl Code {
         if let Some(e) = self.git.error.take() {
             ui.toast(IB_ERROR, "Git", &e, 0);
         }
-        for t in &mut self.terms {
-            any |= t.poll();
-        }
+        any |= self.poll_terms();
         if self.runner.running() {
             let json = self.after.is_some();
             let (moved, code) = if json { self.poll_json() } else { self.runner.poll(&mut self.out) };
@@ -1449,6 +1447,8 @@ impl App for Code {
                 self.arm(ui);
                 return any;
             }
+            // a terminal has output, or its shell ended
+            UIC_WAKE => return self.poll_terms(),
             UIC_CLOSE => {
                 if self.docs.iter().any(|d| d.dirty()) {
                     self.ask = Some(Ask::Quit);
@@ -1614,8 +1614,13 @@ impl App for Code {
                     c::P_CONSOLE => Pan::Console,
                     _ => Pan::Terminal,
                 };
-                // the same key again closes it
-                if self.pan_on && self.pan == p {
+                // the same key again closes it (a terminal or console only once it has the keyboard)
+                let elsewhere = match p {
+                    Pan::Terminal => !self.terms.is_empty() && ui.focused() != crate::panel::ID_TERM,
+                    Pan::Console => ui.focused() != crate::panel::ID_CONSOLE + 1,
+                    _ => false,
+                };
+                if self.pan_on && self.pan == p && !elsewhere {
                     self.pan_on = false;
                     if let Some(u) = uid {
                         self.want = Some(eid(u, self.g));
@@ -1626,7 +1631,7 @@ impl App for Code {
                         if self.terms.is_empty() {
                             self.new_terminal("");
                         }
-                        self.want = Some(crate::panel::ID_TERM + 1);
+                        self.want = Some(crate::panel::ID_TERM);
                     } else if p == Pan::Console {
                         self.want = Some(crate::panel::ID_CONSOLE + 1);
                     }
@@ -1642,10 +1647,11 @@ impl App for Code {
                     }
                     (self.pan, self.pan_on) = (Pan::Terminal, true);
                     if let Some(t) = self.terms.get_mut(self.term).filter(|t| !t.busy()) {
-                        t.run(s.trim());
+                        t.run(s.trim_end());
                     }
                 }
             }
+            c::Y_COPY..=c::Y_END => self.term_command(ui, id),
             c::X_TERMINAL => {
                 let (p, dir) = self.ws.current();
                 self.new_terminal(if dir { &p } else { util::parent(&p) });
@@ -1841,10 +1847,105 @@ impl Code {
             util::norm(&plat::cwd())
         };
         self.term_n += 1;
-        self.terms.push(Term::new(&d, self.term_n));
+        let shell = self.set.get(&settings::SHELL);
+        self.terms.push(Term::new(&d, self.term_n, &shell));
         self.term = self.terms.len() - 1;
         (self.pan, self.pan_on) = (Pan::Terminal, true);
-        self.want = Some(crate::panel::ID_TERM + 1);
+        self.want = Some(crate::panel::ID_TERM);
+    }
+
+    // output of the terminals onto their screens; a shell that ended by itself takes its terminal along
+    fn poll_terms(&mut self) -> bool {
+        let mut any = false;
+        for t in &mut self.terms {
+            any |= t.poll();
+        }
+        while let Some(i) = self.terms.iter().position(|t| t.end == Some(0)) {
+            self.end_terminal(i);
+        }
+        any
+    }
+
+    pub fn end_terminal(&mut self, i: usize) {
+        if i >= self.terms.len() {
+            return;
+        }
+        self.terms.remove(i);
+        if self.term > i || self.term >= self.terms.len() {
+            self.term = self.term.saturating_sub(1);
+        }
+        if self.terms.is_empty() && self.pan == Pan::Terminal {
+            self.pan_on = false;
+            if let Some(u) = self.active_uid() {
+                self.want = Some(eid(u, self.g));
+            }
+        } else if self.pan == Pan::Terminal {
+            self.want = Some(crate::panel::ID_TERM);
+        }
+    }
+
+    fn term_command(&mut self, ui: &mut Ui, id: u32) {
+        if id == c::Y_END {
+            return self.end_terminal(self.term);
+        }
+        let Some(t) = self.terms.get_mut(self.term) else { return };
+        match id {
+            c::Y_COPY => {
+                let s = t.st.selected_text();
+                if !s.is_empty() {
+                    ui.clip_set(CLIP_TEXT, s.as_bytes());
+                }
+            }
+            c::Y_PASTE => {
+                if let Some(b) = ui.clip_get(CLIP_TEXT) {
+                    t.st.paste(&String::from_utf8_lossy(&b));
+                    t.flush();
+                }
+            }
+            c::Y_ALL => t.st.select_all(),
+            c::Y_FIND => t.st.find_open(),
+            _ => t.st.clear(),
+        }
+        if id != c::Y_FIND {
+            self.want = Some(crate::panel::ID_TERM);
+        }
+    }
+
+    /// Ctrl+click in a terminal: the address opens in the browser, the file at its line in the editor
+    pub fn open_place(&mut self, ui: &mut Ui, link: Option<&str>, text: &str, at: usize) {
+        use crate::term::{Place, place_at};
+        let cwd = self.terms.get(self.term).map_or(String::new(), |t| t.cwd());
+        let web = |s: &str| ["http://", "https://", "mailto:"].iter().any(|p| s.starts_with(p));
+        let file;
+        let place = match link {
+            Some(l) if web(l) => Some(Place::Url(l)),
+            Some(l) if l.starts_with("file://") => {
+                file = util::path_of_uri(l);
+                Some(Place::File(&file, 0, 0))
+            }
+            Some(_) => None, // (no other kind of address from a program)
+            None => place_at(text, at),
+        };
+        match place {
+            Some(Place::Url(u)) => {
+                ui.open_url(u);
+            }
+            Some(Place::File(p, line, col)) => {
+                let home = p.strip_prefix("~/").and_then(|r| Some(util::join(&util::norm(&plat::env("HOME")?), r)));
+                let p = home.as_deref().unwrap_or(p);
+                let found = [cwd.as_str(), self.ws.root.as_str()].into_iter().map(|d| crate::tasks::file_from(d, p)).find(|f| plat::file_exists(f) == 1);
+                if let Some(f) = found {
+                    // (the column counts characters)
+                    let byte = |d: &Doc| if line > 0 { d.code.line(line - 1).char_indices().nth(col.max(1) - 1).map_or(0, |c| c.0) } else { 0 };
+                    let b = match self.docs.iter().find(|d| d.path == f) {
+                        Some(d) => byte(d),
+                        None => self.open(ui, &f).and_then(|u| self.doc(u)).map_or(0, byte),
+                    };
+                    self.goto(ui, &f, line.saturating_sub(1), b, true);
+                }
+            }
+            None => {}
+        }
     }
 
     pub fn rename_box(&mut self, ui: &mut Ui, uid: u32, p: TextPos) {

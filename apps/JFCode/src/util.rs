@@ -219,3 +219,26 @@ pub fn strip_ansi(s: &str) -> String {
 pub fn cut(s: &str, n: usize) -> String {
     if s.chars().count() <= n { String::from(s) } else { s.chars().take(n.saturating_sub(1)).chain(core::iter::once('…')).collect() }
 }
+
+/// the words of a command line: blanks separate them, quotes keep them together
+pub fn words(s: &str) -> Vec<String> {
+    let mut v = Vec::new();
+    let (mut w, mut quote, mut any) = (String::new(), None, false);
+    for c in s.chars() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            None if c == '"' || c == '\'' => (quote, any) = (Some(c), true),
+            None if c.is_whitespace() => {
+                if any || !w.is_empty() {
+                    v.push(core::mem::take(&mut w));
+                }
+                any = false;
+            }
+            _ => w.push(c),
+        }
+    }
+    if any || !w.is_empty() {
+        v.push(w);
+    }
+    v
+}

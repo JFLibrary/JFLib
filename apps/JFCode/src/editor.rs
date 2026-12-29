@@ -153,7 +153,7 @@ impl Code {
             }
             if ev & EV_RCLICK != 0 {
                 self.menu_tab = (g, i);
-                ui.menu_popup(self.menus.1);
+                ui.menu_popup(self.menus[1]);
             }
             // the middle button closes
             let (mx, my) = ui.mouse();

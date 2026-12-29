@@ -46,6 +46,8 @@
 //                                          (--test launched --marker FILE WORDS...) writes its
 //                                          words to FILE, each as it was given; find; a
 //                                          missing program
+//   plattest --test pty                    (t_pty.rs) Command::spawn_pty: shells in a terminal
+//                                          of their own: size, keys, Ctrl+C, hanging up
 //   plattest --test alive                  (t_spawn.rs) process_id, process_alive: this
 //                                          process, 0, u32::MAX, a child (--test alive-child)
 //                                          before and after it is ended; Child::id
@@ -282,6 +284,8 @@ mod t_clip;
 mod t_dnd;
 mod t_pen;
 mod t_touch;
+#[cfg(not(target_os = "android"))]
+mod t_pty;
 #[cfg(not(target_os = "android"))]
 mod t_spawn;
 #[cfg(target_os = "android")]
@@ -557,6 +561,8 @@ fn plattest() -> i32 {
         Some("spawned") => t_spawn::t_spawned,   // plat-win
         Some("launch") => t_spawn::t_launch,     // process::launch: a program on its own
         Some("launched") => t_spawn::t_launched, // its program: writes its words
+        #[cfg(not(target_os = "android"))]
+        Some("pty") => t_pty::t_pty,             // Command::spawn_pty: a program in a terminal
         Some("alive") => t_spawn::t_alive,       // process_alive: this process, a child
         Some("alive-child") => t_spawn::t_alive_child, // its child: sleeps until ended
         Some("print") => t_print::t_print,             // plat-shared

@@ -3,6 +3,8 @@
 // launch: a program on its own that outlives this one (the inspector's editor); find: the file
 // a program name stands for.  Android has none of it (process_android.rs): every start answers
 // ENOTSUP (95), so apps build for every target without a cfg of their own.
+// spawn_pty: a program in a terminal of its own (process_pty.rs, with the native part next to
+// spawn's).
 use alloc::string::String;
 #[cfg(windows)]
 #[path = "process_win.rs"]
@@ -18,6 +20,9 @@ mod native;
 #[path = "process_android.rs"]
 mod native;
 pub use native::Child;
+#[path = "process_pty.rs"]
+mod pty;
+pub use pty::Pty;
 #[cfg(target_os = "android")]
 pub use native::ENOTSUP;
 
@@ -107,6 +112,24 @@ impl Command<'_> {
     /// a program or argument with `"`, `%`, `!`, `^`, `&`, `|`, `<`, `>` or a line break is
     /// refused for it (87), as for process::launch
     pub fn spawn(&self) -> Result<Child, u32> {
+        self.check()?;
+        native::spawn(self)
+    }
+
+    /// Start the program in a terminal of its own with a screen of cols x rows characters (Linux
+    /// and macOS a pseudo terminal, Windows a pseudo console): a shell, or any program that draws
+    /// its screen and reads keys.  TERM is `xterm-256color` and COLORTERM `truecolor` unless env
+    /// says otherwise.  The manifest's `process` rules apply as for spawn.  Windows before 10
+    /// 1809 has no pseudo console: 50 (ERROR_NOT_SUPPORTED); a `.bat` or `.cmd` file is refused as
+    /// for spawn; macOS reports a program that cannot be started in the terminal (exit code 126
+    /// or 127); Android has no processes (ENOTSUP).
+    pub fn spawn_pty(&self, cols: u16, rows: u16) -> Result<Pty, u32> {
+        self.check()?;
+        pty::start(self, cols, rows)
+    }
+
+    // the words are clean and the manifest allows the program
+    fn check(&self) -> Result<(), u32> {
         if self.program.is_empty() || self.program.contains('\0')
             || self.args.iter().any(|a| a.contains('\0'))
             || self.cwd.is_some_and(|p| p.contains('\0'))
@@ -122,7 +145,7 @@ impl Command<'_> {
         if !crate::policy::process_allowed(&target) {
             return Err(if cfg!(windows) { 5 } else { 13 }); // access denied / EACCES
         }
-        native::spawn(self)
+        Ok(())
     }
 
     /// spawn without the manifest's check: the library's own helpers (assoc.rs: the

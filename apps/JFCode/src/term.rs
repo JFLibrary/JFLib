@@ -1,178 +1,222 @@
-// term -- the terminals of the panel: a shell of the system that lives as long as its tab, line by line
+// term -- the terminals of the panel: a shell of the system in a pseudo terminal (plat::process::Command::spawn_pty) on
+// a screen of its own (ui.vt), so programs like vim, less and top work as in any terminal
 //
-// The shell runs on pipes (lib/plat has no pseudo terminal), so it shows no prompt of its own and programs that draw
-// the whole screen (vim, top) do not work in it.  After every line the app asks the shell for the exit code and the
-// folder with a marked line of its own; that line ends the busy state and makes the prompt.  Variables, functions and
-// the folder of the shell stay from line to line.  Ctrl+C ends the running command with its shell and starts a new
-// shell in the same folder.
+//   Term::new(folder, n, shell)      n: its number; shell: the setting, "" the system's
+//   t.laid(cols, rows)               the screen has its size: the first time the shell starts, later it hears of it
+//   t.poll() -> bool                 output onto the screen, keys to the shell; true when something came.  A thread of
+//                                    the pseudo terminal wakes the window (UIC_WAKE), so nobody asks on a timer
+//   t.flush()                        what was typed goes to the shell (after ui.vt)
+//   t.run(text)                      as if pasted and Enter pressed (once the shell showed its prompt)
+//   app_key                          the shortcuts that stay JFCode's while a terminal has the focus
+//   place_at(text, byte)             the file and place, or the address, somebody clicked on
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use ui::i18n::t;
+use plat::process::{Command, Pty, find};
+use ui::i18n::{t, tf};
 use ui::*;
 
-use crate::proc::Proc;
 use crate::util;
 
-/// the start of the marked line
-const MARK: &str = "\u{1}JFC:";
-
 pub struct Term {
-    pub st: TermState,
-    proc: Option<Proc>,
-    pub cwd: String,
-    pub name: String,
-    busy: bool,
-    /// output held back: it may be the start of the marked line
-    rest: Vec<u8>,
-    last: i32,
+    pub st: VtState,
+    pty: Option<Pty>,
+    /// typed, but not taken by the shell yet
+    queue: Vec<u8>,
+    /// for the first prompt
+    later: String,
+    buf: Vec<u8>,
+    dir: String,
+    shell: (String, Vec<String>),
+    n: usize,
+    /// the shell ended with this code (or could not start)
+    pub end: Option<i32>,
+    started: bool,
 }
 
-#[cfg(windows)]
-const SHELL: (&str, &[&str]) = ("cmd.exe", &["/Q", "/K", "prompt $S"]);
-#[cfg(not(windows))]
-const SHELL: (&str, &[&str]) = ("bash", &["--noediting"]);
+/// the lines above the screen that are kept
+const SCROLLBACK: usize = 10_000;
+
+// the program and its arguments: the setting, $JFCODE_SHELL (tests), else the user's shell
+fn shell(set: &str) -> (String, Vec<String>) {
+    let own = if set.trim().is_empty() { plat::env("JFCODE_SHELL").unwrap_or_default() } else { String::from(set) };
+    let mut words = util::words(&own).into_iter();
+    if let Some(p) = words.next() {
+        return (p, words.collect());
+    }
+    if cfg!(windows) {
+        let p = ["pwsh", "powershell"].into_iter().find(|p| find(p).is_some());
+        return p.map_or((String::from("cmd.exe"), Vec::new()), |p| (String::from(p), alloc::vec![String::from("-NoLogo")]));
+    }
+    let user = plat::env("SHELL").filter(|s| plat::file_exists(s) == 1);
+    let p = user.or_else(|| find("bash")).unwrap_or_else(|| String::from("sh"));
+    // (macOS opens terminals with login shells: the PATH comes from the profile)
+    (p, if cfg!(target_os = "macos") { alloc::vec![String::from("-l")] } else { Vec::new() })
+}
 
 impl Term {
-    pub fn new(cwd: &str, n: usize) -> Term {
-        let mut t = Term { st: TermState::new(10_000), proc: None, cwd: String::from(cwd), name: format!("{} {}", shell_name(), n), busy: false, rest: Vec::new(), last: 0 };
-        t.prompt();
-        t
+    pub fn new(dir: &str, n: usize, set: &str) -> Term {
+        let mut st = VtState::new(SCROLLBACK);
+        st.app_key = Some(app_key);
+        Term { st, pty: None, queue: Vec::new(), later: String::new(), buf: Vec::new(), dir: String::from(dir), shell: shell(set), n, end: None, started: false }
     }
 
-    fn prompt(&mut self) {
-        let dir = util::file_name(&self.cwd);
-        let c = if self.last == 0 { 32 } else { 31 };
-        self.st.set_prompt(&format!("\u{1b}[34m{}\u{1b}[0m \u{1b}[{}m❯\u{1b}[0m ", if dir.is_empty() { "/" } else { dir }, c));
-        self.st.set_mode(TM_LINE);
-        self.busy = false;
-    }
-
-    pub fn busy(&self) -> bool {
-        self.busy
-    }
-
-    fn start(&mut self) -> bool {
-        if self.proc.is_some() {
-            return true;
+    pub fn laid(&mut self, cols: u16, rows: u16) {
+        if let Some(p) = &mut self.pty {
+            let _ = p.resize(cols, rows);
         }
-        let env = [("TERM", Some("dumb")), ("CLICOLOR_FORCE", Some("1")), ("CARGO_TERM_COLOR", Some("always")), ("GIT_PAGER", Some("cat")), ("PAGER", Some("cat"))];
-        let r = Proc::start(SHELL.0, SHELL.1, &self.cwd, &env).or_else(|_| Proc::start("sh", &[], &self.cwd, &env));
-        match r {
-            Ok(p) => {
-                self.proc = Some(p);
-                true
-            }
+        if self.started {
+            return;
+        }
+        self.started = true;
+        let args: Vec<&str> = self.shell.1.iter().map(|a| a.as_str()).collect();
+        // (a folder of plat's virtual files is none for a program)
+        let cwd = (!self.dir.is_empty() && !self.dir.contains("://")).then_some(self.dir.as_str());
+        let env = [("TERM_PROGRAM", Some("JFCode")), ("TERM_PROGRAM_VERSION", Some(env!("CARGO_PKG_VERSION")))];
+        match (Command { program: &self.shell.0, args: &args, cwd, env: &env }).spawn_pty(cols, rows) {
+            Ok(p) => self.pty = Some(p),
             Err(e) => {
-                self.st.write_str(&format!("{e}\n"));
-                false
+                let s = match e {
+                    2 => tf("{} ist nicht installiert oder nicht im PATH", &[&self.shell.0]),
+                    50 if cfg!(windows) => String::from(t("Das Terminal braucht Windows 10 ab Version 1809")),
+                    e => tf("{} lässt sich nicht starten (Fehler {})", &[&self.shell.0, &format!("{e}")]),
+                };
+                self.st.write(format!("\u{1b}[31m{s}\u{1b}[0m\r\n").as_bytes());
+                self.end = Some(-1);
             }
         }
     }
 
-    /// a line for the shell
-    pub fn submit(&mut self, line: &str) {
-        if line.trim() == "clear" || line.trim() == "cls" {
-            self.st.clear();
+    /// a program runs in it (not the shell alone)
+    pub fn busy(&self) -> bool {
+        self.pty.as_ref().is_some_and(|p| p.foreground().is_some())
+    }
+
+    /// something typed waits for the shell to take it
+    pub fn waits(&self) -> bool {
+        !self.queue.is_empty()
+    }
+
+    pub fn flush(&mut self) {
+        let mut b = self.st.take_input();
+        self.queue.append(&mut b);
+        let Some(p) = &mut self.pty else {
+            self.queue.clear();
             return;
-        }
-        if line.trim().is_empty() || !self.start() {
-            return;
-        }
-        self.busy = true;
-        self.st.set_mode(TM_BUSY);
-        let ask = if cfg!(windows) { String::from("echo \u{1}JFC:%errorlevel%:%cd%\r\n") } else { String::from("printf '\\001JFC:%s:%s\\n' \"$?\" \"$PWD\"\n") };
-        if let Some(p) = &mut self.proc {
-            // (stderr goes with stdout, so both keep their order)
-            let nl = if cfg!(windows) { "\r\n" } else { "\n" };
-            let l = if cfg!(windows) { format!("{line}{nl}") } else { format!("eval {} 2>&1 </dev/null\n", squote(line)) };
-            p.send(l.as_bytes());
-            p.send(ask.as_bytes());
+        };
+        while !self.queue.is_empty() {
+            match p.write(&self.queue) {
+                Ok(0) => return,
+                Ok(n) => drop(self.queue.drain(..n)),
+                Err(_) => self.queue.clear(),
+            }
         }
     }
 
-    /// run a command as if it had been typed
-    pub fn run(&mut self, line: &str) {
-        self.st.write_str(&format!("\u{1b}[1m❯ {line}\u{1b}[0m\n"));
-        self.submit(line);
+    pub fn run(&mut self, text: &str) {
+        self.later.push_str(text);
+        self.later.push('\n');
+        if self.pty.is_some() && !self.st.text().is_empty() {
+            self.type_later();
+        }
     }
 
-    /// Ctrl+C: the shell with everything it started ends, the next line starts a new one
-    pub fn interrupt(&mut self) {
-        if let Some(mut p) = self.proc.take() {
-            p.kill();
+    fn type_later(&mut self) {
+        for l in core::mem::take(&mut self.later).lines() {
+            self.st.paste(l);
+            self.queue.append(&mut self.st.take_input());
+            self.queue.push(b'\r');
         }
-        self.rest.clear();
-        self.last = 130;
-        self.prompt();
+        self.flush();
     }
 
     pub fn poll(&mut self) -> bool {
-        let Some(p) = &mut self.proc else { return false };
-        let (mut out, mut err) = (core::mem::take(&mut self.rest), Vec::new());
-        let any = p.poll(&mut out, &mut err);
-        let ended = p.done();
-        let had = !out.is_empty();
-        let m = MARK.as_bytes();
-        while let Some(i) = out.windows(m.len()).position(|w| w == m) {
-            let Some(e) = out[i..].iter().position(|c| *c == b'\n') else { break };
-            self.st.write(&out[..i]);
-            let l = String::from_utf8_lossy(&out[i + m.len()..i + e]).into_owned();
-            let l = l.trim_end_matches('\r');
-            out.drain(..=i + e);
-            if let Some((c, d)) = l.split_once(':') {
-                self.last = c.trim().parse().unwrap_or(0);
-                self.cwd = util::norm(d);
+        let Some(p) = &mut self.pty else { return false };
+        self.buf.clear();
+        let any = p.read(&mut self.buf);
+        if any {
+            self.st.write(&self.buf);
+        }
+        let end = p.ended();
+        if any && !self.later.is_empty() {
+            self.type_later();
+        } else {
+            self.flush();
+        }
+        if let Some(c) = end {
+            self.pty = None;
+            self.end = Some(c);
+            if c != 0 {
+                self.st.write(format!("\r\n\u{1b}[0;31m{}\u{1b}[0m\r\n", tf("[Die Shell hat sich beendet, Code {}]", &[&format!("{c}")])).as_bytes());
             }
-            self.prompt();
         }
-        // a marked line that is not complete waits for its rest
-        let keep = out.iter().rposition(|c| *c == 1).unwrap_or(out.len());
-        self.st.write(&out[..keep]);
-        self.rest = out.split_off(keep);
-        if !err.is_empty() {
-            self.st.write(&err);
-        }
-        if ended.is_some() {
-            self.proc = None;
-            self.st.write_str(&format!("{}\n", t("[Die Shell hat sich beendet]")));
-            self.last = 0;
-            self.prompt();
-        }
-        any || had || ended.is_some()
+        any || end.is_some()
     }
 
-    /// Tab: names of the folder of the shell
-    pub fn complete(&mut self, line: &str, caret: usize) {
-        let a = line[..caret].rfind([' ', '"', '\'']).map_or(0, |i| i + 1);
-        let w = &line[a..caret];
-        let (dir, part) = w.rsplit_once('/').map_or(("", w), |(d, p)| (d, p));
-        let base = if w.starts_with('/') { format!("{dir}/") } else { util::join(&self.cwd, dir) };
-        let mut names: Vec<String> = Vec::new();
-        plat::dir_list(&base, &mut |n, d, _| {
-            if n.starts_with(part) && n != "." && n != ".." && (!n.starts_with('.') || part.starts_with('.')) {
-                names.push(if d { format!("{n}/") } else { String::from(n) });
-            }
-        });
-        names.sort_unstable();
-        // the part all of them share
-        let common = names.first().map_or(String::new(), |f| {
-            let n = names.iter().fold(f.chars().count(), |n, x| f.chars().zip(x.chars()).take(n).take_while(|(a, b)| a == b).count());
-            f.chars().take(n).collect()
-        });
-        if common.len() > part.len() || names.len() == 1 {
-            let pre = &w[..w.len() - part.len()];
-            self.st.complete_reply(&format!("{}{}{}{}", &line[..a], pre, common, &line[caret..]), &[] as &[&str]);
-        } else if names.len() > 1 {
-            self.st.complete_reply(line, &names);
-        }
+    /// the folder the shell is in now (where the system tells), else the one it began in
+    pub fn cwd(&self) -> String {
+        let now = self.pty.as_ref().filter(|_| cfg!(target_os = "linux")).and_then(|p| plat::fs::read_link(&format!("/proc/{}/cwd", p.id())));
+        now.map_or_else(|| self.dir.clone(), |d| util::norm(&d))
+    }
+
+    /// what runs in it, and its number
+    pub fn name(&self) -> String {
+        let comm = |id: u32| plat::read_file(&format!("/proc/{id}/comm")).map(|b| String::from(String::from_utf8_lossy(&b).trim()));
+        let fg = self.pty.as_ref().filter(|_| cfg!(target_os = "linux")).and_then(|p| p.foreground()).and_then(comm).filter(|s| !s.is_empty());
+        let shell = util::file_name(&self.shell.0);
+        format!("{}: {}", self.n, fg.as_deref().unwrap_or(shell.strip_suffix(".exe").unwrap_or(shell)))
     }
 }
 
-pub fn shell_name() -> &'static str {
-    if cfg!(windows) { "cmd" } else { "bash" }
+/// The keys that stay JFCode's: Ctrl+Shift+.. (but copying, pasting and scrolling), Ctrl+`, the zoom and the settings
+/// always; the function keys and Ctrl+PgUp / PgDn while no program draws the whole screen.  Everything else is the shell's.
+fn app_key(key: u32, full: bool) -> bool {
+    const CS: u32 = MOD_CTRL | MOD_SHIFT;
+    let (vk, m) = (key & 0xFFFF, key >> 16);
+    match (m, vk) {
+        (CS, VK_C | 0x56 | VK_UP | VK_DOWN) => false,
+        (CS, _) => true,
+        (MOD_CTRL, VK_OEM_3 | VK_OEM_PLUS | VK_OEM_MINUS | VK_OEM_COMMA) => true,
+        (MOD_CTRL, VK_NEXT | VK_PRIOR) => !full,
+        _ => !full && (VK_F1..VK_F1 + 12).contains(&vk) && m & MOD_ALT == 0,
+    }
+}
+
+/// what a click in a line of text points at
+#[derive(Debug, PartialEq)]
+pub enum Place<'a> {
+    Url(&'a str),
+    /// line and column from 1, 0: not named
+    File(&'a str, usize, usize),
+}
+
+/// the address, or the file with its line and column, around byte `at`: "src/a.rs:3:5", "a.py:7:", "File "a.py", line 3"
+pub fn place_at(text: &str, at: usize) -> Option<Place<'_>> {
+    let ends = |c: char| c.is_whitespace() || "\"'`<>()[]{}|,;│".contains(c);
+    let at = at.min(text.len());
+    let a = text[..at].char_indices().rev().find(|c| ends(c.1)).map_or(0, |(i, c)| i + c.len_utf8());
+    let b = text[at..].find(ends).map_or(text.len(), |i| at + i);
+    let w = text[a..b].trim_end_matches([':', '.']);
+    if w.is_empty() {
+        return None;
+    }
+    if w.starts_with("http://") || w.starts_with("https://") {
+        return Some(Place::Url(w));
+    }
+    let num = |s: &str| s.parse::<usize>().ok().filter(|_| s.len() < 9);
+    if let Some((p, l, c)) = crate::tasks::place(w) {
+        return Some(Place::File(p, l, c));
+    }
+    if let Some((p, l)) = w.rsplit_once(':')
+        && let Some(l) = num(l)
+    {
+        return Some(Place::File(p, l, 0));
+    }
+    // Python: File "a.py", line 3
+    let l = text[b..].strip_prefix("\", line ").and_then(|r| num(r.split(|c: char| !c.is_ascii_digit()).next().unwrap_or("")));
+    Some(Place::File(w, l.unwrap_or(0), 0))
 }
 
 fn squote(a: &str) -> String {

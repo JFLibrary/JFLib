@@ -1,0 +1,104 @@
+#!args --vt apps/termtest/tests/vt/shell.bin
+# ui.vt without a program: what the keys, the text and the mouse send (the row below the screen shows
+# the last five), the widget's own keys, selecting, copying, pasting, the search bar, Ctrl+click,
+# the menu
+size 1000 640
+expect text:"Resize(120, 36)" exists
+click button:"Abspielen"
+expect text:"$" exists
+expect text:"Zeile 100" exists
+expect text:"Zeile 1" missing
+type "ls\n"
+expect text:"l" exists
+expect text:"s" exists
+expect text:"\\r" exists
+# control characters, Alt, the arrows, function keys with modifiers
+key ctrl+c ctrl+d tab esc
+expect text:"\\u{3}" exists
+expect text:"\\u{4}" exists
+expect text:"\\t" exists
+expect text:"\\u{1b}" exists
+key alt+x shift+tab up ctrl+right
+expect text:"\\u{1b}x" exists
+expect text:"\\u{1b}[Z" exists
+expect text:"\\u{1b}[A" exists
+expect text:"\\u{1b}[1;5C" exists
+key f1 f5 shift+f6 delete
+expect text:"\\u{1b}OP" exists
+expect text:"\\u{1b}[15~" exists
+expect text:"\\u{1b}[17;2~" exists
+expect text:"\\u{1b}[3~" exists
+key backspace ctrl+space
+expect text:"\\u{7f}" exists
+expect text:"\\0" exists
+type "äß"
+expect text:"ä" exists
+expect text:"ß" exists
+# a key of the app runs its command, the program does not get it
+key ctrl+shift+p
+expect text:"App-Befehl" exists
+
+# the scrollback: Shift + PgUp, the wheel; typing goes back to the end
+key shift+pgup
+expect text:"$" missing
+expect text:"Zeile 60" exists
+key shift+home
+expect text:"Zeile 1" exists
+wheel 400,300 -12000
+expect text:"$" exists
+wheel 400,300 120
+expect text:"$" missing
+type "x"
+expect text:"$" exists
+
+# selecting: a double click a word, a drag over two lines; Ctrl+C copies and drops the selection,
+# without one it is the program's
+dblclick 60,548
+key ctrl+c
+key ctrl+shift+v
+expect text:"src/main.rs:12:5" exists
+key ctrl+c
+expect text:"\\u{3}" exists
+wait 600
+drag 13,532 53,548
+key ctrl+shift+c ctrl+shift+v
+expect text:"Zeile 100\\rsrc/m" exists
+
+# Ctrl+click: the line and the place in it, a link's address
+key esc
+wait 600
+click 60,548 ctrl
+expect text:"Open { link: None, text: \"src/main.rs:12:5: Fehler\", at: 5 }" exists
+wait 600
+click 30,564 ctrl
+expect text:"Open { link: Some(\"https://example.org/x\"), text: \"Verweis und \\\"zwei Worte\\\" hier\", at: 2 }" exists
+rclick 400,300
+expect text:"Menu" exists
+
+# the search bar: the newest match first, Enter the next older one, Esc closes it
+key ctrl+f
+type "zeile 5"
+expect text:"11/11" exists
+key enter
+expect text:"10/11" exists
+expect text:"Zeile 58" exists
+key esc
+type "z"
+expect text:"z" exists
+
+# more output while scrolled up: the view stays; a triple click takes the line; clearing leaves
+# the cursor's line alone
+key shift+home
+click button:"Mehr"
+expect text:"Zeile 1" exists
+key esc
+type "q"
+wait 600
+dblclick 60,532
+click 60,532
+key ctrl+shift+c
+click button:"Leeren"
+expect text:"Zeile 1" missing
+key ctrl+shift+v
+expect text:"mehr 98" exists
+expect_nowarn

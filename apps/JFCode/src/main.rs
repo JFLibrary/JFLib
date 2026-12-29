@@ -19,7 +19,7 @@
 //   docs.rs        an open file                            ws.rs       the open folder
 //   lang/          the languages: table, grammars, UIS     assist.rs   completion, hover, signature help
 //   lsp.rs         language servers                        debug/      the debugger: JFScript, debug adapters
-//   tasks.rs       build, run, test; errors in the output  term.rs     the terminals
+//   tasks.rs       build, run, test; errors in the output  term.rs     the shells
 //   tree.rs git.rs search.rs proc.rs rpc.rs settings.rs icons.rs paint.rs util.rs
 //   t_core.rs      the self-checks
 #![no_std]

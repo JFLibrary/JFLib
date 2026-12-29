@@ -51,10 +51,21 @@ Eigene Konfigurationen stehen in `.jfcode/launch.json` (oder `.vscode/launch.jso
 {"tasks": [{"name": "Bauen", "program": "make", "args": ["-j8"], "cwd": "src", "group": "build"}]}
 ```
 
+## Terminal
+
+Jedes Terminal ist eine echte Shell in einem Pseudoterminal (`Command::spawn_pty`) auf einem eigenen Bildschirm
+(`ui.vt`): vim, less, top oder tmux laufen darin wie in jedem Terminal, Strg+C, Verlauf und Vervollständigung sind die der
+Shell. Welche Shell startet, steht in den Einstellungen (leer: `$SHELL`, unter Windows PowerShell).
+
+* Strg+Klick auf `src/main.rs:12:5` öffnet die Datei an der Stelle, auf eine Adresse den Browser.
+* Alle Tasten gehören der Shell. JFCode behält Strg+Umschalt+… und Strg+Ö (Terminal ein und aus, US-Tastatur: Strg+`), dazu die F-Tasten,
+  solange kein Programm den ganzen Bildschirm zeichnet.
+* Strg+Umschalt+C und Strg+Umschalt+V kopieren und fügen ein, Strg+F sucht, Umschalt+Bild auf blättert zurück.
+
 ## Was noch fehlt
 
-* **Terminal:** `lib/plat` hat kein Pseudoterminal. Die Shell läuft zeilenweise: Ordner und Variablen bleiben erhalten,
-  aber Programme, die den ganzen Bildschirm zeichnen (vim, top) oder während des Laufs Eingaben lesen, gehen nicht.
+* **Terminal:** keine Bilder (Sixel), und Programme kommen nicht an die Zwischenablage (OSC 52, mit Absicht). Aufgaben
+  laufen in „Ausgabe“, nicht im Terminal; ein Programm im Debugger kann keine Eingaben lesen.
 * **Editor:** keine mehrfachen Schreibmarken, kein Zeilenumbruch, keine Minimap (`ui.code_editor` hat sie nicht), keine
   regulären Ausdrücke in der Suche, keine Erweiterungen.
 * **Rattle:** Es gibt keinen Sprachserver dafür, und Rattles Programme enthalten keine Zeilentabellen, ein Debugger kann
@@ -63,11 +74,12 @@ Eigene Konfigurationen stehen in `.jfcode/launch.json` (oder `.vscode/launch.jso
 * **Vervollständigung vom Sprachserver:** Der Editor wartet höchstens 180 ms auf die Antwort, sonst zeigt er die Wörter
   der Datei.
 * **Sprachserver:** getestet nur mit `rust-analyzer`; die anderen sprechen dasselbe Protokoll.
-* **Systeme:** getestet unter Linux (auch als echtes X11-Fenster). Für Windows ist der Code nur übersetzt (`cargo check`), macOS ist nicht probiert.
+* **Systeme:** getestet unter Linux (auch als echtes X11-Fenster). Das Windows-Programm läuft unter Wine (Selbsttests und
+  Terminal), auf echtem Windows ist es nicht probiert. Für macOS ist der Code nur geprüft (`cargo check`).
 
 ## Aufbau
 
-`src/main.rs` nennt jede Datei. Es gibt keinen eigenen Thread außer dem Beobachter des Ordners: Prozesse, Suche, Git,
+`src/main.rs` nennt jede Datei. Eigene Threads haben nur der Beobachter des Ordners und jedes Pseudoterminal: Prozesse, Suche, Git,
 Sprachserver und Debugger fragt ein Zeitgeber ab (`Code::tick` in `src/app.rs`), dessen Takt sich nach der Arbeit richtet.
 
 ## Tests
@@ -76,6 +88,6 @@ Sprachserver und Debugger fragt ein Zeitgeber ab (`Code::tick` in `src/app.rs`),
 |---|---|
 | `tests/check.uis` (`--check`) | Grammatiken, UIS-Prüfung (auch an den Skripten des Repositorys), Fehlererkennung, Protokolle, Git, Dateien und Kodierungen, eine Debugsitzung, kaputte Texte |
 | `tests/debugger.uis`, `editor.uis`, `files.uis`, `names.uis`, `english.uis` | die Bedienung mit Maus und Tasten; `--copy` arbeitet auf einer Kopie des Ordners im Speicher |
-| `tests/terminal.uis` | Shell und Aufgaben mit echten Programmen (Linux) |
+| `tests/terminal.uis` | Shell und Aufgaben mit echten Programmen (Linux); den Bildschirm selbst prüfen `apps/termtest/tests/vt*.uis` und `vt_ref.py` (Vergleich mit tmux) |
 | `tests/shots.uis` | die Bilder |
 | `python apps/JFCode/tests/native.py` | Debugger mit LLDB und GDB, `rust-analyzer`; nicht in der Suite, weil es diese Programme braucht |

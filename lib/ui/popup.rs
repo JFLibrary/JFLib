@@ -411,7 +411,7 @@ fn strlist_at<'a>(list: &[&'a str], i: i32) -> Option<&'a str> {
 }
 
 // key names of the accelerator texts (German; i18n::tr translates them)  [key_table]
-static KEY_TABLE: [(u32, &str); 26] = [
+static KEY_TABLE: [(u32, &str); 31] = [
     (VK_DELETE, "Entf"),
     (VK_INSERT, "Einfg"),
     (VK_RETURN, "Eingabe"),
@@ -435,6 +435,11 @@ static KEY_TABLE: [(u32, &str); 26] = [
     (VK_OEM_PERIOD, "."),
     (VK_OEM_4, "["), // (U1)
     (VK_OEM_6, "]"),
+    (VK_OEM_1, ";"),
+    (VK_OEM_2, "/"),
+    (VK_OEM_3, "`"),
+    (VK_OEM_5, "\\"),
+    (VK_OEM_7, "'"),
     (VK_MULTIPLY, "Num *"),
     (VK_DIVIDE, "Num /"),
     (VK_DECIMAL, "Num ,"),
@@ -1939,7 +1944,8 @@ impl Ui {
     /// ui_menubar(menubar) -> EV_OPEN while one of its menus is open (None = the one of
     /// AppDesc::menubar).  WinUI MenuBar: subtle 32 DIP items, a flyout per menu.
     /// Keyboard: Alt (tap) or F10 enter / leave menu bar mode, Alt+mnemonic opens a menu,
-    /// Left / Right move between the menus, Down / Enter open one, Esc steps back.
+    /// Left / Right move between the menus, Down / Enter open one, Esc steps back.  A focused widget
+    /// with HB_KEYS keeps these keys.
     #[cfg_attr(jfgui_dev, track_caller)]
     pub fn menubar(&mut self, menubar: Option<&'static [Mi]>) -> u32 {
         let _src = self.src_scope();
@@ -1997,6 +2003,11 @@ impl Ui {
         'keys: {
             if self.modal_active() != 0 {
                 break 'keys; // no menu keys while a dialog is open
+            }
+            // a widget that keeps every key (HB_KEYS) keeps Alt, Alt+mnemonic and F10 too
+            if !self.wp.popup.mb_mode && self.focus_has_keys() {
+                self.wp.popup.alt_armed = false;
+                break 'keys;
             }
             let mut toggle = false;
             let k = self.key_first();

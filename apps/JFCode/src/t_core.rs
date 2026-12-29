@@ -228,6 +228,18 @@ fn tasks_(t: &mut T) {
     t.eq(tasks::expand("${fileDirname}/${fileBasenameNoExtension}.o in ${workspaceFolder}", "/w", "/w/s/a.c"), "/w/s/a.o in /w", "Platzhalter");
     t.eq(debug::executable("{\"reason\":\"compiler-artifact\",\"executable\":\"/t/x\"}"), Some(String::from("/t/x")), "Programm eines Baus");
     t.eq(crate::term::quote("a b's"), if cfg!(windows) { "\"a b's\"" } else { "'a b'\\''s'" }, "Anführungszeichen der Shell");
+    use crate::term::{Place, place_at};
+    for (text, at, want) in [
+        ("  --> src/main.rs:12:5", 9, Some(Place::File("src/main.rs", 12, 5))),
+        ("src/a.c:7: warning: x", 0, Some(Place::File("src/a.c", 7, 0))),
+        ("  File \"lib/x.py\", line 31, in f", 12, Some(Place::File("lib/x.py", 31, 0))),
+        ("siehe (https://example.org/a?b=1).", 12, Some(Place::Url("https://example.org/a?b=1"))),
+        ("ändert übung.txt hier", 10, Some(Place::File("übung.txt", 0, 0))),
+        ("a  b", 2, None),
+    ] {
+        t.eq(place_at(text, at), want, &format!("Stelle im Terminal: {text}"));
+    }
+    t.eq(&crate::util::words("bash  --rc 'a b' \"\" x").join("|"), "bash|--rc|a b||x", "Wörter einer Befehlszeile");
 }
 
 fn proto(t: &mut T) {

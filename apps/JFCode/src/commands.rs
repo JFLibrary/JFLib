@@ -104,6 +104,14 @@ pub const T_ALL: u32 = 153;
 pub const T_COPY_PATH: u32 = 154;
 pub const T_REVEAL: u32 = 155;
 
+// a terminal's menu
+pub const Y_COPY: u32 = 160;
+pub const Y_PASTE: u32 = 161;
+pub const Y_ALL: u32 = 162;
+pub const Y_FIND: u32 = 163;
+pub const Y_CLEAR: u32 = 164;
+pub const Y_END: u32 = 165;
+
 /// recent folders (Mi::List): RECENT .. + 9
 pub const RECENT: u32 = 200;
 
@@ -336,7 +344,19 @@ pub static M_TAB: [Mi; 9] = [
     Mi::Cmd(SPLIT),
 ];
 
-/// the menus of the tree and the tabs in the UI language (AppDesc::translated does the menu bar)
-pub fn menus() -> (&'static [Mi], &'static [Mi]) {
-    (i18n::menu(&M_TREE), i18n::menu(&M_TAB))
+pub static M_SHELL: [Mi; 9] = [
+    Mi::Item(Y_COPY, "Kopieren", IC_COPY),
+    Mi::Item(Y_PASTE, "Einfügen", IC_PASTE),
+    Mi::Item(Y_ALL, "Alles auswählen", IC_SELECT_ALL),
+    Mi::Sep,
+    Mi::Item(Y_FIND, "Suchen", IC_SEARCH),
+    Mi::Item(Y_CLEAR, "Leeren", IC_CLEAR),
+    Mi::Sep,
+    Mi::Cmd(NEW_TERMINAL),
+    Mi::Item(Y_END, "Terminal beenden", IC_DELETE),
+];
+
+/// the menus of the tree, the tabs and the terminals in the UI language (AppDesc::translated does the menu bar)
+pub fn menus() -> [&'static [Mi]; 3] {
+    [i18n::menu(&M_TREE), i18n::menu(&M_TAB), i18n::menu(&M_SHELL)]
 }

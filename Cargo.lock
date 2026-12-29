@@ -2159,6 +2159,7 @@ name = "termtest"
 version = "0.0.0"
 dependencies = [
  "jflib-build",
+ "jflib-plat",
  "jflib-style-winui",
  "jflib-ui",
 ]

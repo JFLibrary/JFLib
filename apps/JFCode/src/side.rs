@@ -145,7 +145,7 @@ impl Code {
             }
         }
         if ev.menu {
-            ui.menu_popup(self.menus.0);
+            ui.menu_popup(self.menus[0]);
         }
         if ev.toggled.is_some() {
             self.ws.touch();

@@ -381,7 +381,7 @@ jfs --test {}	jfs --test {}
 Abgebrochen	Cancelled
 Beendet mit Code {} nach {}	Ended with code {} after {}
 Fertig in {}	Finished in {}
-[Die Shell hat sich beendet]	[The shell has ended]
+[Die Shell hat sich beendet, Code {}]	[The shell has ended, code {}]
 {} gibt es schon	{} exists already
 {} lässt sich nicht anlegen	{} cannot be created
 {} lässt sich nicht umbenennen	{} cannot be renamed
@@ -403,3 +403,11 @@ rust-analyzer, clangd und andere, wenn sie installiert sind	rust-analyzer, clang
 Editor	Editor
 Dateien	Files
 Ansicht	View
+Das Terminal braucht Windows 10 ab Version 1809	The terminal needs Windows 10 version 1809 or later
+Shell	Shell
+Programm mit Argumenten; leer: die Shell des Systems. Gilt für neue Terminals	A program with arguments; empty: the system's shell. For new terminals
+Kopieren	Copy
+Einfügen	Paste
+Alles auswählen	Select all
+Suchen	Find
+Leeren	Clear

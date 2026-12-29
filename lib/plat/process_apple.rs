@@ -30,6 +30,13 @@ unsafe extern "C" {
     fn geteuid() -> u32;
     fn access(path: *const c_char, mode: c_int) -> c_int;
     fn signal(sig: c_int, handler: usize) -> usize;
+    fn posix_openpt(flags: c_int) -> c_int;
+    fn grantpt(fd: c_int) -> c_int;
+    fn unlockpt(fd: c_int) -> c_int;
+    fn ptsname_r(fd: c_int, buf: *mut c_char, n: usize) -> c_int;
+    fn ioctl(fd: c_int, req: core::ffi::c_ulong, ...) -> c_int;
+    #[cfg_attr(target_arch = "x86_64", link_name = "select$1050")]
+    fn select(n: c_int, r: *mut u32, w: *mut u32, e: *mut u32, timeout: *mut c_void) -> c_int;
 }
 
 const POSIX_SPAWN_SETPGROUP: i16 = 0x0002;
@@ -188,6 +195,23 @@ fn read(fd: &Fd, bytes: &mut [u8]) -> Result<Option<usize>, u32> {
         match ffi::errno() { EINTR => continue, EAGAIN => return Ok(None), e => return Err(e as u32) }
     }
 }
+// the exit status of a child of ours (signals: 128 + signal), None while it runs; the zombie
+// stays, which reserves its PID and group until reap
+fn status_of(pid: i32) -> Result<Option<i32>, u32> {
+    let mut info = [0u8; 104]; // Darwin's siginfo_t: code at 8, pid at 12, status at 20
+    // SAFETY: waitid(P_PID, ..., WEXITED | WNOHANG | WNOWAIT) with a buffer of siginfo_t's size.
+    let r = unsafe { waitid(P_PID, pid as u32, info.as_mut_ptr(), WEXITED | WNOHANG | WNOWAIT) };
+    if r < 0 { return Err(ffi::errno() as u32); }
+    let word = |o: usize| i32::from_ne_bytes([info[o], info[o + 1], info[o + 2], info[o + 3]]);
+    if word(12) == 0 { return Ok(None); }
+    let status = word(20);
+    Ok(Some(if word(8) == 1 { status } else { 128 + status })) // CLD_EXITED, else the signal
+}
+fn reap(pid: i32) {
+    let mut status = 0;
+    // SAFETY: reap only this child, retry EINTR; its PID cannot have been reused (the zombie stayed).
+    while unsafe { waitpid(pid, &mut status, 0) } < 0 && ffi::errno() == EINTR {}
+}
 impl Child {
     /// Read stdout without waiting; None means no data, Some(0) means EOF.
     pub fn read_stdout(&mut self, bytes: &mut [u8]) -> Result<Option<usize>, u32> { read(&self.output, bytes) }
@@ -207,17 +231,7 @@ impl Child {
     pub fn close_stdin(&mut self) { self.input = None; }
     /// Poll exit status; signals map to 128 + signal.
     pub fn try_wait(&mut self) -> Result<Option<i32>, u32> {
-        if self.status.is_some() { return Ok(self.status); }
-        let mut info = [0u8; 104]; // Darwin's siginfo_t: code at 8, pid at 12, status at 20
-        // SAFETY: waitid(P_PID, ..., WEXITED | WNOHANG | WNOWAIT) keeps the zombie, reserving its
-        // PID and group until Drop.
-        let r = unsafe { waitid(P_PID, self.pid as u32, info.as_mut_ptr(), WEXITED | WNOHANG | WNOWAIT) };
-        if r < 0 { return Err(ffi::errno() as u32); }
-        let word = |o: usize| i32::from_ne_bytes([info[o], info[o + 1], info[o + 2], info[o + 3]]);
-        if word(12) != 0 {
-            let status = word(20);
-            self.status = Some(if word(8) == 1 { status } else { 128 + status }); // CLD_EXITED, else the signal
-        }
+        if self.status.is_none() { self.status = status_of(self.pid)?; }
         Ok(self.status)
     }
     /// Terminate the owned process group and reap its leader.
@@ -225,9 +239,7 @@ impl Child {
         if self.reaped { return; }
         // SAFETY: a negative pid addresses the child's own group (POSIX_SPAWN_SETPGROUP), never ours.
         unsafe { kill(-self.pid, SIGKILL); }
-        let mut status = 0;
-        // SAFETY: reap only this child, retry EINTR; its PID cannot have been reused (the zombie stayed).
-        while unsafe { waitpid(self.pid, &mut status, 0) } < 0 && ffi::errno() == EINTR {}
+        reap(self.pid);
         if self.status.is_none() { self.status = Some(137); }
         self.reaped = true;
     }
@@ -297,5 +309,162 @@ pub(super) fn run_elevated(program: &str, args: &[&str]) -> Result<i32, String> 
             Ok(None) => crate::sleep_ms(100),
             Err(e) => return Err(format!("Fehler {}", e)),
         }
+    }
+}
+
+// ------------------------------------------------------------------ the pseudo terminal (process_pty.rs)
+
+const O_NOCTTY: c_int = 0x2_0000;
+const TIOCSWINSZ: core::ffi::c_ulong = 0x8008_7467;
+const TIOCGPGRP: core::ffi::c_ulong = 0x4004_7477;
+const SIGHUP: c_int = 1;
+const SIGCONT: c_int = 19;
+
+/// the terminal's side of a program (process_pty.rs)
+pub(super) struct Tty { pid: i32, master: Fd, status: Option<i32> }
+/// its output, read on a thread of its own
+pub(super) struct Reader { master: Fd, pid: i32 }
+
+// posix_spawn starts a session but cannot give it its terminal, and a fork in a process with
+// threads is not safe here: /bin/sh, the first process of the session, opens the terminal (which
+// makes it the session's: no O_NOCTTY) and becomes the program.
+const ATTACH: &str = "exec <>\"$0\" >&0 2>&1; exec \"$@\"";
+
+pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, Reader), u32> {
+    let program = resolve(c.program)?;
+    // SAFETY: a new descriptor or -1.
+    let fd = unsafe { posix_openpt(O_RDWR | O_NOCTTY) };
+    if fd < 0 { return Err(ffi::errno() as u32); }
+    let mut master = Fd(fd);
+    let mut name = [0u8; 128];
+    // SAFETY: calls on the owned master, the name into a buffer of its size, a struct winsize.
+    unsafe {
+        if fd < 3 {
+            let r = ffi::fcntl(fd, F_DUPFD_CLOEXEC, 3);
+            if r < 0 { return Err(ffi::errno() as u32); }
+            master = Fd(r);
+        }
+        ffi::fcntl(master.0, F_SETFD, FD_CLOEXEC);
+        if grantpt(master.0) != 0 || unlockpt(master.0) != 0 || ptsname_r(master.0, name.as_mut_ptr().cast(), name.len()) != 0 { return Err(ffi::errno() as u32); }
+    }
+    let name = core::str::from_utf8(name.split(|&b| b == 0).next().unwrap_or(&[])).map_err(|_| 5u32)?;
+    // our own hold on the program's side until the program has it (the size needs it open)
+    let (slave, null) = (z(name), z("/dev/null"));
+    // SAFETY: open with a NUL-terminated path.
+    let hold = Fd(unsafe { ffi::open(slave.as_ptr().cast(), O_RDWR | O_NOCTTY | ffi::O_CLOEXEC) });
+    if hold.0 < 0 { return Err(ffi::errno() as u32); }
+    set_size(&master, cols, rows)?;
+    let sh = z("/bin/sh"); let dir = c.cwd.map(z);
+    // (a path relative to this folder stays one: the program is looked up after the chdir, as spawn does)
+    let mut words: Vec<&str> = alloc::vec!["-c", ATTACH, name, &program];
+    words.extend_from_slice(c.args);
+    let (_strs, argv) = argv_of("sh", &words);
+    let envs = environment(c.env);
+    let mut envp: Vec<usize> = envs.iter().map(|s| s.as_ptr() as usize).collect(); envp.push(0);
+    let mut sp = Spawn::new(POSIX_SPAWN_SETSID)?;
+    // SAFETY: file actions on the initialized object; the paths live until run.
+    unsafe {
+        for dst in 0..3 { posix_spawn_file_actions_addopen(&mut sp.actions, dst, null.as_ptr().cast(), O_RDWR, 0); }
+        if let Some(d) = &dir { posix_spawn_file_actions_addchdir_np(&mut sp.actions, d.as_ptr().cast()); }
+    }
+    let pid = sp.run(&sh, &argv, &envp)?;
+    // SAFETY: a second descriptor of the master for the reading thread.
+    let out = unsafe { ffi::fcntl(master.0, F_DUPFD_CLOEXEC, 3) };
+    if out < 0 {
+        let e = ffi::errno() as u32;
+        // SAFETY: the session just started.
+        unsafe { kill(-pid, SIGKILL); }
+        reap(pid);
+        return Err(e);
+    }
+    nonblock(&master);
+    // the reader must not see the end of a terminal nobody has opened yet: hold goes once the
+    // program's side is taken (its session has the terminal), at the latest after a second
+    let tty = Tty { pid, master, status: None };
+    for _ in 0..500 {
+        let mut group = 0i32;
+        // SAFETY: tcgetpgrp on the owned master.
+        if unsafe { ioctl(tty.master.0, TIOCGPGRP, &mut group as *mut i32) } == 0 && group == pid || !matches!(status_of(pid), Ok(None)) { break; }
+        crate::sleep_ms(2);
+    }
+    drop(hold);
+    Ok((tty, Reader { master: Fd(out), pid }))
+}
+fn set_size(fd: &Fd, cols: u16, rows: u16) -> Result<(), u32> {
+    let size = [rows, cols, 0, 0];
+    // SAFETY: struct winsize is four u16.
+    if unsafe { ioctl(fd.0, TIOCSWINSZ, size.as_ptr()) } < 0 { Err(ffi::errno() as u32) } else { Ok(()) }
+}
+impl Reader {
+    /// wait for output -> its bytes; 0: the program ended (its session's terminal goes with it)
+    /// and everything it wrote was read
+    pub(super) fn read(&mut self, bytes: &mut [u8]) -> usize {
+        loop {
+            match read(&self.master, bytes) {
+                Ok(Some(n)) if n > 0 => return n,
+                Ok(None) => {
+                    // (select: poll does not know terminals on every macOS)
+                    let mut set = [0u32; 32];
+                    if self.master.0 < 1024 {
+                        set[self.master.0 as usize / 32] |= 1 << (self.master.0 % 32);
+                        // SAFETY: an fd_set of 1024 bits, no timeout.
+                        unsafe { select(self.master.0 + 1, set.as_mut_ptr(), core::ptr::null_mut(), core::ptr::null_mut(), core::ptr::null_mut()); }
+                    } else {
+                        crate::sleep_ms(15);
+                    }
+                }
+                _ => {
+                    while matches!(status_of(self.pid), Ok(None)) { crate::sleep_ms(20); }
+                    return 0;
+                }
+            }
+        }
+    }
+}
+impl Tty {
+    pub(super) fn write(&mut self, bytes: &[u8]) -> Result<usize, u32> {
+        // SAFETY: borrowed buffer, owned non-blocking descriptor.
+        let r = unsafe { ffi::write(self.master.0, bytes.as_ptr().cast(), bytes.len()) };
+        if r >= 0 { return Ok(r as usize); }
+        match ffi::errno() { EAGAIN | EINTR => Ok(0), e => Err(e as u32) }
+    }
+    pub(super) fn resize(&mut self, cols: u16, rows: u16) -> Result<(), u32> { set_size(&self.master, cols, rows) }
+    pub(super) fn id(&self) -> u32 { self.pid as u32 }
+    pub(super) fn try_wait(&mut self) -> Result<Option<i32>, u32> {
+        if self.status.is_none() { self.status = status_of(self.pid)?; }
+        Ok(self.status)
+    }
+    pub(super) fn foreground(&self) -> Option<u32> {
+        let mut group = 0i32;
+        // SAFETY: tcgetpgrp on the owned master.
+        let r = unsafe { ioctl(self.master.0, TIOCGPGRP, &mut group as *mut i32) };
+        (r == 0 && group > 0 && group != self.pid).then_some(group as u32)
+    }
+    /// as a terminal that closes: SIGHUP to the foreground and the shell (which passes it to its
+    /// jobs), SIGKILL for those that stay; what runs in the background on purpose (nohup) lives on
+    pub(super) fn hangup(&mut self) {
+        let fg = self.foreground();
+        let signal = |sig: c_int| {
+            // SAFETY: a negative pid names a process group: the session's first one (its zombie
+            // still reserves the number) and the one its terminal is given to.
+            unsafe {
+                if let Some(g) = fg { kill(-(g as i32), sig); }
+                kill(-self.pid, sig);
+            }
+        };
+        signal(SIGHUP); signal(SIGCONT);
+        for _ in 0..60 {
+            if !matches!(status_of(self.pid), Ok(None)) { break; }
+            crate::sleep_ms(2);
+        }
+        signal(SIGKILL);
+    }
+}
+impl Drop for Tty {
+    fn drop(&mut self) {
+        // (hangup ran, or the reading thread did not start)
+        // SAFETY: the group of the program, which is not reaped yet.
+        unsafe { kill(-self.pid, SIGKILL); }
+        reap(self.pid);
     }
 }

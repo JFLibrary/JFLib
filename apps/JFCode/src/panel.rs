@@ -11,7 +11,7 @@ use crate::app::*;
 use crate::commands as c;
 use crate::icons::{self, *};
 use crate::lang::Lang;
-use crate::{paint, util};
+use crate::{paint, settings, util};
 
 const ID_PAN: u32 = 500;
 pub const ID_OUT: u32 = 0x000A_0000;
@@ -67,7 +67,7 @@ impl Code {
         match self.pan {
             Pan::Terminal => {
                 if self.terms.len() > 1 {
-                    let names: Vec<String> = self.terms.iter().map(|t| t.name.clone()).collect();
+                    let names: Vec<String> = self.terms.iter().map(|t| t.name()).collect();
                     let l: Vec<&str> = names.iter().map(|n| n.as_str()).collect();
                     let mut s = self.term as i32;
                     ui.next_size(110, 0);
@@ -80,9 +80,7 @@ impl Code {
                     ui.cmd_run(c::NEW_TERMINAL, 0);
                 }
                 if paint::tool(ui, ID_PAN + 12, IC_DELETE, t("Terminal beenden"), !self.terms.is_empty()) {
-                    self.terms.remove(self.term);
-                    self.term = self.term.saturating_sub(1);
-                    self.pan_on = !self.terms.is_empty();
+                    self.end_terminal(self.term);
                     ui.repass();
                 }
             }
@@ -139,8 +137,8 @@ impl Code {
 
     fn terminal(&mut self, ui: &mut Ui) {
         self.term = self.term.min(self.terms.len().saturating_sub(1));
-        if !self.terms.is_empty() && self.wants(ID_TERM + 1) {
-            ui.focus(ID_TERM + 1);
+        if !self.terms.is_empty() && self.wants(ID_TERM) {
+            ui.focus(ID_TERM);
         }
         let Some(tm) = self.terms.get_mut(self.term) else {
             ui.box_begin(0, BOX_V | BOX_XSTART | pad(12), 8);
@@ -151,20 +149,26 @@ impl Code {
             ui.box_end();
             return;
         };
+        tm.st.size_pt = self.set.get(&settings::FONT) as f32;
         ui.next_size(-1, -1);
-        for e in ui.terminal(ID_TERM, &mut tm.st, TF_NO_FRAME) {
+        let evs = ui.vt(ID_TERM, &mut tm.st, TF_NO_FRAME);
+        for e in &evs {
+            if let VtEv::Resize(cols, rows) = e {
+                tm.laid(*cols, *rows);
+            }
+        }
+        tm.flush();
+        for e in evs {
             match e {
-                TermEv::Submit(l) => tm.submit(&l),
-                TermEv::Complete { line, caret } => tm.complete(&line, caret),
-                TermEv::Interrupt => {
-                    if tm.busy() {
-                        tm.interrupt();
-                    }
+                VtEv::Open { link, text, at } => {
+                    self.open_place(ui, link.as_deref(), &text, at);
+                    ui.repass();
                 }
-                TermEv::Chord(_) => tm.st.clear(),
+                VtEv::Menu => {
+                    ui.menu_popup(self.menus[2]);
+                }
                 _ => {}
             }
-            ui.repass();
         }
     }
 

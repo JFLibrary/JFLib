@@ -262,24 +262,8 @@ impl Matcher {
         Matcher { cwd: task.cwd.clone(), script, head: None }
     }
 
-    /// the file a compiler names: from the task's folder, or from one above (a workspace's root)
     fn file(&self, p: &str) -> String {
-        let p = p.replace('\\', "/");
-        if p.starts_with('/') || p.contains(":/") {
-            return util::clean(&p);
-        }
-        let mut d = self.cwd.as_str();
-        for _ in 0..6 {
-            let f = util::clean(&util::join(d, &p));
-            if plat::file_exists(&f) == 1 {
-                return f;
-            }
-            if d.is_empty() || d == "/" {
-                break;
-            }
-            d = util::parent(d);
-        }
-        util::clean(&util::join(&self.cwd, &p))
+        file_from(&self.cwd, p)
     }
 
     pub fn line(&mut self, l: &str) -> Option<Problem> {
@@ -316,6 +300,26 @@ impl Matcher {
         }
         None
     }
+}
+
+/// the file a compiler names: from the folder it ran in, or from one above (a workspace's root)
+pub fn file_from(cwd: &str, p: &str) -> String {
+    let p = p.replace('\\', "/");
+    if p.starts_with('/') || p.contains(":/") {
+        return util::clean(&p);
+    }
+    let mut d = cwd;
+    for _ in 0..6 {
+        let f = util::clean(&util::join(d, &p));
+        if plat::file_exists(&f) == 1 {
+            return f;
+        }
+        if d.is_empty() || d == "/" {
+            break;
+        }
+        d = util::parent(d);
+    }
+    util::clean(&util::join(cwd, &p))
 }
 
 /// "a/b.rs:3:5" -> (a/b.rs, 3, 5)

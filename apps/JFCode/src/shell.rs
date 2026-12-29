@@ -29,7 +29,8 @@ impl Code {
         }
         self.states(ui);
         // the keys the library or an editor would take first
-        if ui.modal_active() == 0 && ui.popup_count() == 0 {
+        // (a terminal hands the ones back that are not its program's: term.rs app_key)
+        if ui.modal_active() == 0 && ui.popup_count() == 0 && ui.focused() != crate::panel::ID_TERM {
             for (vk, m, id) in [(VK_F10, 0, c::OVER), (VK_F11, 0, c::INTO), (VK_F11, MOD_SHIFT, c::OUT), (VK_F9, 0, c::BREAKPOINT), (VK_F9, MOD_SHIFT, c::BP_CONDITION)] {
                 if ui.capture_shortcut(vk, m) && ui.cmd_flags(id) & CF_DISABLED == 0 {
                     ui.cmd_run(id, 0);
