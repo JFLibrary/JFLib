@@ -581,7 +581,7 @@ impl Demo {
         let mut off = crate::gallery::Off::new(&dev, w, h).ok()?;
         off.bg = PAPER;
         let id = off.submit(r, s).ok()?;
-        if !dev.wait(id, 10_000_000_000).ok()? {
+        if !dev.wait(id, 60_000_000_000).ok()? {
             return None;
         }
         off.read().ok()
@@ -723,6 +723,12 @@ impl Demo {
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 /// render2dtest --test window: the demo in a real window, shown without activation, no real input
 pub fn window_test(validate: bool) -> i32 {
+    // (as every test here: without a usable GPU there is nothing to look at; another error is a failure)
+    if let Err(e) = gpu::Instance::new().and_then(|i| i.adapter().map(|_| ())) {
+        let none = matches!(e, GpuError::NoLoader | GpuError::NoAdapter | GpuError::Disabled | GpuError::Unsupported(_));
+        say(&format!("{}: {e}", if none { "SKIP" } else { "FAIL the GPU" }));
+        return if none { 0 } else { 1 };
+    }
     plat::setenv("jfgui_STATE", Some("0"));
     plat::setenv("jfgui_TEST_NOACTIVATE", Some("1"));
     if validate {

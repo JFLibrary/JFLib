@@ -99,7 +99,7 @@ let seq = client.send(&eingaben)?;
   so, wie der Handler sie baute, und übergibt die Verbindung (`Upgraded`: Stream, schon gelesene Bytes, Adresse,
   Stopp-Flag) einem eigenen Thread. `Server::stop` wartet auch auf diese Threads.
 
-**`plat::net`** (jetzt auf allen Zielen: Adressen und Fehler überall, Sockets auf dem Desktop)
+**`plat::net`** (auf allen Zielen: Adressen und Fehler überall, Sockets überall außer im Browser, seit AN2 auch auf Android)
 
 - Im Browser `WebSocket::connect(url)` / `connect_with(url, WsLimits)`, `state()` (Connecting, Open, Closing, Closed),
   `send_text`, `send_binary`, `recv()` ohne zu warten, `close(code, reason)`, `close_info()`, `protocol()`, `pending()`.
@@ -142,8 +142,8 @@ let seq = client.send(&eingaben)?;
 
 Der Kanal liegt in `lib/netchan`, nicht in `netio` und nicht in `lib/game`:
 
-- `netio` ist im Browser und auf Android nicht gebaut (dort hatte `plat` keine Sockets; TLS, Zertifikate, SSH brauchen
-  sie). Der Client des Kanals muss aber im Browser laufen.
+- `netio` ist im Browser nicht gebaut (dort hat `plat` keine Sockets; TLS, Zertifikate, SSH brauchen sie). Der Client
+  des Kanals muss aber im Browser laufen.
 - Der eine WebSocket-Typ, den `lib/game` überall nimmt, braucht auf dem Desktop `netio` (Namen unter Linux gehen über
   `netio::dns`, `plat` allein löst dort nur Zahlen und `localhost` auf) und im Browser den JS-Host von `plat`. Das kann
   nur ein Crate über beiden je Ziel wählen: `netchan` hängt an `plat`, `crypto` und auf Windows, Linux, macOS und iOS an
@@ -276,8 +276,8 @@ Ohne PERMISSIONS ändert sich nichts (alles ist erlaubt, der Socket führt keine
   UDP](#handschlag-über-udp)).
 - **Plugins.** Im Bereich eines Plugins (`policy::on_behalf`) braucht eine Antwort zusätzlich das `net.listen` des
   Plugins für die Adresse des Sockets.
-- **Ziele.** Der Code liegt im gemeinsamen Teil von `net.rs` und gilt auf Windows, Linux, macOS und iOS; Android hat noch
-  keine Sockets (AN2 nimmt den Linux-Teil, die Regel kommt dann mit), der Browser hat kein UDP.
+- **Ziele.** Der Code liegt im gemeinsamen Teil von `net.rs` und gilt auf Windows, Linux, macOS, iOS und Android (dort seit
+  AN2 mit dem Linux-Teil); der Browser hat kein UDP.
 
 `apps/game1-server/PERMISSIONS` hat seitdem nur `net.listen *:*` und `net.connect localhost:*` (der eigene Client von
 `--check`).
@@ -1096,8 +1096,10 @@ CHALLENGE (PERMDENY). Seit dem 24.11.2026 darf ein Socket, den `net.listen` erla
 - STUN nach RFC 8489 gegen fremde Server und TURN nach RFC 8656: Das Rendezvous ist ein netchan-Server
   ([NAT-Traversal](#nat-traversal)). Eine Erlaubnis in `plat::policy` für Adressen, die das Rendezvous vorstellt, gibt es
   nicht (Apps mit PERMISSIONS brauchen `net.connect` für ihre Peers).
-- Android (`plat` hat dort noch keine Sockets: `Error::Unsupported`, [ANDROID.md](ANDROID.md)).
-- WebTransport (E8: erst mit QUIC in `netio`).
+- Android: `netchan` antwortet dort noch `Error::Unsupported`. `plat` hat seit AN2 Sockets und `netio` läuft dort
+  ([ANDROID.md](ANDROID.md)); was fehlt, ist `netchan` mit ihnen zu bauen und auf einem
+  Gerät zu prüfen (AND10 in [ROADMAP.md](ROADMAP.md)).
+- WebTransport (E8; QUIC und HTTP/3 hat `netio` inzwischen).
 - Ein `wait` für den Client (Spiele fragen jedes Bild ab).
 
 ## Für G7e

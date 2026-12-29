@@ -166,7 +166,7 @@ pub fn read_depth(t: &mut T, dev: &Device, off: &Off) -> Option<Vec<f32>> {
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let cmd = t.res(e.finish(), "depth reader")?;
     let id = t.res(dev.queue().submit([cmd]), "depth reader")?;
-    t.res(dev.wait(id, 10_000_000_000), "depth reader")?;
+    t.res(dev.wait(id, 60_000_000_000), "depth reader")?;
     let mut d = vec![0f32; (off.w * off.h) as usize];
     t.res(rb.read(0, &mut d), "depth reader")?;
     Some(d)
@@ -326,7 +326,7 @@ impl Seen {
 
 pub fn read_lists(t: &mut T, dev: &Device, s: &mut Scene, off: &mut Off, r: &mut Renderer, specs: &[(u32, u32)]) -> Option<Seen> {
     let id = t.res(off.submit(r, s), "frame")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let lists = s.lists();
     let (dsize, vsize) = (s.draws_buffer().size(), s.visible_buffer().size());
     let rd = t.res(dev.create_buffer(&BufferDesc { size: dsize, usage: BufferUsage::NONE, memory: MemoryKind::Readback }), "read-back")?;
@@ -338,7 +338,7 @@ pub fn read_lists(t: &mut T, dev: &Device, s: &mut Scene, off: &mut Off, r: &mut
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let cmd = t.res(e.finish(), "finish")?;
     let id = t.res(dev.queue().submit([cmd]), "submit")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let (mut draws, mut vis) = (vec![0u32; dsize as usize / 4], vec![0u32; vsize as usize / 4]);
     t.res(rd.read(0, &mut draws), "read draws")?;
     t.res(rv.read(0, &mut vis), "read visible")?;
@@ -913,7 +913,7 @@ fn frames_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
         last = Some(t.res(targets[i].submit(&mut r, &mut s), "frame")?);
         states.push(specs.clone());
     }
-    t.res(dev.wait(last?, 10_000_000_000), "wait")?;
+    t.res(dev.wait(last?, 60_000_000_000), "wait")?;
     t.res(dev.wait_idle(), "wait_idle")?;
     for i in 0..7 {
         let got = t.res(targets[i].read(), "read")?;
@@ -945,7 +945,7 @@ fn frames_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
         s.submitted(v);
         id = Some(v);
     }
-    t.res(dev.wait(id?, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id?, 60_000_000_000), "wait")?;
     let mut got = vec![0u8; (w * h * 4) as usize];
     t.res(rb.read(0, &mut got), "read")?;
     let want = t.res(targets[6].read(), "read")?;
@@ -1367,7 +1367,7 @@ fn window_checks(t: &mut T, g: &Gpu, dev: &Device, w: i32) -> Option<()> {
         id = Some(v);
         pump(0);
     }
-    t.res(dev.wait(id?, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id?, 60_000_000_000), "wait")?;
     let mut raw = vec![0u8; stride as usize * sh as usize];
     t.res(rb.read(0, &mut raw), "read")?;
     // the same frame offscreen, in the same format

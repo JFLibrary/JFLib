@@ -25,12 +25,14 @@ someone else made:
 | Crate | What it does |
 | --- | --- |
 | `crypto` | hashes (SHA-2, SHA-3, SHAKE, BLAKE), MACs, AEADs, X25519, Ed25519, P-256, P-384, RSA, ECDSA, ML-KEM, Argon2id, Base64 |
-| `netio` | TLS 1.3 / 1.2, HTTP/1.1 (the client with redirects, proxies, cookies and Content-Encoding), WebSocket, DNS, SSH client, SMTP |
+| `netio` | TLS 1.3 / 1.2, HTTP/1.1, HTTP/2 and HTTP/3 as server and client (the client with redirects, proxies, cookies and Content-Encoding), QUIC, WebSocket, DNS (also over TLS and HTTPS, DNSSEC, DANE, mDNS), OCSP, ACME, SSH client, SMTP |
 | `x509` | X.509 certificates and chains (netio's and netpkt's) |
-| `netpkt` | packet and protocol parsers, cookies with the Public Suffix List, a TLS and SSH core for simulators |
-| `netchan` | an encrypted and authenticated channel over UDP and WebSocket |
+| `netpkt` | packet and protocol parsers, the cores of HTTP/2, QUIC, HTTP/3 and SSH that netio puts on sockets (with HPACK and QPACK), DNSSEC's checks, cookies with the Public Suffix List, a TLS core for simulators |
+| `netfs` | clients for files on servers: S3, WebDAV, SFTP |
+| `netchan`, `voice` | an encrypted and authenticated channel over UDP and WebSocket; voice chat over such a connection |
 | `compress` | DEFLATE, zlib, gzip, Brotli, LZ4 and Zstandard decoders |
 | `formats` | JSON, XML (every XML reader of the library), text encodings |
+| the `img_*` crates, `pdf`, `archive`, `doc_io`, `sheet_io`, `diagram_io`, `dxf`, `gltf`, `text` | readers of pictures, PDF, ZIP, DOCX, XLSX and CSV, VSDX, DXF, glTF and fonts |
 | `update`, `cas`, `datastore` | signed updates, encrypted backup repositories, stores |
 | `plat` | the system's random numbers, sockets, files, the app permission rules, and the data of other programs: clipboard, drops, the Wayland and X11 wire, D-Bus |
 
@@ -47,7 +49,9 @@ another library. They have **not had an external audit**. What has been done ins
   `cryptography` (`tools/crypto_check.py`)
 - Wycheproof, NIST's ACVP vectors and x509-limbo ([docs/EXTERNAL_SUITES.md](docs/EXTERNAL_SUITES.md))
 - interoperability with OpenSSL, curl, Python's `ssl` and OpenSSH (`tools/tls_interop.py`,
-  `tools/tls_web_check.py`, `tools/ssh_interop.py`)
+  `tools/tls_web_check.py`, `tools/ssh_interop.py`, `tools/ssh_check.py`); HTTP/2 with curl, Node and
+  h2spec (`tools/h2_check.py`); QUIC and HTTP/3 with aioquic and OpenSSL's QUIC client
+  (`tools/quic_check.py`); DNSSEC and DANE against BIND's `delv` and OpenSSL (`tools/dnssec_check.py`)
 - constant time: the secret-dependent operations of `crypto` and netio's key files take the same
   branches for every secret, and under valgrind's memcheck neither branch on the secret nor use
   it as an address, at five optimization levels on x86-64 and ARM64; the wasm32 code of `crypto`'s
@@ -64,12 +68,19 @@ another library. They have **not had an external audit**. What has been done ins
   client's cookies, redirects and proxy against http-state's cookie tests (`tools/cookie_check.py`)
 - mutation fuzzing (`tools/net_fuzz.py`, `apps/nettest`, `plattest --test wirefuzz`) and
   coverage-guided fuzzing with libFuzzer and AddressSanitizer (`tools/cov_fuzz.py`) of the parsers
-  of untrusted bytes: compress, formats, X.509, OCSP, certificate requests, DNS, HTTP (server and client, URLs, cookies), TLS, netpkt, netchan and plat's
-  decoders of other programs' data
+  of untrusted bytes: compress, formats, X.509, OCSP, certificate requests, DNS with DNSSEC and mDNS,
+  HTTP/1.1 (server and client, URLs, cookies), TLS, netpkt, netchan, the JPEG 2000 and JBIG2 decoders and
+  plat's decoders of other programs' data. SSH, HTTP/2, HPACK, QUIC, QPACK and HTTP/3 have mutation
+  fuzzing only so far
+- mutation with a fixed seed in every run of the test suite: PNG, JPEG, WebP, AVIF, HEIF, JPEG XL and the
+  other bitmap formats, ZIP archives, workbooks, PDF, fonts, DXF and glTF (`codectest`, `pdftest`,
+  `fonttest`, `render2dtest`, `render3dtest`)
 
 Limits that are documented in the crates: revocation only by stapled OCSP responses (a TLS client
 fetches no OCSP and no CRLs itself; without a staple it takes a certificate unless the certificate
-must be stapled or the program requires one), no DNSSEC validation, no TLS 1.2 session resumption; TLS 1.3 0-RTT data can be replayed within its
-freshness window to servers that do not share their replay check, which is why a server takes it
-only when it sets `ServerConfig::early_data` and gets it apart from the rest (`read_early`). Each
-crate's README says what it does and does not do.
+must be stapled or the program requires one); DNSSEC is validated only where the program switches it on
+(`dns::Config::dnssec`), by default answers are taken as the resolver gives them; DANE needs it, TLSA records
+count only when DNSSEC finds them secure; no TLS 1.2 session resumption; TLS 1.3 0-RTT data can be replayed within its freshness window to servers that do not
+share their replay check, which is why a server takes it only when it sets
+`ServerConfig::early_data` and gets it apart from the rest (`read_early`). Each crate's README says
+what it does and does not do.

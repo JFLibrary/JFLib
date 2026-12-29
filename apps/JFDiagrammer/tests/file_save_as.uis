@@ -1,4 +1,4 @@
-#!args --no-system-fonts --save-dir build
+#!args --no-system-fonts --save-dir build/jd15-ablage
 # JFDiagrammer, JD15: Speichern unter -- Exportieren › Dateityp ändern leads there (UI-11); its file
 # types open the save dialog with their extension; the folders of the files used last are listed
 # (Zuletzt verwendete Ordner) and open the dialog in them (UI-08)
@@ -14,7 +14,7 @@ expect dialog:"Speichern unter" exists
 expect #28940 text "Zeichnung1.vstx"
 key esc
 expect dialog:"Speichern unter" missing
-# saved into build/: the folder is listed
+# saved into build/jd15-ablage (prepare.py makes it, with a folder in it): the folder is listed
 key ctrl+s
 expect dialog:"Speichern unter" exists
 click #28940
@@ -25,8 +25,8 @@ expect text:"jd15-ordner – JFDiagrammer" exists
 click tab:"Datei"
 click button:"Speichern unter"
 expect text:"Zuletzt verwendete Ordner" exists
-click button:"build"
+click button:"jd15-ablage"
 expect dialog:"Speichern unter" exists
 expect #28940 text "jd15-ordner.vsdx"
-expect text:"cargo" exists
+expect text:"unterordner" exists
 key esc

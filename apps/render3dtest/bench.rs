@@ -378,7 +378,7 @@ fn run(t: &mut T, dev: &Device, n: u32, w: u32, h: u32, frames: usize, warmup: u
             // (at most three in flight, like the frames)
             if side_ids.len() >= 3 {
                 let old = side_ids.remove(0);
-                t.res(dev.wait(old, 10_000_000_000), "wait")?;
+                t.res(dev.wait(old, 60_000_000_000), "wait")?;
             }
             side_ids.push(t.res(sd.run(dev, on_compute), "async work")?);
         }
@@ -566,7 +566,7 @@ pub fn bench_upload() -> i32 {
             // a fresh renderer: the first add makes the array (4 layers), the next fit in
             let Some(mut r) = t.res(Renderer::new(&dev, &linear_desc(Format::Rgba8Unorm)), "Renderer::new") else { return 1 };
             let Some(id) = t.res(dev.queue().flush(), "flush") else { return 1 };
-            t.res(dev.wait(id, 10_000_000_000), "wait");
+            t.res(dev.wait(id, 60_000_000_000), "wait");
             let reps = reps.min(4);
             let t1 = plat::time_us();
             for _ in 0..reps {
@@ -824,7 +824,7 @@ pub fn bench_lists() -> i32 {
             t.res(s.prepare(r), "prepare")?;
             let us = plat::time_us() - t0;
             let id = t.res(off.submit(r, s), "a frame")?;
-            t.res(dev.wait(id, 10_000_000_000), "wait")?;
+            t.res(dev.wait(id, 60_000_000_000), "wait")?;
             Some(us as f64 / 1000.0)
         };
         let (mut still, mut cells, mut gone) = (Vec::new(), Vec::new(), Vec::new());

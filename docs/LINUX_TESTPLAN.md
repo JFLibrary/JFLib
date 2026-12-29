@@ -10,6 +10,12 @@ Xvfb mit openbox), dann auf dem KDE-Rechner (Plasma 6.6.6, Wayland, ein Monitor 
 125 %, Layout de, keine Eingabemethode). Dieser Plan hält fest, was dort geprüft ist und was
 noch fehlt, getrennt nach dem Rechner, auf dem es sich prüfen lässt.
 
+Seit dem 2026-12-28 läuft die Testreihe für Linux auch in CI, bei jedem Push auf `main` und jedem Pull Request
+(`.github/workflows/suite.yml`), in einer Sitzung ohne Bildschirm: Weston für Wayland, daneben ein X-Server mit virtuellem
+Monitor und lavapipe als GPU
+([`tools/ci/linux_session.sh`](../tools/ci/linux_session.sh), auf jedem Rechner aufrufbar). Dort besteht auch `plattest/screen.uis`
+mit Pipette und Tastenkürzel, das unter rootlosem Xwayland scheitert.
+
 ---
 
 ## 1. Erledigt auf KDE Plasma

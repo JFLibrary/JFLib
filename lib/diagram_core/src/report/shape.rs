@@ -250,7 +250,6 @@ pub fn place(tx: &mut Transaction, eng: &mut Engine, owner: Owner, at: [f64; 2],
     if table.rows.len() > MAX_ROWS {
         row(tx, eng, y, &["…"], Some(PAPER), false, &[])?;
     }
-    drop(row);
     let g = ops::group(tx, eng, owner, &cells)?;
     let gs = SheetRef::Shape(g);
     tx.set_user(gs, MARK, Value::Num(1.0), None)?;

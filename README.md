@@ -75,8 +75,9 @@ without changing the application logic.
   system awake, the monitor list (work areas, DPI, refresh rates), global shortcuts, a colour
   picked anywhere on the screen, and pictures of the screen.
 - **Sound:** output streams with a target latency on every platform (WASAPI, the PulseAudio
-  protocol that PipeWire serves, WebAudio, AAudio), short sounds from WAV and Ogg Vorbis
-  files mixed together, and the system's own sounds for events and message dialogs.
+  protocol that PipeWire serves, Core Audio, WebAudio, AAudio), short sounds from WAV and Ogg Vorbis
+  files mixed together, and the system's own sounds for events and message dialogs (not on macOS
+  and iOS yet).
 - **Files, permissions, and updates:** one file namespace (`app://`, `config://`, `data://`,
   `cache://`, `mem://`, ZIP archives, overlays), assets built into the program, a
   `PERMISSIONS` manifest per app enforced at run time with questions to the user, the
@@ -97,7 +98,7 @@ without changing the application logic.
   buffer and voice activation, rooms and channels over any connection (`voice`).
 - **Shared UI core:** native desktop windows, the browser host, and the Android adapter
   use the same Rust widgets and renderer.
-- **Networking and security:** an HTTP/1.1 server and client, TLS 1.3 (private CAs, and a
+- **Networking and security:** an HTTP/1.1, HTTP/2 and HTTP/3 server and client, QUIC, TLS 1.3 (private CAs, and a
   TLS 1.2/1.3 client for public servers with X.509 path building and the system's trust store),
   certificates from ACME authorities such as Let's Encrypt, OCSP, WebSocket,
   SMTP, an SSH-2 client, DNS with DNSSEC, DoT and DoH, cryptography (BLAKE3, Argon2id, ChaCha20-Poly1305, AES-GCM,
@@ -118,7 +119,7 @@ to the original assembly version.
 
 Newer parts of the library, captured from the demo and test apps named above each picture
 (`cargo run` in `apps/NAME` starts them). The [roadmap](docs/ROADMAP.md)
-shows what is done and what is still missing; the [changelog](CHANGELOG.md) lists the
+shows where the library is going and what comes next; the [changelog](CHANGELOG.md) lists the
 changes of each version (0.1.0 is the first on crates.io).
 
 | Charts and data views (`datagallery`) | Diagram canvas (`diagramtest`) |
@@ -175,13 +176,15 @@ The following table describes the build paths available in the current repositor
 | **Windows** | Native x86-64 and ARM64 app, `--target win` (`--arch aarch64`) | Win32 windows and desktop integration; ARM64 checked on GitHub's `windows-11-arm` runner, not yet on a device of its own ([ARM64 plan](docs/ARM64.md)) |
 | **Linux** | Native x86-64 and ARM64 app, `--target linux` (`--arch aarch64`) | Wayland and X11; the backend is selected at startup; ARM64 checked on GitHub's `ubuntu-24.04-arm` runner and in an ARM64 VM, GPU there only with lavapipe |
 | **Android** | Native APK, `--target android` | `androidGallery` and `jfWord`, ARM64 and x86-64 emulator; Android 8 / API 26 or later; threads, network, files, printing and the system's fonts as on the desktop, tested on the emulator and an Android 16 phone, the emulator's run also as the workflow `android.yml` ([Android plan](docs/ANDROID.md)) |
-| **macOS** | Native app for Apple silicon and Intel Macs, `--target mac` (`--arch x86_64`; built on a Mac) | AppKit windows, menus, Dock, notifications and services; GPU through Metal; `NAME.app` and `.dmg`, updates of the whole bundle; one program for both processors, macOS 13 or later; Metal on an Intel Mac's GPU is built but not tested ([Intel Mac plan](docs/INTEL_MAC.md)); no sound yet |
+| **macOS** | Native app for Apple silicon and Intel Macs, `--target mac` (`--arch x86_64`; built on a Mac) | AppKit windows, menus, Dock, notifications and services; GPU through Metal; `NAME.app` and `.dmg`, updates of the whole bundle; one program for both processors, macOS 13 or later; Metal on an Intel Mac's GPU is built but not tested ([Intel Mac plan](docs/INTEL_MAC.md)); sound through Core Audio, without the system's own sounds yet |
 | **iOS, iPadOS** | Native ARM64 app, `--target ios` (built on a Mac; `--sim` for the simulator) | `androidGallery` as an iPhone and iPad app: UIKit host, touch, the iPad's menu bar and pointer, Apple Pencil, keyboards, sensors, files, clipboard, GPU through Metal; iOS 16 or later |
 | **Web** | WebAssembly and a shared browser host, `--target web` | Includes `template`, `gallery`, and `jfWord` |
 
-The documented browser test matrix covers Chromium and Firefox. Separate Safari/iOS
-validation has not yet been documented here. The `macos` style is independent of the
-target platform: it can also be built into a Windows app, for example.
+The browser tests run in Chromium and Firefox, and on a Mac in a real Safari as well
+(`tools/tests/web_apps.mjs --engine=safari`); in Safari on an iPhone the gallery was tried by hand
+([Apple plan](docs/APPLE.md), AP1). GPU pictures in the browser (WebGPU) have not been checked in
+Safari. The `macos` style is independent of the target platform: it can also be built into a
+Windows app, for example.
 
 On Android the apps run on a Java host of their own (no Gradle): the system's file picker
 (Storage Access Framework, with access kept across restarts), persistent app storage, the
@@ -200,15 +203,15 @@ The first column is the app's folder under `apps/`: `cd apps/NAME`, then `cargo 
 | App | Description | Targets |
 | --- | --- | --- |
 | [`template`](apps/template/main.rs) | A click counter as a starting point for your own GUIs | Windows, Linux, Web |
-| [`gallery`](apps/gallery/main.rs) | A widget gallery for exploring controls, layout, and styles | Windows, Linux, Web |
-| [`showcase`](apps/showcase/src/main.rs) | The Feature Gallery of [jflib.org](https://jflib.org): 32 pages from buttons to a diagram editor, each example with its code, seven styles changed at run time; in English | Windows, Linux, macOS, Web |
+| [`gallery`](apps/gallery/main.rs) | A widget gallery for exploring controls, layout, and styles | Windows, Linux, macOS, Web |
+| [`showcase`](apps/showcase/src/main.rs) | The Feature Gallery of [jflib.org](https://jflib.org): 32 pages from buttons to a diagram editor, each example with its code, six styles changed at run time; in English | Windows, Linux, macOS, Web |
 | [Kritzel](https://github.com/JFLibrary/Kritzel) | A drawing app with brushes, shapes, text, selections, layers, and transparency; now in its own repository and built from the crate `jflib` on crates.io | Windows, Linux, Web |
 | [JFPainter](https://github.com/JFLibrary/JFPainter) | An image editor with layers, history, effects, many image formats, and native plugins; formerly PaintCraft, now in its own repository and built from the crate `jflib` on crates.io | Windows, Linux, Web |
-| [`jfWord`](apps/jfWord/README.md) | A word processor with a ribbon, page view, text styles, tables, references, and DOCX support | Windows, Linux, Web, Android |
+| [`jfWord`](apps/jfWord/README.md) | A word processor with a ribbon, page view, text styles, tables, references, and DOCX support | Windows, Linux, macOS, Web, Android |
 | [`buildManager`](apps/buildManager/README.md) | A graphical build app for applications, styles, profiles, tests, and release packages | Windows, Linux |
-| [`BackupCraft`](apps/BackupCraft/README.md) | A backup suite: console, server (`bc-server`), agents (`bc-agent`), and `bcctl`; deduplicated, encrypted, signed backups with schedules, roles, and audit; copy jobs, replication with failover, continuous protection, tape, QEMU/KVM VMs with instant start and boot checks, volume images, a central view of several servers | Windows, Linux |
+| [`BackupCraft`](apps/BackupCraft/README.md) | A backup suite: console, server (`bc-server`), agents (`bc-agent`), and `bcctl`; deduplicated, encrypted, signed backups with schedules, roles, and audit; copy jobs, replication with failover, continuous protection, tape, QEMU/KVM VMs with instant start and boot checks, volume images, a central view of several servers | Windows, Linux, macOS |
 | [JFNetworker](https://github.com/JFLibrary/JFNetworker) | A network simulator and lab for distributed systems, an alternative to Cisco Packet Tracer: a topology editor with cables and port choice, IOS-like and Linux consoles, ARP, IPv4, VLANs, DHCP, DNS, TCP and HTTP byte for byte, a step-by-step simulation mode with event list and packet view, pcapng export; German and English; now in its own repository, with JFScript for the scripts in its hosts | Windows, Linux |
-| [`androidGallery`](apps/androidGallery/README.md) | A touch gallery with widgets, text input, and theme switching | Android; also Windows, Linux, and Web |
+| [`androidGallery`](apps/androidGallery/README.md) | A touch gallery with widgets, text input, and theme switching | Android, iOS; also Windows, Linux, and Web |
 
 jfWord is under active development; full Word feature coverage and file compatibility
 are not yet complete. Native plugins and operating-system services are more limited
@@ -674,7 +677,8 @@ python build_rs.py test --quick --target win
 `check` validates the source-code rules and then runs Clippy over the library (its groups
 `correctness` and `suspicious`; `check --quick`: the rules alone). `test --quick` starts the broader test suite
 and skips the historical assembly parity checks; `test NAME` builds one app and runs only its
-scripts. `python build_rs.py api-diff` lists the changes of the public API since the last
+scripts. The workflow `suite.yml` runs `check` and `test --quick` for Linux and Windows on every push to `main` and
+every pull request, in parts side by side (`--shard K/N`). `python build_rs.py api-diff` lists the changes of the public API since the last
 release ([versions](docs/VERSIONING.md)). The full parity run also requires the separate assembly reference.
 rust-analyzer reads the Cargo workspace in the root `Cargo.toml` directly.
 
@@ -693,7 +697,7 @@ rust-analyzer reads the Cargo workspace in the root `Cargo.toml` directly.
 | [Third-party notices](THIRD_PARTY_NOTICES.md) | Ported third-party code, Unicode data, fonts, and artwork with their copyright holders and licenses (texts in `licenses/`) |
 | [Versions](docs/VERSIONING.md) | The library's version, the public API and its SemVer rules, deprecations, `build_rs.py api-diff` and releases |
 | [Changelog](CHANGELOG.md) | What changed in each release of the library |
-| [Roadmap](docs/ROADMAP.md) | What the library still lacks, with priorities (German) |
+| [Roadmap](docs/ROADMAP.md) | Where the library is going: goals, stages up to 1.0, the work list with its measures (German); what was done until December 2026: [ROADMAP_2026.md](docs/ROADMAP_2026.md) |
 | [Linux test plan](docs/LINUX_TESTPLAN.md) | What is checked on real Linux desktops and what is still to check on KDE, GNOME and X11 (German) |
 | [ARM64 plan](docs/ARM64.md) | The port to ARM64 on Windows and Linux: milestones, results, traps, how it is tested (German) |
 | [Intel Mac plan](docs/INTEL_MAC.md) | JFLib on Macs with an Intel processor: one program for both, what is tested and what is open (German) |

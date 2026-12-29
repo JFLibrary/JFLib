@@ -75,8 +75,8 @@ impl Off {
         let id = dev.queue().submit([cmd])?;
         v.submitted_as(id);
         self.used = true;
-        if !dev.wait(id, 20_000_000_000)? {
-            return Err(GpuError::Invalid("the GPU did not finish within 20 s"));
+        if !dev.wait(id, 60_000_000_000)? {
+            return Err(GpuError::Invalid("the GPU did not finish within 60 s"));
         }
         Ok([t1 - t0, t2 - t1, plat::time_us() - t2])
     }
@@ -94,8 +94,8 @@ impl Off {
         let id = dev.queue().submit([cmd])?;
         v.submitted_as(id);
         self.used = true;
-        if !dev.wait(id, 20_000_000_000)? {
-            return Err(GpuError::Invalid("the GPU did not finish within 20 s"));
+        if !dev.wait(id, 60_000_000_000)? {
+            return Err(GpuError::Invalid("the GPU did not finish within 60 s"));
         }
         let t = ts.read_ms(0, 2)?;
         Ok(t[1] - t[0])
@@ -118,8 +118,8 @@ impl Off {
         let id = dev.queue().submit([cmd])?;
         v.submitted_as(id);
         self.used = true;
-        if !dev.wait(id, 20_000_000_000)? {
-            return Err(GpuError::Invalid("the GPU did not finish within 20 s"));
+        if !dev.wait(id, 60_000_000_000)? {
+            return Err(GpuError::Invalid("the GPU did not finish within 60 s"));
         }
         if !read {
             return Ok((None, t1 - t0, plat::time_us() - t1));

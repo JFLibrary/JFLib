@@ -13,7 +13,7 @@ installiert jedes Format auf den Runnern, startet es und entfernt es wieder. Fü
 aus dem Code gezählt, die Aufwände
 geschätzt. Syscalls, Flags und `struct stat` sind mit ARM1 gegen die Kernel-Header geprüft (`tools/kernel_table_check.py`),
 die Relocations mit ARM3 an einem Test-Plugin. Der Eintrag in der Roadmap steht in
-[ROADMAP.md](ROADMAP.md) §9.
+[ROADMAP_2026.md](ROADMAP_2026.md) §9.
 
 ## Ziel
 

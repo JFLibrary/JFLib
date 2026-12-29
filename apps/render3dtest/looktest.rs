@@ -966,7 +966,7 @@ pub(crate) fn read_expo(t: &mut T, dev: &Device, s: &Scene) -> Option<(f32, f32,
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let cb = t.res(e.finish(), "finish")?;
     let id = t.res(dev.queue().submit([cb]), "submit")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let mut w = [0u32; 4];
     t.res(rb.read(0, &mut w), "read")?;
     Some((f32::from_bits(w[0]), f32::from_bits(w[1]), f32::from_bits(w[2]), w[3]))

@@ -265,9 +265,9 @@ fn gpu_on(t: &mut T, inst: Instance) -> Option<Gpu> {
 pub fn run_wait(t: &mut T, dev: &Device, cmd: gpu::Result<CommandBuffer>, what: &str) -> Option<()> {
     let cmd = t.res(cmd, &format!("{what}: finish"))?;
     let id = t.res(dev.queue().submit([cmd]), &format!("{what}: submit"))?;
-    let done = t.res(dev.wait(id, 10_000_000_000), &format!("{what}: wait"))?;
+    let done = t.res(dev.wait(id, 60_000_000_000), &format!("{what}: wait"))?;
     if !done {
-        t.fail(&format!("{what}: GPU did not finish within 10 s"));
+        t.fail(&format!("{what}: GPU did not finish within 60 s"));
         return None;
     }
     Some(())

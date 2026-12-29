@@ -934,7 +934,7 @@ fn heights(t: &mut T, dev: &Device, level: &str, rough: &Rough) -> Option<()> {
         e.barrier(Access::COPY_WRITE, Access::HOST_READ);
         let cmd = t.res(e.finish(), "finish")?;
         let id = t.res(dev.queue().submit([cmd]), "submit")?;
-        t.res(dev.wait(id, 10_000_000_000), "wait")?;
+        t.res(dev.wait(id, 60_000_000_000), "wait")?;
         let mut v = vec![0u8; size as usize];
         t.res(rb.read(0, &mut v), "read")?;
         Some(v)

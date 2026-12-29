@@ -36,12 +36,12 @@ fn job_title(name: &str) -> &str {
     }
 }
 
-/// printing is there (CAP_PRINT: the platform prints and PERMISSIONS allows it) for a document of
+/// printing is there (CAP_PRINT_PAGES: the platform prints several pages and PERMISSIONS allows it) for a document of
 /// the own model (the preserved DOCX view shows a text excerpt, no pages)
 pub(crate) fn print_available(word: &Word) -> bool {
     word.shell.has_document
         && !word.preserved()
-        && plat::capabilities().supports(plat::CAP_PRINT)
+        && plat::capabilities().supports(plat::CAP_PRINT_PAGES)
 }
 
 impl Word {

@@ -10,6 +10,7 @@ the suite builds and runs it like every app.
 """
 import contextlib
 import io
+import json
 import os
 import re
 import shutil
@@ -1251,6 +1252,67 @@ class TestJobs(Temp):
         self.assertEqual(len(bad), 1, bad)
         self.assertIn("apps/o/tests/c.uis: #!only knows no bsd", bad[0])
         self.assertEqual((len(units), skipped, only), (4, 0, 2))
+
+    def test_shard(self):
+        """section "shard": the parts together are every script once, scripts that follow one another stay together, those
+        that share nothing are spread by their times, an app without scripts is built once, the app the checks use is
+        in the first part, and a part that is none is an error"""
+        for i in range(9):
+            self.app(f"a{i}", {f"{n}.uis": "" for n in range(i * 3)})
+        self.app("big", {f"{n}.uis": "" for n in range(60)})
+        self.app("gpu", {f"{n}.uis": "" for n in range(8)}, "independent targets\n")
+        self.app("mix", {"a.uis": "", "b.uis": "", "c.uis": "#!independent\n", "w.uis": "#!only windows\n"})
+        self.write("tools/suite_times.json", json.dumps({"linux": {f"gpu/{n}.uis": 300 for n in range(8)}, "win": {"mix/c.uis": 900}}))
+        (self.dir / "apps" / "appimagert").mkdir()
+        names = [f"a{i}" for i in range(9)] + ["big", "gpu", "mix", "appimagert"]
+        want = sorted((n, f.name) for n in names for f in (self.dir / "apps" / n).glob("tests/*.uis"))
+        with mock.patch.object(build_rs, "ROOT", self.dir):
+            for n in (1, 2, 4, 20):
+                parts = build_rs.shard_parts(names, n, ["linux"])
+                self.assertEqual(len(parts), n)
+                self.assertEqual(sorted((a, f) for p in parts for a, files in p.items() for f in files), want)
+                self.assertEqual({a for p in parts for a in p}, set(names))
+                self.assertIn("appimagert", parts[0])
+                self.assertEqual(sum("a0" in p for p in parts), 1)
+                self.assertEqual(sum("big" in p for p in parts), 1)
+                self.assertEqual(sum({"a.uis", "b.uis"} <= p.get("mix", set()) for p in parts), 1)
+                self.assertEqual(parts, build_rs.shard_parts(list(reversed(names)), n, ["linux"]))
+            self.assertEqual([len(p.get("gpu", ())) for p in build_rs.shard_parts(names, 4, ["linux"])], [2, 2, 2, 2])
+            part = build_rs.shard_parts(names, 4, ["linux"])[1]
+            runs = [("linux", "linux", n, "exe") for n in sorted(part)]
+            units, _, _ = build_rs.test_units(runs, 2, part)
+        self.assertEqual({(u.app, u.script.name) for u in units}, {(a, f) for a, files in part.items() for f in files if f != "w.uis"})
+        self.assertEqual((build_rs.shard_spec("1/1"), build_rs.shard_spec("3/4")), ((1, 1), (3, 4)))
+        for bad in ("0/4", "5/4", "4", "a/b", "1/0", "-1/2", ""):
+            self.assertRaises(build_rs.BuildError, build_rs.shard_spec, bad)
+
+    def test_prepare(self):
+        """section "test-prepare": an app's prepare.py runs once, with the program of its first target, and a failure is named"""
+        self.app("a", {"x.uis": "", "prepare.py": "import sys\nopen('ran.txt', 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"})
+        self.app("b", {"x.uis": "", "prepare.py": "print('no sample')\nraise SystemExit(3)\n"})
+        self.app("c", {"x.uis": ""})
+        with mock.patch.object(build_rs, "ROOT", self.dir):
+            fails = build_rs.prepare_tests([(t, t, n, f"{n}.exe") for t in ("win", "linux") for n in "abc"])
+        self.assertEqual(fails, [("apps/b/tests/prepare.py", "no sample")])
+        self.assertEqual((self.dir / "ran.txt").read_text(encoding="utf-8"), "--target win --exe a.exe\n")
+
+    def test_ci_summary(self):
+        """tools/ci_summary.py: the counts, a failed script's output in a block its own backticks cannot end"""
+        from tools import ci_summary
+        rows = [dict(target="linux", app="x", script="a.uis", status="passed", exit_code=0, start=0.0, end=3.0),
+                dict(target="linux", app="x", script="b.uis", status="failed", exit_code=1, start=3.0, end=4.0, output="one\n```\nFAIL two")]
+        text = ci_summary.summary("Part", rows)
+        self.assertIn("1 of 2 scripts passed", text)
+        self.assertIn("FAIL x/b.uis (exit 1, 1 s)", text)
+        self.assertIn("````text\none\n```\nFAIL two\n````", text)
+        self.assertNotIn("FAIL x/a.uis", text)
+        self.assertNotIn("SKIP", text)
+        text = ci_summary.summary("Part", [dict(rows[0], skips=["SKIP: no GPU | none"]), rows[1]])
+        self.assertIn("1 of the passed scripts left something out", text)
+        self.assertIn("| x/a.uis | SKIP: no GPU \\| none |", text)
+        slow = dict(target="linux", app="x", script="c.uis", status="passed", exit_code=0, start=1.0, end=62.0)
+        self.assertEqual(ci_summary.times([*rows, slow, dict(slow, end=31.0)], {"linux": {"old/o.uis": 9}, "win": {"x/w.uis": 5}}),
+                         {"linux": {"x/c.uis": 61}, "win": {"x/w.uis": 5}})
 
     def run_pool(self, jobs, times=None):
         """apps c (in order), i (independent), d1 / d2 (one script each holding the desktop lock), s (one serial

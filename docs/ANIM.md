@@ -10,7 +10,8 @@ Simulation führen und bleibt auf jedem Rechner im Takt.
 
 Dazu gehören zwei Ergänzungen anderer Crates: `lib/gltf` liest seit dieser Stufe Skins, Animationen und Morph-Ziele
 ([GLTF.md](GLTF.md)), und `lib/game_render3d` setzt Figuren aus starren Teilen in eine Szene von `render3d` (`Figure`: jedes
-Teil ein Mesh an einem Knochen, je Bild bewegen die Knochen die Instanzen; Stil 1 von Spiel 2, kein Skinning auf der GPU).
+Teil ein Mesh an einem Knochen, je Bild bewegen die Knochen die Instanzen). Glatte Figuren mit Haut skinnt `render3d` auf der GPU
+([unten](#figuren-mit-haut-game2-welle-2a)).
 
 | Teil | Wo |
 | --- | --- |
@@ -321,8 +322,8 @@ seltener zu posieren oder sie ohne IK zu lassen, spart das meiste.
 
 ## Was nicht gebaut ist
 
-- Skinning auf der GPU (Spiel 3, Stil 2), die Eckattribute `JOINTS_n` und `WEIGHTS_n`, Morph-Ziele anwenden; Ragdolls aus
-  einem Skelett (die Gelenke sind in `lib/physics` da, der Bau aus `lib/anim` noch nicht).
+- Morph-Ziele anwenden (`lib/gltf` liest sie); Ragdolls aus einem Skelett (die Gelenke sind in `lib/physics` da, der Bau aus
+  `lib/anim` noch nicht).
 - 2D-Mischräume (Geschwindigkeit und Richtung), Synchronisationsgruppen über Zustände hinweg, Unterzustände und Ebenen im
   Automaten, Kurven der Überblendung außer linear.
 - IK mit mehr als zwei Knochen (FABRIK, CCD), Grenzen der Gelenke in der IK, ein Blick von den Augen statt vom Drehpunkt des

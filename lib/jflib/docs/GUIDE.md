@@ -659,7 +659,8 @@ manager's frame is gone, under Wayland xdg-decoration runs in its client-side mo
 #### Browser and agents
 
 `--target web` builds the same GUI into `build/web/NAME/`. Some services depend on the host. Ask
-`plat::capabilities()` for them and use asynchronous web requests.
+`plat::capabilities()` for them: it reports what this system can do, for example no native plugins on macOS and iOS
+and no printing on iOS and in the browser. Use asynchronous web requests.
 
 > **Warning:** Never report a write to the VFS (the virtual file system) as durable before its completion arrives.
 
@@ -1427,7 +1428,7 @@ gives the same result everywhere. They also make suggestions at once. With `ui.s
 sees the waiting menu, and `sync` waits for the worker (`apps/spelltest/tests/async.uis`).
 
 The reader follows Hunspell 1.7: affixes, compounds, `COMPOUNDRULE` and case rules. It was compared with the real
-de_DE, en_US and en_GB dictionaries and twelve more ([ROADMAP.md](../../../docs/ROADMAP.md), 4).
+de_DE, en_US and en_GB dictionaries and twelve more ([ROADMAP_2026.md](../../../docs/ROADMAP_2026.md), 4).
 
 | Test | Checks |
 |---|---|
@@ -3816,6 +3817,9 @@ let r = d.end();                                   // 0: on its way to the print
 | Linux | the portal's dialog, then its `Print` gets one PDF: all pages, or the app's own PDF (`pdf_native()`) |
 | Android | the pages, or the app's own PDF, go to the system's `PrintManager` as a PDF at `end()` |
 | macOS, iOS, browser | not yet: `begin` returns `ERR_UNSUPPORTED`, outside the test variant |
+
+Ask before you offer it: `plat::capabilities().supports(plat::CAP_PRINT_PAGES)`. `CAP_PRINT` stands for
+`plat::print`, one page. macOS has that, iOS and the browser do not.
 
 On Android there is no dialog before the pages. It comes after `end` returned, so 0 means that the dialog has the
 job. There the user chooses a printer or "Save as PDF", paper, copies and pages, and sees a preview.
@@ -7297,6 +7301,9 @@ let server = Server::start(&addr, ServerConfig::default(), handler);   // NetRes
 The server speaks HTTP/1.1 and keeps connections open for further requests (keep-alive). A pool of worker
 threads does the work. Each worker serves one connection at a time.
 
+It speaks HTTP/2 too, where TLS agrees on it: put "h2" first in the ALPN list of the TLS configuration.
+`netio::h3::H3Server::start` serves HTTP/3 with the same handler.
+
 > **Note:** The handler runs on a worker thread and must not panic. A panic ends the whole process.
 
 #### Set the limits
@@ -7352,7 +7359,8 @@ match client.get(&url, &Headers::new()) {
 ```
 
 `Client::new()` alone speaks http. The connector adds https, here with the certificate authorities the operating
-system trusts.
+system trusts. `trust::system_connector_h2` offers HTTP/2 as well, and `Client::quic` with `trust::system_quic` tries
+HTTP/3 first.
 
 > **Note:** These calls block. In an app with a window use `request_async` or `download`, which run on the pool
 > for blocking work, or a [thread](#9-threads) of your own.
@@ -15317,7 +15325,7 @@ The finger is described in [chapter 37](#37-the-finger).
 | Android | `SensorManager` at about 30 Hz, all five sensors. Without a rotation vector the game rotation vector is used, which has no north. |
 | Browser | `devicemotion` and `deviceorientation`, no magnetic field. The rotation is absolute with `deviceorientationabsolute` or Safari's `webkitCompassHeading`. |
 | iOS | Core Motion at 30 Hz. With a magnetometer the rotation is absolute. |
-| Windows, Linux, macOS | `Unavailable`. [ROADMAP.md](../../../docs/ROADMAP.md) §1 says what a native version would use. |
+| Windows, Linux, macOS | `Unavailable`. [ROADMAP_2026.md](../../../docs/ROADMAP_2026.md) §1 says what a native version would use. |
 
 In the browser:
 

@@ -197,7 +197,7 @@ pub fn read_layer(t: &mut T, dev: &Device, tex: &Texture, layer: u32) -> Option<
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let cmd = t.res(e.finish(), "layer reader")?;
     let id = t.res(dev.queue().submit([cmd]), "layer reader")?;
-    t.res(dev.wait(id, 10_000_000_000), "layer reader")?;
+    t.res(dev.wait(id, 60_000_000_000), "layer reader")?;
     let mut d = vec![0f32; (w * h) as usize];
     t.res(rb.read(0, &mut d), "layer reader")?;
     Some(d)

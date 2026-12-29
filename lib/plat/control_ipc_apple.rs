@@ -83,7 +83,8 @@ fn peer_uid(fd: i32) -> Option<u32> {
 }
 
 /// a folder only this user may enter, created when missing: /tmp/<prefix>-<uid> on macOS (short
-/// enough for sun_path), $TMPDIR/<prefix> on iOS (the app's own)
+/// enough for sun_path), $TMPDIR/<prefix> on iOS (the app's own; its path has some 85 characters, so a
+/// Listener's does not fit: ENAMETOOLONG, and capabilities() does not report CAP_LOCAL_IPC there)
 fn private_dir(prefix: &str) -> Result<String, i32> {
     let uid = euid();
     let directory = if cfg!(target_os = "ios") {
