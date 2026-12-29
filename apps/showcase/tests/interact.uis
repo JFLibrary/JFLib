@@ -65,4 +65,47 @@ click "="
 expect text:"40" exists
 click "C"
 expect text:"0" exists
+# a result goes on with its exact value, not with the digits shown
+click "1"
+click "÷"
+click "3"
+click "="
+expect text:"0.333333333333333" exists
+click "×"
+click "3"
+click "="
+expect text:"1" exists
+# % and ± make a new operand: 20 x 10 % = 2, then + 5 = 7
+click "C"
+click "2"
+click "0"
+click "×"
+click "1"
+click "0"
+click "%"
+click "+"
+expect text:"2" exists
+click "5"
+click "="
+expect text:"7" exists
+# 15 digits, then a power of ten; Del leaves a result alone
+click "C"
+click "9"
+click "9"
+click "9"
+click "9"
+click "9"
+click "9"
+click "9"
+click "9"
+click "×"
+click "="
+click "×"
+click "="
+expect text:"9.9999996e31" exists
+click "Del"
+expect text:"9.9999996e31" exists
+shot build/showcase/calculator.png
+click "C"
+expect text:"0" exists
 expect_nowarn
