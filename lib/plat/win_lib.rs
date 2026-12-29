@@ -11,7 +11,7 @@
 //        MEM_READ is PAGE_NOACCESS; forwarders -> 0, so no other DLL is ever loaded)
 //   (crate) lib_unload(h)                 FreeLibrary (lib_close / drop)
 //   (crate) plat_tid() -> u64             thread id (TEB ClientId, gs:[0x48]; ARM64: x18 + 0x48)
-//   (crate) guard_thread()                nothing on Windows
+//   (crate) guard_thread()                room on the stack for the handler (win_crash.rs stack_reserve)
 //   (crate) guard_os_install()            AddVectoredExceptionHandler(first, guard_veh)
 //
 // guard_veh handles access violations, in-page errors, illegal / privileged instructions,
@@ -84,8 +84,11 @@ unsafe extern "system" {
     t
 }
 
-/// per-thread guard setup (none on Windows)  [plat_guard_thread]
-pub(crate) fn guard_thread() {}
+/// per-thread guard setup: room for guard_veh after a stack overflow, also on a thread plat did not start
+/// [plat_guard_thread]
+pub(crate) fn guard_thread() {
+    super::crash::stack_reserve();
+}
 
 /// the vectored handler, called before win_crash.rs' handlers  [guard_os_install]
 pub(crate) fn guard_os_install() {
