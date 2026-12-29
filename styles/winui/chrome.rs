@@ -14,7 +14,7 @@
 // Contract: ASMLIB/inc/style.inc (lib/ui/style.rs).
 
 use ui::consts::*;
-use ui::keys::{IC_CANCEL, IC_CHECK_MARK};
+use ui::keys::{IC_CANCEL, IC_CHECK_MARK, IC_CHROME_MIN};
 use ui::{Sp, StyleChrome, Ui};
 
 use crate::WinUi;
@@ -273,8 +273,8 @@ fn infobar_close(ui: &mut Ui, sp: &Sp) {
 
 // ---------------------------------------------------------------- caption buttons
 
-/// sty_caption_button: subtle hover / pressed fill (close: red with a white glyph), 10 DIP
-/// glyph; value 1 = the window is active
+/// sty_caption_button: subtle hover / pressed fill (close: red with a white glyph), a glyph of
+/// 10 DIP as Windows 11 draws it; value 1 = the window is active
 fn caption_button(ui: &mut Ui, sp: &Sp) {
     let r = sp.rect();
     let (ev, flags) = (sp.ev, sp.flags);
@@ -297,7 +297,15 @@ fn caption_button(ui: &mut Ui, sp: &Sp) {
         c = 0xFFFF_FFFF;
     }
     ui.draw_color(c);
-    let sz = ui.dp(10);
+    if sp.icon == IC_CHROME_MIN {
+        // the glyph's line lies between two pixels at 100 %: grey and two high
+        let (w, t) = (ui.dp(10), ui.dp(1).max(1));
+        ui.draw_rect(((r[2] - w) >> 1) + r[0], ((r[3] - t) >> 1) + r[1], w, t);
+        return;
+    }
+    // Segoe's caption glyphs fill their em, Fluent's have a margin: maximize and restore take 10
+    // of 16, dismiss 11 of 16
+    let sz = if flags & HB_CLOSE != 0 { ui.dp(29) >> 1 } else { ui.dp(16) };
     let x = ((r[2] - sz) >> 1) + r[0];
     let y = ((r[3] - sz) >> 1) + r[1];
     ui.draw_icon(sp.icon, x, y, sz << 8);

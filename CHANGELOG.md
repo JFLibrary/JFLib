@@ -625,6 +625,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** parked helicopters and planes stand still on the training area: 26 of them hopped by half a millimetre to nearly three on their springs for ever (a tail wheel that carries little lost the ground while its spring still pushed; the tyres' friction threw a light airframe from side to side)
 - **game2:** a wreck that rests under water no longer burns on
 - **game2:** the forklift's tines find into a load's opening up to 12 mm beside it, as far as the driver is told nothing (they pushed the box ahead of them without a word: 'noch 0,0 m'); right before the load he is told of whatever keeps them out
+- **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
 
 ### Security
 
