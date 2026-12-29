@@ -139,12 +139,23 @@ impl Calc {
     fn key(&mut self, k: &str) {
         match k {
             "C" => *self = Calc::default(),
+            // the sign of what is typed, which goes on after it
+            "±" if self.val.is_none() => {
+                if self.text.starts_with('-') {
+                    self.text.remove(0);
+                } else if !self.text.is_empty() {
+                    self.text.insert(0, '-');
+                }
+            }
             "±" => self.show(-self.value()),
             "%" => self.show(self.value() / 100.0),
             // only what is typed: a result is no text to shorten ("4.3e109")
             "Del" => {
                 if self.val.is_none() {
                     self.text.pop();
+                    if self.text == "-" {
+                        self.text.clear();
+                    }
                 }
             }
             "=" => {
@@ -163,7 +174,7 @@ impl Calc {
                     self.text.clear();
                 }
                 self.waits = false;
-                if self.text.len() < 14 && !(k == "." && self.text.contains('.')) {
+                if self.text.trim_start_matches('-').len() < 14 && !(k == "." && self.text.contains('.')) {
                     self.text.push_str(k);
                 }
             }
@@ -477,7 +488,7 @@ impl S {
                     ui.text.width(shown) <= r[2]
                 });
                 ui.next_rect_px(r[0], r[1], r[2], r[3]);
-                ui.text(ts.unwrap_or(TS_BODY_STRONG) | TX_RIGHT, shown);
+                ui.text(ts.unwrap_or(TS_BODY_STRONG | TX_ELLIPSIS) | TX_RIGHT, shown);
                 for (r, keys) in KEYS.chunks(4).enumerate() {
                     ui.next_size(-1, -1);
                     ui.box_begin(0, BOX_H, 6);

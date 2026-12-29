@@ -88,6 +88,21 @@ expect text:"2" exists
 click "5"
 click "="
 expect text:"7" exists
+# ± turns the sign of what is typed, Del and the next digit go on with it
+click "C"
+click "1"
+click "2"
+click "5"
+click "±"
+expect text:"-125" exists
+click "Del"
+click "3"
+expect text:"-123" exists
+click "±"
+click "+"
+click "1"
+click "="
+expect text:"124" exists
 # no noise of the binary digits where two numbers cancel: 100.1 - 100 = 0.1, then - 0.1 = 0
 click "C"
 click "1"
