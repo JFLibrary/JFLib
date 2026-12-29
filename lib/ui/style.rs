@@ -474,7 +474,8 @@ pub trait StylePopup {
         0
     }
     /// flags MIF_*, label, label2 accelerator text, icon, ev; size must set s[1] =
-    /// accelerator width
+    /// accelerator width.  MIF_NOCOL: no row of the flyout has an icon or a check mark, so a
+    /// style may leave out the column for them (winui does, as WinUI's MenuFlyout)
     fn menu_item_size(&self, _ui: &mut Ui, _sp: &mut Sp) -> (i32, i32) {
         (0, 0)
     }

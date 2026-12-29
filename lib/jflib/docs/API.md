@@ -5563,7 +5563,8 @@ the widget families are being ported; a finished style overrides every function.
     row height px
   - `fn menu_item_size(&self, _ui: &mut Ui, _sp: &mut Sp) -> (i32, i32)`
     flags MIF_\*, label, label2 accelerator text, icon, ev; size must set s[1] =
-    accelerator width
+    accelerator width.  MIF_NOCOL: no row of the flyout has an icon or a check mark, so a
+    style may leave out the column for them (winui does, as WinUI's MenuFlyout)
   - `fn menu_item(&self, _ui: &mut Ui, _sp: &Sp)`
   - `fn menu_sep_size(&self, _ui: &mut Ui) -> i32`
   - `fn menu_sep(&self, _ui: &mut Ui, _sp: &Sp)`
@@ -6435,6 +6436,7 @@ MIF_OPEN: u32 = 8
 MIF_SELECTED: u32 = 16
 MIF_LIST: u32 = 32
 MIF_TWOCOL: u32 = 64
+MIF_NOCOL: u32 = 128  // no row of the flyout has an icon or a check mark: a style may leave the column out
 // (JD27) the rows of a Mi::List (Ui::menu_list_flags: one byte per row)
 ML_CHILD: u8 = 1  // in the submenu of the nearest row before it without ML_CHILD (Visio's FlyoutChild)
 ML_SEP: u8 = 2  // a separator line above the row (Visio's BeginGroup)

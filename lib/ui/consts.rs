@@ -747,6 +747,7 @@ pub const MIF_OPEN: u32 = 8;
 pub const MIF_SELECTED: u32 = 16;
 pub const MIF_LIST: u32 = 32;
 pub const MIF_TWOCOL: u32 = 64;
+pub const MIF_NOCOL: u32 = 128; // no row of the flyout has an icon or a check mark: a style may leave the column out
 // (JD27) the rows of a Mi::List (Ui::menu_list_flags: one byte per row)
 pub const ML_CHILD: u8 = 1; // in the submenu of the nearest row before it without ML_CHILD (Visio's FlyoutChild)
 pub const ML_SEP: u8 = 2; // a separator line above the row (Visio's BeginGroup)

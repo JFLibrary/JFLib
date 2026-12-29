@@ -26,6 +26,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - (JD20) `ui.shape_edit`: `SeModel::order` -- the top-level shapes' keys in reading order: Tab and Shift+Tab go through them in that order and `shape_edit_sems` gives screen readers their records so (empty: the order of `shapes`, as before), a group's subshapes right after it; a record's value is its place in that order; `SeModel::reading()`. `shape_edit_sems`' label callback returns the name and a description (`(String, String)`; the description becomes the record's `desc`)
 - (JD22) `RulerEv` has the variants `Origin`, `OriginCancel` and `OriginReset`: code that matches it exhaustively needs arms for them
+- Menu rows carry `MIF_NOCOL` while no row of their flyout has an icon or a check mark, so a style may leave the column for them out (`jflib-style-winui` does)
 
 ### Fixed
 

@@ -81,6 +81,7 @@ const PPF_POINT: u32 = 4; // anchored to a fixed point
 const PPF_QUIET: u32 = 8; // focusid without the focus visual
 const PPF_TWOCOL: u32 = 16; // a checked row with an icon: check column + icon column (U1)
 const PPF_SCROLLED: u32 = 32; // (U3) a scrolling combo list was scrolled to its selection
+const PPF_COL: u32 = 64; // a row with an icon or a check mark: the flyout has a column for them
 
 const FLN_MAX: usize = 8; // flyouts inside each other (fixed: nesting; deeper: limit_hit)
 const CST_LIMIT: usize = 1536; // at most this many commands with a state
@@ -1262,7 +1263,9 @@ impl Ui {
     fn mitem(&mut self, id: u32, label: &str, icon: u32, accel: Option<&str>, mflags: u32) -> u32 {
         let mut mf = mflags;
         // (U1) WinUI: a flyout with a checked row that has an icon shows a check column and
-        // an icon column (MIF_TWOCOL); the flag lives in the flyout's popup entry
+        // an icon column (MIF_TWOCOL); one without any icon or check has no column at all
+        // (MIF_NOCOL, for the styles that follow it).  The flags live in the flyout's popup
+        // entry; a row that needs more than the pass had so far asks for another one
         let lv = self.wp.popup.fl_level.wrapping_sub(1);
         if (lv as i32) >= 0 && mf & MIF_LIST == 0 && lv < self.wp.popup.pp_n {
             let e = &mut self.wp.popup.pp[lv as usize];
@@ -1270,8 +1273,14 @@ impl Ui {
                 e.flags |= PPF_TWOCOL;
                 self.repass = true;
             }
+            if (mf & MIF_CHECKED != 0 || icon != 0) && e.flags & PPF_COL == 0 {
+                e.flags |= PPF_COL;
+                self.repass = true;
+            }
             if e.flags & PPF_TWOCOL != 0 {
                 mf |= MIF_TWOCOL;
+            } else if e.flags & PPF_COL == 0 {
+                mf |= MIF_NOCOL;
             }
         }
         let lab = strip_amp(label).0;
