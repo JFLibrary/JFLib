@@ -41,7 +41,7 @@
 // unit.  A check has CHECK_WORK of them, a whole search for suggestions SUG_WORK
 // (suggest.rs); when they are spent the search stops and finds nothing more.  Real
 // dictionaries stay far below: 638 000 for the dearest check of 20 measured (da_DK;
-// docs/ROADMAP.md, section 13, U11).  A crafted one with thousands of rules on one ending took
+// docs/ROADMAP_2026.md, section 13, U11).  A crafted one with thousands of rules on one ending took
 // seconds for a check (two suffixes: the square of the rules), now at most CHECK_WORK.
 
 use alloc::collections::BTreeMap;

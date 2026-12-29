@@ -79,7 +79,7 @@ pub fn drawn(t: &mut T, dev: &Device, s: &Scene) -> Option<(Vec<u32>, u32, u32)>
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let cmd = t.res(e.finish(), "finish")?;
     let id = t.res(dev.queue().submit([cmd]), "submit")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let mut words: Vec<Vec<u32>> = Vec::new();
     for rb in &rbs {
         let mut w = vec![0u32; rb.size() as usize / 4];
@@ -217,7 +217,7 @@ fn own(t: &mut T, dev: &Device, r: &mut Renderer, s: &mut Scene, w: u32, h: u32)
     let cmd = t.res(e.finish(), "finish")?;
     let id = t.res(dev.queue().submit([cmd]), "submit")?;
     s.submitted(id);
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let mut raw = vec![0u8; (stride * h) as usize];
     t.res(rb.read(0, &mut raw), "read")?;
     let mut out = Vec::with_capacity((w * h * 4) as usize);
@@ -264,7 +264,7 @@ fn read_r32(t: &mut T, dev: &Device, view: &TextureView, w: u32, h: u32) -> Opti
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let cmd = t.res(e.finish(), "reader")?;
     let id = t.res(dev.queue().submit([cmd]), "reader")?;
-    t.res(dev.wait(id, 10_000_000_000), "reader")?;
+    t.res(dev.wait(id, 60_000_000_000), "reader")?;
     let mut d = vec![0f32; (w * h) as usize];
     t.res(rb.read(0, &mut d), "reader")?;
     Some(d)

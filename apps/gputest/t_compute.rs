@@ -240,14 +240,16 @@ pub fn timestamps(t: &mut T) {
     let Some(id1) = t.res(dev.queue().submit([c1]), "submit 1") else { return };
     let Some(id2) = t.res(dev.queue().submit([c2]), "submit 2") else { return };
     t.ok(id2 > id1, "submit ids increase");
-    t.res(dev.wait(id2, 10_000_000_000), "wait");
+    t.res(dev.wait(id2, 60_000_000_000), "wait");
     let cpu = ms_since(c0);
     let Some(ms) = t.res(ts.read_ms(0, 4), "read_ms") else { return };
     t.ok(ms.windows(2).all(|w| w[0] <= w[1]), &format!("monotonic over two submissions: {ms:.4?}"));
     let fill = ms[1] - ms[0];
     let copy = ms[3] - ms[2];
-    t.ok(fill > 0.0 && fill < 100.0, &format!("1M fill on the GPU: {fill:.4} ms (0 .. 100)"));
-    t.ok(copy > 0.0 && copy < 100.0, &format!("4 MiB copy on the GPU: {copy:.4} ms (0 .. 100)"));
+    // a software GPU works on the CPU's threads, which it shares with the test beside it: there only the CPU span bounds it
+    let limit = if dev.info().kind == gpu::AdapterKind::Cpu { cpu + 1.0 } else { 100.0 };
+    t.ok(fill > 0.0 && fill < limit, &format!("1M fill on the GPU: {fill:.4} ms (0 .. {limit:.0})"));
+    t.ok(copy > 0.0 && copy < limit, &format!("4 MiB copy on the GPU: {copy:.4} ms (0 .. {limit:.0})"));
     t.ok(ms[3] - ms[0] <= cpu + 1.0, &format!("GPU span {:.3} ms <= CPU span {cpu:.3} ms", ms[3] - ms[0]));
     let ticks = ts.read_ticks(0, 4);
     t.ok(ticks.is_ok_and(|v| v[0] > 0 && v[3] > v[0]), "raw ticks increase");

@@ -409,14 +409,15 @@ rund das 1,5- bis 3-Fache (nativ 65 und 31, WebAssembly 22 und 21 Schritte je ms
   ihn und von ihm, eine liegende oder
   gedrehte Kapsel, Schwimmen, Leitern, Rutschen beim Ducken. In einer V-Rinne aus zwei zu steilen Flächen ruht die Figur,
   gilt aber nicht als am Boden (kein Sprung). Unter rund 0,33 m/s nimmt sie keine Stufe.
-- Drehende Casts (eine Form dreht sich während der Bewegung), Netz gegen Netz, ein Netz als Abfrageform, Höhenfelder,
+- Drehende Casts (eine Form dreht sich während der Bewegung), Netz gegen Netz, ein Netz als Abfrageform,
   zusammengesetzte Formen (mehrere Formen je Körper), skalierte Formen (`Iso` hat keine Skalierung; ein skaliertes Mesh von
   render3d braucht ein eigenes `TriMesh`).
 - Zwei bewegte Körper gegeneinander: Ein Cast bewegt eine Form gegen ruhende; für zwei bewegte zieht der Aufrufer die
   Bewegung des einen von der des anderen ab.
 - In den Abfragen der `World`: Kontakt-Mannigfaltigkeiten (ein Punkt je Paar und Dreieck), Ereignisse, Schlafen (das hat die
   `Simulation`).
-- Netze ändern (der BVH wird neu gebaut, 60 ms für 50 000 Dreiecke), ein Refit, ein gespeicherter BVH, komprimierte Knoten,
+- Netze ändern (der BVH wird neu gebaut, 60 ms für 50 000 Dreiecke; nur die Höhen eines [Höhenfelds](#höhenfelder-game2-engine-welle-1)
+  ändert `set_heights` an Ort und Stelle), ein Refit, ein gespeicherter BVH, komprimierte Knoten,
   SIMD. Größere Blätter sparten bis zu 16 Byte je Dreieck (`MeshOptions::max_leaf` begrenzt nur nach oben; die SAH wählt die
   Größe), kosteten aber Tests von Dreiecken.
 - Flächen einer Hülle zusammenfassen: koplanare Dreiecke bleiben einzeln (der Strahl schneidet dann mit mehreren gleichen

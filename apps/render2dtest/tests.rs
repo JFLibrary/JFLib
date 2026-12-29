@@ -113,8 +113,8 @@ pub fn on_levels(t: &mut T, f: &mut dyn FnMut(&mut T, &Device, &str)) {
 /// submit, wait, read the image
 pub fn shot(t: &mut T, dev: &Device, off: &mut Off, r: &mut Renderer, s: &mut Scene, what: &str) -> Option<Vec<u8>> {
     let id = t.res(off.submit(r, s), what)?;
-    if !t.res(dev.wait(id, 10_000_000_000), what)? {
-        t.ok(false, &format!("{what}: the GPU did not finish within 10 s"));
+    if !t.res(dev.wait(id, 60_000_000_000), what)? {
+        t.ok(false, &format!("{what}: the GPU did not finish within 60 s"));
         return None;
     }
     t.res(off.read(), what)

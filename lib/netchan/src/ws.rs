@@ -394,7 +394,7 @@ mod imp {
     }
 }
 
-// ------------------------------------------------------------------ Android (no sockets yet)
+// ------------------------------------------------------------------ Android (not built on its sockets yet)
 
 #[cfg(not(any(target_arch = "wasm32", windows, target_os = "linux", target_vendor = "apple")))]
 mod imp {

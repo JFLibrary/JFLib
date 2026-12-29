@@ -486,7 +486,8 @@ fehlt der Rahmen des Fenstermanagers, bei Wayland läuft xdg-decoration im clien
 ### Browser und Agenten
 
 `--target web` baut dieselbe Oberfläche nach `build/web/NAME/`. Manche Dienste hängen vom Host ab. Frag sie mit
-`plat::capabilities()` ab und benutze asynchrone Web-Anfragen.
+`plat::capabilities()` ab: Es meldet, was dieses System kann, zum Beispiel keine nativen Plugins auf macOS und iOS
+und kein Drucken auf iOS und im Browser. Benutze asynchrone Web-Anfragen.
 
 > **Achtung:** Melde einen Schreibvorgang ins VFS (das virtuelle Dateisystem) nie als dauerhaft gespeichert, bevor
 > seine Fertigmeldung da ist.

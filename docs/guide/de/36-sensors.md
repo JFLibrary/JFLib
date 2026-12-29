@@ -175,7 +175,7 @@ Den Finger beschreibt [Kapitel 37](37-touch.md).
 | Android | `SensorManager` mit etwa 30 Hz, alle fünf Sensoren. Fehlt der Rotationsvektor, kommt der Game-Rotationsvektor zum Einsatz, der kein Norden kennt. |
 | Browser | `devicemotion` und `deviceorientation`, kein Magnetfeld. Die Drehung ist absolut mit `deviceorientationabsolute` oder `webkitCompassHeading` von Safari. |
 | iOS | Core Motion mit 30 Hz. Mit einem Magnetometer ist die Drehung absolut. |
-| Windows, Linux, macOS | `Unavailable`. [ROADMAP.md](../../ROADMAP.md) §1 sagt, was eine native Version nutzen würde. |
+| Windows, Linux, macOS | `Unavailable`. [ROADMAP_2026.md](../../ROADMAP_2026.md) §1 sagt, was eine native Version nutzen würde. |
 
 Im Browser gilt:
 

@@ -336,7 +336,7 @@ liefert also überall dasselbe Ergebnis. Auch Vorschläge entstehen dort sofort.
 Skript das wartende Menü, und `sync` wartet auf den Worker (`apps/spelltest/tests/async.uis`).
 
 Der Leser folgt Hunspell 1.7: Affixe, Komposita, `COMPOUNDRULE` und Regeln zur Groß- und Kleinschreibung. Er wurde mit den
-echten Wörterbüchern de_DE, en_US und en_GB und zwölf weiteren verglichen ([ROADMAP.md](../../ROADMAP.md), 4).
+echten Wörterbüchern de_DE, en_US und en_GB und zwölf weiteren verglichen ([ROADMAP_2026.md](../../ROADMAP_2026.md), 4).
 
 | Test | Prüft |
 |---|---|

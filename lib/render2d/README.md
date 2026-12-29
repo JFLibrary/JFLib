@@ -99,7 +99,8 @@ off again when the device is lost (`detach`): the drawing stays.
 
 The same WGSL shaders run on every path: compiled ahead to SPIR-V for Vulkan and Metal, and handed
 to WebGPU as text in the browser. It has been tested on Vulkan under Windows and Linux, on NVIDIA
-and Intel GPUs, and on WebGPU in Chromium; Android and Apple's Metal have not been tested yet.
+and Intel GPUs, on Metal on an Apple M2, on an Android phone and emulator, and on WebGPU in Chromium
+and Firefox; not on AMD's GPUs, on iOS and in Safari.
 Inside a window it is the content of a `ui.gpu_view` of
 [`jflib-ui`](https://crates.io/crates/jflib-ui): the app connects the two with a `GpuContent` of
 its own. DXF import is not part of it yet.

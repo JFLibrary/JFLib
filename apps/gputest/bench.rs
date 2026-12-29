@@ -85,7 +85,10 @@ pub fn bench() {
                 e.barrier(Access::COPY_WRITE, Access::HOST_READ);
                 let Ok(cmd) = e.finish() else { break };
                 let Ok(id) = dev.queue().submit([cmd]) else { break };
-                let _ = dev.wait(id, 10_000_000_000);
+                if !matches!(dev.wait(id, 60_000_000_000), Ok(true)) {
+                    out("1M compute round trip: the GPU did not finish within 60 s");
+                    return;
+                }
                 let t1 = plat::time_us();
                 let _ = rb.read(0, &mut out_v);
                 read.push(ms_since(t1));

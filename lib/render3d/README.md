@@ -96,8 +96,8 @@ The same WGSL shaders run on every path: compiled ahead to SPIR-V for Vulkan and
 to WebGPU as text in the browser, where each list gets a draw of its own and there are no GPU
 timings. Inside a window, a scene is the content of a `ui.gpu_view` of
 [`jflib-ui`](https://crates.io/crates/jflib-ui), next to the widgets: the app connects the two with
-a `GpuContent` of its own. Not built: an orthographic camera, multisampling, sorting the triangles
-of one blended instance, and shadows of blended materials.
+a `GpuContent` of its own. Not built: multisampling, shadows of point and spot lights, sorting the
+triangles of one blended instance, and shadows of blended materials.
 
 Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::render3d`. All of JFLib's crates share one

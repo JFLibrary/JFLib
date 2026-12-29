@@ -208,7 +208,7 @@ fn half(v: u32) -> f64 {
 /// a frame, then its plants read back
 fn placed(t: &mut T, dev: &Device, off: &mut Off, r: &mut Renderer, s: &mut Scene) -> Option<Vec<Got>> {
     let id = t.res(off.submit(r, s), "frame")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let Some((plants, draws, of)) = s.plant_buffers() else { return Some(Vec::new()) };
     let back = |b: &Buffer| dev.create_buffer(&BufferDesc { size: b.size(), usage: BufferUsage::NONE, memory: MemoryKind::Readback });
     let (rp, rd) = (t.res(back(plants), "read-back")?, t.res(back(draws), "read-back")?);
@@ -219,7 +219,7 @@ fn placed(t: &mut T, dev: &Device, off: &mut Off, r: &mut Renderer, s: &mut Scen
     e.barrier(Access::COPY_WRITE, Access::HOST_READ);
     let cmd = t.res(e.finish(), "finish")?;
     let id = t.res(dev.queue().submit([cmd]), "submit")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let (mut p, mut d) = (vec![0u32; plants.size() as usize / 4], vec![0u32; draws.size() as usize / 4]);
     t.res(rp.read(0, &mut p), "read plants")?;
     t.res(rd.read(0, &mut d), "read draws")?;

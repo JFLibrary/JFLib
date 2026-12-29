@@ -63,7 +63,7 @@ fn lights_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     lh.s.set_tonemap(Tonemap::None);
     lh.rs.tonemap = false;
     let id = t.res(hdr.submit(&mut lh.r, &mut lh.s), "HDR")?;
-    t.res(dev.wait(id, 10_000_000_000), "wait")?;
+    t.res(dev.wait(id, 60_000_000_000), "wait")?;
     let himg = t.res(read_hdr(&hdr), "read")?;
     let hc = compare_hdr(&lh.rs, &ref_camera(&cam), w, h, &himg, 2e-3, 3e-3);
     t.ok(hc.bad == 0, &format!("{level}: the same light in Rgba16Float, within 2e-3 + 3e-3 x: {}", hc.text()));

@@ -1,5 +1,5 @@
 // hostile -- spelltest --test hostile [--only NAME]: crafted dictionaries (what someone could
-// put into config://hunspell) against the spell crate's bounds (docs/ROADMAP.md section 13,
+// put into config://hunspell) against the spell crate's bounds (docs/ROADMAP_2026.md section 13,
 // U11).  Each one is built here in memory: 20 000 empty suffixes that may follow each other,
 // cross products of 3000 x 3000 empty affixes, 3000 prefixes and 20 000 suffixes on every root
 // (the n-gram step's forms), 100 000 ICONV and REP entries, a TRY of 60 000 characters, a KEY

@@ -4,7 +4,7 @@
 Betriebssysteme aufruft. Gefährlich wird `unsafe` dort, wo Daten ankommen, die ein anderes Programm bestimmt: die
 Zwischenablage, Drag and Drop, der Compositor und der X-Server, der Session-Bus, die Agenten-Schnittstelle. Diese
 Seite listet jeden solchen Weg, wie er begrenzt ist, wo das `unsafe` sitzt und was ihn prüft. Stand: Paket U6 aus
-Abschnitt 13 der [ROADMAP](ROADMAP.md), 21.11.2026.
+Abschnitt 13 der [ROADMAP_2026](ROADMAP_2026.md), 21.11.2026.
 
 Das Muster ist überall dasselbe, und die Durchsicht von U6 hat es an jeder Stelle unten nachgeprüft: Ein kleiner
 `unsafe`-Block kopiert die fremden Bytes in einen eigenen Puffer, begrenzt durch die Größe, die das System nennt

@@ -473,6 +473,9 @@ let r = d.end();                                   // 0: unterwegs zum Drucker
 | Android | die Seiten oder das eigene PDF der App gehen bei `end()` als PDF an den `PrintManager` des Systems |
 | macOS, iOS, Browser | noch nicht: `begin` liefert `ERR_UNSUPPORTED`, außer in der Testvariante |
 
+Frag, bevor du es anbietest: `plat::capabilities().supports(plat::CAP_PRINT_PAGES)`. `CAP_PRINT` steht für
+`plat::print`, eine Seite. Das kann macOS, iOS und der Browser nicht.
+
 Unter Android gibt es vor den Seiten keinen Dialog. Er kommt, nachdem `end` zurückgekehrt ist; 0 bedeutet also, dass
 der Dialog den Auftrag hat. Dort wählt der Benutzer einen Drucker oder „Als PDF speichern“, Papier, Kopien und Seiten
 und sieht eine Vorschau. `plat::print` macht dasselbe mit einer Seite.

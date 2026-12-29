@@ -27,6 +27,9 @@ The crates, their dependencies and the library's version come from the Cargo man
                                                                 and parity with asm (both not with --quick); at the end
                                                                 the times (build, scripts, the slowest scripts and apps)
   python build_rs.py test NAME [--test-jobs N]               build one app and run its tests/*.uis
+  python build_rs.py test --quick --shard K/N                the K-th of N parts of the suite (section "shard"): its
+                                                                scripts with their apps, the checks with the first part;
+                                                                .github/workflows/suite.yml runs the parts side by side
   python build_rs.py check [--quick] [--target T]            lint only: the rules, then Clippy over the library
                                                                 (section "clippy"; --quick: the rules alone)
   python build_rs.py new NAME [--kind window|console|tool|service] [--style S] [--title T]
@@ -1777,6 +1780,25 @@ def test_marker_lint():
     return bad
 
 
+# ---------------------------------------------------------------- what scripts open (section "test-prepare")
+# apps/NAME/tests/prepare.py makes the files the app's scripts open and that no script writes itself (jfWord's documents).
+# `test` runs it once before the first script, with the program of the first target it was built for:
+# prepare.py --target T --exe PROGRAM.  When it fails, the suite does, and the scripts still run.
+def prepare_tests(runs):
+    """[(folder, target, app, exe)] -> [(name, output)] of the prepare.py that failed"""
+    fails, seen = [], set()
+    for _, target, name, exe in runs:
+        script = ROOT / "apps" / name / "tests" / "prepare.py"
+        if name in seen or not script.exists():
+            continue
+        seen.add(name)
+        r = subprocess.run([sys.executable, str(script), "--target", target, "--exe", str(exe)], cwd=ROOT, capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+        if r.returncode:
+            fails.append((f"apps/{name}/tests/prepare.py", (r.stdout + r.stderr).strip()))
+    return fails
+
+
 class TestUnit:
     """one script of an app on one target in the suite's pool (section "test-jobs")"""
 
@@ -1795,8 +1817,9 @@ class TestUnit:
         return f"[{self.folder}] {self.app}/{self.script.name}"
 
 
-def test_units(runs, jobs):
-    """[(folder, target, app, exe)] in the suite's order -> (units, pending, only): every script of each app, its
+def test_units(runs, jobs, part=None):
+    """[(folder, target, app, exe)] in the suite's order -> (units, pending, only): every script of each app (part:
+    of those {app: {script file}} alone, section "shard"), its
     locks and the unit before it (section "test-jobs"); pending = how many scripts parity.txt holds back, only = how
     many a "#!only" line keeps off their target"""
     units, skipped, only = [], 0, 0
@@ -1805,6 +1828,8 @@ def test_units(runs, jobs):
         pending = pending_scripts(name)
         prev = None
         for script in sorted((ROOT / "apps" / name / "tests").glob("*.uis")):
+            if part is not None and script.name not in part.get(name, ()):
+                continue
             if script.name in pending:
                 skipped += 1
                 continue
@@ -1834,7 +1859,7 @@ def load_test_times(out):
 def save_test_report(out, units, records, times, started):
     """<out>/test-times.json (each script's last duration, for the order of the next run) and
     <out>/test-report.json (this run: status, exit code, start and end in seconds since the scripts began, the
-    end of a failed script's output)"""
+    end of a failed script's output, the SKIP lines of any)"""
     times = dict(times)
     rows = []
     for u in units:
@@ -1847,6 +1872,9 @@ def save_test_report(out, units, records, times, started):
                          serial=u.serial, locks=sorted(u.locks)))
         if r["status"] == "failed":     # the end of what it wrote, for a look afterwards
             rows[-1]["output"] = r["output"][-6000:]
+        skips = [ln.strip() for ln in r["output"].splitlines() if re.match(r"\s*(\w+: )?SKIP\b", ln)]
+        if skips:                       # what it left out: a script that passes may have tested nothing
+            rows[-1]["skips"] = [ln[:200] for ln in dict.fromkeys(skips)][:5]
     out.mkdir(parents=True, exist_ok=True)
     for name, data in (("test-times.json", dict(sorted(times.items()))), ("test-report.json", rows)):
         tmp = out / f"{name}.{os.getpid()}.tmp"
@@ -2121,6 +2149,56 @@ def suite_checks(exes):
     ]
 
 
+# ---------------------------------------------------------------- the suite in parts (section "shard")
+# test --shard K/N: every script belongs to exactly one of N parts, so N machines share the suite (the workflow
+# suite.yml).  A part builds only the apps it has scripts of.  Scripts that follow one another stay together; those that
+# share nothing (jobs.txt "independent", "#!independent") are dealt out one by one, so an app like render3dtest
+# spreads over several parts.  The parts are of about the same work: the longest first, each to the part with the least so
+# far, a new app there counted with its build (SHARD_BUILD_S).  The seconds come from tools/suite_times.json, written
+# from the reports of a run (tools/ci_summary.py --times); a script that is not in it counts SHARD_SCRIPT_S.  Only the balance
+# depends on them.  The checks beside the scripts (suite_checks) run in the first part, which also has the app they use.
+SHARD_FIRST = ("appimagert",)
+SHARD_TIMES = "tools/suite_times.json"
+SHARD_SCRIPT_S = 1.0
+SHARD_BUILD_S = {"game2": 120.0, "JFDiagrammer": 60.0, "modeltool": 60.0, "render3dtest": 30.0}
+SHARD_BUILD_DEFAULT_S = 10.0
+
+
+def shard_spec(text):
+    """--shard "K/N" -> (K, N), 1 <= K <= N"""
+    m = re.fullmatch(r"(\d+)/(\d+)", text)
+    k, n = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+    if not 1 <= k <= n:
+        raise BuildError(f"--shard {text}: K/N with 1 <= K <= N, such as 2/4")
+    return k, n
+
+
+def shard_parts(names, n, targets):
+    """section "shard": the scripts of the apps in n parts of about the same work -> [{app: {script file}}]; an app
+    without scripts is in one part with none"""
+    try:
+        times = json.loads((ROOT / SHARD_TIMES).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        times = {}
+    items = []                          # (seconds, app, the scripts that stay together)
+    for name in names:
+        rules, chain, alone = app_test_rules(name), [], []
+        for script in sorted((ROOT / "apps" / name / "tests").glob("*.uis")):
+            on = [t for t in targets if script_runs_on(script, t)]
+            sec = max((times.get(t, {}).get(f"{name}/{script.name}", SHARD_SCRIPT_S) for t in on), default=0.0)
+            (alone if rules["independent"] or script_independent(script) else chain).append((sec, script.name))
+        items += [(sec, name, [f]) for sec, f in alone]
+        if chain or not alone:
+            items.append((sum(sec for sec, _ in chain), name, [f for _, f in chain]))
+    parts, load = [{} for _ in range(n)], [0.0] * n
+    for sec, name, files in sorted(items, key=lambda x: (x[1] not in SHARD_FIRST, -x[0], x[1], x[2])):
+        cost = [ld + (0.0 if name in p else SHARD_BUILD_S.get(name, SHARD_BUILD_DEFAULT_S)) for p, ld in zip(parts, load)]
+        i = 0 if name in SHARD_FIRST else cost.index(min(cost))
+        load[i] = cost[i] + sec
+        parts[i].setdefault(name, set()).update(files)
+    return parts
+
+
 def print_failure(tag, record):
     """a failed script as the suite shows it: the line and the lines of its output that tell why (FAIL_LINES)"""
     lines = [f"FAIL {tag} (exit {record['exit_code']})"]
@@ -2128,25 +2206,37 @@ def print_failure(tag, record):
     print("\n".join(lines), flush=True)
 
 
-def run_tests(builders, out, quick, jobs=1):
+def run_tests(builders, out, quick, jobs=1, shard=None):
+    """the suite over every app; shard (K, N): that part of it (section "shard")"""
     fails = []
+    names, part = apps(), None
+    if shard:
+        part = shard_parts([n for n in names if any(b.target in app_targets(n) for b in builders)], shard[1],
+                           [b.target for b in builders])[shard[0] - 1]
+        names = sorted(part)
+        print(f"part {shard[0]} of {shard[1]}: " + ", ".join(f"{n} ({len(part[n])})" for n in names), flush=True)
     t0 = time.monotonic()
-    exes = {(b.target, n): exe for b, n, exe in build_apps(builders, apps())}
+    exes = {(b.target, n): exe for b, n, exe in build_apps(builders, names)}
     t_build = time.monotonic() - t0
     # the checks after the scripts start now, beside them (section "test-jobs"); with one job after them
-    checks = suite_checks(exes)
+    checks = suite_checks(exes) if not shard or shard[0] == 1 else []
     check_pool = ThreadPoolExecutor(SUITE_CHECKS_JOBS if jobs > 1 else 1)
     t1 = time.monotonic()
     check_runs = [check_pool.submit(run) for run, _ in checks] if jobs > 1 else None
-    runs = [(b.folder, b.target, name, exes[(b.target, name)]) for b in builders for name in apps()
+    runs = [(b.folder, b.target, name, exes[(b.target, name)]) for b in builders for name in names
             if exes[(b.target, name)] is not None]
-    units, skipped, only = test_units(runs, jobs)
+    for name, text in prepare_tests(runs):
+        fails.append(name)
+        print(f"FAIL {name}\n{text}", flush=True)
+    script_fails = []
+    units, skipped, only = test_units(runs, jobs, part)
     times = load_test_times(out)
     printing = threading.Lock()
 
     def report(u, record):
         if record["status"] == "failed":
             with printing:
+                script_fails.append(u.tag)
                 fails.append(u.tag)
                 print_failure(u.tag, record)
 
@@ -2154,7 +2244,7 @@ def run_tests(builders, out, quick, jobs=1):
     t_scripts = time.monotonic() - t1
     save_test_report(out, units, records, times, t1)
     total = len(units)
-    print(f"{total - len(fails)} of {total} scripts passed" + (f" ({skipped} pending)" if skipped else "")
+    print(f"{total - len(script_fails)} of {total} scripts passed" + (f" ({skipped} pending)" if skipped else "")
           + (f" ({only} skipped: #!only)" if only else ""))
     # what only runs on a device (G4c): the serial of a device or emulator in jfgui_TEST_ANDROID, its builds
     # with `app androidGallery|gputest|coretest|asynctest --target android` (jfWord: with
@@ -2227,6 +2317,9 @@ def run_app_suite(builders, name, jobs=1):
             print(f"[{b.folder}] {name}: not built for this target (apps/{name}/TARGETS)")
             continue
         runs.append((b.folder, "ios-sim" if getattr(b, "ios_sim", False) else b.target, name, exe))
+    prepared = prepare_tests(runs)
+    for script, text in prepared:
+        print(f"FAIL {script}\n{text}", flush=True)
     units, _, only = test_units(runs, jobs)
     out = builders[0].out if builders else ROOT / "build"
     times = load_test_times(out)
@@ -2244,7 +2337,7 @@ def run_app_suite(builders, name, jobs=1):
     records = run_test_units(order_test_units(units, times, jobs), jobs, report)
     save_test_report(out, units, records, times, t1)
     print(f"{len(units) - len(fails)} of {len(units)} scripts passed" + (f" ({only} skipped: #!only)" if only else ""))
-    return not fails
+    return not fails and not prepared
 
 
 # ---------------------------------------------------------------- new, api-diff, changelog, release
@@ -2643,6 +2736,8 @@ def main():
     ap.add_argument("--test-monitor", metavar="N",
                     help="test: the monitor the real windows open on (section test-jobs; default jfgui_SUITE_MONITOR, "
                          "else the primary one; Windows: \\\\.\\DISPLAYN)")
+    ap.add_argument("--shard", metavar="K/N",
+                    help="test --quick: only the K-th of N parts of the suite, for N machines side by side (section shard)")
     ap.add_argument("--quick", action="store_true",
                     help="test: without the crates' acceptance test and parity with asm; check: the rules alone, no Clippy")
     ap.add_argument("--bin", help="run: one of the app's further executables (apps/NAME/BINS)")
@@ -2664,6 +2759,14 @@ def main():
     ap.add_argument("--unused", action="store_true", help="i18n: list the unused rows of every app")
     a = ap.parse_args(argv)
     set_static_ui(a.static)                         # section "glibc"
+    try:
+        shard = shard_spec(a.shard) if a.shard else None
+    except BuildError as e:
+        print(e)
+        return 1
+    if shard and (a.cmd != "test" or a.name or not a.quick):
+        print("--shard: a part of the whole quick suite (python build_rs.py test --quick --shard K/N)")
+        return 1
     if a.arch == "aarch64" and (a.cmd == "watch" or a.cmd == "test" and not a.name):
         print(f"{a.cmd}: not for --arch {a.arch} (docs/ARM64.md: qemu-aarch64 starts static programs only, the whole suite runs in the ARM64 VM); "
               f"one app: python build_rs.py test coretest --target linux --arch {a.arch}")
@@ -2769,7 +2872,7 @@ def main():
             mon = test_desktop_env(a.test_monitor)
             print(f"test: real windows without the keyboard, on {f'monitor {mon}' if mon else 'the primary monitor'} "
                   "(--test-monitor N, jfgui_SUITE_MONITOR)", flush=True)
-            ok = run_app_suite(builders, a.name, jobs) if a.name else run_tests(builders, out, a.quick, jobs)
+            ok = run_app_suite(builders, a.name, jobs) if a.name else run_tests(builders, out, a.quick, jobs, shard)
             print(f"test: {'ok' if ok else 'FAILED'} ({time.perf_counter() - t0:.1f} s)")
             return 0 if ok else 1
     except BuildError as e:
