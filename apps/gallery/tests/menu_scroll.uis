@@ -7,7 +7,8 @@ wait 100
 click menu:"Datei"
 wait 400
 expect menuitem:"Neu" rect 8 4 276 32
-# the frame (4 .. 300) goes on right of the thumb
+# the thumb (293 .. 295, near the top) is there, the frame (4 .. 300) goes on right of it
+expect pixel 294 40 #8A8A8A
 expect pixel 290 110 #F9F9F9
 expect pixel 297 110 #F9F9F9
 key esc

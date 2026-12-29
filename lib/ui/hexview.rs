@@ -197,10 +197,11 @@ impl Ui {
         if self.wp.lay.next_w == 0 && self.wp.lay.next_h == 0 && self.wp.lay.next_rect_set == 0 {
             self.next_size(-1, -1);
         }
-        let vev = self.scr_open(id, SC_V | SCR_F_LIST, HB_FOCUS);
+        let sf = SC_V | SCR_F_LIST;
+        let vev = self.scr_open(id, sf, HB_FOCUS);
         let (_, vr) = self.scr_view();
         let pad = self.dp(8);
-        let room = self.scr_room(SC_V);
+        let room = self.scr_room(sf);
         let wide = Cells { od, cols: 16, adv };
         let cols = if st.cols > 0 {
             st.cols as i32

@@ -8,6 +8,8 @@ wait 50
 click "Simulation"
 wait 200
 expect #31100 rect 50 354 1104 120
+# the rows' box (part 3 of the view), their hit box: it ends before the bar's room
+expect #2147732451 rect 62 354 1092 120
 expect text:"0000" rect 70 354 * *
 expect text:"0050" rect 70 454 * *
 expect_nowarn

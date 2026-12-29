@@ -209,7 +209,8 @@ impl Ui {
         self.box_begin(part(id, 0), BOX_V, 0);
         let outer = self.box_rect();
         // the columns end where the rows do: before the room of their scroll bar (list.rs)
-        let avail = (outer[2] - self.scr_room(SC_V)).max(0);
+        let sf = SC_V | SCR_F_LIST;
+        let avail = (outer[2] - self.scr_room(sf)).max(0);
         // column geometry: user widths, the fill column takes what is left
         if st.widths.len() != cols.len() {
             st.widths.resize(cols.len(), 0);
@@ -303,7 +304,7 @@ impl Ui {
         if let Some(c) = st.cur.and_then(|k| keys.iter().position(|&x| x == k)) {
             self.kb_ctx_redirect(id, id.wrapping_add(1).wrapping_add(c as u32));
         }
-        let vev = self.scr_open(id, SC_V | SCR_F_LIST, HB_FOCUS | HB_OWNKEYS);
+        let vev = self.scr_open(id, sf, HB_FOCUS | HB_OWNKEYS);
         let count = keys.len() as i32;
         st.f = GridFrame {
             id,
