@@ -1005,10 +1005,30 @@ fn goodbye(t: &mut T) {
     t.eq("ask: queries at ~0, 1 s and 3 s", qs, 3);
 }
 
+/// macOS 15's Local Network privacy: a program that was not started from a terminal and that nobody allowed may
+/// send nothing to the link ("no route to host"), and no program can ask whether it may (Apple's TN3179).  On
+/// GitHub's Macs nobody can allow it; root may, so apple.yml runs this part as root
+fn kept_out() -> Option<plat::net::NetError> {
+    use plat::net::{NetErrorKind, UdpSocket, MDNS_PORT, MDNS_V4};
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    let ifs = netio::mdns::link_interfaces();
+    let i = ifs.iter().find(|i| i.ipv4().is_some())?;
+    let s = UdpSocket::bind(&SocketAddr::new(IpAddr::UNSPECIFIED_V4, 0)).ok()?;
+    s.set_multicast_interface(i).ok()?;
+    let q = query(1, &[("jfarrival.local", TYPE_A, CLASS_IN)], Vec::new(), Vec::new()).to_bytes();
+    s.send_to(&q, &SocketAddr::new(MDNS_V4, MDNS_PORT)).err().filter(|e| e.kind == NetErrorKind::Unreachable)
+}
+
 /// on the real link: a Responder of this process found by one-shot queries and by a Browser
 fn live(t: &mut T) {
     if netio::mdns::link_interfaces().is_empty() {
         plat::write_stdout(b"SKIP mdns: live: no interface that is up and can multicast\n");
+        return;
+    }
+    if let Some(e) = kept_out() {
+        plat::write_stdout(format!("SKIP mdns: live: macOS keeps this program from the local network ({e}): allow it in the system settings, or run coretest --only mdns as root\n").as_bytes());
         return;
     }
     let tag = plat::random_u64() % 100_000;

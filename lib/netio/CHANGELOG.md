@@ -27,6 +27,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - SSH: `ssh::Transport` (the hand-rolled transport, a server side for tests) is gone: a server is netpkt::ssh::Core::server; `W` and `R` are netpkt's (`R::skip` gives the bytes); a later key exchange that shows another host key is refused whatever the rule
 
+### Fixed
+
+- HTTP/3 of a `Client`: a server silent over QUIC is remembered also when its name has a second address nothing can be sent to (IPv6 where only IPv4 is): that address's share of `connect_ms` goes to the silent one. Every request to such a name waited half of `connect_ms` before it went over TCP
+- HTTP/3 of a `Client`: a server silent over QUIC is remembered also where the system ends waits late (macOS puts timers together, some 75 ms): that time counts as the server's. An attempt that ran out goes on beside the next address's: a server slower than its address's share of `connect_ms` is not taken for a silent one, its answer counts
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

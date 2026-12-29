@@ -30,8 +30,9 @@
 //             WSARecvMsg (Windows)
 //   interfaces() -> [Interface { index, name, up, loopback, multicast, addrs: [(ip, prefix)] }]
 //             Windows GetAdaptersAddresses (FriendlyName, OnLinkPrefixLength); Linux and
-//             Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, /proc/net/if_inet6; Apple
-//             getifaddrs.  Interface::on_link(ip, scope), ipv4(); in_prefix(ip, net, len)
+//             Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, IPv6 from /proc/net/if_inet6
+//             (Linux) and Bionic's getifaddrs (Android); Apple getifaddrs.
+//             Interface::on_link(ip, scope), ipv4(); in_prefix(ip, net, len)
 //   MDNS_PORT, MDNS_V4, MDNS_V6, is_mdns_group(addr): mDNS's port and groups
 //   UnixListener::bind(path) / accept() / accept_timeout(ms); connect_unix(path, timeout_ms)
 //             (bind removes only a socket file nobody listens on; the drop only its own)
@@ -49,11 +50,12 @@
 // page's WebSocket through the JS host, net.connect checked on the URL's host and port).
 //
 // Android (docs/ANDROID.md AN2) takes the Linux sockets with rt::kernel's numbers, names through
-// Bionic's getaddrinfo (there is no /etc/resolv.conf), interfaces without netlink and without MAC
-// addresses.  An app whose manifest lacks android.permission.INTERNET gets no IPv4 or IPv6 socket:
-// socket() answers EACCES where the kernel checks the group inet, EPERM where netd's eBPF program
-// checks (Android 15 on the emulator).  Either becomes NetErrorKind::Denied with that code and a
-// word on the manifest (NetError::no_internet; a lookup that fails checks for it as well).
+// Bionic's getaddrinfo (there is no /etc/resolv.conf), interfaces without netlink of our own (the IPv6
+// addresses through Bionic's getifaddrs) and without MAC addresses.  An app whose manifest lacks
+// android.permission.INTERNET gets no IPv4 or IPv6 socket: socket() answers EACCES where the kernel
+// checks the group inet, EPERM where netd's eBPF program checks (Android 15 on the emulator).
+// Either becomes NetErrorKind::Denied with that code and a word on the manifest
+// (NetError::no_internet; a lookup that fails checks for it as well).
 //
 // The app's permissions (policy.rs, net.connect / net.listen) are checked before connect,
 // bind, send_to and a name lookup; Unix sockets follow the file rules (fs.write on the path).
@@ -1050,8 +1052,7 @@ mod sys {
         (r == 0).then(|| u32::from_ne_bytes([req[16], req[17], req[18], req[19]]))
     }
 
-    /// IPv4: SIOCGIFCONF (struct ifreq of 40 bytes: the name, a sockaddr_in); IPv6:
-    /// /proc/net/if_inet6 ("address index prefix scope flags name", scope 0x20 = link-local)
+    /// IPv4: SIOCGIFCONF (struct ifreq of 40 bytes: the name, a sockaddr_in); IPv6: inet6
     pub fn local_addrs() -> alloc::vec::Vec<super::SocketAddr> {
         let mut out = alloc::vec::Vec::new();
         if let Ok(s) = socket(AF_INET, 2, 0) {
@@ -1071,21 +1072,83 @@ mod sys {
                 }
             }
         }
-        // (Android: an app may not read /proc/net since Android 10; then its IPv6 addresses stay unknown)
+        for i in inet6() {
+            out.push(super::SocketAddr::with_scope(super::IpAddr::V6(i.addr), 0, if i.link { i.index } else { 0 }));
+        }
+        out
+    }
+
+    /// an IPv6 address of an interface
+    struct Inet6 {
+        name: alloc::string::String,
+        index: u32,
+        addr: [u8; 16],
+        prefix: u8,
+        /// a link-local one
+        link: bool,
+    }
+
+    /// /proc/net/if_inet6 ("address index prefix scope flags name", scope 0x20 = link-local)
+    #[cfg(target_os = "linux")]
+    fn inet6() -> alloc::vec::Vec<Inet6> {
         let text = sys_file("/proc/net/if_inet6").unwrap_or_default();
+        let mut out = alloc::vec::Vec::new();
         for line in core::str::from_utf8(&text).unwrap_or("").lines() {
             let f: alloc::vec::Vec<&str> = line.split_whitespace().collect();
             if f.len() < 6 || f[0].len() != 32 {
                 continue;
             }
-            let mut a = [0u8; 16];
-            if (0..16).any(|i| u8::from_str_radix(&f[0][2 * i..2 * i + 2], 16).map(|v| a[i] = v).is_err()) {
+            let mut addr = [0u8; 16];
+            if (0..16).any(|i| u8::from_str_radix(&f[0][2 * i..2 * i + 2], 16).map(|v| addr[i] = v).is_err()) {
                 continue;
             }
-            let idx = u32::from_str_radix(f[1], 16).unwrap_or(0);
-            let link = u32::from_str_radix(f[3], 16).unwrap_or(0) == 0x20;
-            out.push(super::SocketAddr::with_scope(super::IpAddr::V6(a), 0, if link { idx } else { 0 }));
+            out.push(Inet6 {
+                name: f[5].into(),
+                index: u32::from_str_radix(f[1], 16).unwrap_or(0),
+                addr,
+                prefix: u8::from_str_radix(f[2], 16).unwrap_or(128).min(128),
+                link: u32::from_str_radix(f[3], 16).unwrap_or(0) == 0x20,
+            });
         }
+        out
+    }
+
+    /// Bionic's getifaddrs: an app may not read /proc/net since Android 10, but it may ask this
+    #[cfg(target_os = "android")]
+    fn inet6() -> alloc::vec::Vec<Inet6> {
+        let mut out = alloc::vec::Vec::new();
+        let mut list: *mut IfAddrs = core::ptr::null_mut();
+        // SAFETY: getifaddrs fills list, freed below.
+        if unsafe { getifaddrs(&mut list) } != 0 {
+            return out;
+        }
+        // the address of a sockaddr_in6 (family, port, flowinfo, 16 bytes, scope), None: of another family
+        let in6 = |a: *const u8| -> Option<([u8; 16], u32)> {
+            // SAFETY: a sockaddr begins with its family; one of AF_INET6 has 28 bytes.
+            unsafe {
+                if a.is_null() || (a as *const u16).read_unaligned() != AF_INET6 as u16 {
+                    return None;
+                }
+                Some(((a.add(8) as *const [u8; 16]).read_unaligned(), (a.add(24) as *const u32).read_unaligned()))
+            }
+        };
+        let mut p = list;
+        while !p.is_null() {
+            // SAFETY: p walks the list getifaddrs returned; its names are NUL-terminated.
+            let (e, name) = unsafe { (&*p, if (*p).name.is_null() { None } else { core::ffi::CStr::from_ptr((*p).name).to_str().ok() }) };
+            if let (Some((addr, scope)), Some(name)) = (in6(e.addr), name) {
+                out.push(Inet6 {
+                    name: name.into(),
+                    index: if scope != 0 { scope } else { if_index(name).unwrap_or(0) },
+                    addr,
+                    prefix: in6(e.netmask).map_or(128, |(m, _)| u128::from_be_bytes(m).leading_ones() as u8),
+                    link: addr[0] == 0xfe && addr[1] & 0xc0 == 0x80,
+                });
+            }
+            p = e.next;
+        }
+        // SAFETY: the list from getifaddrs, freed once.
+        unsafe { freeifaddrs(list) };
         out
     }
 
@@ -1144,8 +1207,8 @@ mod sys {
         })
     }
 
-    /// the interfaces: IPv4 addresses of SIOCGIFCONF with SIOCGIFNETMASK, IPv6 ones of
-    /// /proc/net/if_inet6 with their prefix, SIOCGIFFLAGS and the index of each
+    /// the interfaces: IPv4 addresses of SIOCGIFCONF with SIOCGIFNETMASK, IPv6 ones (inet6) with
+    /// their prefix, SIOCGIFFLAGS and the index of each
     pub fn interfaces() -> alloc::vec::Vec<super::Interface> {
         let mut out: alloc::vec::Vec<super::Interface> = alloc::vec::Vec::new();
         let Ok(s) = socket(AF_INET, 2, 0) else { return out };
@@ -1167,19 +1230,10 @@ mod sys {
                 super::Interface::entry(&mut out, name).addrs.push((super::IpAddr::V4([req[20], req[21], req[22], req[23]]), mask));
             }
         }
-        let text = sys_file("/proc/net/if_inet6").unwrap_or_default();
-        for line in core::str::from_utf8(&text).unwrap_or("").lines() {
-            let f: alloc::vec::Vec<&str> = line.split_whitespace().collect();
-            if f.len() < 6 || f[0].len() != 32 {
-                continue;
-            }
-            let mut a = [0u8; 16];
-            if (0..16).any(|i| u8::from_str_radix(&f[0][2 * i..2 * i + 2], 16).map(|v| a[i] = v).is_err()) {
-                continue;
-            }
-            let e = super::Interface::entry(&mut out, f[5]);
-            e.index = u32::from_str_radix(f[1], 16).unwrap_or(0);
-            e.addrs.push((super::IpAddr::V6(a), u8::from_str_radix(f[2], 16).unwrap_or(128).min(128)));
+        for i in inet6() {
+            let e = super::Interface::entry(&mut out, &i.name);
+            e.index = i.index;
+            e.addrs.push((super::IpAddr::V6(i.addr), i.prefix));
         }
         for i in out.iter_mut() {
             if let Some(o) = if_ioctl(s, SIOCGIFFLAGS, i.name.as_bytes()) {
@@ -1395,9 +1449,24 @@ mod sys {
         next: *mut AddrInfo,
     }
 
+    // Bionic's struct ifaddrs (netmask: a sockaddr of the address's family)
+    #[cfg(target_os = "android")]
+    #[repr(C)]
+    struct IfAddrs {
+        next: *mut IfAddrs,
+        name: *const core::ffi::c_char,
+        flags: u32,
+        addr: *const u8,
+        netmask: *const u8,
+        dst: *const u8,
+        data: *const u8,
+    }
+
     #[cfg(target_os = "android")]
     #[link(name = "c")]
     unsafe extern "C" {
+        fn getifaddrs(out: *mut *mut IfAddrs) -> i32;
+        fn freeifaddrs(list: *mut IfAddrs);
         fn getaddrinfo(host: *const core::ffi::c_char, service: *const core::ffi::c_char, hints: *const AddrInfo, res: *mut *mut AddrInfo) -> i32;
         fn freeaddrinfo(res: *mut AddrInfo);
     }

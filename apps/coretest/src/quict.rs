@@ -3477,7 +3477,7 @@ fn two_ports(server: plat::net::SocketAddr) -> Option<(plat::net::SocketAddr, Ar
     Some((at, seen, halt, th))
 }
 
-/// 40 KB by write_all (timeout_ms 500, a send buffer of 4 KB) to a peer with a window of 8 KB that reads
+/// 80 KB by write_all (timeout_ms 1500, a send buffer of 4 KB) to a peer with a window of 8 KB that reads
 /// 4 KB each 150 ms, or nothing -> its result and how long it took in ms
 fn slow_reader(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<(), netio::quic::QuicError>, u64)> {
     use core::sync::atomic::{AtomicBool, Ordering::SeqCst};
@@ -3500,14 +3500,14 @@ fn slow_reader(p: &crate::tlst::Pki, steady: bool) -> Option<(Result<(), netio::
         }
     }));
     let mut o = netio::quic::Options::default();
-    o.timeout_ms = 500;
+    o.timeout_ms = 1500;
     o.connect_ms = 5000;
     o.quic.send_buffer = 4096;
     let tls = netio::tls::ClientConfig { alpn: alloc::vec![String::from("hq-interop")], ..netio::tls::ClientConfig::new(netio::tls::Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost") };
     let r = netio::quic::Connection::connect(&addr, tls, o).ok().and_then(|c| {
         let id = c.open(true).ok()?;
         let t0 = plat::time_us();
-        let r = c.write_all(id, &alloc::vec![7u8; 40_000]);
+        let r = c.write_all(id, &alloc::vec![7u8; 80_000]);
         let ms = (plat::time_us() - t0) / 1000;
         let _ = c.finish(id);
         Some((r, ms))
@@ -3813,14 +3813,14 @@ pub fn netio_part(t: &mut T) {
     // one socket serves one address: a preferred one is refused, not offered to nobody's answer
     let opts = { let mut o = Options::default(); o.quic.preferred_address = Some((Some(([127, 0, 0, 1], 4434)), None)); o };
     t.check("quic netio: a server refuses a preferred address it would not serve", hq_server(0, &p, opts).is_none());
-    // a body the peer takes slowly (4 KB each 150 ms, 40 KB in all, timeout_ms 500): each piece the
-    // stream takes gives write_all the whole time again; a peer that takes nothing ends it
+    // a body the peer takes slowly (4 KB each 150 ms, 80 KB in all, timeout_ms 1500: a system may end each of
+    // those waits 100 ms late): each piece the stream takes gives write_all the whole time again; a peer that takes nothing ends it
     for steady in [true, false] {
         let r = slow_reader(&p, steady);
         if steady {
-            t.check(&format!("quic netio: write_all goes on as long as the stream takes some ({r:?})"), matches!(r, Some((Ok(()), ms)) if ms > 600));
+            t.check(&format!("quic netio: write_all goes on as long as the stream takes some ({r:?})"), matches!(r, Some((Ok(()), ms)) if ms > 1700));
         } else {
-            t.check(&format!("quic netio: ... and ends timeout_ms after it took the last ({r:?})"), matches!(r, Some((Err(netio::quic::QuicError::TimedOut), ms)) if (400..2500).contains(&ms)));
+            t.check(&format!("quic netio: ... and ends timeout_ms after it took the last ({r:?})"), matches!(r, Some((Err(netio::quic::QuicError::TimedOut), ms)) if (1400..4500).contains(&ms)));
         }
     }
     // a server with Retry

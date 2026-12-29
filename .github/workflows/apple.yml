@@ -61,6 +61,13 @@ jobs:
       - name: coretest (the foundation's self-checks)
         if: ${{ !cancelled() }}
         run: python build_rs.py test coretest --target mac
+      # macOS 15 lets what the runner starts send nothing to the local network, and nobody can allow it here
+      # (actions/runner-images#10924): coretest skips those checks above, root may (Apple's TN3179)
+      - name: coretest's mDNS checks on the real link, as root
+        if: ${{ !cancelled() }}
+        run: |
+          sudo build/mac/coretest --only mdns | tee mdns.txt
+          if grep -q "SKIP mdns: live" mdns.txt; then echo "checks on the link were left out (SKIP above)"; exit 1; fi
       - name: gallery's scripts
         if: ${{ !cancelled() }}
         run: python build_rs.py test gallery --target mac
@@ -121,6 +128,13 @@ jobs:
       - name: coretest (the foundation's self-checks)
         if: ${{ !cancelled() }}
         run: python build_rs.py test coretest --target mac --arch x86_64
+      # macOS 15 lets what the runner starts send nothing to the local network, and nobody can allow it here
+      # (actions/runner-images#10924): coretest skips those checks above, root may (Apple's TN3179)
+      - name: coretest's mDNS checks on the real link, as root
+        if: ${{ !cancelled() }}
+        run: |
+          sudo build/mac-x86_64/coretest --only mdns | tee mdns.txt
+          if grep -q "SKIP mdns: live" mdns.txt; then echo "checks on the link were left out (SKIP above)"; exit 1; fi
       - name: gallery's scripts
         if: ${{ !cancelled() }}
         run: python build_rs.py test gallery --target mac --arch x86_64

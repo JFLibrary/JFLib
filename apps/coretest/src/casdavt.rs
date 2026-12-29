@@ -427,7 +427,10 @@ fn locks(t: &mut T, srv: &DavSrv) {
     // a renewal of the server's lock answered 503 is tried again only within lost_ms: one more
     // LOCK after it might keep the server's lock for another timeout
     let pr = "repos/lockbusy";
-    let slow = DavStore::new(dav(srv, PASSWORD, Retry { attempts: 3, first_ms: 1000, max_ms: 1000 }), pr).with_lock(DavLock::Server).with_lock_times(short());
+    // (the second comes some 1100 ms after the last granted one, the third would come after 2100: between them
+    // lies lost_ms, far enough from both for a slow computer)
+    let times = LockTimes { stale_s: 4, lost_ms: 1900, ..short() };
+    let slow = DavStore::new(dav(srv, PASSWORD, Retry { attempts: 3, first_ms: 1000, max_ms: 1000 }), pr).with_lock(DavLock::Server).with_lock_times(times);
     let g = slow.lock();
     let before = srv.lock_renewals();
     srv.sticky(Fault::LockBusy);
