@@ -433,6 +433,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **ui:** `ui.vt` and `VtState`: the screen of a terminal for real programs (a shell, vim, top), xterm's control sequences with 256 and RGB colours, the second screen, scrolling regions, mouse and bracketed paste, a scrollback that wraps anew at another width, wide characters, links; selecting, copying, search, Ctrl+click (`VtEv::Open`). `apps/termtest/tests/vt_ref.py` compares it with tmux
 - **rt:** `os::SYS_PIDFD_OPEN` (x86-64 and ARM64)
 - **ui:** `CompItem::back`, `CompItem::after` and `CompItem::edits`: a completion item may replace bytes before the list's start (a CSS name with `-`), which count as typed, say where what it replaces ends, and bring changes elsewhere (an import), one undo step with the item. Code that writes out every field of `CompItem` needs `..CompItem::default()`
+- **Tests:** agenttest: who has standard output is checked with `--agent-mcp` too, for what an app prints after the last request (UIC_EXIT), and with `--script` and `--shot`, which keep printing to stdout
 
 ### Changed
 
