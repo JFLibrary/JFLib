@@ -896,7 +896,9 @@ fn locks(t: &mut T, srv: &S3Srv) {
     let k = lock_keys(srv, p);
     t.check(&format!("lost: no refresh for longer than lost_ms: InUse, also with the server back ({} lock objects)", k.len()), g.is_ok() && matches!(a.put(Kind::Snapshot, "w4", b"4"), Err(CasError::InUse)));
     drop(g);
-    // (its object could not be removed while the server was down: it goes stale)
+    // (its object could not be removed while the server was down: it goes stale; when the loss was seen late,
+    // with the server back, it is gone)
+    let k = lock_keys(srv, p);
     t.check("lost: its lock object keeps the next holder out until it is stale", k.is_empty() || matches!(s3(srv, p).lock(), Err(CasError::InUse)));
     for key in &k {
         srv.age(key, 1900);
