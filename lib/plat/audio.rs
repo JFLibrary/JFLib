@@ -78,6 +78,8 @@ mod vorbis;
 mod capture;
 
 pub use capture::{Capture, CaptureConfig, CaptureState, capture_available};
+#[doc(hidden)]
+pub use capture::CaptureSilence;
 use dsp::{Resampler, Ring};
 
 /// the default beep (Windows ".Default", freedesktop "bell")

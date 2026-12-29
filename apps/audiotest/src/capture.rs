@@ -164,21 +164,28 @@ fn wav(t: &mut T) {
 }
 
 /// the UI's headless runs hear silence before anything else asked for a dry run (no jfgui_AUDIO_*, no ui.beep), and
-/// jfgui_AUDIO_INPUT still names more; a Stream goes to the real output all the same.  On Linux only: $PULSE_SERVER
-/// names a server that is not there, so a run that wants the device gets Unavailable and no microphone is opened
+/// jfgui_AUDIO_INPUT still names more, the device too; nothing but the microphone changes: a Stream and sound() go to
+/// the real output (sound() in a dry run says true and prints a line, which --agent-json's stdout cannot have).  On
+/// Linux only: $PULSE_SERVER names a server that is not there, so a run that wants the device gets Unavailable and no
+/// microphone is opened
 #[cfg(target_os = "linux")]
 fn headless(t: &mut T) {
     use alloc::rc::Rc;
     use alloc::string::String;
     use core::cell::RefCell;
 
-    /// opens a capture and a stream in App::init: what each of them got
+    fn mic() -> String {
+        Capture::open(&CaptureConfig::new(48_000, 1)).map_or_else(|e| format!("{e:?}"), |c| c.device())
+    }
+    /// opens a capture and a stream in App::init and plays a system sound: what each of them got; then a capture again
+    /// after what ui.beep of a window in the same process does
     #[derive(Clone, Default)]
-    struct Opens(Rc<RefCell<(String, Option<AudioError>)>>);
+    struct Opens(Rc<RefCell<(String, Option<AudioError>, bool, String)>>);
     impl ui::App for Opens {
         fn init(&mut self, _ui: &mut ui::Ui) -> bool {
-            let mic = Capture::open(&CaptureConfig::new(48_000, 1)).map_or_else(|e| format!("{e:?}"), |c| c.device());
-            *self.0.borrow_mut() = (mic, audio::Stream::open(&audio::Config::new(48_000, 2)).err());
+            let got = (mic(), audio::Stream::open(&audio::Config::new(48_000, 2)).err(), audio::sound(audio::SOUND_INFO));
+            audio::set_dry_run(false);
+            *self.0.borrow_mut() = (got.0, got.1, got.2, mic());
             true
         }
         fn frame(&mut self, _ui: &mut ui::Ui) {}
@@ -188,20 +195,26 @@ fn headless(t: &mut T) {
     let saved = names.map(plat::env);
     plat::setenv(names[0], Some("unix:/nonexistent/pulse"));
     plat::setenv(names[1], None);
-    for (input, want) in [(None, "silence"), (Some("tone"), "tone")] {
+    for (input, want) in [(None, "silence"), (Some("tone"), "tone"), (Some("device"), "Unavailable")] {
         plat::setenv(names[2], input);
-        let mut check = |what: &str, run: &dyn Fn(Opens) -> bool| {
+        let check = |t: &mut T, what: &str, run: &dyn Fn(Opens) -> bool| {
             audio::set_dry_run(false);
             let app = Opens::default();
             let ran = run(app.clone());
-            let (mic, stream) = app.0.take();
-            t.check(ran && mic == want, &format!("capture: {what}, jfgui_AUDIO_INPUT {input:?}: hears {mic:?}"));
-            t.check(stream == Some(AudioError::Unavailable), &format!("capture: {what}: a Stream still asks for the output ({stream:?})"));
+            let (heard, stream, sound, later) = app.0.take();
+            t.check(ran && heard == want, &format!("capture: {what}, jfgui_AUDIO_INPUT {input:?}: hears {heard:?}"));
+            t.check(stream == Some(AudioError::Unavailable) && !sound, &format!("capture: {what}: a Stream and sound() still ask for the output ({stream:?}, {sound})"));
+            t.check(later == want, &format!("capture: {what}: ... also after a window's ui.beep ({later:?})"));
         };
-        check("ui::Runtime::new", &|app| ui::Runtime::new(&crate::DESC, app, &style::STYLE).is_ok());
-        // (this program's own --script, which has comments only; without one ui::run would open a window)
+        check(t, "ui::Runtime::new", &|app| ui::Runtime::new(&crate::DESC, app, &style::STYLE).is_ok());
+        if input.is_none() {
+            let after = mic();
+            t.check(after == "Unavailable", &format!("capture: the runtime is gone: the device again ({after:?})"));
+        }
+        // (this program's own --script, which has comments only; without one ui::run would open a window.  Its silence
+        // stays: the first turn, without an input, comes before it)
         if plat::arg_value("--script").is_some() {
-            check("ui::run --script", &|mut app| ui::run(&crate::DESC, &mut app, &style::STYLE) == 0);
+            check(t, "ui::run --script", &|mut app| ui::run(&crate::DESC, &mut app, &style::STYLE) == 0);
         }
     }
     if plat::arg_value("--script").is_none() {

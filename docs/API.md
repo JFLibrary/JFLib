@@ -461,8 +461,8 @@ event carries its window (Event::win).
 - **`fn new(desc: &AppDesc, app: impl App + 'static, style: &'static dyn Style) -> Result<Self, i32>`**
   Initialize a headless surface with the normal command-line/theme configuration.
   `Err(2)` means application initialization or framebuffer allocation failed.
-  Like every headless run it turns `plat::audio`'s dry run on, for the whole process: the
-  system's sounds are only printed, a `Capture` hears silence instead of the microphone.
+  As in every headless run a `plat::audio::Capture` hears silence instead of the microphone: any
+  that opens in this process while the runtime lives (jfgui_AUDIO_INPUT names something else).
 - **`fn step(&mut self, now_ms: u32, events: &[Event]) -> bool`**
   Apply input edges and due timers, then render if required. False means closed.
   Time is milliseconds since initialization; it must advance monotonically.
@@ -35704,10 +35704,10 @@ where it does that (the browser, Android, macOS, iOS).  Where its no shows:
   macOS, iOS    not decided yet: Ok (Asking), then CaptureState::Denied; refused before: AudioError::Denied
   Windows, Linux  AudioError::Denied; Windows, switched off while it records: CaptureState::Denied
 
-Tests never open a microphone: in a dry run (jfgui_AUDIO_DRYRUN=1 or set_dry_run, which the UI's
-headless runs call before App::init) a Capture hears silence, and jfgui_AUDIO_INPUT names what it
-hears instead of the device, dry run or not: silence, tone or tone:HZ, a WAV file (a path or
-app://..., repeated), none (Unavailable), asking, denied.
+Tests never open a microphone: in the UI's headless runs (from App::init on) and in a dry run
+(jfgui_AUDIO_DRYRUN=1 or set_dry_run) a Capture hears silence, and jfgui_AUDIO_INPUT names what it
+hears instead, in every run: silence, tone or tone:HZ, a WAV file (a path or app://...,
+repeated), none (Unavailable), asking, denied, or device: the microphone after all.
 ```
 
 - **`enum CaptureState`**

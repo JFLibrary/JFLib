@@ -422,6 +422,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** (L3) `CompactVertices`, `CompactGrid`, `Renderer::add_compact_mesh`: a mesh's vertices in 16 bytes instead of 32 on the GPU, for the caller who asks; `center_uvs` moves repeating uv near 0 (docs/RENDER3D.md)
 - **render3d:** `Renderer::meshes_fit(vertices, indices16, indices32)`: a mesh of that size finds room without a pool growing (a streamed world asks first and waits instead)
 - **modeltool:** a figure made elsewhere brings its bones along: `--vorlage` writes them as `.haut` beside the packed parts, `model.skin(sk, part, {weights, group})` hangs them on the script's skeleton; `--vorlage-bild --nur` and `--gruen`; self-test `vorlage`
+- **plat:** `jfgui_AUDIO_INPUT=device`: a `Capture` opens the microphone also in a headless run or a dry run, where it hears silence otherwise
 
 ### Changed
 
@@ -627,7 +628,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** a wreck that rests under water no longer burns on
 - **game2:** the forklift's tines find into a load's opening up to 12 mm beside it, as far as the driver is told nothing (they pushed the box ahead of them without a word: 'noch 0,0 m'); right before the load he is told of whatever keeps them out
 - **styles:** WinUI: the caption buttons' glyphs are 10 DIP as in Windows 11 (they were 6: the size left out the margin of Fluent's glyphs), the minimize line is sharp at 100 %
-- **ui:** Headless runs (`--script`, `--shot`, `--agent-json`, `--agent-mcp`, `ui::Runtime::new`) open no microphone: a `plat::audio::Capture` hears silence from `App::init` on, also when `jfgui_AUDIO_INPUT` is not set and no `ui.beep` came before (only `build_rs.py test` was safe); `jfgui_AUDIO_INPUT` still names something else, `Stream`, `play` and `play_file` are unchanged
+- **ui:** Headless runs (`--script`, `--shot`, `--agent-json`, `--agent-mcp`, `ui::Runtime::new`) open no microphone: a `plat::audio::Capture` hears silence from `App::init` on, also when `jfgui_AUDIO_INPUT` is not set and no `ui.beep` came before (only `build_rs.py test` was safe); `jfgui_AUDIO_INPUT` still names something else, and its new value `device` the microphone after all; playing (`Stream`, `play`, `play_file`, `sound`) is unchanged
 - **cargo-jflib:** `cargo jflib test` opens no microphone: the programs it starts get `jfgui_AUDIO_INPUT=silence` unless the variable names something else, as with `build_rs.py test`; so a script with `#!args --test X`, whose program starts no UI, hears silence too
 
 ### Security
