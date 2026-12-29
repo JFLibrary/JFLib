@@ -420,6 +420,9 @@ move 300,80
 up
 ```
 
+While a button is down, the pointer stays with the window of the press, as on the desktop. `move` and `up` over another
+window therefore reach the first one, and nothing in the other window reacts until the button is up.
+
 ### `drag`: drag with the button held
 
 ```syntax

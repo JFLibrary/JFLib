@@ -425,6 +425,10 @@ move 300,80
 up
 ```
 
+Solange eine Taste gedrückt ist, bleibt der Mauszeiger bei dem Fenster, in dem sie gedrückt wurde, wie auf dem Desktop.
+`move` und `up` über einem anderen Fenster erreichen deshalb das erste, und im anderen Fenster reagiert nichts, bis die
+Taste losgelassen ist.
+
 ### `drag`: mit gedrückter Taste ziehen
 
 ```syntax

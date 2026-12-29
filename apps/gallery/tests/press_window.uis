@@ -1,0 +1,59 @@
+# down, move and up over several windows: the window of the press keeps the pointer until the button is
+# up, as the system's does (and as drag has it); window 7600 lies over the main window at 24,48
+size 1000 1450
+theme light
+click "Werkzeugfenster"
+expect window 7600 open
+expect #7601 value 20
+# ---- pressed in the main window, released over the tool window: the press ends, nothing is chosen
+down radio:"Blau"
+expect radio:"Blau" pressed
+move #7604
+expect #7604 nohover
+expect radio:"Blau" pressed
+up #7604
+expect radio:"Blau" unpressed
+expect radio:"Blau" unchecked
+expect #7604 nohover
+# the button is up: the pointer reaches the tool window again
+move #7604
+expect #7604 hover
+# ---- pressed in the tool window: the slider follows the pointer over the main window
+down #7601
+move 990,400
+expect #7601 value 100
+move 1,400
+expect #7601 value 1
+move radio:"Rot"
+expect radio:"Rot" nohover
+up
+expect #7601 unpressed
+move radio:"Rot"
+expect radio:"Rot" hover
+# with a second button: the last one up ends it
+down #7601
+down r
+up l
+move radio:"Rot"
+expect radio:"Rot" nohover
+up r
+key esc
+move radio:"Rot"
+expect radio:"Rot" hover
+# ---- another scale: the points are those of the window they name
+scale 150 window 7600
+down #7601
+move 990,400
+expect #7601 value 100
+up radio:"Rot"
+expect radio:"Rot" nohover
+scale 100 window 7600
+# ---- the window of the press closes: the pointer is free
+down #7604
+close window 7600
+expect window 7600 closed
+move radio:"Blau"
+expect radio:"Blau" hover
+up
+click radio:"Blau"
+expect radio:"Blau" checked

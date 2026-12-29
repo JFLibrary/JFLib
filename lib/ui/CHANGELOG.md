@@ -43,6 +43,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `textbox_surface`: a click behind a line's text lands at the line's end when the last caret stops stand at one place (it landed before the first of them). `TextSurfaceLine::hit` is public for callers with a canvas of their own under the text
 - Test scripts: `down` and `up` go to every target. An argument that began with l, r or m (`down list:"..."`, `listitem:`, `link:`, `radio:`, `menuitem:`) was read as the button and pressed where the pointer was, even when no such widget existed; only the whole word (`l`, `r`, `m`) is a button now, and an unknown target fails as it does for `click`
 - Inspector: after a hot reload the tab Darstellung stays open; the tab Farben came back in its place
+- Test scripts: while a button is down, `move`, `up` and a further `down` stay with the window of the press, as the system's pointer does and as `drag` has it. Over another window they went to that one before, and the widget pressed first stayed pressed. When the window of the press closes, the pointer is free
+- Test scripts: `down` and `up` fail with a word they do not know (`down "x" foo` pressed the left button) and with a target after the button (`down r "Save"` pressed where the pointer was)
 
 ## [0.2.2] - 2026-12-02
 
