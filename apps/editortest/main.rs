@@ -48,6 +48,7 @@ mod model;
 
 use alloc::format;
 use alloc::string::String;
+use alloc::vec;
 use alloc::vec::Vec;
 
 use ui::*;
@@ -145,9 +146,29 @@ fn item_kind(k: script::ls::ItemKind) -> u8 {
 
 impl CodeAssist for JfsAssist {
     fn complete(&mut self, doc: &CodeDoc, at: TextPos, _: bool) -> Option<CompList> {
+        // an item as a CSS server gives it: it begins before the word, and changes another line with it
+        let line = doc.line(at.line);
+        if let Some(i) = line[..at.byte].rfind("font-") {
+            let zero = TextPos::new(0, 0);
+            let it = CompItem { back: 5, edits: vec![TextEdit::new(zero, zero, "// neu\n")], ..CompItem::new("font-family", CI_FIELD, "") };
+            return Some(CompList { start: TextPos::new(at.line, i + 5), items: vec![it, CompItem::new("fett", CI_FIELD, "")] });
+        }
+        // items that say where what they replace ends, one with a change behind it on the same line
+        if line == "fo; bar" {
+            let bar = TextEdit::new(TextPos::new(at.line, 4), TextPos::new(at.line, 7), "baz");
+            let it = CompItem { after: Some(0), edits: vec![bar], ..CompItem::new("foo", CI_FIELD, "") };
+            return Some(CompList { start: TextPos::new(at.line, 0), items: vec![it] });
+        }
+        // (the whole word goes)
+        if line == "ganzWort" {
+            return Some(CompList { start: TextPos::new(at.line, 0), items: vec![CompItem { after: Some(4), ..CompItem::new("ganz", CI_FIELD, "") }] });
+        }
+        if line == "fooBar" || line == "fooo" {
+            return Some(CompList { start: TextPos::new(at.line, 0), items: vec![CompItem { after: Some(0), insert: String::from("foot"), ..CompItem::new("foo", CI_FIELD, "") }] });
+        }
         let src = doc.text();
         let c = script::ls::complete(&src, doc.flat(at) as u32, &script::ls::CompleteCx::default());
-        let items = c.items.into_iter().map(|i| CompItem { label: i.label, detail: i.detail, doc: i.doc, kind: item_kind(i.kind), insert: String::new() }).collect();
+        let items = c.items.into_iter().map(|i| CompItem { label: i.label, detail: i.detail, doc: i.doc, kind: item_kind(i.kind), ..CompItem::default() }).collect();
         Some(CompList { start: doc.unflat(c.start as usize), items })
     }
     fn hover(&mut self, doc: &CodeDoc, at: TextPos) -> Option<String> {

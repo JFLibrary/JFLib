@@ -1,0 +1,34 @@
+#!args apps/JFCode/tests/projekt/zaehler.jfs
+# a search without a folder; a strip with more tabs than fit: it follows the chosen one and the wheel; the settings in both
+# editor groups, each with its own place
+size 1000 700
+wait 100
+key ctrl+shift+f
+wait 50
+type "summe\n"
+wait 200
+expect treeitem:"zaehler.jfs" open
+
+key ctrl+n ctrl+n ctrl+n ctrl+n ctrl+n ctrl+n ctrl+n ctrl+n ctrl+n ctrl+n ctrl+n ctrl+n
+wait 100
+expect tab:"Unbenannt-12" selected
+expect tab:"zaehler.jfs" missing
+wheel tab:"Unbenannt-11" 6000
+wait 300
+expect tab:"zaehler.jfs" exists
+expect tab:"Unbenannt-12" missing
+click tab:"zaehler.jfs"
+wait 100
+expect tab:"zaehler.jfs" selected
+
+# 61: Einstellungen, 53: Editor teilen
+cmd 61
+wait 100
+cmd 53
+wait 100
+# the right one scrolls, the left one stays (their scroll views: ID_VIEW + 1, + 0x11 in editor.rs)
+wheel 900,400 -120
+wait 300
+expect #67108881 value 48
+expect #67108865 value 0
+expect_nowarn

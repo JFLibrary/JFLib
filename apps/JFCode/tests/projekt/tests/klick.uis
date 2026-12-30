@@ -1,0 +1,5 @@
+# ein Testskript von JFLib
+click "Klick mich"
+expect text:"Klicks: 1" exists
+clik "Zurücksetzen"
+shot build/klick.png

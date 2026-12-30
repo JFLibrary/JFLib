@@ -17,6 +17,7 @@ pub use thread::*;
 #[path = "win_crash.rs"]
 mod crash;
 pub use crash::win_test_stack_room;
+pub(crate) use crash::peb;
 // plat-shared: printing, plugin libraries + crash guard
 #[path = "win_print.rs"]
 mod wprint;

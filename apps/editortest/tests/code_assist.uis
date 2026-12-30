@@ -185,4 +185,64 @@ key esc
 expect text:"math.pow(x, y) – y – x hoch y." missing
 key ctrl+shift+space
 expect text:"math.pow(x, y) – y – x hoch y." exists
+key esc
+# ---- an item that replaces what stands before the word too and brings a change elsewhere, one undo step
+key ctrl+a
+type "1"
+key esc
+key enter
+type "font-f"
+expect listitem:"font-family" exists
+expect listitem:"fett" exists
+type "a"
+expect listitem:"fett" missing
+key enter
+expect #3000 text "// neu\n1\nfont-family"
+expect text:"step: Vervollständigen" exists
+type "!"
+expect #3000 text "// neu\n1\nfont-family!"
+key ctrl+z
+key ctrl+z
+expect #3000 text "1\nfont-fa"
+# ---- the caret moved, the text did not: what stands behind stays where it is; then a letter more
+key ctrl+a
+type "fo; bar"
+key home right right ctrl+space
+expect listitem:"foo" exists
+key left tab
+expect #3000 text "foo; baz"
+key ctrl+z
+key home right right ctrl+space
+type "o"
+key tab
+expect #3000 text "foo; baz"
+# ---- an item that ends at the caret leaves the rest of the word
+key ctrl+a
+type "fooBar"
+key home right right right ctrl+space
+key tab
+expect #3000 text "footBar"
+# ---- Enter takes an item whose text is typed already when more behind the caret goes with it
+key ctrl+a
+type "ganzWort"
+key home right right right right ctrl+space
+expect listitem:"ganz" exists
+key enter
+expect #3000 text "ganz"
+# ---- the text behind the caret changes: its places are not known any more, the list closes
+key ctrl+a
+type "fo; bar"
+key home right right ctrl+space
+expect listitem:"foo" exists
+key delete
+expect listitem:"foo" missing
+expect #3000 text "fo bar"
+# ---- (also when the line still ends the same)
+key ctrl+a
+type "fooo"
+key home right right ctrl+space
+expect listitem:"foo" exists
+key delete
+expect listitem:"foo" missing
+expect #3000 text "foo"
 expect_nowarn

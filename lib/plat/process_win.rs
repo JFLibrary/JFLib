@@ -1,5 +1,5 @@
 // Windows child pipes and job ownership; no console window and only explicit handles inherited.
-use alloc::{format, string::String, vec, vec::Vec};
+use alloc::{format, string::String, sync::Arc, vec, vec::Vec};
 use super::Command;
 
 #[repr(C)]
@@ -31,6 +31,10 @@ unsafe extern "system" {
     fn PeekNamedPipe(h: isize, buf: usize, size: u32, read: usize, available: *mut u32, left: usize) -> i32;
     fn ReadFile(h: isize, buf: *mut u8, n: u32, done: *mut u32, ov: *mut crate::win::Overlapped) -> i32;
     fn WriteFile(h: isize, buf: *const u8, n: u32, done: *mut u32, ov: *mut crate::win::Overlapped) -> i32;
+    fn SetNamedPipeHandleState(h: isize, mode: *const u32, max: *const u32, timeout: *const u32) -> i32;
+    fn QueryInformationJobObject(job: isize, class: u32, info: *mut u32, size: u32, returned: usize) -> i32;
+    fn GetStdHandle(which: u32) -> isize;
+    fn SetConsoleCtrlHandler(handler: usize, add: i32) -> i32;
     fn GetEnvironmentStringsW() -> *mut u16;
     fn FreeEnvironmentStringsW(env: *mut u16) -> i32;
     fn GetSystemDirectoryW(buf: *mut u16, size: u32) -> u32;
@@ -246,19 +250,9 @@ pub(super) fn spawn(c: &Command<'_>) -> Result<Child, u32> {
     if line.len() > 32767 { return Err(206); }
     let dir = c.cwd.map(crate::to_wide); let env = environment(c)?;
     let (ir, iw) = pipe(false)?; let (or, ow) = pipe(true)?; let (er, ew) = pipe(true)?;
-    // SAFETY: anonymous job, valid zeroed extended-limit layout (144 bytes on x64).
-    let job = Handle(unsafe { CreateJobObjectW(0, core::ptr::null()) });
-    if job.0 == 0 { return Err(error()); }
-    let mut limits = [0u64; 18]; limits[2] = 0x2000;
-    // SAFETY: initialized JOBOBJECT_EXTENDED_LIMIT_INFORMATION with KILL_ON_JOB_CLOSE.
-    if unsafe { SetInformationJobObject(job.0, 9, limits.as_ptr().cast(), 144) } == 0 { return Err(error()); }
-    let mut size = 0usize;
-    // SAFETY: size query, followed by aligned allocation for one handle-list attribute.
-    unsafe { InitializeProcThreadAttributeList(0, 1, 0, &mut size); }
-    let mut attrs = vec![0usize; size.div_ceil(core::mem::size_of::<usize>())];
+    let job = job()?;
+    let mut attrs = attributes()?;
     let list = attrs.as_mut_ptr() as usize;
-    // SAFETY: buffer is aligned and sized by the OS query.
-    if unsafe { InitializeProcThreadAttributeList(list, 1, 0, &mut size) } == 0 { return Err(error()); }
     let handles = [ir.0, ow.0, ew.0];
     let mut sx = StartupEx { info: StartupInfo { cb: 112, rest: [0; 25] }, attrs: list };
     sx.info.rest[14] = 0x100;
@@ -275,7 +269,32 @@ pub(super) fn spawn(c: &Command<'_>) -> Result<Child, u32> {
         let err = GetLastError(); DeleteProcThreadAttributeList(list); (ok, err)
     };
     if ok == 0 { return Err(err); }
-    let process = Handle(pi[0]); let thread = Handle(pi[1]);
+    let process = Handle(pi[0]);
+    adopt(&job, &process, Handle(pi[1]))?;
+    Ok(Child { process, job, input: Some(iw), output: or, error: er })
+}
+/// a job that ends its processes when its last handle closes
+fn job() -> Result<Handle, u32> {
+    // SAFETY: anonymous job, valid zeroed extended-limit layout (144 bytes on x64).
+    let job = Handle(unsafe { CreateJobObjectW(0, core::ptr::null()) });
+    if job.0 == 0 { return Err(error()); }
+    let mut limits = [0u64; 18]; limits[2] = 0x2000;
+    // SAFETY: initialized JOBOBJECT_EXTENDED_LIMIT_INFORMATION with KILL_ON_JOB_CLOSE.
+    if unsafe { SetInformationJobObject(job.0, 9, limits.as_ptr().cast(), 144) } == 0 { return Err(error()); }
+    Ok(job)
+}
+/// an initialized PROC_THREAD_ATTRIBUTE_LIST with room for one attribute
+fn attributes() -> Result<Vec<usize>, u32> {
+    let mut size = 0usize;
+    // SAFETY: size query, followed by an aligned allocation for one attribute.
+    unsafe { InitializeProcThreadAttributeList(0, 1, 0, &mut size); }
+    let mut attrs = vec![0usize; size.div_ceil(core::mem::size_of::<usize>())];
+    // SAFETY: buffer is aligned and sized by the OS query.
+    if unsafe { InitializeProcThreadAttributeList(attrs.as_mut_ptr() as usize, 1, 0, &mut size) } == 0 { return Err(error()); }
+    Ok(attrs)
+}
+/// a process made suspended goes into its job, then runs
+fn adopt(job: &Handle, process: &Handle, thread: Handle) -> Result<(), u32> {
     // SAFETY: child is suspended until attached to the owned job, preventing escaping children.
     unsafe {
         if AssignProcessToJobObject(job.0, process.0) == 0 {
@@ -285,7 +304,7 @@ pub(super) fn spawn(c: &Command<'_>) -> Result<Child, u32> {
             let err = error(); TerminateJobObject(job.0, 1); return Err(err);
         }
     }
-    Ok(Child { process, job, input: Some(iw), output: or, error: er })
+    Ok(())
 }
 fn read(h: &Handle, bytes: &mut [u8]) -> Result<Option<usize>, u32> {
     if bytes.is_empty() { return Ok(None); } // no room: neither data nor EOF
@@ -299,6 +318,14 @@ fn read(h: &Handle, bytes: &mut [u8]) -> Result<Option<usize>, u32> {
         if ReadFile(h.0, bytes.as_mut_ptr(), available.min(bytes.len().min(u32::MAX as usize) as u32), &mut n, core::ptr::null_mut()) == 0 { return Err(error()); }
     }
     Ok(Some(n as usize))
+}
+fn status_of(process: &Handle) -> Result<Option<i32>, u32> {
+    // SAFETY: owned process handle and valid output pointer.
+    unsafe {
+        let r = WaitForSingleObject(process.0, 0);
+        if r == 258 { return Ok(None); } if r == u32::MAX { return Err(error()); }
+        let mut code = 0; if GetExitCodeProcess(process.0, &mut code) == 0 { Err(error()) } else { Ok(Some(code as i32)) }
+    }
 }
 impl Child {
     /// The child's process id (as plat::process_alive takes it).
@@ -320,14 +347,7 @@ impl Child {
     /// Close stdin to request orderly helper shutdown.
     pub fn close_stdin(&mut self) { self.input = None; }
     /// Return the child exit status without blocking.
-    pub fn try_wait(&mut self) -> Result<Option<i32>, u32> {
-        // SAFETY: owned process handle and valid output pointer.
-        unsafe {
-            let r = WaitForSingleObject(self.process.0, 0);
-            if r == 258 { return Ok(None); } if r == u32::MAX { return Err(error()); }
-            let mut code = 0; if GetExitCodeProcess(self.process.0, &mut code) == 0 { Err(error()) } else { Ok(Some(code as i32)) }
-        }
-    }
+    pub fn try_wait(&mut self) -> Result<Option<i32>, u32> { status_of(&self.process) }
     /// Terminate all processes in the owned job.
     pub fn terminate(&mut self) {
         // SAFETY: this job contains only this child and descendants.
@@ -335,3 +355,163 @@ impl Child {
     }
 }
 impl Drop for Child { fn drop(&mut self) { self.terminate(); } }
+
+// ------------------------------------------------------------------ the pseudo console (process_pty.rs)
+
+/// HRESULT CreatePseudoConsole(COORD, HANDLE in, HANDLE out, DWORD, HPCON*), looked up at run time (Windows 10 1809)
+type Create = unsafe extern "system" fn(u32, isize, isize, u32, *mut isize) -> i32;
+type Resize = unsafe extern "system" fn(isize, u32) -> i32;
+type Close = unsafe extern "system" fn(isize);
+
+/// a console: closed once, by whoever comes first
+struct Console { h: crate::sync::Mutex<isize>, resize: Resize, close: Close }
+impl Console {
+    fn close(&self) {
+        // (taken out first: closing waits for the reader of the output, resize must not wait for that)
+        let h = core::mem::take(&mut *self.h.lock());
+        if h != 0 {
+            // SAFETY: the handle was taken out above, nobody else uses it.
+            unsafe { (self.close)(h); }
+        }
+    }
+}
+/// the console's side of a program (process_pty.rs)
+pub(super) struct Tty { console: Arc<Console>, input: Handle, waiter: Option<crate::Thread>, process: Handle, job: Handle }
+/// its output, read on a thread of its own
+pub(super) struct Reader { output: Handle }
+
+/// COORD { X, Y } as the register it is passed in
+fn coord(cols: u16, rows: u16) -> u32 { cols as u32 | (rows as u32) << 16 }
+
+// this process ignores Ctrl+C: bit 0 of ConsoleFlags in its RTL_USER_PROCESS_PARAMETERS (+0x18), which the PEB names
+// (+0x20); no function of Windows tells it.  Not readable: false, then the flag stays off after spawn_tty
+fn ignores_ctrl_c() -> bool {
+    crate::peb().is_some_and(|p| {
+        // SAFETY: both structures exist as long as the process, with this layout on x64 and ARM64.
+        unsafe {
+            let params = core::ptr::read((p + 0x20) as *const u64);
+            params != 0 && core::ptr::read_volatile((params + 0x18) as *const u32) & 1 != 0
+        }
+    })
+}
+
+pub(super) fn spawn_tty(c: &Command<'_>, cols: u16, rows: u16) -> Result<(Tty, Reader), u32> {
+    if !batch_ok(c.program, c.args) { return Err(87); }
+    let [create, resize, close] = [&b"CreatePseudoConsole\0"[..], b"ResizePseudoConsole\0", b"ClosePseudoConsole\0"].map(|n| proc_of(b"kernel32.dll\0", n));
+    if create == 0 || resize == 0 || close == 0 { return Err(50); }
+    // SAFETY: the three functions have the signatures the documentation gives them.
+    let (create, resize, close): (Create, Resize, Close) = unsafe { (core::mem::transmute::<usize, Create>(create), core::mem::transmute::<usize, Resize>(resize), core::mem::transmute::<usize, Close>(close)) };
+    let application = resolve(c.program)?;
+    // (words of plain characters without quotes: cmd.exe reads its own line and does not know "/c")
+    let plain = |a: &str| !a.is_empty() && a.bytes().all(|b| b.is_ascii_alphanumeric() || b"/\\:._-".contains(&b));
+    let mut line = quote(c.program);
+    for a in c.args { line.push(' '); if plain(a) { line.push_str(a); } else { line.push_str(&quote(a)); } }
+    let mut line: Vec<u16> = line.encode_utf16().chain(core::iter::once(0)).collect();
+    if line.len() > 32767 { return Err(206); }
+    let dir = c.cwd.map(crate::to_wide); let env = environment(c)?;
+    let (ir, iw) = pipe(false)?; let (or, ow) = pipe(true)?;
+    let mut h = 0isize;
+    // SAFETY: the console takes its own copies of the two pipe ends; h receives its handle.
+    let hr = unsafe { create(coord(cols, rows), ir.0, ow.0, 0, &mut h) };
+    if hr < 0 { return Err(hr as u32 & 0xFFFF); }
+    drop(ir); drop(ow);
+    let console = Arc::new(Console { h: crate::sync::Mutex::new(h), resize, close });
+    // (an error below: Bye closes the console, for which the output's reading end goes first)
+    struct Bye(Option<Handle>, Option<Arc<Console>>);
+    impl Drop for Bye { fn drop(&mut self) { self.0 = None; if let Some(c) = &self.1 { c.close(); } } }
+    let mut bye = Bye(Some(or), Some(console.clone()));
+    let job = job()?;
+    let mut attrs = attributes()?;
+    let list = attrs.as_mut_ptr() as usize;
+    let mut sx = StartupEx { info: StartupInfo { cb: 112, rest: [0; 25] }, attrs: list };
+    // this process's standard handles (it was started from a console, its output redirected) must not
+    // become the program's: STARTF_USESTDHANDLES with none given, then it takes the console's
+    // SAFETY: GetStdHandle(STD_INPUT_HANDLE ..= STD_ERROR_HANDLE) reads three values.
+    if (10u32..13).any(|n| !matches!(unsafe { GetStdHandle(n.wrapping_neg()) }, 0 | -1)) { sx.info.rest[14] = 0x100; }
+    let mut pi = [0isize; 3];
+    // SAFETY: PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE takes the handle itself; live UTF-16 strings, no inherited handles; the
+    // child starts suspended (CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT).
+    // A process started with Ctrl+C ignored (by a script, in a process group of its own) passes that on, and nothing in the
+    // terminal could be interrupted: the flag is off while the program starts, and back afterwards.
+    static FLAG: crate::sync::Mutex<()> = crate::sync::Mutex::new(()); // (it is the whole process's: one start at a time)
+    let flag = FLAG.lock();
+    let (ok, err) = unsafe {
+        let ignores = ignores_ctrl_c();
+        SetConsoleCtrlHandler(0, 0);
+        let attr_ok = UpdateProcThreadAttribute(list, 0, 0x20016, h as usize, 8, 0, 0);
+        let ok = if attr_ok == 0 { 0 } else { CreateProcessW(application.as_ref().map_or(core::ptr::null(), |a| a.as_ptr()), line.as_mut_ptr(), 0, 0, 0,
+            0x0008_0404, if env.is_empty() { 0 } else { env.as_ptr() as usize },
+            dir.as_ref().map_or(core::ptr::null(), |d| d.as_ptr()), &sx.info, &mut pi) };
+        let err = GetLastError(); DeleteProcThreadAttributeList(list);
+        if ignores { SetConsoleCtrlHandler(0, 1); }
+        (ok, err)
+    };
+    drop(flag);
+    if ok == 0 { return Err(err); }
+    let process = Handle(pi[0]);
+    adopt(&job, &process, Handle(pi[1]))?;
+    // the console outlives its program: when that ends the console is closed, which writes the
+    // rest of the output and ends the pipe (the reader's 0)
+    let (con, p) = (console.clone(), process.0);
+    let wait = alloc::boxed::Box::new(move || {
+        // SAFETY: the process handle stays open until this thread was joined (Tty's Drop).
+        unsafe { WaitForSingleObject(p, 0xFFFF_FFFF); }
+        con.close();
+    });
+    let waiter = crate::thread_spawn(65536, wait).ok_or(8u32)?;
+    bye.1 = None;
+    let output = bye.0.take().ok_or(6u32)?;
+    let nowait = 1u32; // PIPE_NOWAIT: a program that does not read must not hold the window
+    // SAFETY: the writing end of our own pipe.
+    unsafe { SetNamedPipeHandleState(iw.0, &nowait, core::ptr::null(), core::ptr::null()); }
+    Ok((Tty { console, input: iw, waiter: Some(waiter), process, job }, Reader { output }))
+}
+impl Reader {
+    /// wait for output -> its bytes; 0: the console was closed (its program ended)
+    pub(super) fn read(&mut self, bytes: &mut [u8]) -> usize {
+        let mut n = 0;
+        loop {
+            // SAFETY: owned synchronous pipe, live buffer.
+            if unsafe { ReadFile(self.output.0, bytes.as_mut_ptr(), bytes.len().min(1 << 20) as u32, &mut n, core::ptr::null_mut()) } == 0 { return 0; }
+            if n > 0 { return n as usize; }
+        }
+    }
+}
+impl Tty {
+    pub(super) fn write(&mut self, bytes: &[u8]) -> Result<usize, u32> {
+        let mut n = 0;
+        // SAFETY: live input buffer, owned pipe that does not wait.
+        if unsafe { WriteFile(self.input.0, bytes.as_ptr(), bytes.len().min(4096) as u32, &mut n, core::ptr::null_mut()) } == 0 { return Err(error()); }
+        Ok(n as usize)
+    }
+    pub(super) fn resize(&mut self, cols: u16, rows: u16) -> Result<(), u32> {
+        let g = self.console.h.lock();
+        if *g == 0 { return Err(6); }
+        // SAFETY: the lock keeps the console open during the call.
+        let hr = unsafe { (self.console.resize)(*g, coord(cols, rows)) };
+        if hr < 0 { Err(hr as u32 & 0xFFFF) } else { Ok(()) }
+    }
+    pub(super) fn id(&self) -> u32 {
+        // SAFETY: owned process handle.
+        unsafe { GetProcessId(self.process.0) }
+    }
+    pub(super) fn try_wait(&mut self) -> Result<Option<i32>, u32> { status_of(&self.process) }
+    pub(super) fn foreground(&self) -> Option<u32> {
+        // JOBOBJECT_BASIC_PROCESS_ID_LIST: two counts, then the ids (pointer size); the newest one last
+        let mut list = [0usize; 65];
+        // SAFETY: JobObjectBasicProcessIdList (3) into a buffer of its size; more processes than fit: the first ones.
+        unsafe { QueryInformationJobObject(self.job.0, 3, list.as_mut_ptr().cast(), core::mem::size_of_val(&list) as u32, 0); }
+        let n = (list[0] >> 32).min(64);
+        let own = self.id();
+        list[1..=n].iter().rev().map(|&p| p as u32).find(|&p| p != own && p != 0)
+    }
+    /// every process of the terminal ends
+    pub(super) fn hangup(&mut self) {
+        // SAFETY: this job contains only this program and its descendants.
+        unsafe { TerminateJobObject(self.job.0, 1); }
+    }
+}
+impl Drop for Tty { fn drop(&mut self) {
+    self.hangup();
+    if let Some(t) = self.waiter.take() { t.join(); } // (its process ended: it closes the console)
+} }

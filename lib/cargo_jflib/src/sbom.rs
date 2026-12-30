@@ -15,9 +15,13 @@ pub(crate) const FILE: &str = "sbom.cdx.json";
 const CRATES_IO: [&str; 2] = ["registry+https://github.com/rust-lang/crates.io-index", "sparse+https://index.crates.io/"];
 
 /// the SPDX ids taken from crates that did not pass crates.io, which lets only such expressions in
-const COMMON: [&str; 27] = ["0BSD", "AGPL-3.0-only", "AGPL-3.0-or-later", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "CC-BY-4.0", "CC0-1.0",
+const COMMON: [&str; 26] = ["0BSD", "AGPL-3.0-only", "AGPL-3.0-or-later", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "CC-BY-4.0", "CC0-1.0",
     "CDLA-Permissive-2.0", "EUPL-1.2", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "ISC", "LGPL-2.1-only", "LGPL-2.1-or-later",
-    "LGPL-3.0-only", "LGPL-3.0-or-later", "LLVM-exception", "MIT", "MIT-0", "MPL-2.0", "Unicode-3.0", "Unlicense", "Zlib"];
+    "LGPL-3.0-only", "LGPL-3.0-or-later", "MIT", "MIT-0", "MPL-2.0", "Unicode-3.0", "Unlicense", "Zlib"];
+
+fn common(id: &str, exception: bool) -> bool {
+    if exception { id == "LLVM-exception" } else { COMMON.contains(&id) }
+}
 
 /// (name, version, source) -> the SHA-256 of the crate's archive
 pub(crate) type Sums = HashMap<(String, String, String), String>;
@@ -84,20 +88,41 @@ fn purl(p: &Value) -> Option<String> {
     Some(url)
 }
 
-/// is this an SPDX expression: ids with AND, OR or WITH between them, in brackets or not
-fn is_expression(s: &str, known: impl Fn(&str) -> bool) -> bool {
-    let (mut depth, mut id_next) = (0u32, true);
-    for t in s.replace('(', " ( ").replace(')', " ) ").split_whitespace() {
-        match (t, id_next) {
-            ("(", true) => depth += 1,
-            (")", false) if depth > 0 => depth -= 1,
-            ("AND" | "OR" | "WITH", false) => id_next = true,
-            ("(" | ")" | "AND" | "OR" | "WITH", _) | (_, false) => return false,
-            (id, true) if id.starts_with("LicenseRef-") || known(id.strip_suffix('+').unwrap_or(id)) => id_next = false,
-            _ => return false,
-        }
+/// what an SPDX id is made of
+fn plain(id: &str) -> bool {
+    !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c))
+}
+
+/// is this an SPDX expression: licences with AND or OR between them, in brackets or not, WITH and an exception
+/// behind a single one; `known` tells the ids (true: of an exception)
+fn is_expression(s: &str, known: impl Fn(&str, bool) -> bool) -> bool {
+    #[derive(PartialEq)]
+    enum At {
+        Start,     // a licence or a bracket comes
+        Licence,   // behind a single licence
+        Exception, // behind WITH
+        End,       // behind a bracket or an exception
     }
-    depth == 0 && !id_next
+    let (mut depth, mut at) = (0u32, At::Start);
+    for t in s.replace('(', " ( ").replace(')', " ) ").split_whitespace() {
+        at = match (t, at) {
+            ("(", At::Start) => {
+                depth += 1;
+                At::Start
+            }
+            (")", At::Licence | At::End) if depth > 0 => {
+                depth -= 1;
+                At::End
+            }
+            ("AND" | "OR", At::Licence | At::End) => At::Start,
+            ("WITH", At::Licence) => At::Exception,
+            ("(" | ")" | "AND" | "OR" | "WITH", _) => return false,
+            (id, At::Start) if id.strip_prefix("LicenseRef-").map_or_else(|| known(id.strip_suffix('+').unwrap_or(id), false), plain) => At::Licence,
+            (id, At::Exception) if known(id, true) => At::End,
+            _ => return false,
+        };
+    }
+    depth == 0 && matches!(at, At::Licence | At::End)
 }
 
 /// a component's "licenses": an SPDX expression ("/" between two is Cargo's old way to write OR), else the name of
@@ -106,8 +131,7 @@ fn licenses(p: &Value) -> String {
     let (id, file) = (p.s("license"), p.s("license_file"));
     let spdx = id.replace('/', " OR ").split_whitespace().collect::<Vec<_>>().join(" ");
     let checked = p.get("source").and_then(Value::str).is_some_and(|s| CRATES_IO.contains(&s));
-    let plain = |id: &str| id.bytes().all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c));
-    if is_expression(&spdx, |id| if checked { plain(id) } else { COMMON.contains(&id) }) {
+    if is_expression(&spdx, |id, exception| if checked { plain(id) } else { common(id, exception) }) {
         return format!(",\"licenses\":[{{\"expression\":{}}}]", quoted(&spdx));
     }
     let name = if id.is_empty() { file } else { id };
@@ -215,12 +239,13 @@ mod tests {
 
     #[test]
     fn only_spdx_is_an_expression() {
-        let common = |s: &str| is_expression(s, |id| COMMON.contains(&id));
+        let is = |s: &str| is_expression(s, common);
         for yes in ["MIT", "MIT OR Apache-2.0", "(MIT OR Apache-2.0) AND Unicode-3.0", "Apache-2.0 WITH LLVM-exception", "LicenseRef-Own", "GPL-2.0-only+"] {
-            assert!(common(yes), "{yes}");
+            assert!(is(yes), "{yes}");
         }
-        for no in ["", "BSD", "GPL v2", "Public Domain", "MIT OR", "OR MIT", "MIT Apache-2.0", "(MIT", "MIT)", "()", "MIT (OR ISC)"] {
-            assert!(!common(no), "{no}");
+        for no in ["", "BSD", "GPL v2", "Public Domain", "MIT OR", "OR MIT", "MIT Apache-2.0", "(MIT", "MIT)", "()", "MIT (OR ISC)", "MIT WITH Apache-2.0", "LLVM-exception",
+                   "(MIT OR ISC) WITH LLVM-exception", "MIT WITH LLVM-exception WITH LLVM-exception", "LicenseRef-", "LicenseRef-Own!"] {
+            assert!(!is(no), "{no}");
         }
         assert!(COMMON.is_sorted());
     }

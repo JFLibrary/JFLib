@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [stdout.rs](#platstdoutrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_crash.rs (Windows)](#platwin_crashrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [process_pty.rs](#platprocess_ptyrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [stdout.rs](#platstdoutrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_crash.rs (Windows)](#platwin_crashrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -1262,7 +1262,8 @@ numbers for them.  (JD27) The submenu of a Mi::List row has a popup id of its ow
   ui_menubar(menubar) -> EV_OPEN while one of its menus is open (None = the one of
   AppDesc::menubar).  WinUI MenuBar: subtle 32 DIP items, a flyout per menu.
   Keyboard: Alt (tap) or F10 enter / leave menu bar mode, Alt+mnemonic opens a menu,
-  Left / Right move between the menus, Down / Enter open one, Esc steps back.
+  Left / Right move between the menus, Down / Enter open one, Esc steps back.  A focused widget
+  with HB_KEYS keeps these keys.
 - **`fn menu_popup(&mut self, menu: &'static [Mi])`**
   ui_menu_popup(menu): open a menu at the pointer (the runtime draws it); for the
   menu key / Shift+F10 (an EV_RCLICK kbnav.rs gave the focused widget in this pass) at
@@ -5725,7 +5726,7 @@ HB_OWNKEYS: u32 = 0x20000
 HB_GRAB_H: u32 = 0x40000
 HB_GRAB_V: u32 = 0x80000
 // every key is the widget's while it has the focus and no popup of the window is open (a menu
-// keeps its keys), Ctrl + letter, Tab and the arrows too: no accelerator, no keyboard
+// keeps its keys), Ctrl + letter, Tab and the arrows too: no accelerator, no menu bar key, no keyboard
 // navigation, no Enter / Space action and no ui.undo_keys takes one (a canvas that shows a web
 // page takes them with ui.key_take; ui.accel_run hands one back to the command table).  Unlike
 // HB_TEXT no text box rules: no reserved keys, no input method, no on-screen keyboard.  A
@@ -12307,6 +12308,142 @@ Events (E_WAKE): a chosen menu row runs App::command(id, 0) like a row of the wi
 - **`fn bring_to_front(&mut self)`**
   restore the main window when it is minimised and activate it
 
+#### `ui/vt.rs`
+
+Source: [`lib/ui/vt.rs`](../lib/ui/vt.rs)
+
+```text
+vt -- the screen of a terminal: what xterm does with the bytes a program writes (ui/vt_view.rs
+shows it as ui.vt; plat::process::Command::spawn_pty runs the program)
+
+  VtState::new(scrollback) -> st   a screen of 80 x 24 until ui.vt lays it out; scrollback =
+                                   lines kept above it
+  st.write(&[u8])                  output of the program: UTF-8 with the control sequences of
+                                   xterm / VT220 (below); pieces may end anywhere
+  st.take_input() -> Vec<u8>       what goes to the program: keys, pasted text, the mouse (ui.vt
+                                   collects them) and the answers to its questions (write does);
+                                   call it after both
+  st.size() -> (cols, rows)        the character grid; ui.vt reports a new one as VtEv::Resize
+  st.set_size(cols, rows)          the same without the widget
+  st.title() / st.text() / st.screen_text() / st.screen_ansi() / st.alt_screen() / st.cursor()
+  st.clear()                       the scrollback goes, the cursor's line moves to the top
+  st.paste(s)                      text as if pasted (bracketed when the program asked for it)
+
+Understood: C0 (BEL BS HT LF VT FF CR SO SI), ESC 7 8 D E H M N O c = > ( ) * + (ASCII, UK and
+the line drawing set), CSI cursor movement (A-H a d e f ` E F s u I Z), erasing and editing (J K
+L M P @ X S T b), scrolling regions (r), tabs (g), modes (h l: 1 5 6 7 25 47 1000 1002 1003 1004
+1006 1007 1047 1048 1049 2004 2026, ANSI 4 20), SGR with 256 and RGB colours (; and :), DECSCUSR,
+DSR, DA1, DA2, DECRQM, DECRQSS, XTVERSION, XTWINOPS 14 16 18 22 23, DECSTR; OSC 0 1 2 (title), 8
+(links), 4 10 11 12 (questions).  Not: sixel and other pictures, the clipboard (OSC 52: a
+program on the screen neither reads nor writes it), double-width lines, 132 columns, the kitty
+keyboard.  Wide characters take two cells, combining marks join the cell before.
+
+The screen is the last `rows` of its lines, everything above is the scrollback.  Lines are
+numbered from the first one ever (base: the first one kept), so a selection stays on its text
+while output scrolls.  A line knows whether it goes on in the next one (wrap): a new width wraps
+anew, copying and searching see whole lines.  The second screen (1049) has no scrollback.
+```
+
+- **`struct VtState`**
+  The screen of a terminal and its scrollback (see the module header): the app keeps one per
+  terminal, writes the program's output into it and shows it with ui.vt.
+  - `size_pt: f32` -- the text size in points (default 10)
+  - `font: Option<u32>` -- the font of this screen (a font id), else the consoles' monospace font
+  - `app_key: Option<fn(u32, bool) -> bool>` -- keys that belong to the app: called with VK | MOD_\* &lt;&lt; 16 and whether the second screen (a
+    program that draws the whole screen) is shown; true runs the key's command from the app's
+    table instead of sending it to the program
+
+**`impl VtState`**
+
+- **`fn new(scrollback: usize) -> VtState`**
+  a screen that keeps `scrollback` lines above it
+- **`fn take_input(&mut self) -> Vec<u8>`**
+  the bytes for the program (keys, pasted text, the mouse, answers to its questions) since
+  the last call; the app writes them to the program's terminal (Pty::write)
+- **`fn size(&self) -> (u16, u16)`**
+  columns, rows
+- **`fn title(&self) -> &str`**
+  the window title the program set, "" for none
+- **`fn alt_screen(&self) -> bool`**
+  the program draws on the second screen (vim, less, top): no scrollback
+- **`fn cursor(&self) -> (u16, u16)`**
+  the cursor on the screen: column, row (from 0)
+- **`fn text(&self) -> String`**
+  the scrollback and the screen as text, lines that wrapped joined, blanks at line ends and
+  empty lines at the end left out
+- **`fn screen_text(&self) -> String`**
+  the text of the screen alone, a line per row
+- **`fn screen_ansi(&self) -> String`**
+  the screen with its colours and attributes as SGR sequences, a line per row (rows without
+  their empty end).  Another terminal shows the same when the line ends become "\\r\\n" and the
+  last one is left out
+- **`fn clear(&mut self)`**
+  drop the scrollback, the cursor's line becomes the first of the screen (the program does
+  not hear of it: a shell's prompt stays); nothing on the second screen
+- **`fn paste(&mut self, s: &str)`**
+  text as if it were pasted: line ends as Enter, between the marks of a bracketed paste when
+  the program asked for them; control characters but Tab are left out
+- **`fn set_size(&mut self, cols: u16, rows: u16) -> bool`**
+  a grid of this size (2 x 1 at least) -> whether it changed: the lines wrap anew, the
+  scrollback fills a higher screen.  ui.vt does it with every layout; an app that writes to a
+  screen it does not show calls it itself
+- **`fn write(&mut self, mut b: &[u8])`**
+  output of the program (see the module header)
+
+#### `ui/vt_view.rs`
+
+Source: [`lib/ui/vt_view.rs`](../lib/ui/vt_view.rs)
+
+```text
+vt_view -- ui.vt: a terminal's screen (ui/vt.rs) as a widget: it shows the grid, collects keys,
+text, the input method and the mouse for the program, scrolls, selects, copies and searches
+
+  ui.vt(id, &mut st, TF_NO_FRAME | 0) -> Vec<VtEv>    the screen, filling the place it gets
+                                       (natural 480 x 240 DIP; next_size(-1, -1) fills); ids id
+                                       .. id + 6; after it st.take_input() goes to the program
+  st.selected_text() / st.select_all() / st.find_open() / st.scroll_to_end()
+
+Every key goes to the program while the screen has the focus (HB_KEYS): Tab, Esc, Ctrl + letter,
+the function keys.  The app keeps the ones st.app_key names.  The widget itself takes: Shift+PgUp
+/ PgDn, Shift+Home / End, Ctrl+Shift+Up / Down (scroll the scrollback; a program on the second
+screen gets them), Ctrl+C with a selection, Ctrl+Shift+C and Ctrl+Insert (copy), Ctrl+Shift+V and
+Shift+Insert (paste; Ctrl+V on Windows and macOS), Ctrl+F (search, not on the second screen).  On
+macOS Command is the library's Ctrl and the Control key makes the control characters; Option types
+characters there (elsewhere Alt + a character sends ESC and the character).
+Mouse: a drag selects, a double click a word, a triple click a line, Shift+click extends;
+Ctrl+click gives VtEv::Open; a right click VtEv::Menu.  A program that asked for the mouse gets
+it instead (Shift keeps it here); on the second screen the wheel gives it arrow keys.
+
+Every visible row is a K_TEXT record, the screen a K_CANVAS id.  A row is drawn by an object of
+its own that is kept while it shows the same, so only changed rows are painted.  Lines and
+blocks (U+2500..259F) are drawn as rectangles that meet at the cells' edges, whatever the font.
+```
+
+- **`enum VtEv`**
+  what ui.vt reports
+  - `Resize(u16, u16)` -- the character grid changed (also at the first layout): columns, rows; tell the program
+    (Pty::resize)
+  - `Open { link: Option<String>, text: String, at: usize }` -- Ctrl+click: the target of the link there (OSC 8), and the whole line of text with the
+    clicked byte in it, for an app that finds file names or addresses in it
+  - `Menu` -- a right click, or the menu key: the app shows its menu
+
+**`impl VtState`**
+
+- **`fn selected_text(&self) -> String`**
+  the selected text, "" without a selection; lines that wrapped are one line
+- **`fn select_all(&mut self)`**
+  select everything, the scrollback too
+- **`fn find_open(&mut self)`**
+  open the search bar (the next ui.vt gives it the focus)
+- **`fn scroll_to_end(&mut self)`**
+  back to the newest lines
+
+**`impl Ui`**
+
+- **`fn vt(&mut self, id: u32, st: &mut VtState, flags: u32) -> Vec<VtEv>`**
+  the screen of a terminal (ui/vt_view.rs): flags 0 or TF_NO_FRAME; the bytes for the program
+  wait in st.take_input() afterwards
+
 #### `ui/winstate.rs`
 
 Source: [`lib/ui/winstate.rs`](../lib/ui/winstate.rs)
@@ -12562,10 +12699,13 @@ editor that the app answers (CodeEv, ui.code_events), and the popups that show t
                           word at a position (lines by '\n'; long ones are wrapped)
                           signature(doc, at) -> Option<SigHelp>   inside a call's parentheses
                           Every method has a default that offers nothing.
-  CompItem { label, detail, doc, kind: CI_*, insert }   an item: what the list shows, a short
-                          line beside it (a signature), a description (shown under the list
-                          for the selected item), its kind (a letter in a badge), the text
-                          it inserts ("": the label)
+  CompItem { label, detail, doc, kind: CI_*, insert, back, after, edits }   an item: what the list
+                          shows, a short line beside it (a signature), a description (shown
+                          under the list for the selected item), its kind (a letter in a
+                          badge), the text it inserts ("": the label); back: so many bytes
+                          before the list's start belong to the word too (the `font-` of
+                          `font-f`); after: so many bytes behind the caret go (None: the
+                          rest of the word); edits: what else changes with it (an import at the top)
   CompList { start, items }   the items replace the word from start to the end of the word
                           at the caret
   SigHelp { label, params, active, doc }   "split(sep, n)", the byte ranges of the
@@ -12615,6 +12755,10 @@ POP_ROWS: usize = 10
   - `doc: String`
   - `kind: u8`
   - `insert: String` -- the text it inserts ("": the label)
+  - `back: usize` -- bytes before the list's start that it replaces too; they count as typed
+  - `after: Option<usize>` -- bytes behind the caret complete() saw that it replaces (None: to the end of the word)
+  - `edits: Vec<TextEdit>` -- changes elsewhere that come with it (an import), positions in the text complete() saw; one
+    undo step with the item
 
 **`impl CompItem`**
 
@@ -31763,6 +31907,8 @@ run_elevated / elevated: a program with administrator or root rights (a service 
 launch: a program on its own that outlives this one (the inspector's editor); find: the file
 a program name stands for.  Android has none of it (process_android.rs): every start answers
 ENOTSUP (95), so apps build for every target without a cfg of their own.
+spawn_pty: a program in a terminal of its own (process_pty.rs, with the native part next to
+spawn's).
 ```
 
 - **`struct Command<'a>`**
@@ -31810,6 +31956,14 @@ ENOTSUP (95), so apps build for every target without a cfg of their own.
   `.bat` or `.cmd` file runs through cmd.exe, which reads its command line by other rules;
   a program or argument with `"`, `%`, `!`, `^`, `&`, `|`, `<`, `>` or a line break is
   refused for it (87), as for process::launch
+- **`fn spawn_pty(&self, cols: u16, rows: u16) -> Result<Pty, u32>`**
+  Start the program in a terminal of its own with a screen of cols x rows characters (Linux
+  and macOS a pseudo terminal, Windows a pseudo console): a shell, or any program that draws
+  its screen and reads keys.  On Linux and macOS TERM is `xterm-256color` and COLORTERM
+  `truecolor` unless env says otherwise; Windows sets neither.  The manifest's `process` rules
+  apply as for spawn.  Windows before 10 1809 has no pseudo console: 50 (ERROR_NOT_SUPPORTED);
+  a `.bat` or `.cmd` file is refused there (start `cmd.exe /c`); macOS reports a program that cannot be started in the terminal (exit code 126
+  or 127); Android has no processes (ENOTSUP).
 
 ### `plat/process_win.rs` (Windows)
 
@@ -31935,6 +32089,50 @@ ENOTSUP: u32 = 95
   whether the child ended, its exit code (never on Android)
 - **`fn terminate(&mut self)`**
   end the child and its tree (never on Android)
+
+### `plat/process_pty.rs`
+
+Source: [`lib/plat/process_pty.rs`](../lib/plat/process_pty.rs)
+
+```text
+A program in a terminal of its own (Command::spawn_pty): a pseudo terminal on Linux and macOS, a
+pseudo console on Windows (ConPTY, from Windows 10 1809).  The program sees a real terminal: it
+asks its size, draws the whole screen, reads single keys, gets Ctrl+C as a signal.  What it
+writes are the bytes for a terminal screen (ui.vt shows them), what the user types goes the
+other way.
+
+One small thread per terminal waits for output and for the end, keeps up to ROOM bytes and wakes
+the window loop (plat::wake -> UIC_WAKE), so an app needs no timer for a terminal nobody uses; a
+program that writes faster than the app reads waits, as at any terminal.
+```
+
+- **`struct Pty`**
+  A program running in a terminal of its own (Command::spawn_pty).  Dropping it hangs up: the
+  program and what runs in the foreground get the signal of a closed terminal and are ended when
+  they stay (Windows: all of its processes are ended).
+
+**`impl Pty`**
+
+- **`fn read(&mut self, out: &mut Vec<u8>) -> bool`**
+  Append the output that came since the last call to out, without waiting -> whether there
+  was any.  plat::wake is called when output begins to wait and when the program ended.
+- **`fn write(&mut self, bytes: &[u8]) -> Result<usize, u32>`**
+  Type bytes into the terminal, as many as it takes now -> how many (0: the program does not
+  read, try the rest later); Err once the terminal is gone.
+- **`fn resize(&mut self, cols: u16, rows: u16) -> Result<(), u32>`**
+  Tell the program the size of its screen in characters (SIGWINCH); nothing when it is the
+  size already.
+- **`fn size(&self) -> (u16, u16)`**
+  The size of the screen: columns, rows.
+- **`fn ended(&mut self) -> Option<i32>`**
+  The program's exit code once it ended and read gave all of its output; signals map to
+  128 + signal.  Programs it left in the background do not count.
+- **`fn id(&self) -> u32`**
+  The program's process id (as plat::process_alive takes it).
+- **`fn foreground(&self) -> Option<u32>`**
+  What runs in the foreground instead of the program itself: the process group a shell gave
+  the terminal to (Windows: another process of this terminal); None while the shell waits
+  for a command.
 
 ### `plat/sync.rs`
 

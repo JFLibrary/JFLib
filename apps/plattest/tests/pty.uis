@@ -1,0 +1,6 @@
+#!args --test pty
+#!only windows linux macos
+# (Rust only) plattest --test pty: plat::process::Command::spawn_pty: the system's shell in a
+# terminal of its own: its size, typed keys, Ctrl+C, the program in the foreground, 3 MB of output,
+# hanging up.  The whole test runs before the UI starts and ends the process with the number of
+# failures.

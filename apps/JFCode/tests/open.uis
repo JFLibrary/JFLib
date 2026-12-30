@@ -1,0 +1,12 @@
+#!args apps/JFCode/tests/projekt
+# the dialog "Datei öffnen" lists the files of the folder, whatever their extension (nothing is written)
+size 1200 800
+wait 100
+cmd 2
+wait 300
+expect text:"README.md" exists
+expect text:"Cargo.toml.muster" exists
+click button:"Abbrechen"
+wait 200
+expect text:"README.md" missing
+expect_nowarn

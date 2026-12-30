@@ -144,6 +144,7 @@ mod arch {
     pub const SYS_CLONE3: usize = 435;
     pub const SYS_CLOSE_RANGE: usize = 436;
     pub const SYS_OPENAT2: usize = 437;
+    pub const SYS_PIDFD_OPEN: usize = 434;
     pub const SYS_PIDFD_GETFD: usize = 438;
     pub const SYS_MOUNT_SETATTR: usize = 442;
     pub const SYS_LANDLOCK_CREATE_RULESET: usize = 444;
@@ -321,6 +322,7 @@ mod arch {
     pub const SYS_CLONE3: usize = 435;
     pub const SYS_CLOSE_RANGE: usize = 436;
     pub const SYS_OPENAT2: usize = 437;
+    pub const SYS_PIDFD_OPEN: usize = 434;
     pub const SYS_PIDFD_GETFD: usize = 438;
     pub const SYS_MOUNT_SETATTR: usize = 442;
     pub const SYS_LANDLOCK_CREATE_RULESET: usize = 444;

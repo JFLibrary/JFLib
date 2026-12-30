@@ -238,6 +238,10 @@ pub use timeline::{TimelineState, TlTrack};
 mod tray;
 mod value;
 mod vicon;
+mod vt;
+pub use vt::VtState;
+mod vt_view;
+pub use vt_view::VtEv;
 mod win;
 mod winstate;
 // (L7) windows inside an area of a window and a taskbar (desk.rs)
