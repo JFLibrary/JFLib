@@ -908,8 +908,10 @@ nur die Buchstaben und elf Sondertasten, und Drücken und Loslassen gingen zusam
 - **Die virtuelle Taste** folgt der Regel von Linux: Druckt das Layout einen Buchstaben, eine Ziffer oder + , - . auf die
   Taste, ist sie diese Taste (Strg+Z ist auf einer deutschen Tastatur die Taste Z), sonst entscheidet ihr Platz. Androids
   eigene Tastencodes reichen dafür nicht, sie heißen nach dem US-Layout und ein Layout ändert nur einige davon.
-- **AltGr** ist die rechte Alt-Taste, wenn das Layout Zeichen nur für sie hat (Deutsch, Französisch). Androids US-Layout legt
-  Zeichen auf beide Alt-Tasten: Dort gibt die rechte die Zeichen (Alt+C: ç), und die linke bleibt für Kürzel.
+- **AltGr** ist die rechte Alt-Taste, wenn das Layout Zeichen nur für sie hat (Deutsch, Französisch). Auf dem US-Layout ist
+  sie Alt. Ohne gewähltes Layout nimmt Android `Generic.kcm`, mit Zeichen auf beiden Alt-Tasten: Dann gibt die rechte die
+  Zeichen (Alt+C: ç), und die linke bleibt für Kürzel.
+- **Das Layout** wählt der Nutzer in den Einstellungen; ab Android 14 folgt es der Sprache der Bildschirmtastatur.
 - **Tote Tasten** hält `GalleryKeys` zurück und setzt sie mit `KeyCharacterMap.getDeadChar` zusammen. Zweimal dieselbe oder ein
   Leerzeichen dahinter gibt das Zeichen selbst, wie auf Windows und Linux.
 - **Beschriftung.** `plat::key_label` fragt ab Android 13 die erste echte Tastatur (`getKeyCodeForKeyLocation`); davor und
@@ -921,7 +923,15 @@ nur die Buchstaben und elf Sondertasten, und Drücken und Loslassen gingen zusam
 - **Bildschirmtastatur:** Was sie als Taste schickt (Enter, Rücktaste, Pfeile), geht denselben Weg. Solche Tasten haben
   keinen Scancode, also auch keinen Platz (`code` ist 0).
 
-@@RESULT@@
+Geprüft:
+
+- **Die Tabelle** (`plattest --test input`, auf jedem System): 108 Tasten einer US-Tastatur, dazu Deutsch und Russisch.
+  Auf Linux vergleicht der Test sie mit dem, was Linux selbst liefert: gleiche Taste, gleiche Seite, gleiches Zeichen.
+- **Emulator mit Android 15 (x86-64, API 35)**, `apps/inputtest/tests/android_keys.py`: eine virtuelle USB-Tastatur, deren
+  Tasten den ganzen Weg durch den Kernel und Androids Layout nehmen, einmal mit englischem und einmal mit deutschem Layout.
+- **Das Manifest:** Ändert sich die Tastatur-Konfiguration (0x10), legt Android die Activity mit dem alten Manifest neu an,
+  mit dem neuen nicht. Der übliche Emulator hat immer schon eine Tastatur, dort sieht man das erst, wenn man sie abzieht.
+- **Nicht geprüft:** eine echte Tastatur am Telefon, Android vor 15, die Samsung-Tastatur daneben.
 
 ## Bewusst nicht
 

@@ -11934,8 +11934,10 @@ A keyboard connected to a phone or tablet works like the one of a computer: ever
 keys. A few things are different:
 
 * **Back, volume and media keys** belong to the system, and the app gets no event for them.
-* **The right Alt** types the characters that the layout has for it, on Android's US layout too (Alt+C is ç there). The
-  left Alt is for the menu bar and shortcuts.
+* **The right Alt** is AltGr when the keyboard's layout has characters for it, else a second Alt. The left Alt is always
+  for the menu bar and shortcuts.
+* **The layout** is the one that the user chose for the keyboard in the settings of Android. From Android 14 on it
+  follows the language of the on-screen keyboard.
 * **An app with its own `android/AndroidManifest.xml`** names `keyboard|navigation` in `configChanges`. Without them
   Android starts the activity anew when the keyboard comes or goes.
 

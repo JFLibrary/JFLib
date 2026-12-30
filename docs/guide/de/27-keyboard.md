@@ -154,8 +154,10 @@ Eine Tastatur am Smartphone oder Tablet geht wie die am Computer: jede Taste, ge
 Tottasten. Ein paar Dinge sind anders:
 
 * **Zurück, Lautstärke und Medientasten** gehören dem System, die App bekommt dafür kein Ereignis.
-* **Die rechte Alt-Taste** tippt die Zeichen, die das Layout für sie hat, auch auf dem US-Layout von Android (Alt+C ist
-  dort ç). Die linke Alt-Taste ist für die Menüleiste und Kürzel da.
+* **Die rechte Alt-Taste** ist AltGr, wenn das Layout der Tastatur Zeichen für sie hat, sonst eine zweite Alt-Taste. Die
+  linke Alt-Taste ist immer für die Menüleiste und Kürzel da.
+* **Das Layout** ist das, das in den Einstellungen von Android für die Tastatur gewählt ist. Ab Android 14 richtet es sich
+  nach der Sprache der Bildschirmtastatur.
 * **Eine App mit eigenem `android/AndroidManifest.xml`** nennt `keyboard|navigation` in `configChanges`. Sonst startet
   Android die Activity neu, sobald die Tastatur kommt oder geht.
 

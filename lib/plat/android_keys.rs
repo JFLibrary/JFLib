@@ -17,9 +17,10 @@
 // browser.
 //
 // AltGr: Android calls it the right Alt.  It is AltGr where the layout gives it characters: on a
-// layout with keys for the right Alt alone (German, French ...) always, on the US layout -- whose
-// characters lie on both Alts -- for the keys that have one (right Alt+E, then E: é), any other key
-// with it is Alt's.  The left Alt is always Alt.  GalleryKeys decides it, it has the layout.
+// layout with characters for the right Alt alone (German, French ...) always, on the one a keyboard
+// has without a layout chosen (Generic.kcm, characters on both Alts) for the keys that have one
+// (right Alt+E, then E: é).  Else -- the US layout -- it is Alt, as the left one always is.
+// GalleryKeys decides it, it has the layout.
 //
 // What this gives no event for stays the system's (Back, the volume and media keys, the
 // brightness), so a headset's button still reaches the music player.

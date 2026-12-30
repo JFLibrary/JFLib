@@ -39,9 +39,10 @@ final class GalleryKeys {
 
     /** A key went down or repeats; false: it is the system's. */
     boolean down(KeyEvent event) {
-        int character = character(event);
-        int answer = send(event, event.getRepeatCount() > 0 ? HELD : DOWN, character);
-        if (answer == TYPES) type(character);
+        int character = character(event), phase = event.getRepeatCount() > 0 ? HELD : DOWN;
+        int answer = send(event, phase, character);
+        boolean dead = (character & KeyCharacterMap.COMBINING_ACCENT) != 0;
+        if (answer == TYPES) { if (!dead || phase == DOWN) type(character); } // (a held dead key does not repeat)
         else if (!KeyEvent.isModifierKey(event.getKeyCode())) accent = 0; // (Shift for a capital keeps it)
         return answer != NOT_OURS;
     }
@@ -62,7 +63,7 @@ final class GalleryKeys {
         return event.getUnicodeChar(altGr(event) ? meta | RIGHT_ALT : meta);
     }
     /* The right Alt is AltGr: on a layout with characters for it alone (German, French ...) always, on
-     * one whose characters lie on both Alts (US) for a key that has one. */
+     * one with characters on both Alts (a keyboard without a layout chosen) for a key that has one. */
     private static boolean altGr(KeyEvent event) {
         boolean itself = event.getKeyCode() == KeyEvent.KEYCODE_ALT_RIGHT;
         if (!itself && (event.getMetaState() & KeyEvent.META_ALT_RIGHT_ON) == 0) return false;

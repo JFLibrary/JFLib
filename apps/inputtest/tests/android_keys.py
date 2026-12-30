@@ -5,15 +5,16 @@
 Starts inputtest and plugs in a keyboard of its own: a uinput device (Android's `uinput` command, no
 root), so the keys come the whole way a real keyboard's do, with their scan codes, through the
 system's layout and repeat.  Positions and texts are read from `uiautomator dump`:
-- connecting it does not start the app anew (configChanges: keyboard, navigation);
+- connecting it does not start the app anew (configChanges: keyboard, navigation; an emulator with a
+  keyboard of its own shows nothing there);
 - keys by their place, down and up one by one, several held at once (WASD); a key held longer repeats;
 - F keys, Page Up / Down, Insert, Pause, the arrows, the number block with its own places, Ctrl with
   a digit and with a letter, the modifiers themselves (left and right);
 - what the layout prints on the keys (Android 13 and newer);
-- text: letters, capitals, digits; the right Alt's characters and dead keys (Alt+E, then E: é; the
-  same twice, a space after it, a letter it does not go with), Ctrl types nothing, Backspace held;
+- text: letters, capitals, digits, the caret's keys, Backspace held; Ctrl and Alt type nothing;
 - Back stays the system's: it leaves the app.
---layout de: the keys of a German keyboard instead (Z and Y, ä ö ü ß, AltGr, ^ and ´ as dead keys).
+--layout de: the keys of a German keyboard instead: Z and Y, ä ö ü ß, AltGr, ^ and ´ as dead keys (held,
+twice, before a space or a letter they do not go with).
 Android (14 and newer) gives a new keyboard the layout of the on-screen keyboard's language: on an
 emulator the test sets that to German and back, a phone must have it.
 Removes the keyboard and stops the app at the end; changes nothing else on the device.  The phone must
@@ -228,6 +229,9 @@ def main():
 
     def types(keys, want, what):
         anew(keys, "Text")
+        # (nothing at all: the tap came to no focus, on a machine so slow that it was a long press)
+        if a.slow > 1 and wait(lambda seen: seen.get("Text") == want).get("Text") == "":
+            anew(keys, "Text")
         says("Text", want, what)
 
     kb = None
@@ -246,11 +250,12 @@ def main():
 
         # ------------------------------------------------------------ the keyboard comes
         # the box's text, before and after (a slow emulator's first tap may count as a long press: again)
-        for _ in range(3):
+        for tries in range(1, 4):
             tap("Text")
             d.sh("input", "text", "da")
             if wait(lambda seen: seen.get("Text") == "da", 3).get("Text") == "da":
                 break
+        ok(tries == 1 or a.slow > 1, f"a tap and text without a scan code: tap {tries}")
         before = relaunches()
         kb = Keyboard(d)
         end = time.time() + 30 * a.slow
@@ -303,10 +308,7 @@ def main():
             types(["a", "+ctrl", "7", "-ctrl", "+alt", "7", "-alt", "b"], "ab", "Ctrl and the left Alt type nothing")
             types(["a", "b", "c", "+backspace", 1500, "-backspace", "d"], "d", "Backspace held empties the box")
             types(["a", "b", "left", "c", "home", "d", "delete", "end", "e"], "dcbe", "the caret's keys")
-            types(["+altgr", "c", "-altgr"], "ç", "the right Alt's characters")
-            types(["+altgr", "e", "-altgr", "e", "+altgr", "u", "-altgr", "+shift", "o", "-shift"], "éÖ", "dead keys, a capital after one")
-            types(["+altgr", "e", "e", "-altgr", "+altgr", "i", "-altgr", "space", "+altgr", "n", "-altgr", "x"], "´^~x", "a dead key twice, with a space, with another letter")
-            types(["+altgr", "e", "-altgr", "left", "e"], "e", "a key without a character drops it")
+            types(["a", "+altgr", "c", "-altgr", "b"], "ab", "the right Alt is Alt: this layout has no characters on it")
         else:
             # ------------------------------------------------------------ a German keyboard
             # (scan code of the key, its place, its virtual key, its character, what is printed on it)
@@ -324,7 +326,9 @@ def main():
             types(["+altgr", "q", "e", "7", "0", "<>", "-altgr"], "@€{}|", "AltGr")
             types(["`", "a", "equal", "e", "+shift", "equal", "a", "-shift"], "âéÀ", "dead keys")
             types(["`", "space", "equal", "equal", "`", "x"], "^´^x", "a dead key with a space, twice, with another letter")
-            types(["+altgr", "f", "-altgr", "+ctrl", "q", "-ctrl", "s"], "s", "AltGr without a character types nothing")
+            types(["+`", 1500, "-`", "o"], "ô", "a held dead key waits, too")
+            types(["`", "left", "e"], "e", "a key without a character drops it")
+            types(["+altgr", "f", "-altgr", "+ctrl", "p", "-ctrl", "s"], "s", "AltGr without a character types nothing")
 
         # ------------------------------------------------------------ the system's keys
         def here():
