@@ -65,7 +65,7 @@ Oberfläche schreiben, sehen und prüfen, mit denselben Mitteln. Das gehört in 
 | Oberfläche | rund 100 000 Zeilen in `lib/ui`; Tabelle, Baum, Docking, Ribbon, Rich-Text, Code-Editor, Terminal, Diagramme, sieben Stile | Bearbeiten und Filtern in Tabellen, Formularprüfung, Kombinationsfeld mit Vorschlägen |
 | Windows, Linux | vollständig, x86-64 und ARM64; die Testreihe läuft für x86-64 bei jedem Push auf `main` und jedem Pull Request in CI, zuletzt 919 Skripte unter Linux und 918 unter Windows ohne Fehler (28.12.2026) | in CI rechnet eine Software-GPU, ein Tongerät fehlt; AMD, GNOME und echtes X11 ungeprüft |
 | macOS, iOS | AppKit und UIKit, Metal Stufe Voll, notarisierte Pakete, VoiceOver von Hand geprüft | Drucken mehrerer Seiten, echtes iPad, Metal auf Intel-Macs |
-| Android | Plan AN0 bis AN5 fertig ([ANDROID.md](ANDROID.md)), Emulator und ein Galaxy A56 | API 36, Tastatur, Maus, Stift, Pads, TalkBack, AAB |
+| Android | Plan AN0 bis AN5 fertig ([ANDROID.md](ANDROID.md)), Emulator und ein Galaxy A56 | Tastatur, Maus, Stift, Pads, TalkBack, AAB |
 | Browser | Chromium, Firefox, Safari; Threads, SIMD, WebGPU auf dem Desktop | Drucken, Offline-Betrieb, WebGPU in Safari |
 | Bedienungshilfen | UIA, AT-SPI, NSAccessibility, UIAccessibility, Android, ARIA | nur VoiceOver hat je ein Mensch benutzt |
 | Sicherheit | Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Zeitkonstanz in CI, 98 Fuzz-Ziele jede Nacht, `cargo-deny`, Stückliste in jedem Paket | keine externe Prüfung; UI Automation, Apple und `gpu` nicht durchgesehen |
@@ -163,14 +163,13 @@ Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 
 ## Als Nächstes
 
-In dieser Reihenfolge. Die Arbeit an Android (2 und 3) läuft schon und geht neben 1 weiter.
+In dieser Reihenfolge. Die Arbeit an Android (2) läuft schon und geht neben 1 weiter.
 
 1. **REL1**: 0.3.0.
-2. **AND1**: API 36. Google Play nimmt seit dem 31.08.2026 weder neue Apps noch Updates mit API 35 an.
-3. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
-4. **ENG1**: Spiel 1 veröffentlichen.
-5. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
-6. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
+2. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
+3. **ENG1**: Spiel 1 veröffentlichen.
+4. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
+5. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
 
 ## Arbeitsliste
 
@@ -238,7 +237,6 @@ Der Plan AN0 bis AN5 ist fertig. Offen ist, was darüber hinausgeht:
 
 | Nr. | Was | Fertig, wenn | Etappe |
 | --- | --- | --- | --- |
-| AND1 | **API 36.** Dort ruft Android `onBackPressed` nicht mehr auf, `GalleryActivity` braucht also `OnBackInvokedCallback` (für API 26 bis 32 der alte Weg). Ab 600 dp Breite gelten feste Ausrichtung und Größe nicht mehr. API 37 folgt voraussichtlich im August 2027 | `targetSdk 36` in `tools/android.py` und `cargo jflib android`, Zurück mit Vorschau, freie Größe auf einem Tablet geprüft | 0.4, zuerst |
 | AND2 | Tastatur: heute nur Buchstaben und elf Sondertasten. Es fehlen F-Tasten, Bild auf und ab, Strg mit Ziffern, tote Tasten, gehaltene Tasten (Drücken und Loslassen gehen zusammen hinaus) | `inputtest` ist gleich mit Windows | 0.4 |
 | AND3 | Maus mit mehreren Tasten und waagrechtem Rad; Stift mit Druck und Neigung | wie `plat` sie auf Windows und iPad meldet | 0.4 |
 | AND4 | Pads und gefangene Maus, auch auf iOS die Pads | Spiel 1 lässt sich mit einem Pad steuern | 0.4 |

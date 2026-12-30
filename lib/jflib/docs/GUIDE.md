@@ -6092,6 +6092,7 @@ device.
 | Test | What it checks |
 |---|---|
 | `android_files.py --serial S --apk APK` | files: internal storage across a restart, the system's file picker (answered through UiAutomation), `content://`, the clipboard |
+| `android_back.py --serial S` | Back as a key and as a gesture, and the window in tablet sizes. `--no-resize` leaves the size of a real phone alone. |
 | `android_sensors.py --serial S` | sensors and location. Works with a real phone too and tells you what to do. |
 | `android_gpu.py --serial S` | output through the GPU: the swapchain, its life cycle, the fallback |
 | `apps/gputest/tests/android.py --serial S` | `gputest` as a program for `adb shell` |
@@ -15385,14 +15386,20 @@ A script can feed readings with `sensor ...` and `location ...`, so you can test
 | `level.uis`, `attitude.uis`, `compass.uis`, `gps.uis` | the gallery's pages, with a script |
 | `sensors_web.mjs` | the browser, through Playwright: geolocation, Chromium's virtual sensors, dispatched events |
 | `android_sensors.py` | an emulator or a real phone |
+| `android_back.py` | Back as a key and as a gesture, with the keyboard open, and the window in tablet sizes |
 | `plattest --test sensors` | the arithmetic, without hardware |
 
-The first three rows are in `apps/androidGallery/tests/`.
+All but the last row are in `apps/androidGallery/tests/`.
 
 ### Handle Android's back key
 
 On Android `plat::back_trap(on)` turns the back key into an Esc for the app. A page can then go back on `UIC_ESCAPE`.
+The back gesture from the edge of the screen does the same. Turn the trap on only while your app has something to go back to.
+While it is off, the system handles Back itself and shows its preview of what lies behind your app.
 `ui.quit()` ends the activity and its process there (`plat::app_finish`), and the next start is a new runtime.
+
+An app with its own `android/AndroidManifest.xml` sets `android:enableOnBackInvokedCallback="true"` on `<application>`.
+Android 13 to 15 then treat Back as Android 16 does. Without the line Back still works there, only the preview is missing.
 
 The finger is described in [chapter 37](#37-the-finger).
 

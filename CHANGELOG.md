@@ -438,6 +438,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **build:** Coverage-guided fuzzing every night (.github/workflows/fuzz.yml) with a corpus that grows; tools/cov_fuzz.py also runs SSH, HTTP/2, HPACK, QUIC, QPACK and HTTP/3 and 39 readers of files (archives, tables, documents, pictures, fonts, PDF, drawings, glTF, dictionaries), 98 targets in one program instead of one per target
 - **Tests:** agenttest: who has standard output is checked with `--agent-mcp` too, for what an app prints after the last request (UIC_EXIT), and with `--script` and `--shot`, which keep printing to stdout
 - **docs:** docs/UPGRADING.md: what an app on 0.2 has to change for 0.3, by the message of the compiler and by what behaves differently; `build_rs.py release` wants such a section for every release that breaks the API
+- **Tests:** androidGallery: `tests/android_back.py` (Back as a key and as a gesture, the system's preview, the keyboard first, an activity made anew, the window in tablet sizes)
 
 ### Changed
 
@@ -512,6 +513,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** the soldiers of the training area have a new body: the figure of J4FF's game bent halfway onto the measures of our people, with half its triangles and our cloth, for the player, all crews and medics, six nations and eight roles; hands, eyes and shoulders searched anew for all 58 weapons, the field glasses and the drones' boxes; jacket and vest follow the arms and the back by a rule of their own (a raised arm pulled the jacket's side along)
 - **docs:** The developer guide (docs/GUIDE.md) is rewritten to be read: short sections by task, tables with one item per row, every command of the test scripts with its syntax, arguments and an example. Its 40 chapters are files of their own (docs/guide/NN-name.md), docs/GUIDE.md is the contents; the crate jflib still carries the whole guide in one file
 - **styles:** WinUI: a menu without icons and without rows that can be checked has no empty column at the left any more, as WinUI's MenuFlyout (up to 28 DIP narrower); an app whose toggles have no icon marks them with the new `CF_CHECKABLE` (`cmd_state`) or `ST_CHECKABLE` (`menu_item`), else the labels move when the first check mark appears. The other styles are unchanged
+- **plat:** Android: apps target API 36 (Android 16), as Google Play asks. Back reaches an app that wants it (`plat::back_trap`) through an `OnBackInvokedCallback` from Android 13 on, as a key and as a gesture; while the app does not want it, the system shows its preview of what lies behind the app. The manifests set `android:enableOnBackInvokedCallback`; an app with a manifest of its own should add it
 
 ### Deprecated
 
