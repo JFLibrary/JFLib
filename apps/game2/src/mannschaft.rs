@@ -160,6 +160,11 @@ pub struct Soldatenmodell {
 
 impl Soldatenmodell {
     pub fn laden(r: &mut Renderer, st: &mut Stoffe, welt: &Welt, name: &str) -> Result<Soldatenmodell, String> {
+        Ok(Soldatenmodell::laden_mit(r, st, welt, name)?.0)
+    }
+
+    /// the same with what his arms before the camera are cut from (bild_arme.rs): his document, joined, and its materials as they are up
+    pub fn laden_mit(r: &mut Renderer, st: &mut Stoffe, welt: &Welt, name: &str) -> Result<(Soldatenmodell, gltf::Document, Vec<MaterialId>), String> {
         let ordner = welt.munster_ordner(name);
         let mut doc = crate::welt::glb_wenn_da(&ordner)?.ok_or_else(|| format!("{ordner}: kein Modell"))?;
         verbinden(&mut doc);
@@ -172,7 +177,8 @@ impl Soldatenmodell {
         let skins = render3d::gltf::upload_skins(r, &doc, &imp, None).map_err(e)?;
         let rig = Rig::from_skin(&doc, 0).map_err(|x| format!("{name}: {x:?}"))?;
         let teile = skins.nodes.iter().flat_map(|n| n.parts.iter().map(|&(mesh, material)| SkinnedPart { mesh, material })).collect();
-        Ok(Soldatenmodell { teile, bones: skin_bones(&rig, &doc.skins[0]), ib: doc.skins[0].inverse_bind.clone(), rig })
+        let modell = Soldatenmodell { teile, bones: skin_bones(&rig, &doc.skins[0]), ib: doc.skins[0].inverse_bind.clone(), rig };
+        Ok((modell, doc, imp.materials))
     }
 
     /// one more man of this model
