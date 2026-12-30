@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Added
 
 - The page file (U27a; lib/datastore/page.rs, btree.rs): the records live in B+ trees of 4 KiB pages in data.jfs instead of in memory, so a store may be larger than memory, and opening reads a meta page, the catalog, the free list and the log since the last checkpoint instead of every record (an open with Options::repair reads every tree, as does one that finds files of 0.2 an earlier conversion could not remove). A checkpoint writes the pages it changes to free places (copy-on-write) and then a meta page into the other of two slots; every pointer keeps the check of its page (xxHash64 twice in the clear, against damage and pages from another time; the tag of a sealed page), so a damaged page and one put back from an earlier state are found when they are read from the disk (a page in the cache is not read again; check() empties the cache first). New: Store::scan(coll, from, f) goes through a collection without holding it, vacuum() writes the page file anew without its free pages, check() reads and checks the pages of the current trees, both meta slots and the stored free list from the disk, that every record is JSON, and the index entries against the records (an Index::field's keys computed again from them), writable() says whether commits are still taken (an open syncs the folder first and takes no writes where it cannot), damage() names damage a read found (this Store refuses commits from then on; an open with Options::repair saves what can be read, and keeps a page file without a valid meta page as data.bad), pages() counts the pages and the free ones, Options::cache_bytes (32 MiB) bounds the pages in memory, Recovery::migrated
@@ -50,7 +52,8 @@ No changes in this crate. It was released with the others because all of JFLib's
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

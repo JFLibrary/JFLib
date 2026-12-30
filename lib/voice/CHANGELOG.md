@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 First release on crates.io.
 
 ### Added
@@ -22,4 +24,5 @@ First release on crates.io.
 - `front`: level control and voice activation for a microphone; `jitter`: the jitter buffer; `mix`:
   voices into stereo
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.3.0

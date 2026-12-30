@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Added
 
 - `Patience { turn_ns, turns }`, `Renderer::set_patience`: how long the renderer waits for a graphics card that other programs keep busy; between the turns it asks whether the device still lives. Without it everything waits as before
@@ -149,7 +151,8 @@ First release on crates.io.
 - The same WGSL on Vulkan, Metal and WebGPU (`CULL_WGSL`, `DRAW_WGSL` and the others, compiled
   ahead as `*_SPV`); `FrameStats`, `UploadInfo` and `ListInfo` for measuring.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

@@ -289,7 +289,7 @@ dependencies = [
 
 [[package]]
 name = "cargo-jflib"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
 ]
@@ -745,7 +745,7 @@ dependencies = [
 
 [[package]]
 name = "jflib"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-agent-core",
  "jflib-agent-io",
@@ -827,7 +827,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-agent-core"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-formats",
  "jflib-rt",
@@ -835,7 +835,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-agent-io"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-agent-core",
  "jflib-plat",
@@ -844,7 +844,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-anim"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gltf",
  "jflib-physics",
@@ -852,7 +852,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-appimagert"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
  "jflib-plat",
@@ -861,7 +861,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-archive"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
  "jflib-formats",
@@ -871,7 +871,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-base"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-formats",
  "jflib-plat",
@@ -880,14 +880,14 @@ dependencies = [
 
 [[package]]
 name = "jflib-build"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
 ]
 
 [[package]]
 name = "jflib-cas"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
  "jflib-crypto",
@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-cidmap"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
  "jflib-rt",
@@ -907,15 +907,15 @@ dependencies = [
 
 [[package]]
 name = "jflib-compress"
-version = "0.2.2"
+version = "0.3.0"
 
 [[package]]
 name = "jflib-crypto"
-version = "0.2.2"
+version = "0.3.0"
 
 [[package]]
 name = "jflib-datastore"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
  "jflib-crypto",
@@ -926,11 +926,11 @@ dependencies = [
 
 [[package]]
 name = "jflib-datetime"
-version = "0.2.2"
+version = "0.3.0"
 
 [[package]]
 name = "jflib-diagram-core"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-formats",
  "jflib-geom",
@@ -939,7 +939,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-diagram-io"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-archive",
  "jflib-diagram-core",
@@ -950,7 +950,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-diagram-view"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-diagram-core",
  "jflib-gfx",
@@ -965,7 +965,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-doc-core"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-formats",
  "jflib-rt",
@@ -973,7 +973,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-doc-io"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-archive",
  "jflib-doc-core",
@@ -984,7 +984,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-doc-layout"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-doc-core",
  "jflib-rt",
@@ -992,7 +992,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-doc-view"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-doc-core",
  "jflib-doc-layout",
@@ -1004,14 +1004,14 @@ dependencies = [
 
 [[package]]
 name = "jflib-dxf"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-formats",
 ]
 
 [[package]]
 name = "jflib-eapm"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-crypto",
  "jflib-netpkt",
@@ -1019,11 +1019,11 @@ dependencies = [
 
 [[package]]
 name = "jflib-formats"
-version = "0.2.2"
+version = "0.3.0"
 
 [[package]]
 name = "jflib-fx"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1034,7 +1034,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-game"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-base",
  "jflib-compress",
@@ -1046,7 +1046,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-game-render3d"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-anim",
  "jflib-game",
@@ -1060,7 +1060,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-geom"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-png",
@@ -1069,7 +1069,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-gfx"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-modrt",
  "jflib-rt",
@@ -1078,7 +1078,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-gltf"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-formats",
  "jflib-img-core",
@@ -1088,7 +1088,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-gpu"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-plat",
  "jflib-rt",
@@ -1097,7 +1097,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-all"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-avif",
@@ -1121,7 +1121,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-av1"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1132,7 +1132,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-avif"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-av1",
@@ -1145,7 +1145,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-bmp"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1157,7 +1157,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-core"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
  "jflib-gfx",
@@ -1168,7 +1168,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-dds"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1179,7 +1179,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-gif"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1189,7 +1189,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-heif"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-av1",
@@ -1202,7 +1202,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-hevc"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1213,7 +1213,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-jbig2"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1222,7 +1222,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-jp2"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1231,7 +1231,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-jpeg"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1242,7 +1242,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-jxl"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
  "jflib-gfx",
@@ -1257,7 +1257,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-jxl-enc"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1272,7 +1272,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-jxr"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1283,7 +1283,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-pdn"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1295,7 +1295,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-png"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1305,7 +1305,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-svg"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-formats",
  "jflib-gfx",
@@ -1315,7 +1315,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-tga"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1325,7 +1325,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-tiff"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1337,7 +1337,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-img-webp"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1347,7 +1347,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-installer"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-gfx",
  "jflib-img-core",
@@ -1359,18 +1359,18 @@ dependencies = [
 
 [[package]]
 name = "jflib-modplat"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-modrt",
 ]
 
 [[package]]
 name = "jflib-modrt"
-version = "0.2.2"
+version = "0.3.0"
 
 [[package]]
 name = "jflib-module-jxlenc"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-img-jxl",
  "jflib-img-jxl-enc",
@@ -1380,7 +1380,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-netchan"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-crypto",
  "jflib-netio",
@@ -1390,7 +1390,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-netfs"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-crypto",
  "jflib-datetime",
@@ -1403,7 +1403,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-netio"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
  "jflib-crypto",
@@ -1416,7 +1416,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-netpkt"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-crypto",
  "jflib-x509",
@@ -1424,7 +1424,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-pdf"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-cidmap",
  "jflib-compress",
@@ -1443,14 +1443,14 @@ dependencies = [
 
 [[package]]
 name = "jflib-physics"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-rt",
 ]
 
 [[package]]
 name = "jflib-plat"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
  "jflib-crypto",
@@ -1459,7 +1459,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-render2d"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-dxf",
  "jflib-gfx",
@@ -1471,7 +1471,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-render3d"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-compress",
  "jflib-gfx",
@@ -1483,15 +1483,15 @@ dependencies = [
 
 [[package]]
 name = "jflib-rt"
-version = "0.2.2"
+version = "0.3.0"
 
 [[package]]
 name = "jflib-shader"
-version = "0.2.2"
+version = "0.3.0"
 
 [[package]]
 name = "jflib-sheet-io"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-archive",
  "jflib-base",
@@ -1503,7 +1503,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-simd"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-modrt",
  "jflib-rt",
@@ -1511,7 +1511,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-spell"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-formats",
  "jflib-plat",
@@ -1520,11 +1520,11 @@ dependencies = [
 
 [[package]]
 name = "jflib-style-assets"
-version = "0.2.2"
+version = "0.3.0"
 
 [[package]]
 name = "jflib-style-backupcraft"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-text",
  "jflib-ui",
@@ -1532,7 +1532,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-style-classic"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-style-assets",
  "jflib-ui",
@@ -1540,7 +1540,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-style-jfoffice"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-fx",
  "jflib-gfx",
@@ -1551,7 +1551,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-style-kde"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-style-assets",
  "jflib-ui",
@@ -1559,7 +1559,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-style-macos"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-style-assets",
  "jflib-ui",
@@ -1567,7 +1567,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-style-netlab"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-text",
  "jflib-ui",
@@ -1575,7 +1575,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-style-winui"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-style-assets",
  "jflib-ui",
@@ -1583,7 +1583,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-text"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-base",
  "jflib-formats",
@@ -1598,7 +1598,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-text-shape"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "harfrust",
  "unicode-bidi",
@@ -1607,7 +1607,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-ui"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-agent-core",
  "jflib-agent-io",
@@ -1628,7 +1628,7 @@ dependencies = [
 
 [[package]]
 name = "jflib-update"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-crypto",
  "jflib-formats",
@@ -1639,21 +1639,21 @@ dependencies = [
 
 [[package]]
 name = "jflib-voice"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-rt",
 ]
 
 [[package]]
 name = "jflib-wgsl"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-shader",
 ]
 
 [[package]]
 name = "jflib-x509"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "jflib-crypto",
 ]

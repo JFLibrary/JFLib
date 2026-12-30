@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Added
 
 - The permission key `net.mdns`: Android `INTERNET` (and the check of an own manifest), macOS App Sandbox `network.client` and `network.server` with `NSLocalNetworkUsageDescription` in Info.plist, MSIX `privateNetworkClientServer`, Flatpak `--share=network` (as tools/android.py, tools/apple.py and tools/pkg_msix.py)
@@ -149,7 +151,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

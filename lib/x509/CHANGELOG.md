@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Added
 
 - CMS and time stamps (U24b): `cms::SignedDataBuilder` (detached or attached content, signed attributes contentType / messageDigest / signingCertificateV2 / signingTime as DER, `signed_attrs` and `finish` for signers elsewhere, `sign` with a `PrivateKey`; RSA PKCS #1 v1.5, RSA-PSS, ECDSA, Ed25519), `cms::SignedData::parse` (BER normalized in place, bounded, zero bytes after it taken) with `SignerInfo::verify` (contentType, messageDigest, ESS v1 and v2, the signature) and the attributes, `cms::timestamp_request`, `TimeStampResp`, `TstInfo`, `verify_timestamp`, `TimeStampBuilder` for a private TSA, `revocation_info_archival` (Adobe's attribute). Digests other than SHA-256/384/512 have no OID here: `digest_alg_id`, `timestamp_request` and `TimeStampBuilder::tst_info` give None for them; `finish` refuses a digest that is not the signature algorithm's (Ed25519: SHA-512, RFC 8419, also when read); the certificates are a sorted SET OF; `cms::time` (signingTime a UTCTime from 1950 to 2049); `SignerInfo::verify` wants contentType and messageDigest once with one value and checks both ESS attributes when both are there; `TstInfo::accuracy_ms` takes the microseconds, rounded up; `TimeStampBuilder::respond` follows certReq and rejects with a failInfo (badRequest, badAlg, unacceptedPolicy, unacceptedExtension); `Verified::path`; `normalize` stays under 16 MiB as it writes; the TSA answers a request's nonce with its sign, and rejects one that is no DER INTEGER (empty, a needless first byte: badRequest).

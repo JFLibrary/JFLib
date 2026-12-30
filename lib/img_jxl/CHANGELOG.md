@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Fixed
 
 - A codestream may announce an ICC profile of at most 16 MiB (was 256 MiB, libjxl's bound): 229 bytes whose histogram codes each profile byte in no bits made the header (probe already) allocate 256 MiB and decode for 3 to 4 s. Real profiles take a few MB at most. A file announcing a larger profile is refused as a whole (`ERR_CODE`), not only its profile: the profile is entropy coded in the header before the frames and cannot be passed over without decoding it. Found by fuzzing (U25). The bound is public (`icc::ICC_MAXSIZE`), and img_jxl_enc's writer refuses a larger profile (`ERR_LIMIT`)
@@ -64,7 +66,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

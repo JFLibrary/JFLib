@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Added
 
 - (JD20) Spell checking in the rich-text editor: `RT_SPELL` (the wavy line, the menu with suggestions, Zum Wörterbuch hinzufügen, Ignorieren, the menu key, the word being typed marked once the caret leaves it), each run checked in its language (`Fmt::lang`, a BCP 47 tag, in the JSON as `lang`; `RichDoc::set_lang`; Format löschen keeps it); one checker per language side by side: `spell_set_for(tag, speller)` (a bare language serves its regions), `spell_for(tag)`, `spell_state_for(tag)`; `spell_options(spell::Opts)` for every check, repeated words with "Wiederholtes Wort löschen" in text boxes too; `spell_errors(id)` gives a RT_SPELL editor's marks as byte ranges into `RichDoc::text()`
@@ -500,7 +502,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

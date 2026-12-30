@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Added
 
 - `net::interfaces()` -> `Interface { index, name, up, loopback, multicast, addrs: [(ip, prefix)] }` (Windows GetAdaptersAddresses with OnLinkPrefixLength, Linux and Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, IPv6 from /proc/net/if_inet6 (Linux) and Bionic's getifaddrs (Android), Apple getifaddrs), `Interface::on_link(ip, scope)`, `ipv4()`, `net::in_prefix(ip, net, len)`; `UdpSocket::bind_shared(addr)` (SO_REUSEADDR, on Apple SO_REUSEPORT too: a port other programs hold as well; Windows' plain SO_REUSEADDR, not the SO_EXCLUSIVEADDRUSE of `bind`), `join_multicast` / `leave_multicast(group, &Interface)`, `set_multicast_interface`, `set_multicast_hops`, `set_multicast_loop`; `MDNS_PORT`, `MDNS_V4`, `MDNS_V6`, `is_mdns_group`
@@ -481,7 +483,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

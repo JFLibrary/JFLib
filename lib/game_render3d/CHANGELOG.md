@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Added
 
 - `Figure` and `FigurePart` (G7i): a figure of rigid parts on an anim skeleton, its parts render3d instances moved by the posed bones (`part_transform`, `placement`, `FigureStats`)
@@ -38,7 +40,8 @@ First release on crates.io.
 - Bridge::sync and sync_models: an entity render3d refuses (a removed mesh, a pose that is not finite) is left out and counted (SyncStats::failed), the others go on and the next sync tries it again; the error ended the sync and every later sync ran into the same entity, so nothing after it was added or moved any more. A model whose parts fail half way takes the instances it added off again
 - Textures::update: an image the renderer refuses no longer stops the later ones of the update; it gives the first such error after the others went up and is tried again by the next update.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 - (G7b part 2) glTF models and images as lib/game assets: `Model` (lib/gltf) and `Image` (PNG, JPEG); `Models` and `Textures` put what became ready on a renderer and take off what was unloaded (`Renderer::remove_mesh`, `remove_material`, `remove_texture`); the component `ModelRef` and `Bridge::sync_models`: an entity gets an instance per part of its model once the model is up, at its pose, only changes written. docs/GAMECORE.md
 
