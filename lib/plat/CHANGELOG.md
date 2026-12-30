@@ -16,7 +16,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Fixed
 
 - Media keys, a headset's button and the brightness keys reach the system; the app swallowed them. A keyboard's keys arrive before the first touch
-- `key_label` says ß for the ß of a German keyboard (Linux, macOS), no longer its capital SS
+- `key_label` says ß for the ß of a German keyboard, no longer its capital SS
 
 ## [0.2.3] - 2026-12-30
 

@@ -99,7 +99,8 @@ Ein Canvas mit `HB_KEYS` holt sich jedes Drücken und Loslassen mit `ui.key_even
 | `plat::key_code_name(code)` | der Name aus `KeyboardEvent.code` des Browsers, etwa „KeyW“ |
 | `plat::key_code_from_name` | der Rückweg vom Namen zum Code |
 
-> **Hinweis:** Unter Android haben Tasten noch keinen Platz, ihr `code` ist 0.
+> **Hinweis:** Unter Android haben die Tasten einer Bildschirmtastatur keinen Platz, ihr `code` ist 0. Die einer angeschlossenen
+> Tastatur haben einen.
 
 ## Ein Gamepad lesen
 

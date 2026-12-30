@@ -29,3 +29,8 @@ click canvas:"Feld"
 key esc
 key f2
 expect text:"Tasten: +? -?" exists
+# the VK of a key can change while it is held (Num Lock pressed: End is 1 now): it goes up all the same
+keydown end code 89
+expect text:"VK gehalten: 23" exists
+keyup num1 code 89
+expect text:"VK gehalten: –" exists

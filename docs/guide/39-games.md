@@ -98,7 +98,7 @@ describes the key in several ways:
 | `plat::key_code_name(code)` | the name of the browser's `KeyboardEvent.code`, such as "KeyW" |
 | `plat::key_code_from_name` | the way back from the name to the code |
 
-> **Note:** Android's keys carry no place yet, their `code` is 0.
+> **Note:** On Android the keys of an on-screen keyboard have no place, their `code` is 0. A hardware keyboard's have one.
 
 ## Read a game pad
 

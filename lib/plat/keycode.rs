@@ -439,7 +439,7 @@ pub fn key_scancode(code: u32) -> u32 {
 /// German one), else the system's name of the key where it has one (Windows: "Esc", "Enter" in
 /// the system's language).  Windows (the thread's layout), Linux (the keymap of X11 or Wayland,
 /// once a window has the keyboard), macOS (the current input source), Android 13 and newer (the
-/// first keyboard that is no soft keyboard); None in the browser and on iOS, on Android without such
+/// keyboard typed on last, before that the first one with letters that is no soft keyboard); None in the browser and on iOS, on Android without such
 /// a keyboard and for keys the layout gives nothing
 pub fn key_label(code: u32) -> Option<String> {
     if row(code).is_none() {

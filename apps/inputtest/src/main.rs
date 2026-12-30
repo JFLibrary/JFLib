@@ -13,6 +13,7 @@
 //                        - up), "Letzte Taste" the details (code, the platform's scan code, the
 //                        layout's character, what the layout prints on the key: plat::key_label;
 //                        "tot" for a dead key, "gehalten" for a repeat)
+//   "VK gehalten"        the virtual keys held (ui.key_down)
 //   "Text"               a text box: what the keys type (AltGr, dead keys: ´ e -> é)
 //   "WASD"               the keys at the places of W, A, S and D whatever the layout prints on
 //                        them (Z, Q, S, D on a French keyboard), held or not (ui.key_code_down)
@@ -258,6 +259,8 @@ impl App for Inputtest {
         }
         ui.text(TS_BODY, &format!("WASD gehalten: {}", if held.is_empty() { "–" } else { &held }));
         ui.text(TS_BODY | TX_SECONDARY, &format!("Beschriftung der Lagen:{labels}"));
+        let vks: String = (1..256).filter(|&vk| ui.key_down(vk)).map(|vk| format!(" {vk:02X}")).collect();
+        ui.text(TS_BODY | TX_SECONDARY, &format!("VK gehalten:{}", if vks.is_empty() { " –" } else { &vks }));
 
         // (G7a part 2) the game pads
         let pads: Vec<Gamepad> = ui.gamepads().to_vec();

@@ -8,7 +8,7 @@
 //                                     key, asked of the system once per key and layout
 //   android_key_test(..)              the same step without a device, on every target (tests)
 //
-// The virtual key follows the rule of Linux (linux_xkb.rs): a key whose layout prints a letter, a
+// The virtual key follows the rule of Linux (linux_xkb.rs): a key whose layout prints A to Z, a
 // digit or + , - . without Shift is that key (Ctrl+Z on a German keyboard is the key marked Z), any
 // other key with a character goes by its place, all others by their name.  Android's key codes are
 // names of the US layout which the layouts move for some keys and not for others, so the character
@@ -23,7 +23,8 @@
 // GalleryKeys decides it, it has the layout.
 //
 // What this gives no event for stays the system's (Back, the volume and media keys, the
-// brightness), so a headset's button still reaches the music player.
+// brightness), so a headset's button still reaches the music player.  A game pad's buttons are the
+// app's, but give no event yet (its B would else be Back).
 
 use crate::keycode::{EVDEV_VK, KP_NAV};
 use crate::{KL_LEFT, KL_NUMPAD, KL_RIGHT, KL_STANDARD, MOD_ALT, MOD_ALTGR, MOD_CAPS, MOD_CTRL, MOD_NUM, MOD_SHIFT, MOD_SUPER};
@@ -276,8 +277,9 @@ pub extern "C" fn jfgui_key(phase: u32, code: u32, scan: u32, meta: u32, ch: u32
 #[cfg(target_os = "android")]
 const CALL_KEY_LABEL: u32 = 61;
 
-/// (keycode.rs key_label) the character the first real keyboard's layout prints on the key at usage
-/// `code`; None without a keyboard, before Android 13 and for keys without a character
+/// (keycode.rs key_label) the character the layout of the keyboard typed on last (before that: the
+/// first real one with letters) prints on the key at usage `code`; None without a keyboard, before Android 13 and
+/// for keys without a character
 #[cfg(target_os = "android")]
 pub(crate) fn android_key_label(code: u32) -> Option<alloc::string::String> {
     let at = place(code);

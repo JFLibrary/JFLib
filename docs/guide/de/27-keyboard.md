@@ -153,9 +153,11 @@ muss den Fokus selbst wieder abgeben, siehe [Kapitel 5](05-widgets.md).
 Eine Tastatur am Smartphone oder Tablet geht wie die am Computer: jede Taste, gehaltene Tasten, Tastenkürzel und
 Tottasten. Ein paar Dinge sind anders:
 
-* **Zurück, Lautstärke und Medientasten** gehören dem System, die App bekommt dafür kein Ereignis.
-* **Die rechte Alt-Taste** ist AltGr, wenn das Layout der Tastatur Zeichen für sie hat, sonst eine zweite Alt-Taste. Die
-  linke Alt-Taste ist immer für die Menüleiste und Kürzel da.
+* **Zurück, Lautstärke und Medientasten** gehören dem System, die App bekommt dafür kein Ereignis. Nur aus Zurück kann ein
+  Esc werden, siehe [Kapitel 36](36-sensors.md#die-zurück-taste-von-android-behandeln).
+* **Die rechte Alt-Taste** ist AltGr, wenn das Layout der Tastatur Zeichen für sie hat, sonst eine zweite Alt-Taste. Ohne
+  gewähltes Layout legt Android Zeichen auf beide: Dann ist sie AltGr für die Tasten, die eines haben. Die linke Alt-Taste
+  ist immer für die Menüleiste und Kürzel da.
 * **Das Layout** ist das, das in den Einstellungen von Android für die Tastatur gewählt ist. Ab Android 14 richtet es sich
   nach der Sprache der Bildschirmtastatur.
 * **Eine App mit eigenem `android/AndroidManifest.xml`** nennt `keyboard|navigation` in `configChanges`. Sonst startet

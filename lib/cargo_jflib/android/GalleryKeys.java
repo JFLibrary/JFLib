@@ -3,7 +3,7 @@
  * Rust side makes the key event every platform has out of it and says whether the key types.  What
  * it types goes as text; a dead key (´ ^ ` ...) is held back until the next character, which
  * KeyCharacterMap composes with it.  A key without an event of its own (Back, volume, media) stays
- * the system's.  call: what the layout prints on a key (plat::key_label). */
+ * the system's, but for a game pad's buttons.  call: what the layout prints on a key (plat::key_label). */
 package org.jflib.gallery;
 
 import android.content.Context;
@@ -32,8 +32,8 @@ final class GalleryKeys {
     private static native int nativeKey(int phase, int code, int scan, int meta, int character, int base, boolean altGr);
 
     private final Typed typed;
-    // the dead key held back (KeyCharacterMap's accent), 0: none
-    private int accent;
+    // the dead key held back (KeyCharacterMap's accent), 0: none (one view has the keyboard)
+    private static int accent;
 
     GalleryKeys(Typed typed) { this.typed = typed; }
 
@@ -41,15 +41,20 @@ final class GalleryKeys {
     boolean down(KeyEvent event) {
         int character = character(event), phase = event.getRepeatCount() > 0 ? HELD : DOWN;
         int answer = send(event, phase, character);
+        typedOn(event.getDeviceId());
         boolean dead = (character & KeyCharacterMap.COMBINING_ACCENT) != 0;
         if (answer == TYPES) { if (!dead || phase == DOWN) type(character); } // (a held dead key does not repeat)
-        else if (!KeyEvent.isModifierKey(event.getKeyCode())) accent = 0; // (Shift for a capital keeps it)
+        else if (!modifier(event.getKeyCode())) accent = 0; // (Shift or Caps Lock for a capital keeps it)
         return answer != NOT_OURS;
     }
     /** A key went up, or the system took it away (another window has the keyboard now). */
     boolean up(KeyEvent event) { return send(event, UP, character(event)) != NOT_OURS; }
-    /** The keyboard's focus went: a dead key does not wait for its return. */
-    void reset() { accent = 0; }
+    /** The keyboard's focus went, or text came from the on-screen keyboard: no dead key waits any longer. */
+    static void reset() { accent = 0; }
+    private static boolean modifier(int code) {
+        return KeyEvent.isModifierKey(code) || code == KeyEvent.KEYCODE_CAPS_LOCK || code == KeyEvent.KEYCODE_NUM_LOCK
+            || code == KeyEvent.KEYCODE_SCROLL_LOCK;
+    }
 
     private static int send(KeyEvent event, int phase, int character) {
         int code = event.getKeyCode(), meta = event.getMetaState();
@@ -104,6 +109,8 @@ final class GalleryKeys {
 
     private static final SparseIntArray labels = new SparseIntArray();
     private static boolean listening;
+    // the keyboard whose layout the labels are: the one typed on last, before that the first one
+    private static int keyboard = KeyCharacterMap.VIRTUAL_KEYBOARD;
 
     static void attach(Context context) {
         InputManager manager = (InputManager) context.getSystemService(Context.INPUT_SERVICE);
@@ -116,6 +123,18 @@ final class GalleryKeys {
         }, new Handler(Looper.getMainLooper()));
     }
     private static void forget() { synchronized (labels) { labels.clear(); } }
+    private static void typedOn(int id) {
+        synchronized (labels) {
+            if (id == keyboard || real(id) == null) return;
+            keyboard = id;
+            labels.clear();
+        }
+    }
+    // the device when it is a keyboard with letters and no on-screen one
+    private static InputDevice real(int id) {
+        InputDevice device = InputDevice.getDevice(id);
+        return device == null || device.isVirtual() || device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC ? null : device;
+    }
     // u32 the key code at that place of a US keyboard -> u32 the character of that key without Shift
     // (COMBINING_ACCENT: a dead key), 0 unknown
     static byte[] call(byte[] in) {
@@ -129,12 +148,10 @@ final class GalleryKeys {
     }
     private static int label(int place) {
         if (Build.VERSION.SDK_INT < 33) return 0;
-        for (int id : InputDevice.getDeviceIds()) {
-            InputDevice device = InputDevice.getDevice(id);
-            if (device == null || device.isVirtual() || device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC) continue;
-            int code = device.getKeyCodeForKeyLocation(place);
-            return code == KeyEvent.KEYCODE_UNKNOWN ? 0 : device.getKeyCharacterMap().get(code, 0);
-        }
-        return 0;
+        InputDevice device = real(keyboard);
+        int[] ids = InputDevice.getDeviceIds();
+        for (int i = 0; device == null && i < ids.length; i++) device = real(ids[i]);
+        int code = device == null ? KeyEvent.KEYCODE_UNKNOWN : device.getKeyCodeForKeyLocation(place);
+        return code == KeyEvent.KEYCODE_UNKNOWN ? 0 : device.getKeyCharacterMap().get(code, 0);
     }
 }

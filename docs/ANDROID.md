@@ -905,17 +905,18 @@ nur die Buchstaben und elf Sondertasten, und Drücken und Loslassen gingen zusam
 - **Der Weg.** `GalleryView` nimmt `onKeyDown` und `onKeyUp`, [`GalleryKeys`](../android/GalleryKeys.java) fragt das Layout
   nach dem Zeichen, [`android_keys.rs`](../lib/plat/android_keys.rs) macht daraus das Ereignis: virtuelle Taste, `MOD_*`,
   der Scancode (Linux' evdev-Code, daraus `KeyEvent::code`), Seite und Zeichen. Eine gehaltene Taste kommt als `repeat`.
-- **Die virtuelle Taste** folgt der Regel von Linux: Druckt das Layout einen Buchstaben, eine Ziffer oder + , - . auf die
-  Taste, ist sie diese Taste (Strg+Z ist auf einer deutschen Tastatur die Taste Z), sonst entscheidet ihr Platz. Androids
-  eigene Tastencodes reichen dafür nicht, sie heißen nach dem US-Layout und ein Layout ändert nur einige davon.
+- **Die virtuelle Taste** folgt der Regel von Linux: Druckt das Layout einen Buchstaben von A bis Z, eine Ziffer oder
+  + , - . auf die Taste, ist sie diese Taste (Strg+Z ist auf einer deutschen Tastatur die Taste Z), sonst entscheidet ihr
+  Platz (ü, й). Androids eigene Tastencodes reichen dafür nicht, sie heißen nach dem US-Layout und ein Layout ändert nur
+  einige davon.
 - **AltGr** ist die rechte Alt-Taste, wenn das Layout Zeichen nur für sie hat (Deutsch, Französisch). Auf dem US-Layout ist
   sie Alt. Ohne gewähltes Layout nimmt Android `Generic.kcm`, mit Zeichen auf beiden Alt-Tasten: Dann gibt die rechte die
   Zeichen (Alt+C: ç), und die linke bleibt für Kürzel.
 - **Das Layout** wählt der Nutzer in den Einstellungen; ab Android 14 folgt es der Sprache der Bildschirmtastatur.
 - **Tote Tasten** hält `GalleryKeys` zurück und setzt sie mit `KeyCharacterMap.getDeadChar` zusammen. Zweimal dieselbe oder ein
   Leerzeichen dahinter gibt das Zeichen selbst, wie auf Windows und Linux.
-- **Beschriftung.** `plat::key_label` fragt ab Android 13 die erste echte Tastatur (`getKeyCodeForKeyLocation`); davor und
-  ohne Tastatur ist die Antwort `None`.
+- **Beschriftung.** `plat::key_label` fragt ab Android 13 die Tastatur, auf der zuletzt getippt wurde, sonst die erste echte
+  (`getKeyCodeForKeyLocation`). Davor und ohne Tastatur ist die Antwort `None`.
 - **Was beim System bleibt:** Zurück, Lautstärke, Medientasten, Helligkeit. Die Medientasten und der Knopf eines Headsets
   gingen vorher in der App verloren.
 - **`keyboard|navigation` in `configChanges`:** Ohne die beiden legt Android die Activity neu an, sobald eine Tastatur
@@ -929,7 +930,7 @@ Geprüft:
   Auf Linux vergleicht der Test sie mit dem, was Linux selbst liefert: gleiche Taste, gleiche Seite, gleiches Zeichen.
 - **Emulator mit Android 15 (x86-64, API 35)**, `apps/inputtest/tests/android_keys.py`: eine virtuelle USB-Tastatur, deren
   Tasten den ganzen Weg durch den Kernel und Androids Layout nehmen, einmal mit englischem Layout (37 Prüfungen) und einmal
-  mit deutschem (27). Beide laufen in der CI mit (`android.yml`, 30.12.2026: 10 von 10 Tests grün). Auch
+  mit deutschem (28). Beide laufen in der CI mit (`android.yml`, 30.12.2026: 10 von 10 Tests grün). Auch
   `GalleryInstrumentation` und `GalleryOwnImeInstrumentation` sind weiter grün.
 - **Das Manifest:** Ändert sich die Tastatur-Konfiguration (0x10), legt Android die Activity mit dem alten Manifest neu an,
   mit dem neuen nicht. Der übliche Emulator hat immer schon eine Tastatur, dort sieht man das erst, wenn man sie abzieht.

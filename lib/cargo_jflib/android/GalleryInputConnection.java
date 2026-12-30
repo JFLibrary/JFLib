@@ -179,9 +179,11 @@ final class GalleryInputConnection extends BaseInputConnection {
         return batches > 0;
     }
     @Override public boolean setComposingText(CharSequence text, int cursor) {
+        if (text.length() > 0) GalleryKeys.reset(); // (a hardware keyboard's dead key was before this)
         boolean ok = super.setComposingText(text, cursor); publish(); return ok;
     }
     @Override public boolean commitText(CharSequence text, int cursor) {
+        if (text.length() > 0) GalleryKeys.reset();
         boolean ok = super.commitText(text, cursor);
         if (own()) ownCommit(); else publish();
         return ok;

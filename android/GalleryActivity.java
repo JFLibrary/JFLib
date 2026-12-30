@@ -642,7 +642,7 @@ public final class GalleryActivity extends Activity {
         }
         @Override public void onWindowFocusChanged(boolean focused) {
             super.onWindowFocusChanged(focused);
-            if (!focused) keys.reset();
+            if (!focused) GalleryKeys.reset();
         }
         @Override public boolean onCheckIsTextEditor() { return true; }
         @Override public InputConnection onCreateInputConnection(EditorInfo info) {

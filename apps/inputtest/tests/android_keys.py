@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[3]
 # Linux's evdev codes (linux/input-event-codes.h), what a keyboard's driver reports
 KEYS = {"esc": 1, "1": 2, "2": 3, "3": 4, "4": 5, "5": 6, "6": 7, "7": 8, "8": 9, "9": 10, "0": 11, "minus": 12, "equal": 13, "backspace": 14, "tab": 15,
         "q": 16, "w": 17, "e": 18, "r": 19, "t": 20, "y": 21, "u": 22, "i": 23, "o": 24, "p": 25, "[": 26, "enter": 28, "ctrl": 29,
-        "a": 30, "s": 31, "d": 32, "f": 33, "g": 34, "h": 35, "j": 36, "k": 37, "l": 38, ";": 39, "'": 40, "`": 41, "shift": 42, "z": 44, "x": 45, "c": 46,
+        "a": 30, "s": 31, "d": 32, "f": 33, "g": 34, "h": 35, "j": 36, "k": 37, "l": 38, ";": 39, "'": 40, "`": 41, "shift": 42, "z": 44, "capslock": 58, "x": 45, "c": 46,
         "v": 47, "b": 48, "n": 49, "m": 50, "alt": 56, "space": 57, "f1": 59, "f5": 63, "f10": 68, "kp7": 71, "kp-": 74,
         "<>": 86, "f12": 88, "kpenter": 96, "rctrl": 97, "altgr": 100, "home": 102, "up": 103, "pageup": 104, "left": 105, "right": 106,
         "end": 107, "down": 108, "pagedown": 109, "insert": 110, "delete": 111, "pause": 119, "back": 158}
@@ -110,18 +110,18 @@ class Keyboard:
 AOSP_IME = "com.android.inputmethod.latin/.LatinIME"
 
 
-def ime_german(d):
+def ime_german(d, old):
     """the on-screen keyboard of an emulator (AOSP's) in German: Android gives a hardware keyboard the
-    layout of its language; -> the settings as they were, None with another keyboard"""
+    layout of its language; nothing with another one; old: gets the settings as they were, first"""
     if d.sh("settings", "get", "secure", "default_input_method").strip() != AOSP_IME:
-        return None
-    old = {k: d.sh("settings", "get", "secure", k).strip() for k in ("enabled_input_methods", "selected_input_method_subtype")}
+        return
     m = re.search(r"mSubtypeId=(-?\d+) mSubtypeLocale=de ", d.sh("dumpsys", "input_method"))
     if m is None:
-        return None
+        return
+    for key in ("enabled_input_methods", "selected_input_method_subtype"):
+        old[key] = d.sh("settings", "get", "secure", key).strip()
     put(d, "enabled_input_methods", f"{AOSP_IME};{m.group(1)}")
     put(d, "selected_input_method_subtype", m.group(1))
-    return old
 
 
 def put(d, key, value):
@@ -235,8 +235,10 @@ def main():
         says("Text", want, what)
 
     kb = None
-    ime = ime_german(d) if a.layout == "de" else None
+    ime = {}
     try:
+        if a.layout == "de":
+            ime_german(d, ime)
         d.sh("input", "keyevent", "KEYCODE_WAKEUP")
         d.sh("wm", "dismiss-keyguard")
         d.sh("am", "force-stop", PKG)
@@ -328,6 +330,7 @@ def main():
             types(["`", "space", "equal", "equal", "`", "x"], "^´^x", "a dead key with a space, twice, with another letter")
             types(["+`", 1500, "-`", "o"], "ô", "a held dead key waits, too")
             types(["`", "left", "e"], "e", "a key without a character drops it")
+            types(["`", "capslock", "a", "capslock", "`", "a"], "Ââ", "Caps Lock after a dead key keeps it")
             types(["+altgr", "f", "-altgr", "+ctrl", "p", "-ctrl", "s"], "s", "AltGr without a character types nothing")
 
         # ------------------------------------------------------------ the system's keys
@@ -349,7 +352,7 @@ def main():
             kb.close()
         d.sh("am", "force-stop", PKG)
         d.sh("rm", "-f", DUMP)
-        for key, value in (ime or {}).items():
+        for key, value in ime.items():
             put(d, key, value)
     if failures:
         print(f"FAIL android_keys: {checks} passed, {len(failures)} failed: " + "; ".join(failures))

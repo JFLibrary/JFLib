@@ -856,7 +856,7 @@ impl Ui {
                 // (E2) as it went down
                 let kq = if self.wp.ctx.keyq.len() > n { n as i32 } else { -1 };
                 let code = plat::key_code(ev.x as u32);
-                self.codedown[(code & 255) as usize] = (code != 0) as u8;
+                self.codedown[(code & 255) as usize] = if code != 0 { ((vk & 255) as u8).max(1) } else { 0 };
                 let ev = KeyEvent {
                     vk,
                     mods: self.mods,
@@ -878,7 +878,9 @@ impl Ui {
                 }
                 self.keydown[k as usize] = 0;
                 let code = plat::key_code(ev.x as u32);
-                self.codedown[(code & 255) as usize] = 0;
+                // the key's own VK, should it be another by now (Num Lock pressed meanwhile: End, 1)
+                let was = core::mem::take(&mut self.codedown[(code & 255) as usize]);
+                self.keydown[was as usize] = 0;
                 // (E2) as it went up: a pass of its own for a canvas that takes the keyboard
                 let keys = self.focus_has_keys();
                 let ev = KeyEvent {
