@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0078D4" android:pathData="M0,0h108v108h-108z" />
+    <!-- a keyboard: its frame, two rows of keys, the space bar -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineJoin="round"
+        android:pathData="M24,36h60v36h-60z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M33,43h6v6h-6zM45,43h6v6h-6zM57,43h6v6h-6zM69,43h6v6h-6zM39,52h6v6h-6zM51,52h6v6h-6zM63,52h6v6h-6z" />
+    <path android:fillColor="#9CDAFF" android:pathData="M40,61h28v5h-28z" />
+</vector>

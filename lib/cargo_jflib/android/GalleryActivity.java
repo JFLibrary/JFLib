@@ -19,7 +19,6 @@ import android.os.Bundle;
 import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.KeyEvent;
-import android.view.KeyCharacterMap;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -222,6 +221,7 @@ public final class GalleryActivity extends Activity {
         super.onCreate(state);
         current = this;
         GalleryHost.attach(this);
+        GalleryKeys.attach(getApplicationContext());
         GallerySystem.attach(this); // the system's settings, the screen kept on, notifications, sensors
         // the displays now and after every change (a projection, a folding phone)
         screens();
@@ -282,6 +282,7 @@ public final class GalleryActivity extends Activity {
         if (gpuView != null) root.addView(gpuView, new FrameLayout.LayoutParams(-1, -1));
         root.addView(gallery, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+        gallery.requestFocus(); // (a keyboard's keys before the first touch; Android 9 and newer focus nothing by themselves)
         // the bars are painted here, their icons chosen to match (barIcons): no scrim of the system
         // (after setContentView: the window takes the theme's values when it builds its decor)
         if (Build.VERSION.SDK_INT >= 29) {
@@ -624,43 +625,24 @@ public final class GalleryActivity extends Activity {
             return ((meta & KeyEvent.META_SHIFT_ON) != 0 ? 1 : 0)
                 | ((meta & KeyEvent.META_CTRL_ON) != 0 ? 2 : 0) | ((meta & KeyEvent.META_ALT_ON) != 0 ? 4 : 0);
         }
-        private static int virtualKey(int code) {
-            switch (code) {
-                case KeyEvent.KEYCODE_DEL: return 8;
-                case KeyEvent.KEYCODE_FORWARD_DEL: return 46;
-                case KeyEvent.KEYCODE_ENTER: return 13;
-                case KeyEvent.KEYCODE_TAB: return 9;
-                case KeyEvent.KEYCODE_ESCAPE: return 27;
-                case KeyEvent.KEYCODE_DPAD_LEFT: return 37;
-                case KeyEvent.KEYCODE_DPAD_UP: return 38;
-                case KeyEvent.KEYCODE_DPAD_RIGHT: return 39;
-                case KeyEvent.KEYCODE_DPAD_DOWN: return 40;
-                case KeyEvent.KEYCODE_MOVE_HOME: return 36;
-                case KeyEvent.KEYCODE_MOVE_END: return 35;
-                default: return code >= KeyEvent.KEYCODE_A && code <= KeyEvent.KEYCODE_Z ? 65 + code - KeyEvent.KEYCODE_A : 0;
-            }
-        }
-        private void key(int vk, int mods) {
-            nativeEvent(5, 0, mods, 0, 0, vk);
-            nativeEvent(6, 0, mods, 0, 0, vk);
-            requestFrame();
-        }
         private void commit(CharSequence text) {
             nativeText(text.toString().getBytes(StandardCharsets.UTF_8));
             requestFrame();
         }
+        private final GalleryKeys keys = new GalleryKeys(this::commit);
         @Override public boolean onKeyDown(int code, KeyEvent event) {
-            if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN)
-                return super.onKeyDown(code, event);
-            int mods = modifiers(event.getMetaState());
-            int vk = virtualKey(code);
-            if (vk != 0 && (vk < 65 || (mods & 6) != 0)) key(vk, mods);
-            else {
-                int unicode = event.getUnicodeChar();
-                if (unicode != 0 && (unicode & KeyCharacterMap.COMBINING_ACCENT) == 0)
-                    commit(new String(Character.toChars(unicode)));
-            }
+            if (!keys.down(event)) return super.onKeyDown(code, event);
+            requestFrame();
             return true;
+        }
+        @Override public boolean onKeyUp(int code, KeyEvent event) {
+            if (!keys.up(event)) return super.onKeyUp(code, event);
+            requestFrame();
+            return true;
+        }
+        @Override public void onWindowFocusChanged(boolean focused) {
+            super.onWindowFocusChanged(focused);
+            if (!focused) keys.reset();
         }
         @Override public boolean onCheckIsTextEditor() { return true; }
         @Override public InputConnection onCreateInputConnection(EditorInfo info) {

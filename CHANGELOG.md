@@ -18,9 +18,16 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ## [Unreleased]
 
+### Added
+
+- **Android:** A hardware keyboard sends every key it has: F keys, Page Up and Down, Insert, Pause, the number block, digits and signs with Ctrl, Shift, Ctrl, Alt and AltGr themselves. Down, held (`repeat`) and up come one by one, with the key's place (`KeyEvent::code`, `scancode`: the evdev code) and its character; letters without Ctrl are key events too, as on every other platform. Before, only letters and eleven keys came, each down and up at once
+- **Android:** Dead keys of a hardware keyboard compose (´ then e: é), the right Alt is AltGr where the layout gives it characters, `plat::key_label` says what the keyboard's layout prints on a key (Android 13 and newer)
+
 ### Fixed
 
 - **build:** tools/publish.py uploads the crates a dev-dependency names with a version first (the upload of 0.2.3 stopped at jflib-geom, whose tests use jflib-gfx)
+- **Android:** Media keys, a headset's button and the brightness keys reach the system; the app swallowed them. A keyboard's keys arrive before the first touch
+- **Android:** Connecting a keyboard no longer starts the activity anew: the manifests name `keyboard|navigation` in `configChanges`, also the one `cargo jflib android` writes. An app with an AndroidManifest.xml of its own adds the two
 
 ## [0.2.3] - 2026-12-30
 

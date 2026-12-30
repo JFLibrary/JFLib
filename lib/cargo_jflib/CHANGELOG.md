@@ -8,6 +8,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Fixed
+
+- Media keys, a headset's button and the brightness keys reach the system; the app swallowed them. A keyboard's keys arrive before the first touch
+- Connecting a keyboard no longer starts the activity anew: the manifests name `keyboard|navigation` in `configChanges`, also the one `cargo jflib android` writes. An app with an AndroidManifest.xml of its own adds the two
+
 ## [0.2.3] - 2026-12-30
 
 ### Added

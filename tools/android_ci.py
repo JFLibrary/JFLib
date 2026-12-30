@@ -3,10 +3,11 @@
     python tools/android_ci.py [--port 5554] [--no-build] [--keep] [--only NAME ...] [--dry-run]
 
 Builds the programs without a UI for x86_64 (build_rs.py app ... --target android: coretest, plattest,
-asynctest, jfWord with jfgui_ANDROID_CONSOLE=1), makes an AVD in a folder of its own from the system
-image (x86-64, API 35, no Google APIs), starts the emulator without a window, waits for the boot and
-runs each test per `adb shell` and in its test APK (tools/android_console.py: the app's process with
-Zygote's seccomp filter).  The emulator is stopped and the AVD removed at the end (--keep leaves both).
+asynctest, jfWord with jfgui_ANDROID_CONSOLE=1) and inputtest as an app, makes an AVD in a folder of its
+own from the system image (x86-64, API 35, no Google APIs), starts the emulator without a window, waits
+for the boot and runs each test per `adb shell` and in its test APK (tools/android_console.py: the app's
+process with Zygote's seccomp filter), inputtest with a virtual USB keyboard.  The emulator is stopped
+and the AVD removed at the end (--keep leaves both).
 
 Nothing is downloaded: the SDK (ANDROID_SDK_ROOT / ANDROID_HOME / %LOCALAPPDATA%\\Android\\Sdk) must
 hold the emulator, the image, platform-tools, cmdline-tools, build-tools, platforms;android-36 and the
@@ -29,7 +30,8 @@ ABI = "x86_64"
 WINDOWS = os.name == "nt"
 
 # (name, build_rs.py app NAME, extra environment of the build)
-BUILDS = [("coretest", {}), ("plattest", {}), ("asynctest", {}), ("jfWord", {"jfgui_ANDROID_CONSOLE": "1"})]
+BUILDS = [("coretest", {}), ("plattest", {}), ("asynctest", {}), ("jfWord", {"jfgui_ANDROID_CONSOLE": "1"}),
+          ("inputtest", {})]
 # (name, the command after `python`; SERIAL is replaced by the emulator's)
 TESTS = [
     ("coretest", ["tools/android_console.py", "coretest", "--quiet", "--serial", "SERIAL"]),
@@ -42,6 +44,7 @@ TESTS = [
     ("asynctest copy.uis", ["tools/android_console.py", "asynctest", "--quiet", "--serial", "SERIAL",
                             "--file", "apps/asynctest/tests/copy.uis", "--dir", "build", "--", "--script", "copy.uis"]),
     ("jfWord", ["apps/jfWord/tests/android.py", "--quiet", "--serial", "SERIAL"]),
+    ("inputtest keyboard", ["apps/inputtest/tests/android_keys.py", "--quiet", "--serial", "SERIAL"]),
 ]
 
 

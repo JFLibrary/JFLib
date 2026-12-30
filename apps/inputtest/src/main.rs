@@ -11,7 +11,9 @@
 //   the field            takes the keys while it has the focus (ui.key_event_take): "Tasten" lists
 //                        them by their place (KeyEvent::code as the browser's code name, + down,
 //                        - up), "Letzte Taste" the details (code, the platform's scan code, the
-//                        layout's character, what the layout prints on the key: plat::key_label)
+//                        layout's character, what the layout prints on the key: plat::key_label;
+//                        "tot" for a dead key, "gehalten" for a repeat)
+//   "Text"               a text box: what the keys type (AltGr, dead keys: ´ e -> é)
 //   "WASD"               the keys at the places of W, A, S and D whatever the layout prints on
 //                        them (Z, Q, S, D on a French keyboard), held or not (ui.key_code_down)
 //   "Gamepads"           (G7a part 2) the pads connected now (ui.gamepads): per pad its name and
@@ -51,6 +53,7 @@ const ID_LOCK: u32 = 100;
 const ID_FREE: u32 = 101;
 const ID_FIELD: u32 = 102;
 const ID_CLEAR: u32 = 103;
+const ID_TEXT: u32 = 104;
 /// the sticks' canvas of pad N: ID_STICKS + N
 const ID_STICKS: u32 = 110;
 
@@ -89,6 +92,7 @@ struct Inputtest {
     was: PointerLock,
     keys: Vec<String>,
     detail: String,
+    text: String,
     /// --lock: asked in the first frame, the states written to stdout
     report: Option<bool>,
     /// (G7a part 2) the pad buttons pressed in order ("A", "RT", "1:B" for pad 1), the pads that came
@@ -191,6 +195,7 @@ impl App for Inputtest {
         if ui.button(ID_CLEAR, "Liste leeren") & EV_ACT != 0 {
             self.keys.clear();
             self.detail.clear();
+            self.text.clear();
             self.presses = 0;
             self.pad_presses.clear();
             self.pad_events.clear();
@@ -233,7 +238,9 @@ impl App for Inputtest {
                 }
                 let ch = char::from_u32(k.ch).filter(|_| k.ch != 0).map_or(String::from("–"), |c| format!("{c}"));
                 let label = key_label(k.code).unwrap_or_else(|| String::from("–"));
-                self.detail = format!("Letzte Taste: {name} · Code 0x{:02X} · Scancode {} · Zeichen {ch} · Beschriftung {label}", k.code, k.scancode);
+                let mark = if k.dead { " (tot)" } else { "" };
+                let held = if k.repeat { " · gehalten" } else { "" };
+                self.detail = format!("Letzte Taste: {name} · VK 0x{:02X} · Code 0x{:02X} · Scancode {} · Zeichen {ch}{mark} · Beschriftung {label}{held}", k.vk, k.code, k.scancode);
                 ui.repass();
             }
         }
@@ -249,6 +256,7 @@ impl App for Inputtest {
         }
         ui.text(TS_BODY, &format!("WASD gehalten: {}", if held.is_empty() { "–" } else { &held }));
         ui.text(TS_BODY | TX_SECONDARY, &format!("Beschriftung der Lagen:{labels}"));
+        ui.textbox(ID_TEXT, Some("Text: Umlaute, AltGr, tote Tasten"), &mut self.text, 200);
 
         // (G7a part 2) the game pads
         let pads: Vec<Gamepad> = ui.gamepads().to_vec();

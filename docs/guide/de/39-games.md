@@ -88,14 +88,14 @@ Ein Canvas mit `HB_KEYS` holt sich jedes Drücken und Loslassen mit `ui.key_even
 | Feld von `KeyEvent` | Bedeutung |
 |---|---|
 | `code` | der Platz der Taste als USB-HID-Usage: `plat::KC_W` und so weiter |
-| `scancode` | der eigene Code der Plattform. Windows hat seinen Scancode, Linux seinen evdev-Code. macOS, iOS und der Browser haben die Usage selbst. |
+| `scancode` | der eigene Code der Plattform. Windows hat seinen Scancode, Linux und Android haben den evdev-Code. macOS, iOS und der Browser haben die Usage selbst. |
 | `vk`, `ch` | was das Layout aus der Taste macht |
 
 ### Die Tasten in den Einstellungen anzeigen
 
 | Aufruf | Ergebnis |
 |---|---|
-| `plat::key_label(code)` | was das aktuelle Layout auf die Taste druckt, etwa „Z“ für `KC_W` auf einer französischen Tastatur. Windows, Linux und macOS. `None` im Browser und auf Smartphones. |
+| `plat::key_label(code)` | was das aktuelle Layout auf die Taste druckt, etwa „Z“ für `KC_W` auf einer französischen Tastatur. Windows, Linux, macOS und, mit angeschlossener Tastatur, Android ab 13. `None` im Browser und auf iOS. |
 | `plat::key_code_name(code)` | der Name aus `KeyboardEvent.code` des Browsers, etwa „KeyW“ |
 | `plat::key_code_from_name` | der Rückweg vom Namen zum Code |
 

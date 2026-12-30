@@ -1,7 +1,7 @@
 // t_input -- (G7a) where keys sit and the pointer lock without real input: the translation
 // tables of the platforms' key codes to USB HID usages, the decoding of raw motion (Windows'
 // RAWINPUT records, XInput 2 raw events, Wayland's fixed point), the shared state of the lock
-// (events, motion that adds up, Esc) and, on Linux, the Wayland and X11 paths with synthetic
+// (events, motion that adds up, Esc), (AND2) what a KeyEvent of Android becomes and, on Linux, the Wayland and X11 paths with synthetic
 // events (no compositor, no server)
 //
 //   plattest --test input
@@ -15,6 +15,7 @@ use crate::T;
 
 pub fn t_input(t: &mut T) {
     tables(t);
+    android(t);
     decoding(t);
     state(t);
     #[cfg(target_os = "linux")]
@@ -97,6 +98,104 @@ fn tables(t: &mut T) {
     #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
     t.check(w == KC_W && key_code(KC_UP) == KC_UP && key_code(0x32) == 0, "input: Event::x is the usage itself");
     t.info(&format!("  (key_label: W {:?}, A {:?}, Esc {:?})\n", key_label(KC_W), key_label(KC_A), key_label(KC_ESCAPE)));
+}
+
+// ------------------------------------------------------------------ Android's keys (AND2)
+
+/// a US keyboard on Android: (scan code = evdev, KEYCODE_* of Generic.kl, the character without
+/// modifiers of Generic.kcm, the virtual key)
+const ANDROID_US: &[(u32, u32, u32, u32)] = &[
+    (1, 111, 0, 0x1B), (2, 8, 0x31, 0x31), (3, 9, 0x32, 0x32), (4, 10, 0x33, 0x33), (5, 11, 0x34, 0x34), (6, 12, 0x35, 0x35), (7, 13, 0x36, 0x36),
+    (8, 14, 0x37, 0x37), (9, 15, 0x38, 0x38), (10, 16, 0x39, 0x39), (11, 7, 0x30, 0x30), (12, 69, 0x2D, 0xBD), (13, 70, 0x3D, 0xBB), (14, 67, 0, 8),
+    (15, 61, 9, 9), (16, 45, 0x71, 0x51), (17, 51, 0x77, 0x57), (18, 33, 0x65, 0x45), (19, 46, 0x72, 0x52), (20, 48, 0x74, 0x54), (21, 53, 0x79, 0x59),
+    (22, 49, 0x75, 0x55), (23, 37, 0x69, 0x49), (24, 43, 0x6F, 0x4F), (25, 44, 0x70, 0x50), (26, 71, 0x5B, 0xDB), (27, 72, 0x5D, 0xDD), (28, 66, 10, 13),
+    (29, 113, 0, 0x11), (30, 29, 0x61, 0x41), (31, 47, 0x73, 0x53), (32, 32, 0x64, 0x44), (33, 34, 0x66, 0x46), (34, 35, 0x67, 0x47), (35, 36, 0x68, 0x48),
+    (36, 38, 0x6A, 0x4A), (37, 39, 0x6B, 0x4B), (38, 40, 0x6C, 0x4C), (39, 74, 0x3B, 0xBA), (40, 75, 0x27, 0xDE), (41, 68, 0x60, 0xC0), (42, 59, 0, 0x10),
+    (43, 73, 0x5C, 0xDC), (44, 54, 0x7A, 0x5A), (45, 52, 0x78, 0x58), (46, 31, 0x63, 0x43), (47, 50, 0x76, 0x56), (48, 30, 0x62, 0x42), (49, 42, 0x6E, 0x4E),
+    (50, 41, 0x6D, 0x4D), (51, 55, 0x2C, 0xBC), (52, 56, 0x2E, 0xBE), (53, 76, 0x2F, 0xBF), (54, 60, 0, 0x10), (55, 155, 0x2A, 0x6A), (56, 57, 0, 0x12),
+    (57, 62, 0x20, 0x20), (58, 115, 0, 0x14), (59, 131, 0, 0x70), (60, 132, 0, 0x71), (61, 133, 0, 0x72), (62, 134, 0, 0x73), (63, 135, 0, 0x74),
+    (64, 136, 0, 0x75), (65, 137, 0, 0x76), (66, 138, 0, 0x77), (67, 139, 0, 0x78), (68, 140, 0, 0x79), (69, 143, 0, 0x90), (70, 116, 0, 0x91),
+    (71, 151, 0, 0x24), (72, 152, 0, 0x26), (73, 153, 0, 0x21), (74, 156, 0x2D, 0x6D), (75, 148, 0, 0x25), (76, 149, 0, 0x0C), (77, 150, 0, 0x27),
+    (78, 157, 0x2B, 0x6B), (79, 145, 0, 0x23), (80, 146, 0, 0x28), (81, 147, 0, 0x22), (82, 144, 0, 0x2D), (83, 158, 0, 0x2E), (87, 141, 0, 0x7A),
+    (88, 142, 0, 0x7B), (96, 160, 10, 13), (97, 114, 0, 0x11), (98, 154, 0x2F, 0x6F), (99, 120, 0, 0x2C), (100, 58, 0, 0x12), (102, 122, 0, 0x24),
+    (103, 19, 0, 0x26), (104, 92, 0, 0x21), (105, 21, 0, 0x25), (106, 22, 0, 0x27), (107, 123, 0, 0x23), (108, 20, 0, 0x28), (109, 93, 0, 0x22),
+    (110, 124, 0, 0x2D), (111, 112, 0, 0x2E), (119, 121, 0, 0x13), (125, 117, 0, 0x5B), (126, 118, 0, 0x5C), (127, 82, 0, 0x5D),
+    // F13 .. F15 have no name before Android 16: KEYCODE_UNKNOWN, then KEYCODE_F13
+    (183, 0, 0, 0x7C), (184, 0, 0, 0x7D), (183, 326, 0, 0x7C), (194, 337, 0, 0x87),
+];
+
+fn android(t: &mut T) {
+    const SHIFT: u32 = 0x41; // META_SHIFT_ON | META_SHIFT_LEFT_ON
+    const CTRL: u32 = 0x3000;
+    const ALT: u32 = 0x12; // the left Alt
+    const ALT_GR: u32 = 0x22; // the right one
+    const META: u32 = 0x3_0000;
+    const CAPS: u32 = 0x10_0000;
+    const NUM: u32 = 0x20_0000;
+    const ACCENT: u32 = 0x8000_0000;
+    // a key's press: what it becomes with (scan, code, meta, its character now and without modifiers, AltGr)
+    let down = |scan: u32, code: u32, meta: u32, ch: u32, base: u32, altgr: bool| android_key_test(true, [code, scan, meta], [ch, base], altgr);
+    let bad: Vec<_> = ANDROID_US.iter().filter(|&&(s, c, b, vk)| down(s, c, 0, b, b, false).map(|k| k.0) != Some(vk)).collect();
+    t.check(bad.is_empty(), &format!("input: Android's keys of a US keyboard give their virtual keys {bad:?}"));
+    // the same keys on Linux: the same virtual key, location and character
+    #[cfg(target_os = "linux")]
+    {
+        xkb_use_fallback();
+        xkb_set_mods(0, 0, 0, 0);
+        let bad: Vec<_> = ANDROID_US.iter().filter(|&&(s, c, b, _)| s < 183 && s != 86 && xkb_key(s).0 != 0
+            && down(s, c, 0, b, b, false).map(|k| (k.0, k.2)) != Some((xkb_key(s).0, xkb_key_y(s)))).map(|&(s, ..)| (s, xkb_key(s))).collect();
+        t.check(bad.is_empty(), &format!("input: and Linux gives the same for them {bad:x?}"));
+    }
+    // the same keys without a scan code (a soft keyboard's, `input keyevent`)
+    let bad: Vec<_> = ANDROID_US.iter().filter(|&&(_, c, b, vk)| c != 0 && down(0, c, 0, b, b, false).map(|k| k.0) != Some(vk)).collect();
+    t.check(bad.is_empty(), &format!("input: Android's keys without a scan code {bad:?}"));
+    // the number block with Num Lock: digits that type
+    let n = down(71, 151, NUM, 0x37, 0, false);
+    t.check(n == Some((0x67, MOD_NUM, key_y(KL_NUMPAD, 0x37, false), true)), &format!("input: Android's keypad 7 with Num Lock {n:x?}"));
+    t.check(down(83, 158, NUM, 0x2E, 0, false).is_some_and(|k| k.0 == 0x6E && k.3), "input: Android's keypad . with Num Lock");
+    // a letter types, held too; let go it does not; with Ctrl, the left Alt or Meta it is a shortcut
+    t.check(down(30, 29, 0, 0x61, 0x61, false) == Some((0x41, 0, key_y(KL_STANDARD, 0x61, false), true)), "input: Android's A types a");
+    t.check(android_key_test(false, [29, 30, 0], [0x61, 0x61], false).is_some_and(|k| k.0 == 0x41 && !k.3), "input: Android's A let go types nothing");
+    t.check(down(30, 29, SHIFT | CAPS, 0x61, 0x61, false).is_some_and(|k| k.1 == MOD_SHIFT | MOD_CAPS), "input: Android's Shift and Caps Lock");
+    for (meta, m) in [(CTRL, MOD_CTRL), (ALT, MOD_ALT), (0x02, MOD_ALT), (META, MOD_SUPER), (CTRL | ALT, MOD_CTRL | MOD_ALT)] {
+        let k = down(8, 14, meta, 0x37, 0x37, false);
+        t.check(k == Some((0x37, m, key_y(KL_STANDARD, 0x37, false), false)), &format!("input: Android's 7 with META {meta:#x} is a shortcut {k:x?}"));
+    }
+    // AltGr: Q types @ on a German keyboard, whatever Android calls it; the right Alt of a layout
+    // without characters on it is Alt
+    let k = down(16, 45, ALT_GR, 0x40, 0x71, true);
+    t.check(k == Some((0x51, MOD_ALTGR, key_y(KL_STANDARD, 0x40, false), true)), &format!("input: Android's AltGr+Q {k:x?}"));
+    let k = down(33, 34, ALT_GR, 0x66, 0x66, false);
+    t.check(k == Some((0x46, MOD_ALT, key_y(KL_STANDARD, 0x66, false), false)), &format!("input: Android's right Alt+F {k:x?}"));
+    // a German keyboard: the keys are named after what is printed on them; those the layout has no
+    // US name for go by their place, as on Linux
+    let de = [(21, 54, 0x7A, 0x5A), (44, 53, 0x79, 0x59), (12, 76, 0xDF, 0xBD), (53, 69, 0x2D, 0xBD), (27, 72, 0x2B, 0xBB), (86, 81, 0x3C, 0xE2),
+              (26, 71, 0xFC, 0xDB), (43, 73, 0x23, 0xDC), (41, 68, 0x2C6 | ACCENT, 0xC0), (13, 70, 0xB4 | ACCENT, 0xBB)];
+    let bad: Vec<_> = de.iter().filter(|&&(s, c, b, vk)| down(s, c, 0, b, b, false).map(|k| k.0) != Some(vk)).collect();
+    t.check(bad.is_empty(), &format!("input: Android's keys of a German keyboard {bad:x?}"));
+    // a Russian one: no Latin letter, so its place
+    t.check(down(16, 45, CTRL, 0x439, 0x439, false).is_some_and(|k| k.0 == 0x51), "input: Android's Ctrl+Q on a Russian keyboard");
+    // dead keys: marked, with the spacing character the other platforms name
+    for (c, want) in [(0x2C6, 0x5E), (0x2CB, 0x60), (0x2DC, 0x7E), (0x2DA, 0xB0), (0xB4, 0xB4), (0xA8, 0xA8)] {
+        let k = down(41, 68, 0, c | ACCENT, c | ACCENT, false);
+        t.check(k.is_some_and(|k| key_dead(k.2) && key_char(k.2) == want && k.3), &format!("input: Android's dead key {c:#x} {k:x?}"));
+    }
+    // a modifier's own press carries its new state and its side
+    let side = [(42, 59, MOD_SHIFT, KL_LEFT), (54, 60, MOD_SHIFT, KL_RIGHT), (97, 114, MOD_CTRL, KL_RIGHT), (56, 57, MOD_ALT, KL_LEFT), (125, 117, MOD_SUPER, KL_LEFT)];
+    let bad: Vec<_> = side.iter().filter(|&&(s, c, m, l)| down(s, c, 0, 0, 0, false).map(|k| (k.1, k.2)) != Some((m, key_y(l, 0, false)))).collect();
+    t.check(bad.is_empty(), &format!("input: Android's modifiers {bad:?}"));
+    t.check(down(100, 58, 0, 0, 0, true).is_some_and(|k| k.1 == MOD_ALTGR && key_location(k.2) == KL_RIGHT), "input: Android's AltGr itself");
+    // what stays the system's: Back, the volume, the power key, a headset's button, play and pause, the brightness
+    let bad: Vec<_> = [4, 24, 25, 26, 79, 85, 87, 126, 127, 164, 220, 221].into_iter().filter(|&c| down(114, c, 0, 0, 0, false).is_some()).collect();
+    t.check(bad.is_empty(), &format!("input: Android's own keys stay the system's {bad:?}"));
+    // a character without a virtual key still types (KEYCODE_AT of a soft keyboard, a keypad's comma)
+    t.check(down(0, 77, 0, 0x40, 0x40, false).is_some_and(|k| k.0 == 0 && k.3), "input: Android's @ key types");
+    t.check(down(121, 159, 0, 0x2C, 0x2C, false).is_some_and(|k| k.0 == 0 && k.3), "input: Android's keypad comma types");
+    // the places key_label asks for
+    let place = [(KC_W, 51), (KC_Z, 54), (KC_1, 8), (KC_0, 7), (KC_BACKQUOTE, 68), (KC_SLASH, 76), (KC_BACKSLASH, 73), (KC_INTL_BACKSLASH, 0),
+                 (KC_F1, 0), (KC_NUMPAD7, 0), (KC_SPACE, 0), (0, 0)];
+    let bad: Vec<_> = place.iter().filter(|&&(k, c)| android_place_test(k) != c).collect();
+    t.check(bad.is_empty(), &format!("input: Android's key codes of the places {bad:?}"));
 }
 
 // ------------------------------------------------------------------ raw motion decoding
