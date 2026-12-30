@@ -318,12 +318,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::pdf`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-The crate is new: a vector PDF writer with embedded font subsets, images, gradients, hatches, links,
-outlines and encryption, and a reader that opens documents, extracts text, draws pages with ICC
-colour management and changes forms (`edit::Update`). Crafted files take bounded time and memory.
-Everything is in the [changelog](https://docs.rs/crate/jflib-pdf/latest/source/CHANGELOG.md).
+PDFs are signed (`pdf::sign`: PAdES or PKCS #7, visible or not, with time stamps and certification)
+and signatures are checked, down to what was changed after them. Everything is in the
+[changelog](https://docs.rs/crate/jflib-pdf/latest/source/CHANGELOG.md).
 
 ## Documentation
 

@@ -50,10 +50,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::img_jpeg`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-`JDF_RAW_CMYK` gives a 4-component JPEG's samples as stored. Everything is in the
-[changelog](https://docs.rs/crate/jflib-img-jpeg/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-img-jpeg/latest/source/CHANGELOG.md) says the
+same.
 
 ## Documentation
 

@@ -62,14 +62,19 @@ Through the one dependency [`jflib`](https://crates.io/crates/jflib), as `jflib:
 `cargo install cargo-jflib` and `cargo jflib new hello` set up an app that runs at once. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-The parts of an editor for diagrams: shapes edited on a canvas (`ui.shape_edit`), a ruler, a Shapes
-window, and the parts around a ribbon. Touchpads scroll by pixels and the wheel by the system's
-lines, `KeyEvent` tells the key's character and position, `ui.gamepads` lists game pads, and Hebrew
-and Arabic in labels and lists read the right way round. The permission dialog shows its whole text,
-and `TB_MULTI | TB_PASSWORD` is a password box of one line instead of showing the password.
-Everything is in the [changelog](https://docs.rs/crate/jflib-ui/latest/source/CHANGELOG.md).
+**Breaking**, for editors of diagrams: `SeModel`, `StencilPanel` and `StencilLabels` have new
+fields, `RulerEv` and `StencilEvent` new variants, `shape_edit_sems` wants a description too.
+`CompItem` and `Fmt` have new fields.
+
+New are a terminal for real programs (`ui.vt`), spell checking and a language per run in the
+rich-text editor, rulers with a movable zero point, a mini toolbar, docking by the title bar and
+split buttons in one row. `effects: 0` of a drag allows every effect. Test scripts refuse words they
+do not know. Many fixes for menus, tooltips, scroll bars and the on-screen keyboard of Android.
+Everything is in the [changelog](https://docs.rs/crate/jflib-ui/latest/source/CHANGELOG.md), what an
+app has to change in the [upgrade
+guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md).
 
 ## Documentation
 

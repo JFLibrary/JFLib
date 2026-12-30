@@ -73,11 +73,10 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::dxf`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-The crate is new: it reads DXF files in the ASCII format of R12 to 2018 into a model without a GPU,
-with the East Asian code pages. `render2d::dxf` draws what it reads. Everything is in the
-[changelog](https://docs.rs/crate/jflib-dxf/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-dxf/latest/source/CHANGELOG.md) says the same.
 
 ## Documentation
 

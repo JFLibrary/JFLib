@@ -89,16 +89,16 @@ Android included. The blocking clients and servers on real sockets (HTTP, TLS, Q
 [`jflib-netio`](https://crates.io/crates/jflib-netio), the EAP methods as state machines in
 [`jflib-eapm`](https://crates.io/crates/jflib-eapm).
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-**Breaking:** `x509` is the crate `jflib-x509` (`CertSpec` is `CertBuilder`, `Cert::key` a `PubKey`,
-`fingerprint` a text), and `dns::RData` is `#[non_exhaustive]` with variants for the new record
-types.
+**Breaking:** `ssh::Config`, `Event`, `Request`, `AuthMethod` and `KeyPair` are `#[non_exhaustive]`:
+make a `Config` from `Config::default()`.
 
-New are `dnssec`, the checks of DNSSEC without I/O, and `psl`, the Public Suffix List, which cookies
-are checked against. `ssh` uses OpenSSH's strict key exchange against the Terrapin attack, and
-`radius` compares in constant time. Everything is in the
-[changelog](https://docs.rs/crate/jflib-netpkt/latest/source/CHANGELOG.md).
+The protocols of HTTP/2 (`hpack`, `h2`), HTTP/3 (`qpack`, `h3`) and QUIC (`quic`) without I/O. SSH
+has the post-quantum key exchange `mlkem768x25519-sha256`, ECDSA keys, AES-GCM and encrypt-then-MAC,
+and bounds what a peer can cost; RSA keys under 2048 bits are refused. Everything is in the
+[changelog](https://docs.rs/crate/jflib-netpkt/latest/source/CHANGELOG.md), what an app has to
+change in the [upgrade guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md).
 
 ## Documentation
 

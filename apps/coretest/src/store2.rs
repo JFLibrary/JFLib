@@ -2,7 +2,7 @@
 // joins, overflow pages, small checkpoints and reopens, in the clear and sealed; a store of
 // many records and a huge one; the meta slots (frames before a checkpoint skipped, a torn newest
 // meta page falling back to the one before); a damaged page (left out by the readers, commits
-// refused, saved with repair); old pages under the newest meta page; stores of 0.2 converted
+// refused, saved with repair); old pages under the newest meta page; stores of 0.2.2 converted
 // (snapshot and log, sealed, only a log, after an interrupted conversion); vacuum; the limits;
 // the view of a transaction
 
@@ -403,7 +403,7 @@ fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend_from_slice(s.as_bytes());
 }
 
-/// a snapshot as a store of 0.2 wrote it ("BCS1")
+/// a snapshot as a store of 0.2.2 wrote it ("BCS1")
 pub(crate) fn old_snapshot(seq: u64, colls: &[(&str, Vec<(String, Value)>)]) -> Vec<u8> {
     let mut out = Vec::from(&b"BCS1"[..]);
     out.extend_from_slice(&seq.to_le_bytes());
@@ -421,7 +421,7 @@ pub(crate) fn old_snapshot(seq: u64, colls: &[(&str, Vec<(String, Value)>)]) -> 
     out
 }
 
-/// the same sealed, as 0.2 wrote it: "BCE1" | key id | seq | nonce | sealed(the snapshot), the
+/// the same sealed, as 0.2.2 wrote it: "BCE1" | key id | seq | nonce | sealed(the snapshot), the
 /// header as AAD
 pub(crate) fn old_sealed(key: &[u8; 32], seq: u64, colls: &[(&str, Vec<(String, Value)>)]) -> Vec<u8> {
     let d = |c: &str| crypto::blake3::derive_key(c, key);
@@ -444,7 +444,7 @@ pub(crate) fn files_of(dir: &str) -> Vec<String> {
     f
 }
 
-/// a store of 0.2 (a snapshot and a log after it) is converted at its first open
+/// a store of 0.2.2 (a snapshot and a log after it) is converted at its first open
 fn legacy_plain(t: &mut T) {
     let dir = tmp("store-legacy");
     let _ = plat::fs::mkdir_private(&dir);
@@ -480,7 +480,7 @@ fn legacy_plain(t: &mut T) {
     rm(&dir);
 }
 
-/// a sealed store of 0.2: its key converts it (sealed again), another key does not touch it
+/// a sealed store of 0.2.2: its key converts it (sealed again), another key does not touch it
 fn legacy_sealed(t: &mut T) {
     let dir = tmp("store-legacy-sealed");
     let _ = plat::fs::mkdir_private(&dir);

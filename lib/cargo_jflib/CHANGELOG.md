@@ -8,11 +8,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-30
+
 ### Added
 
 - The permission key `net.mdns`: Android `INTERNET` (and the check of an own manifest), macOS App Sandbox `network.client` and `network.server` with `NSLocalNetworkUsageDescription` in Info.plist, MSIX `privateNetworkClientServer`, Flatpak `--share=network` (as tools/android.py, tools/apple.py and tools/pkg_msix.py)
 - `audio.input` in the packages: the Flatpak's `--socket=pulseaudio`, the MSIX device capability `microphone`, `NSMicrophoneUsageDescription` and the entitlement `com.apple.security.device.audio-input` on macOS, `RECORD_AUDIO` in the Android manifest the tool writes (an own manifest without it is refused)
 - Every package carries the list of the crates it is built from: `licenses/sbom.cdx.json` (CycloneDX 1.6), in all formats of `cargo jflib package`, `android`, `mac` and `web`
+
+### Changed
+
+- Android: apps target API 36 (Android 16), as Google Play asks. Back reaches an app that wants it (`plat::back_trap`) through an `OnBackInvokedCallback` from Android 13 on, as a key and as a gesture; while the app does not want it, the system shows its preview of what lies behind the app. The manifests set `android:enableOnBackInvokedCallback`; an app with a manifest of its own should add it
 
 ### Fixed
 
@@ -145,7 +151,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

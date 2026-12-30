@@ -12,8 +12,11 @@
  *   (android.permission.WAKE_LOCK), both taken again by a new activity;
  * - the lifecycle: onStop / onStart (not the first) -> E_POWER 2 / 3 through nativeEvent ->
  *   UIC_SUSPEND 2 / 0 (onPause / onResume are E_FOCUS_OUT / IN already: UIC_ACTIVE);
- * - the back key (call CALL_BACK, plat::back_trap): while the app wants it, Esc instead of the end
- *   of the activity (a page of the app goes back, a popup closes).
+ * - the back key and the back gesture (call CALL_BACK, plat::back_trap): while the app wants it, Esc
+ *   instead of the end of the activity (a page of the app goes back, a popup closes).  API 33+: an
+ *   OnBackInvokedCallback, registered only while the app wants it, so that the system shows its
+ *   preview of what lies behind the app when it does not (targetSdk 36 calls onBackPressed no more
+ *   on Android 16); before: GalleryActivity.onBackPressed.
  * All of it on the UI thread, like the library. */
 package org.jflib.gallery;
 
@@ -30,6 +33,8 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.WindowManager;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import java.nio.charset.StandardCharsets;
 
 final class GallerySystem {
@@ -56,21 +61,42 @@ final class GallerySystem {
         observe();
         settings();
         keepScreen();
+        backCallback();
         GalleryNotify.attach(a);
         GallerySensors.attach(a);
     }
     static void detach(Activity a) {
-        if (activity == a) activity = null;
+        if (activity == a) {
+            if (Build.VERSION.SDK_INT >= 33) BackCallback.follow(a, false);
+            activity = null;
+        }
         GalleryNotify.detach(a);
         GallerySensors.detach(a);
     }
-    /** GalleryActivity.onBackPressed -> true: the app takes it (Esc). */
+    /** Back, from the callback (API 33+) or GalleryActivity.onBackPressed -> true: the app takes it (Esc). */
     static boolean back() {
         if (!backTrapped) return false;
         GalleryActivity.nativeEvent(5, 0, 0, 0, 0, 27);
         GalleryActivity.nativeEvent(6, 0, 0, 0, 0, 27);
         GalleryActivity.frameNow();
         return true;
+    }
+    private static void backCallback() {
+        if (Build.VERSION.SDK_INT >= 33 && activity != null) BackCallback.follow(activity, backTrapped);
+    }
+    /** API 33+ (a class of its own: older systems do not have its types).  Registered with a new
+     * activity again.  The keyboard registers its own above it: Back closes the keyboard first. */
+    private static final class BackCallback {
+        private static final OnBackInvokedCallback callback = () -> back();
+        private static Activity registered;
+        static void follow(Activity a, boolean on) {
+            if (registered == (on ? a : null)) return;
+            if (registered != null) registered.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(callback);
+            registered = null;
+            if (!on) return;
+            a.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            registered = a;
+        }
     }
     /** GalleryActivity.onConfigurationChanged: night mode, font scale. */
     static void configuration(Activity a) { settings(); }
@@ -157,6 +183,7 @@ final class GallerySystem {
         }
         if (kind == CALL_BACK) {
             backTrapped = in != null && in.length >= 1 && in[0] == 1;
+            backCallback();
             return new byte[] {1};
         }
         if (kind == CALL_LONG_PRESS) {

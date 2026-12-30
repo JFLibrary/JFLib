@@ -147,12 +147,15 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::physics`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-The crate is new: collision for games, deterministic to the bit on every target, rigid bodies with
-contacts and joints (`Simulation`) and a kinematic character controller. The crate grows with the
-game engine, so later 0.x releases may change its API. Everything is in the
-[changelog](https://docs.rs/crate/jflib-physics/latest/source/CHANGELOG.md).
+**Recordings of 0.2.2 play back differently:** contacts at the edges of flat meshes are settled anew.
+
+New are vehicles, moving platforms that carry and push a character, grounds as grids of heights that
+change while the simulation runs, and bodies whose shape or mass changes. A world of many still
+bodies steps several times faster. Everything is in the
+[changelog](https://docs.rs/crate/jflib-physics/latest/source/CHANGELOG.md), what an app has to
+change in the [upgrade guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md).
 
 ## Documentation
 

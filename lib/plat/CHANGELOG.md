@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-30
+
 ### Added
 
 - `net::interfaces()` -> `Interface { index, name, up, loopback, multicast, addrs: [(ip, prefix)] }` (Windows GetAdaptersAddresses with OnLinkPrefixLength, Linux and Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, IPv6 from /proc/net/if_inet6 (Linux) and Bionic's getifaddrs (Android), Apple getifaddrs), `Interface::on_link(ip, scope)`, `ipv4()`, `net::in_prefix(ip, net, len)`; `UdpSocket::bind_shared(addr)` (SO_REUSEADDR, on Apple SO_REUSEPORT too: a port other programs hold as well; Windows' plain SO_REUSEADDR, not the SO_EXCLUSIVEADDRUSE of `bind`), `join_multicast` / `leave_multicast(group, &Interface)`, `set_multicast_interface`, `set_multicast_hops`, `set_multicast_loop`; `MDNS_PORT`, `MDNS_V4`, `MDNS_V6`, `is_mdns_group`
@@ -32,10 +34,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Changed
 
 - `net::UdpSocket::bind`: a client's IPv6 socket (the unspecified address, port 0) is dual-stack on every target (IPV6_V6ONLY off), as Linux and Apple make it by default; on Windows such a socket reaches IPv4 addresses now (QUIC's move to a server's IPv4 preferred address from an IPv6 socket); a socket that cannot be made dual-stack is an error
+- Android: apps target API 36 (Android 16), as Google Play asks. Back reaches an app that wants it (`plat::back_trap`) through an `OnBackInvokedCallback` from Android 13 on, as a key and as a gesture; while the app does not want it, the system shows its preview of what lies behind the app. The manifests set `android:enableOnBackInvokedCallback`; an app with a manifest of its own should add it
 
 ### Fixed
 
-- macOS and iOS: `fs::read_dir` and `fs::Dir::read_dir` return None when `readdir` fails; they took the failure for the end of the folder and returned a list that could lack entries (datastore removes the files of 0.2 by such a listing).
+- macOS and iOS: `fs::read_dir` and `fs::Dir::read_dir` return None when `readdir` fails; they took the failure for the end of the folder and returned a list that could lack entries (datastore removes the files of 0.2.2 by such a listing).
 - Android: `read_file` reads files whose size it cannot ask for. It took the length from `lseek(SEEK_END)` first, which the files of /proc refuse (their seq_file allows SEEK_SET and SEEK_CUR only), so `read_file("/proc/self/status")` gave None. It now reads until the end, the buffer doubled while full, as on Linux (U25, found by review: fuzzkit's memory bound read nothing there and passed)
 - `net`: a wait with a timeout (accept, connect, read, write, wait_readable) that a signal interrupts goes on with what is left of it; on Linux, Android and Apple it began again with the whole time
 - `net::TcpStream::write` and `write_all` with a write timeout (`set_write_timeout`) no longer block past it. After the wait for room the send was a blocking one: when it held more than the free room of the send buffer, it waited until the peer had taken all of it, however long, so a peer that stopped reading (a stalled server during an HTTP upload, a TLS or WebSocket write) held the call forever. A write with a timeout now sends only what the socket takes at once and returns that count (Linux and Android `MSG_DONTWAIT`; Windows and macOS / iOS non-blocking for the time of the send: Winsock has no `MSG_DONTWAIT`, and XNU ignores it while it waits for room); when nothing went it waits again within the same timeout. The timeout still bounds each wait for room, not the whole write: a slow peer that keeps reading gets everything. On Windows such a send takes at most 256 KiB at a time: Winsock takes a non-blocking send whole whenever the socket has room, however large, so after a write of 24 MiB the next one waited until the peer had read nearly all of it, past its timeout although the peer kept reading. There the mode is the socket's, so a stream's sends take turns while one of them holds it (another send would find it non-blocking or turn it back under the timed one); a write with a timeout waits for its turn only until its end (past it TimedOut, also when the turn came as it woke). `read` waits out the would-block that a recv beginning during such a send meets on Windows and Apple. Without a write timeout the send blocks as before
@@ -480,7 +483,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

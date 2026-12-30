@@ -1,4 +1,4 @@
-// wal -- the frames of the write-ahead log (wal.log; in a store of 0.2 also wal-<seq>.log)
+// wal -- the frames of the write-ahead log (wal.log; in a store of 0.2.2 also wal-<seq>.log)
 //
 //   frame   "BCW1" len:u32 seq:u64 payload BLAKE3(len ‖ seq ‖ payload)[..16]; the payload is a
 //           JSON array of ["put", coll, id, value] / ["del", coll, id]; encrypted: "BCW2" and
@@ -61,7 +61,7 @@ fn frame_magic(b: &[u8]) -> bool {
 }
 
 /// read the frames of a log file: the plain payloads of those with seq > after go to `out`, each
-/// as soon as it is checked (`readable` says whether one can be applied; the conversion of 0.2
+/// as soon as it is checked (`readable` says whether one can be applied; the conversion of 0.2.2
 /// applies them at once instead of holding a copy of the log).  `last` is the seq before them: a frame after
 /// `after` must follow it, the first one too when `strict` (else a store without a snapshot
 /// starts anywhere) -- unless `first_free`: then the first one may start anywhere (the caller

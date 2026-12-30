@@ -61,17 +61,23 @@ def say(text):
 
 
 # ---------------------------------------------------------------- the workspace
+def package_deps(package, published):
+    """the names in `published` that crates.io must have before `package` (cargo metadata's entry): its
+    dependencies of every kind. Cargo drops a dev-dependency without a version (its req is "*") from the
+    package, but looks one with a version up in the index (jflib-geom's jflib-gfx stopped the upload of 0.2.3)"""
+    return sorted({d["name"] for d in package["dependencies"]
+                   if d["name"] in published and d["name"] != package["name"] and (d["kind"] != "dev" or d["req"] != "*")})
+
+
 def workspace_packages():
-    """the packages that go to crates.io -> {name: {"version", "deps"}} (deps: the workspace's
-    published packages it needs, of every kind but dev; Cargo drops dev-dependencies without a version)"""
+    """the packages that go to crates.io -> {name: {"version", "deps"}} (deps: package_deps)"""
     r = subprocess.run(["cargo", "metadata", "--format-version", "1", "--no-deps", "--locked", "--offline"],
                        cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
     if r.returncode:
         raise PublishError("cargo metadata failed:\n" + r.stderr.strip())
     meta = json.loads(r.stdout)
     published = {p["name"] for p in meta["packages"] if p.get("publish") is None}
-    return {p["name"]: {"version": p["version"],
-                        "deps": sorted({d["name"] for d in p["dependencies"] if d["name"] in published and d["kind"] != "dev"})}
+    return {p["name"]: {"version": p["version"], "deps": package_deps(p, published)}
             for p in meta["packages"] if p["name"] in published}
 
 

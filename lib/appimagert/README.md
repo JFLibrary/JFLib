@@ -41,9 +41,9 @@ damaged file gives an error, not a crash. It understands the usual options:
 - `--appimage-version`, `--appimage-help`
 - `--appimage-mount` is refused: this runtime does not mount
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-Nothing in this crate. It is released again as 0.2.2 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-appimagert/latest/source/CHANGELOG.md) says
 the same.
 

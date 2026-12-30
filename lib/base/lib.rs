@@ -13,7 +13,7 @@
 //   lru:  Lru -- a map that forgets the least recently used entries (count and weight limits)
 //   pattern: glob / has_glob -- shell wildcards; Regex -- POSIX basic and extended regular
 //         expressions without back-references (a Pike VM: no exponential cases)
-//   xml, encoding: re-exports of formats::{xml, encoding} (here until 0.3.0; new code names
+//   xml, encoding: re-exports of formats::{xml, encoding} (here until 0.2.3; new code names
 //         formats)
 //
 // Strings and formatting are Rust's own (str, String, format!); the thread pool, cpu
@@ -27,9 +27,9 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 pub mod ini;
-/// Unicode text encodings: formats::encoding (here until 0.3.0)
+/// Unicode text encodings: formats::encoding (here until 0.2.3)
 pub use formats::encoding;
-/// the XML subset: formats::xml (here until 0.3.0)
+/// the XML subset: formats::xml (here until 0.2.3)
 pub use formats::xml;
 pub mod num;
 pub mod settings;

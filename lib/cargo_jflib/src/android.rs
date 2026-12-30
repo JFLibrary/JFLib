@@ -13,7 +13,7 @@ use std::process::Command;
 use crate::cargo;
 
 const MIN_API: u32 = 26;
-const TARGET_API: u32 = 35;
+const TARGET_API: u32 = 36;
 const C: &[(&str, &str)] = &[
     ("bridge.c", include_str!("../android/bridge.c")),
     ("audio.c", include_str!("../android/audio.c")),
@@ -184,7 +184,8 @@ fn default_manifest(dir: &Path, name: &str, version: &str, icon: bool) -> Result
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 {perms}    <application android:label="{label}"{icon}
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:allowBackup="false" android:extractNativeLibs="false" android:supportsRtl="true">
+        android:allowBackup="false" android:extractNativeLibs="false" android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true">
         <activity android:name="org.jflib.gallery.GalleryActivity" android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode|fontScale"
             android:windowSoftInputMode="adjustResize">
