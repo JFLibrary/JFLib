@@ -35,6 +35,9 @@ H, WEIT, FERN = 0.0025, 0.135, 0.03
 NACHGEBEN = 0.0015
 # no hand comes nearer to a sight's line from below (m; game2 --test arme wants 10 mm)
 SICHT = 0.013
+# the opening of a sight (a tube, a window, a ring) as the eye sees it: a cell of its picture (the tangent of the angle), how many to each side of the
+# sight's line, how far a hand stays below its rim (m); game2 --test arme wants the whole of it free
+ZELLE, ZELLEN, RAND = 0.0015, 200, 0.004
 # the bends of a finger that are tried (degrees): the thumb's three joints, a finger's three; a hand that holds nothing is at LOCKER
 WEGE = {"thumb": (range(-24, 49, 8), range(-10, 41, 10), range(0, 51, 10)), "finger": (range(-8, 85, 8), range(4, 97, 8), range(4, 65, 12))}
 LOCKER = np.array([8.0, 10.0, 12.0] + [22.0, 30.0, 18.0] * 4)
@@ -188,12 +191,96 @@ def haende():
     return HAENDE
 
 
+def rastern(p, tri):
+    """the cells of an eye's picture whose middle one of the triangles covers (the points in its frame: it looks along +z)"""
+    n = 2 * ZELLEN + 1
+    voll = np.zeros((n, n), bool)
+    t = p[tri]
+    # (one that reaches behind the eye is cut into small ones, and those left away)
+    quer = (t[:, :, 2].min(axis=1) < 0.02) & (t[:, :, 2].max(axis=1) > 0.02)
+    klein = t[quer]
+    for _ in range(5):
+        m = 0.5 * (klein + np.roll(klein, -1, axis=1))
+        klein = np.concatenate([np.stack([klein[:, k], m[:, k], m[:, k - 1]], axis=1) for k in range(3)] + [m])
+        klein = klein[klein[:, :, 2].max(axis=1) > 0.02]
+    t = np.concatenate([t[~quer], klein])
+    t = t[t[:, :, 2].min(axis=1) >= 0.02]
+    q = t[:, :, :2] / t[:, :, 2:] / ZELLE + ZELLEN
+    lo = np.clip(np.ceil(q.min(axis=1)), 0, n).astype(int)
+    hi = np.clip(np.floor(q.max(axis=1)) + 1, 0, n).astype(int)
+    for d, a, b in zip(q, lo, hi):
+        if (a >= b).any():
+            continue
+        x, y = np.meshgrid(np.arange(a[0], b[0]), np.arange(a[1], b[1]), indexing="ij")
+        k = [(d[(i + 1) % 3, 0] - d[i, 0]) * (y - d[i, 1]) - (d[(i + 1) % 3, 1] - d[i, 1]) * (x - d[i, 0]) for i in range(3)]
+        voll[a[0]:b[0], a[1]:b[1]] |= np.all([v >= 0 for v in k], axis=0) | np.all([v <= 0 for v in k], axis=0)
+    return voll
+
+
+class Oeffnung:
+    """what a weapon leaves free about a sight's line and closes in all round, as the eye sees it (t_arme.rs reckons it the same way)"""
+
+    def __init__(self, auge, ziel, netze):
+        z = (ziel - auge) / np.linalg.norm(ziel - auge)
+        x = np.cross([0.0, 1.0, 0.0], z)
+        x /= np.linalg.norm(x)
+        self.auge, self.r = auge, np.stack([x, np.cross(z, x), z])
+        voll = np.zeros((2 * ZELLEN + 1,) * 2, bool)
+        for p, tri in netze:
+            voll |= rastern((p - auge) @ self.r.T, tri)
+        frei = np.argwhere(~voll)
+        ab = ((frei - ZELLEN) ** 2).sum(axis=1)
+        offen = np.zeros_like(voll)
+        if len(frei) and ab.min() <= 100:
+            offen[tuple(frei[np.argmin(ab)])] = True
+        zahl = 0
+        while offen.sum() != zahl:
+            zahl = offen.sum()
+            for a in range(2):
+                x, f = np.moveaxis(offen, a, 0), np.moveaxis(~voll, a, 0)
+                for k in range(1, len(x)):
+                    x[k] |= x[k - 1] & f[k]
+                for k in range(len(x) - 2, -1, -1):
+                    x[k] |= x[k + 1] & f[k]
+        # (open at the top, a notch: none)
+        self.da = zahl > 0 and not (offen[[0, -1]].any() or offen[:, [0, -1]].any())
+        # how far inside its rim each cell lies (negative: outside)
+        self.innen = (weg(offen, 0.09, ZELLE) - weg(~offen, 0.09, ZELLE)) if self.da else None
+
+    def tief(self, p, rand=RAND):
+        """how far points reach into it, or nearer to its rim than `rand` (m where they are)"""
+        q = (p - self.auge) @ self.r.T
+        z = np.maximum(q[:, 2], 0.02)
+        k = np.clip(q[:, :2] / z[:, None] / ZELLE + ZELLEN, 0.0, 2 * ZELLEN - 0.001)
+        i = k.astype(int)
+        f = k - i
+        d = sum(np.abs(1 - a - f[:, 0]) * np.abs(1 - b - f[:, 1]) * self.innen[i[:, 0] + a, i[:, 1] + b] for a in (0, 1) for b in (0, 1))
+        # (where the distance ends, five degrees beside it, nothing is near its rim: the right hand below the eye)
+        return np.where((q[:, 2] > 0.02) & (d > -0.088), np.maximum(d * z + rand, 0.0), 0.0)
+
+
+def weg(innen, weit, zelle):
+    """each cell's distance to the next one that is not `innen` less half a cell, as far as `weit`"""
+    r = int(weit / zelle)
+    d = np.where(innen, 1e6, 0.0).astype(np.float32)
+    for a in range(d.ndim):
+        q = np.moveaxis(d, a, 0)
+        best = q.copy()
+        for k in range(1, r + 1):
+            np.minimum(best[k:], q[:-k] + k * k, out=best[k:])
+            np.minimum(best[:-k], q[k:] + k * k, out=best[:-k])
+        d = np.moveaxis(best, 0, a)
+    return np.maximum(np.sqrt(np.minimum(d, r * r)) - 0.5, 0.0) * zelle
+
+
 class Raum:
     """the distance to a weapon's surface about a point: negative inside.  The surface is laid into a grid, what the air reaches from the grid's border
-    is outside (J4FF's parts are open here and there: no crossing is counted)"""
+    is outside (J4FF's parts are open here and there: no crossing is counted).  gefuellt: what has surface to its left and right, above and below
+    is inside too, whatever air reaches it: a handguard is hollow and full of holes, and a thumb went through its rail; or to its left and right,
+    behind and before it: a belt's box is open at the top"""
 
-    def __init__(self, netze, mitte, visiere=()):
-        self.visiere = visiere
+    def __init__(self, netze, mitte, visiere=(), oeffnungen=(), gefuellt=False):
+        self.visiere, self.oeffnungen = visiere, oeffnungen
         n = int(np.ceil(2 * WEIT / H)) + 1
         self.lo = mitte - WEIT
         voll = np.zeros((n, n, n), dtype=bool)
@@ -207,6 +294,9 @@ class Raum:
             i = np.round((q - self.lo) / H).astype(int)
             i = i[np.all((i >= 0) & (i < n), axis=1)]
             voll[i[:, 0], i[:, 1], i[:, 2]] = True
+        if gefuellt:
+            um = [np.logical_or.accumulate(voll, axis=a) & np.flip(np.logical_or.accumulate(np.flip(voll, a), axis=a), a) for a in range(3)]
+            voll |= um[0] & (um[1] | um[2] if gefuellt == "kasten" else um[1])
         luft = np.zeros_like(voll)
         for a in range(3):
             for k in (0, -1):
@@ -223,38 +313,26 @@ class Raum:
                     x[k] |= x[k - 1] & f[k]
                 for k in range(n - 2, -1, -1):
                     x[k] |= x[k + 1] & f[k]
-        self.d = (self._weg(luft) - self._weg(~luft)).astype(np.float32)
+        self.d = (weg(luft, FERN, H) - weg(~luft, FERN, H)).astype(np.float32)
         self.n = n
         self.fest = np.argwhere(~luft) * H + self.lo
 
     def tief(self, p, d):
         """how much too deep points are that are `d` away from the surface: in it, or before one of the sights' lines (visiere: eye, target): the
-        block round a line, 4.5 cm to each side and from SICHT below it up, holds no hand"""
+        block round a line, 4.5 cm to each side and from SICHT below it up, holds no hand, nor does what the eye sees through a sight's opening"""
         t = np.maximum(-d - NACHGEBEN, 0.0)
         for auge, ziel in self.visiere:
             n = (ziel - auge) / np.linalg.norm(ziel - auge)
             q = p - auge
             q = q - (q @ n)[:, None] * n
             t = np.maximum(t, np.minimum(0.045 - np.abs(q[:, 0]), q[:, 1] + SICHT))
+        for o in self.oeffnungen:
+            t = np.maximum(t, o.tief(p))
         return t
 
     def naechster(self, p):
         """the weapon's point nearest to p"""
         return self.fest[np.argmin(((self.fest - p) ** 2).sum(axis=1))] if len(self.fest) else p
-
-    @staticmethod
-    def _weg(innen):
-        """each cell's distance to the next one that is not `innen` less half a cell"""
-        r = int(FERN / H)
-        d = np.where(innen, 1e6, 0.0).astype(np.float32)
-        for a in range(3):
-            q = np.moveaxis(d, a, 0)
-            best = q.copy()
-            for k in range(1, r + 1):
-                np.minimum(best[k:], q[:-k] + k * k, out=best[k:])
-                np.minimum(best[:-k], q[k:] + k * k, out=best[:-k])
-            d = np.moveaxis(best, 0, a)
-        return np.maximum(np.sqrt(np.minimum(d, r * r)) - 0.5, 0.0) * H
 
     def __call__(self, p):
         q = np.clip((p - self.lo) / H, 0.0, self.n - 1.001)
@@ -566,11 +644,32 @@ def linsen(p):
     return out
 
 
+def oeffnungen(name, gel):
+    """the openings of a weapon's sights that do not magnify (a magnifying one's picture covers all); its panes are not drawn before the eye"""
+    if name == GLAS:
+        return []
+    netze = []
+    for t in S.glb_teile(netz(name)):
+        if t[0].endswith((" fenster", " linsen")):
+            continue
+        p, g = t[1], t[0].split(" ")[0]
+        if name == "hk69a1" and g == "visier":
+            # (its leaf is up at the eye)
+            _, ort, achse, bis, _ = gel[g]
+            p = (p - ort) @ rot(achse, bis).T + ort
+        netze.append((p, t[2]))
+    text = (S.ROOT / f"apps/game2/content/waffen/{name}_masse.jfs").read_text(encoding="utf-8")
+    v = lambda s: np.array([float(x) for x in s.split(",")])
+    alle = [Oeffnung(v(m[1]), v(m[2]), netze) for m in re.finditer(r"auge: \[([^\]]*)\], ziel: \[([^\]]*)\], vergroesserung: ([\d.]+)", text) if float(m[3]) <= 1.0]
+    return [o for o in alle if o.da]
+
+
 def eine(name):
     """a weapon's holds -> (its lines in the file, what was reached)"""
     h = haende()
     gel = gelenke(name)
     teile = teile_von(name, gel)
+    durchsicht = oeffnungen(name, gel)
     alles = [t for g in teile.values() for t in g]
     pose = pose_von(name)
     text = "" if name == GLAS else (S.ROOT / f"apps/game2/content/waffen/{name}_masse.jfs").read_text(encoding="utf-8")
@@ -596,14 +695,14 @@ def eine(name):
         blatt = np.array([0.5 * (q[:, 0].min() + q[:, 0].max()), 0.5 * (q[:, 1].min() + q[:, 1].max()), q[:, 2].max()])
         buegel = [quader(blatt + (-0.008, q[:, 1].min() - blatt[1] - 0.008, q[:, 2].min() - blatt[2]), blatt + (0.008, q[:, 1].max() - blatt[1], 0.03))]
     wo = o + r @ h[-1].flaeche
-    raum = Raum(alles + (buegel if blatt is not None else []), wo, visiere)
+    raum = Raum(alles + (buegel if blatt is not None else []), wo, visiere, durchsicht)
     r, o, tief, ab = umfassen(raum, h[-1], r, o, name + " griff", blatt)
     k, liegt = schliessen(raum, h[-1], r, o, None if name == GLAS else {"index": GESTRECKT})
     stelle("griff", "waffe", -1, r, o, k)
     rechts = k
     bericht.append(f"griff {tief * 1000:.1f}/{ab * 1000:.1f} mm {''.join('x' if x else '-' for x in liegt)}")
     if blatt is not None:
-        raum = Raum(alles, wo, visiere)
+        raum = Raum(alles, wo, visiere, durchsicht)
         zug, ab = an_den_abzug(raum, h[-1], r, o, blatt)
         bericht.append(f"abzug {ab * 1000:.0f} mm")
     if blatt is None or ab > 0.035 or name in UNTER:
@@ -617,14 +716,32 @@ def eine(name):
         beide.append(quader([-0.008, q[:, 1].min() - 0.01, -0.05], [0.008, visiere[0][0][1] - 0.02, q[:, 2].max() + 0.08]))
     r, o = pose[1]
     zu = r @ h[1].flaeche + o
-    raum = Raum(beide, zu, visiere)
+    raum = Raum(beide, zu, visiere, durchsicht)
     rund = name == GLAS or name in S.PISTOLEN
-    r, o, tief, ab = umfassen(raum, h[1], r, o, name + " halt", None) if rund else anlegen(raum, h[1], r, o, 0.028, name + " halt")
-    k, liegt = schliessen(raum, h[1], r, o)
-    q = h[1].stellen(k) @ r.T + o
-    durch = raum.tief(q, raum(q)).max()
+
+    def legen(raum):
+        r, o, tief, ab = umfassen(raum, h[1], *pose[1], name + " halt", None) if rund else anlegen(raum, h[1], *pose[1], 0.028, name + " halt")
+        k, liegt = schliessen(raum, h[1], r, o)
+        q = h[1].stellen(k) @ r.T + o
+        return r, o, tief, ab, k, liegt, raum.tief(q, raum(q)).max(), q
+    r, o, tief, ab, k, liegt, durch, q = legen(raum)
+    genug, eng = 0.004, False
+    kasten = "gurt" in teile and "magazin" not in gel
+    if kasten or any(x.tief(q, 0.012).max() > 0.0 for x in durchsicht):
+        # (squeezed between a sight's opening and the handguard the thumb would go through its rail: there the handguard is solid; so is a belt's
+        # box that hangs on the weapon)
+        raum, genug, eng = Raum(beide, zu, visiere, durchsicht, gefuellt="kasten" if kasten else True), 0.002, True
+        r, o, tief, ab, k, liegt, durch, q = legen(raum)
+
+    def eng_wert(q):
+        # (and there every finger counts, not the deepest alone, and the thumb shall lie on it, not stand up beside it)
+        if not eng:
+            return 0.0
+        tief = raum.tief(q, raum(q))
+        return float(np.mean([tief[i].max() for i in h[1].teil]) + 0.25 * np.mean(np.clip(raum(q[h[1].kuppe[0]]), 0.0, FERN)))
+    auf = eng_wert(q)
     for versuch in range(3):
-        if durch <= 0.004:
+        if durch <= genug and auf <= 0.004:
             break
         # (a finger, mostly the thumb, finds no place: the whole hand looks for one, more than once if need be)
         r2, o2, tief2, ab2 = umfassen(raum, h[1], *pose[1], f"{name} halt {versuch}", None)
@@ -632,8 +749,9 @@ def eine(name):
         q = h[1].stellen(k2) @ r2.T + o2
         durch2 = raum.tief(q, raum(q)).max()
         # (less of it in something, but not with the palm off what it holds)
-        if durch2 + max(ab2 - 0.006, 0.0) < durch + max(ab - 0.006, 0.0):
-            r, o, tief, ab, k, liegt, durch = r2, o2, tief2, ab2, k2, liegt2, durch2
+        auf2 = eng_wert(q)
+        if durch2 + max(ab2 - 0.006, 0.0) + auf2 < durch + max(ab - 0.006, 0.0) + auf:
+            r, o, tief, ab, k, liegt, durch, auf = r2, o2, tief2, ab2, k2, liegt2, durch2, auf2
     stelle("halt", woran(name, gel, teile, r, o), 1, r, o, k)
     bericht.append(f"halt {tief * 1000:.1f}/{ab * 1000:.1f} mm {''.join('x' if x else '-' for x in liegt)} {durch * 1000:.0f}")
     # ---- the places of a reload
