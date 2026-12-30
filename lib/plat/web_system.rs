@@ -199,11 +199,25 @@ const CALL_BACK: u32 = 55;
 const CALL_LONG_PRESS: u32 = 56;
 #[cfg(target_os = "android")]
 const CALL_FINISH: u32 = 57;
+#[cfg(target_os = "android")]
+const CALL_KEY_LABEL: u32 = 58;
 
 /// (Android) while on, the back key reaches the app as Esc instead of ending the activity
 #[cfg(target_os = "android")]
 pub(crate) fn back_trap(on: bool) {
     let _ = crate::web::android_host::call(CALL_BACK, &[on as u8]);
+}
+
+/// (Android) what the hardware keyboard's layout prints on the key at the usage `code` (keycode.rs
+/// key_label): the host's answer is a character, 0 without a keyboard
+#[cfg(target_os = "android")]
+pub(crate) fn android_key_label(code: u32) -> Option<alloc::string::String> {
+    let key = crate::key_android(code);
+    if key == 0 {
+        return None;
+    }
+    let a = crate::web::android_host::call(CALL_KEY_LABEL, &key.to_le_bytes())?;
+    crate::keycode::label_of(u32::from_le_bytes(a.get(..4)?.try_into().ok()?))
 }
 
 /// (Android) the runtime ended (ui.quit): the activity goes and its process with it, a new start

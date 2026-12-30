@@ -26,6 +26,7 @@ const JAVA: &[(&str, &str)] = &[
     ("GalleryFiles.java", include_str!("../android/GalleryFiles.java")),
     ("GalleryHost.java", include_str!("../android/GalleryHost.java")),
     ("GalleryInputConnection.java", include_str!("../android/GalleryInputConnection.java")),
+    ("GalleryKeys.java", include_str!("../android/GalleryKeys.java")),
     ("GalleryNotify.java", include_str!("../android/GalleryNotify.java")),
     ("GalleryPrint.java", include_str!("../android/GalleryPrint.java")),
     ("GallerySecrets.java", include_str!("../android/GallerySecrets.java")),
@@ -187,7 +188,7 @@ fn default_manifest(dir: &Path, name: &str, version: &str, icon: bool) -> Result
         android:allowBackup="false" android:extractNativeLibs="false" android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true">
         <activity android:name="org.jflib.gallery.GalleryActivity" android:exported="true"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode|fontScale"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode|fontScale"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

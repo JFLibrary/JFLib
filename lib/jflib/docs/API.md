@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [process_pty.rs](#platprocess_ptyrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [stdout.rs](#platstdoutrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_crash.rs (Windows)](#platwin_crashrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [process_pty.rs](#platprocess_ptyrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [stdout.rs](#platstdoutrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_crash.rs (Windows)](#platwin_crashrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [android_keys.rs](#platandroid_keysrs) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -41849,6 +41849,11 @@ REQUEST_UNSAVED: u32 = 22
   The lifecycle comes this way too: E_POWER with data 2 when the page was hidden / Android's
   activity stopped (onStop), 3 when it is visible / started again (UIC_SUSPEND 2 / 0).
 
+- **`extern "C" fn jfgui_key(flags: u32, keycode: u32, scan: u32, meta: u32, shown: u32, base: u32) -> u32`**
+  (Android) a key went down (flags 1; 3: a held key repeats) or up (0): KeyEvent's key code, scan
+  code and meta state with the characters of the layout (android_keys.rs android_key_event) -> 1:
+  the app has it, 0: a key it does not know.
+
 - **`extern "C" fn jfgui_env(len: u32) -> u32`**
   Set a per-instance environment value from the host before jfgui_start; inbox: UTF-8
   "NAME=value" (the host's languages arrive as LANGUAGE=de-DE:en-US).  1 = set.
@@ -43160,8 +43165,8 @@ MOD_NUM: u8 = 64
 *(E2) where a key sits (key_location of Event::y of E_KEY_DOWN / E_KEY_UP; Event::x is its scancode:*
 
 ```rust
-// Windows' scan code (0xE0.. for extended keys), Linux's evdev code, (G7a) the USB HID usage on macOS,
-// iOS and in the browser, 0 where unknown; keycode.rs key_code turns it into the same KC_* everywhere)
+// Windows' scan code (0xE0.. for extended keys), Linux's and Android's evdev code, (G7a) the USB HID
+// usage on macOS, iOS and in the browser, 0 where unknown; keycode.rs key_code turns it into the same KC_* everywhere)
 KL_STANDARD: u32 = 0
 KL_LEFT: u32 = 1  // the left Shift, Ctrl, Alt, Windows key
 KL_RIGHT: u32 = 2
@@ -43176,7 +43181,7 @@ KL_NUMPAD: u32 = 3  // the keys of the number block
 // but without Ctrl, Alt and the Windows / Super key -- what a browser names the key: "z" for
 // Ctrl+Z on a German keyboard (whose Z sits at the US layout's Y), "+" for Ctrl++ there, "@" for
 // AltGr+Q; 0 for a key that types nothing (Enter, Tab, Esc, Backspace, the arrows, F1 ...: control
-// characters are none) and where the platform does not say (the browser, Android, iOS)
+// characters are none) and where the platform does not say (the browser, iOS)
 /// the key is a dead key; key_char is its spacing character (´ ^ ~ ...)
 KEY_DEAD: i32 = 1 << 29
 ```
@@ -43482,11 +43487,12 @@ HID usage IDs of the keyboard page (page 7), whatever the layout prints on the k
                                     ("KeyW", "ShiftLeft"); "" / 0 unknown
   key_label(code) -> Option<String> what the current layout prints on that key ("Z" for KC_W
                                     on a French keyboard), None where the platform does not
-                                    say (the browser, Android, iOS) or the key has no label
+                                    say (the browser, iOS) or the key has no label
 
 What Event::x of E_KEY_DOWN / E_KEY_UP holds per platform: Windows' scan code (set 1, 0xE0..
-extended), Linux's evdev code (X11 and Wayland), the usage itself on macOS, iOS and in the
-browser (their own codes are turned into usages where the event is made); Android 0.
+extended), Linux's evdev code (X11, Wayland; Android too, 0 for the on-screen keyboard), the usage
+itself on macOS, iOS and in the browser (their own codes are turned into usages where the event is
+made).
 
 The rows follow the USB HID usage tables (keyboard page) and the mapping of the UI Events
 KeyboardEvent.code specification (W3C) to the native codes of each system.
@@ -43663,12 +43669,76 @@ KC_META_RIGHT: u32 = 0xE7
   without Shift in upper case ("Z" for KC_W on a French keyboard, "Ü" for KC_BRACKET_LEFT on a
   German one), else the system's name of the key where it has one (Windows: "Esc", "Enter" in
   the system's language).  Windows (the thread's layout), Linux (the keymap of X11 or Wayland,
-  once a window has the keyboard), macOS (the current input source); None in the browser, on
-  Android and iOS and for keys the layout gives nothing
+  once a window has the keyboard), macOS (the current input source), Android (the layout of the
+  hardware keyboard, None without one; before Android 13 the letters of a US keyboard); None in
+  the browser, on iOS and for keys the layout gives nothing
 
 - **`fn key_code_rows_test() -> alloc::vec::Vec<(u32, u32, u32, u32, &'static str)>`**
   (test aid, plattest --test input) every row of the table: (usage, Windows scan code, evdev
   code, macOS key code or 0xFF, the browser's name)
+
+### `plat/android_keys.rs`
+
+Source: [`lib/plat/android_keys.rs`](../../../lib/plat/android_keys.rs)
+
+```text
+android_keys -- Android's key events (android/GalleryKeys.java) as the events of every platform
+
+  key_code_android(keycode) -> code     Android's KEYCODE_* -> the USB HID usage of the place the
+                                        key has on a US keyboard (KC_*); 0 unknown
+  key_android(code) -> keycode          the other way
+  android_key_event(down, repeat, keycode, scan, meta, shown, base) -> Option<Event>
+                                        a KeyEvent -> E_KEY_DOWN / E_KEY_UP
+
+Android names a key twice: the key code (KEYCODE_*) says what it does (the layout and the
+user's remapping of the modifiers are in it), the scan code is Linux's evdev code and says where
+it sits (0 for a key of the on-screen keyboard and of `input keyevent`).  Event::x is the scan
+code, as on Linux.  The virtual key follows linux_xkb.rs and the browser: a letter or digit by
+the layout's own, + , - . as VK_OEM_PLUS / COMMA / MINUS / PERIOD, any other key that writes by
+its place (US names), everything else by its key code; the number block is the arrows, Home, End
+... while Num Lock is off.
+
+All of it is plain arithmetic, built on every target (plattest --test input compares it with
+Linux's tables); only Android calls it (web.rs jfgui_key).
+```
+
+```rust
+// KeyEvent.META_*: what `meta` of android_key_event holds
+/// META_SHIFT_ON: a Shift is held
+AMETA_SHIFT: u32 = 0x1
+/// META_ALT_ON: an Alt is held, the left or the right
+AMETA_ALT: u32 = 0x2
+/// META_ALT_LEFT_ON
+AMETA_ALT_LEFT: u32 = 0x10
+/// META_ALT_RIGHT_ON
+AMETA_ALT_RIGHT: u32 = 0x20
+/// META_CTRL_ON: a Ctrl is held
+AMETA_CTRL: u32 = 0x1000
+/// META_META_ON: a Windows / Super key is held
+AMETA_META: u32 = 0x1_0000
+/// META_CAPS_LOCK_ON
+AMETA_CAPS: u32 = 0x10_0000
+/// META_NUM_LOCK_ON
+AMETA_NUM: u32 = 0x20_0000
+/// (GalleryKeys.java) the layout has a third level on the right Alt: it is AltGr, no Alt
+AMETA_ALTGR: u32 = 0x4000_0000
+/// (GalleryKeys.java) in `shown` and `base`: a dead key, as KeyCharacterMap.COMBINING_ACCENT
+AKEY_DEAD: u32 = 0x8000_0000
+```
+
+- **`fn key_code_android(keycode: u32) -> u32`**
+  the USB HID usage (KC_\*) of the place an Android key code (KEYCODE_\*) has on a US keyboard; 0
+  unknown (the volume, media and Back keys are the system's)
+
+- **`fn key_android(code: u32) -> u32`**
+  Android's key code (KEYCODE_\*) of the key at a usage on a US keyboard; 0 none
+
+- **`fn android_key_event(down: bool, repeat: bool, keycode: u32, scan: u32, meta: u32, shown: u32, base: u32) -> Option<Event>`**
+  an Android KeyEvent as this library's event: `keycode` and `scan` its key and scan code, `meta`
+  its META_\* state with AMETA_ALTGR, `shown` the character the key gives with Shift, Caps Lock,
+  Num Lock and AltGr as they are whatever Ctrl, Alt and Meta say, `base` the one without any
+  modifier (0 none; AKEY_DEAD for a dead key).  None: a key without a virtual key (it may still
+  write its character).
 
 ### `plat/plock.rs`
 

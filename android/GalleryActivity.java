@@ -19,7 +19,6 @@ import android.os.Bundle;
 import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.KeyEvent;
-import android.view.KeyCharacterMap;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -511,8 +510,8 @@ public final class GalleryActivity extends Activity {
                 canvas.drawText(failure, 16, 80, paint);
             } else if (frame != null) canvas.drawBitmap(frame, null, dest, paint);
         }
-        private void pointer(int type, float x, float y) {
-            nativeEvent(type, 0, 0, Math.round(x * renderScale), Math.round(y * renderScale), 0);
+        private void pointer(int type, float x, float y, int meta) {
+            nativeEvent(type, 0, modifiers(meta), Math.round(x * renderScale), Math.round(y * renderScale), 0);
         }
         private void finger(int phase, int id, float x, float y, long time, boolean last) {
             nativeFinger(phase, id, Math.round(x * renderScale), Math.round(y * renderScale), time, last);
@@ -531,11 +530,11 @@ public final class GalleryActivity extends Activity {
                 requestFocus();
                 int buttons = event.getButtonState();
                 mouseButton = (buttons & MotionEvent.BUTTON_SECONDARY) != 0 ? 2 : (buttons & MotionEvent.BUTTON_TERTIARY) != 0 ? 3 : 1;
-                pointer(1, event.getX(), event.getY());
+                pointer(1, event.getX(), event.getY(), event.getMetaState());
                 nativeEvent(2, mouseButton, modifiers(event.getMetaState()), Math.round(event.getX() * renderScale), Math.round(event.getY() * renderScale), 0);
                 mouseDown = true;
             } else if (action == MotionEvent.ACTION_MOVE) {
-                pointer(1, event.getX(), event.getY());
+                pointer(1, event.getX(), event.getY(), event.getMetaState());
             } else if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) && mouseDown) {
                 mouseDown = false;
                 nativeEvent(3, mouseButton, modifiers(event.getMetaState()), Math.round(event.getX() * renderScale), Math.round(event.getY() * renderScale), 0);
@@ -605,7 +604,7 @@ public final class GalleryActivity extends Activity {
         @Override public boolean onHoverEvent(MotionEvent event) {
             // a mouse moving without a button: hover, the scroll bars
             if (event.isFromSource(InputDevice.SOURCE_MOUSE) && event.getActionMasked() == MotionEvent.ACTION_HOVER_MOVE) {
-                pointer(1, event.getX(), event.getY());
+                pointer(1, event.getX(), event.getY(), event.getMetaState());
                 requestFrame();
                 return true;
             }
@@ -614,7 +613,7 @@ public final class GalleryActivity extends Activity {
         @Override public boolean performClick() { super.performClick(); return true; }
         @Override public boolean onGenericMotionEvent(MotionEvent event) {
             if (event.getActionMasked() != MotionEvent.ACTION_SCROLL) return super.onGenericMotionEvent(event);
-            pointer(1, event.getX(), event.getY());
+            pointer(1, event.getX(), event.getY(), event.getMetaState());
             nativeEvent(4, 0, modifiers(event.getMetaState()), Math.round(event.getX() * renderScale),
                 Math.round(event.getY() * renderScale), ((int)(event.getAxisValue(MotionEvent.AXIS_VSCROLL) * 120)) & 0xffff);
             requestFrame();
@@ -624,43 +623,24 @@ public final class GalleryActivity extends Activity {
             return ((meta & KeyEvent.META_SHIFT_ON) != 0 ? 1 : 0)
                 | ((meta & KeyEvent.META_CTRL_ON) != 0 ? 2 : 0) | ((meta & KeyEvent.META_ALT_ON) != 0 ? 4 : 0);
         }
-        private static int virtualKey(int code) {
-            switch (code) {
-                case KeyEvent.KEYCODE_DEL: return 8;
-                case KeyEvent.KEYCODE_FORWARD_DEL: return 46;
-                case KeyEvent.KEYCODE_ENTER: return 13;
-                case KeyEvent.KEYCODE_TAB: return 9;
-                case KeyEvent.KEYCODE_ESCAPE: return 27;
-                case KeyEvent.KEYCODE_DPAD_LEFT: return 37;
-                case KeyEvent.KEYCODE_DPAD_UP: return 38;
-                case KeyEvent.KEYCODE_DPAD_RIGHT: return 39;
-                case KeyEvent.KEYCODE_DPAD_DOWN: return 40;
-                case KeyEvent.KEYCODE_MOVE_HOME: return 36;
-                case KeyEvent.KEYCODE_MOVE_END: return 35;
-                default: return code >= KeyEvent.KEYCODE_A && code <= KeyEvent.KEYCODE_Z ? 65 + code - KeyEvent.KEYCODE_A : 0;
-            }
-        }
-        private void key(int vk, int mods) {
-            nativeEvent(5, 0, mods, 0, 0, vk);
-            nativeEvent(6, 0, mods, 0, 0, vk);
+        /** Back and the volume keys are the system's; a pad's buttons have no key of their own (and must not
+         * become the system's stand-ins: B would be Back). */
+        private boolean key(KeyEvent event) {
+            int code = event.getKeyCode();
+            if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN
+                || code == KeyEvent.KEYCODE_VOLUME_MUTE) return false;
+            if (KeyEvent.isGamepadButton(code)) return true;
+            // a key of a keyboard while the on-screen one composes: its word is typed first
+            if (event.getAction() == KeyEvent.ACTION_DOWN && !KeyEvent.isModifierKey(code) && connection != null) connection.keyComes();
+            boolean has = GalleryKeys.key(event);
             requestFrame();
+            return has;
         }
-        private void commit(CharSequence text) {
-            nativeText(text.toString().getBytes(StandardCharsets.UTF_8));
-            requestFrame();
-        }
-        @Override public boolean onKeyDown(int code, KeyEvent event) {
-            if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN)
-                return super.onKeyDown(code, event);
-            int mods = modifiers(event.getMetaState());
-            int vk = virtualKey(code);
-            if (vk != 0 && (vk < 65 || (mods & 6) != 0)) key(vk, mods);
-            else {
-                int unicode = event.getUnicodeChar();
-                if (unicode != 0 && (unicode & KeyCharacterMap.COMBINING_ACCENT) == 0)
-                    commit(new String(Character.toChars(unicode)));
-            }
-            return true;
+        @Override public boolean onKeyDown(int code, KeyEvent event) { return key(event) || super.onKeyDown(code, event); }
+        @Override public boolean onKeyUp(int code, KeyEvent event) { return key(event) || super.onKeyUp(code, event); }
+        @Override public void onWindowFocusChanged(boolean focused) {
+            super.onWindowFocusChanged(focused);
+            if (!focused) GalleryKeys.reset();
         }
         @Override public boolean onCheckIsTextEditor() { return true; }
         @Override public InputConnection onCreateInputConnection(EditorInfo info) {

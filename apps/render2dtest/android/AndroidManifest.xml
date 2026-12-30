@@ -9,7 +9,7 @@
         android:allowBackup="false" android:extractNativeLibs="false"
         android:supportsRtl="true" android:enableOnBackInvokedCallback="true">
         <activity android:name="org.jflib.gallery.GalleryActivity" android:exported="true"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -380,6 +380,23 @@ JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryActivity_nativeText(
     jfgui_text((uint32_t)length);
     jfgui_input(time_ms());
 }
+/* A key of a keyboard and the text it writes (GalleryKeys.key; lib/plat/android_keys.rs): one input, the
+ * key before its text as on the other platforms. */
+extern uint32_t jfgui_key(uint32_t flags, uint32_t code, uint32_t scan, uint32_t meta, uint32_t shown, uint32_t base);
+JNIEXPORT jboolean JNICALL Java_org_jflib_gallery_GalleryKeys_nativeKey(
+        JNIEnv *env, jclass cls, jint flags, jint code, jint scan, jint meta, jint shown, jint base, jbyteArray text) {
+    (void)cls;
+    if (!started) return JNI_FALSE;
+    uint32_t has = jfgui_key((uint32_t)flags, (uint32_t)code, (uint32_t)scan, (uint32_t)meta, (uint32_t)shown, (uint32_t)base);
+    jsize length = text ? (*env)->GetArrayLength(env, text) : 0;
+    uintptr_t buffer = length > 0 && length <= 64 ? jfgui_buffer((uint32_t)length) : 0;
+    if (buffer) {
+        (*env)->GetByteArrayRegion(env, text, 0, length, (jbyte *)buffer);
+        jfgui_text((uint32_t)length);
+    }
+    if (has || buffer) jfgui_input(time_ms());
+    return has ? JNI_TRUE : JNI_FALSE;
+}
 /* The keyboard's composition while a field the app draws itself has it (GalleryInputConnection,
  * no text box published): the field's preedit, the caret a byte offset (lib/plat/android_ime.rs). */
 JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryActivity_nativePreedit(

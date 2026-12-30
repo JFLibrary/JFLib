@@ -11,11 +11,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Added
 
 - The system's sounds on macOS and iOS: `audio::sound` and `ui.beep` play the alert sound the user chose on macOS (false at alert volume 0) and a generated tone on iOS; message dialogs open without a sound there, as the system's own do
+- Android: the keys of a hardware keyboard as on Windows and Linux: every key (F keys, Page Up and Down, the number block, Ctrl with digits and signs), pressed, repeated and let go each on its own, with its place (`KeyEvent::code`), the character of the layout, AltGr and dead keys; `plat::key_label` asks the keyboard used last. `Event::x` is the evdev code, 0 for the on-screen keyboard. The mapping is `android_key_event`, `key_code_android`, `key_android` (android_keys.rs, built on every target)
 
 ### Fixed
 
 - `audio::Capture::device` names the microphone on iOS (it gave the loudspeaker's name)
 - Sound and the microphone on Linux with a sound server that hangs: opening one gives up after a second (`AudioError::Unavailable`) and a stream whose server takes nothing is lost after some seconds; both waited forever, and the app with them
+- Android: a mouse move no longer forgets a held Ctrl, Shift or Alt; a key of a hardware keyboard while the on-screen one composes writes the word first
 
 ## [0.2.3] - 2026-12-30
 

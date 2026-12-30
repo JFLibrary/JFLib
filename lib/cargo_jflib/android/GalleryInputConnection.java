@@ -165,9 +165,13 @@ final class GalleryInputConnection extends BaseInputConnection {
         notifySelection();
         wake.run();
     }
-    // (own) keys for the app: n presses of code (the view sends each as down and up)
+    // (own) keys for the app: n presses of code
     private void key(int code, int n) {
-        for (int i = 0; i < n; i++) view.onKeyDown(code, new KeyEvent(KeyEvent.ACTION_DOWN, code));
+        for (int i = 0; i < n; i++) GalleryKeys.press(code);
+    }
+    // (GalleryActivity) a key of a hardware keyboard is on its way: what is composed is typed first
+    void keyComes() {
+        if (!closed && getComposingSpanStart(editable) >= 0) finishComposingText();
     }
     @Override public boolean beginBatchEdit() { batches++; return true; }
     @Override public boolean endBatchEdit() {
@@ -228,6 +232,7 @@ final class GalleryInputConnection extends BaseInputConnection {
         // (own) a key while composing: the composition is typed first, as a text box has it already
         if (own() && editable.length() > 0) ownCommit();
         if (event.getAction() == KeyEvent.ACTION_DOWN) view.onKeyDown(event.getKeyCode(), event);
+        else if (event.getAction() == KeyEvent.ACTION_UP) view.onKeyUp(event.getKeyCode(), event);
         syncFromNative();
         return true;
     }
@@ -236,7 +241,7 @@ final class GalleryInputConnection extends BaseInputConnection {
     @Override public boolean performEditorAction(int action) {
         finishComposingText();
         if (editorId != 0 && editorKind != TB_MULTI) {
-            view.onKeyDown(KeyEvent.KEYCODE_ENTER, new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+            GalleryKeys.press(KeyEvent.KEYCODE_ENTER);
             syncFromNative();
         }
         ime().hideSoftInputFromWindow(view.getWindowToken(), 0);

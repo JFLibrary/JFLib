@@ -22,12 +22,19 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 - **plat:** The system's sounds on macOS and iOS: `audio::sound` and `ui.beep` play the alert sound the user chose on macOS (false at alert volume 0) and a generated tone on iOS; message dialogs open without a sound there, as the system's own do
 - **Tests:** audiotest `--test hear` and `--test listen` (by hand): the real microphone hears the loudspeaker of the same device or of one beside it; audiotest builds for iOS
+- **plat:** Android: the keys of a hardware keyboard as on Windows and Linux: every key (F keys, Page Up and Down, the number block, Ctrl with digits and signs), pressed, repeated and let go each on its own, with its place (`KeyEvent::code`), the character of the layout, AltGr and dead keys; `plat::key_label`
+- **Tests:** inputtest is an Android app too, with a text field; `apps/inputtest/tests/android_keys.py` plugs a keyboard into an emulator
+
+### Changed
+
+- **cargo-jflib:** The Android manifests name `keyboard|navigation` in `configChanges`, so the activity stays when a keyboard comes or goes; an app with a manifest of its own should add them. Keys the library does not know (media, brightness) stay the system's
 
 ### Fixed
 
 - **build:** tools/publish.py uploads the crates a dev-dependency names with a version first (the upload of 0.2.3 stopped at jflib-geom, whose tests use jflib-gfx)
 - **plat:** `audio::Capture::device` names the microphone on iOS (it gave the loudspeaker's name)
 - **plat:** Sound and the microphone on Linux with a sound server that hangs: opening one gives up after a second (`AudioError::Unavailable`) and a stream whose server takes nothing is lost after some seconds; both waited forever, and the app with them
+- **plat:** Android: a mouse move no longer forgets a held Ctrl, Shift or Alt
 
 ## [0.2.3] - 2026-12-30
 
