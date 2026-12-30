@@ -928,7 +928,9 @@ Geprüft:
 - **Die Tabelle** (`plattest --test input`, auf jedem System): 108 Tasten einer US-Tastatur, dazu Deutsch und Russisch.
   Auf Linux vergleicht der Test sie mit dem, was Linux selbst liefert: gleiche Taste, gleiche Seite, gleiches Zeichen.
 - **Emulator mit Android 15 (x86-64, API 35)**, `apps/inputtest/tests/android_keys.py`: eine virtuelle USB-Tastatur, deren
-  Tasten den ganzen Weg durch den Kernel und Androids Layout nehmen, einmal mit englischem und einmal mit deutschem Layout.
+  Tasten den ganzen Weg durch den Kernel und Androids Layout nehmen, einmal mit englischem Layout (37 Prüfungen) und einmal
+  mit deutschem (27). Beide laufen in der CI mit (`android.yml`, 30.12.2026: 10 von 10 Tests grün). Auch
+  `GalleryInstrumentation` und `GalleryOwnImeInstrumentation` sind weiter grün.
 - **Das Manifest:** Ändert sich die Tastatur-Konfiguration (0x10), legt Android die Activity mit dem alten Manifest neu an,
   mit dem neuen nicht. Der übliche Emulator hat immer schon eine Tastatur, dort sieht man das erst, wenn man sie abzieht.
 - **Nicht geprüft:** eine echte Tastatur am Telefon, Android vor 15, die Samsung-Tastatur daneben.

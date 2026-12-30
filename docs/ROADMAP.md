@@ -181,7 +181,7 @@ Seit dem 28.12.2026 laufen `check` mit Clippy und `test --quick` für Linux und 
 jedem Pull Request (`.github/workflows/suite.yml`), auf mehrere Runner verteilt und mit lavapipe als GPU. Was ein Skript dort
 auslässt, meldet es als SKIP auf der Seite des Laufs (28.12.2026: 49 Skripte unter Linux), vor allem Ton, GPU-Bilder in echten
 Fenstern unter Linux und die Teile von Spiel 2, die die gebackene Welt brauchen. Android und Apple starten weiter von Hand,
-Android zuletzt am 28.11.2026, Apple am 27.11.2026. `coretest` baute für Android eine Zeit lang gar nicht, ohne dass es
+Android zuletzt am 30.12.2026 (grün), Apple am 27.11.2026. `coretest` baute für Android eine Zeit lang gar nicht, ohne dass es
 jemand sah.
 
 | Nr. | Was | Fertig, wenn | Etappe |
