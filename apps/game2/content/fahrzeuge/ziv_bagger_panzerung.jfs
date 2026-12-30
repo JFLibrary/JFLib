@@ -1,0 +1,15 @@
+// (Landstrich) Kettenbagger: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -1.24, bis: 1.24, punkte: [[-2.62, 1.06], [-2.62, 2.02], [-2.1, 2.04], [-2.1, 1.06]],
+   platten: ["Gegengewicht", "Gegengewicht", "Gegengewicht", "Gegengewicht"], dicke: [250, 250, 250, 250], seite: 250, seitenname: "Gegengewicht"},
+  {gruppe: "wanne", art: "zy", von: -1.24, bis: 1.24, punkte: [[-2.1, 1.06], [-2.1, 2.04], [-1.02, 2.04], [-1.02, 1.06]],
+   platten: ["Rahmen", "Haube", "Haube", "Rahmen"], dicke: [20, 2, 2, 20], seite: 2, seitenname: "Haube"},
+  {gruppe: "wanne", art: "zy", von: 0.32, bis: 1.25, punkte: [[-0.99, 1.19], [-0.96, 3.01], [0.44, 3.01], [0.68, 1.19]],
+   platten: ["Kabine", "Kabine", "Scheibe", "Rahmen"], dicke: [3, 3, 0.1, 12], seite: 3, seitenname: "Kabine"},
+  {gruppe: "wanne", art: "zy", von: -1.24, bis: 1.24, punkte: [[-2.47, 0.1], [-2.47, 0.86], [1.03, 0.86], [1.03, 0.1]],
+   platten: ["Kette", "Kette", "Kette", "Kette"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Kette"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.75, 1.24, -2.04], hi: [0.75, 1.92, -1.17]},
+  {name: "tank", gruppe: "wanne", lo: [-1.2, 1.24, -0.96], hi: [-0.42, 1.86, -0.14]},
+]

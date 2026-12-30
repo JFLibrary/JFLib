@@ -8,6 +8,8 @@
 //!   sohle    the streets' heights; the ground that fits them
 //!   route    the way from one place to another, the line one drives
 //!   huelle   does the largest vehicle get along every street and round every junction
+//!   kurven   what a long lorry that keeps to its lane would brush in a bend steps back
+//!   fusswege no footpath ends in the middle of a lawn
 //!   raeumen  what would stand in a way is taken out of it: walls and fences, trees, things; the tracks between the fields end at roads
 //!   pruefen  what must hold
 //!
@@ -17,11 +19,14 @@
 pub mod anbindung;
 pub mod bauen;
 pub mod form;
+pub mod fusswege;
 pub mod pruefen;
 pub mod geraet;
+pub mod kurven;
 pub mod huelle;
 pub mod raeumen;
 pub mod schilder;
+pub mod schlepp;
 mod route;
 mod sohle;
 
@@ -59,6 +64,18 @@ pub enum Art {
     Platten,
     Kies,
     Erde,
+}
+
+impl Art {
+    /// of stones that somebody has laid
+    pub fn gepflastert(self) -> bool {
+        matches!(self, Art::Pflaster | Art::Kopfstein | Art::Platten)
+    }
+
+    /// nothing but what lies there
+    pub fn lose(self) -> bool {
+        matches!(self, Art::Feldweg | Art::Waldweg | Art::Kies | Art::Erde)
+    }
 }
 
 /// how a way is cut across: from its middle to each side
@@ -119,10 +136,65 @@ pub struct Kante {
     pub zebra: Vec<[f32; 2]>,
     /// before the junction at its beginning, at its end the green in its middle gives way to a lane for those who turn left
     pub spur: [bool; 2],
+    /// so far beside it the ground follows it (m; a street that climbs to its bridge farther than others: sohle.rs)
+    pub weit: f32,
+    /// where it crosses rails on one level
+    pub bahn: Vec<Bahnstelle>,
     /// a bridge on it was blown up: nobody gets over
     pub gesperrt: bool,
     /// (a place's street) it carries a road of the region of that class through the place, or to its middle
     pub durch: Option<Klasse>,
+}
+
+/// Where a way crosses the railway on one level.  From `von` to `bis` its own surface, its kerbs, its paint are not there: what lies in their place is the
+/// crossing's own, slabs beside and between the rails and the way's surface cut straight along them
+#[derive(Clone, Copy, Debug)]
+pub struct Bahnstelle {
+    pub s: f32,
+    pub von: f32,
+    pub bis: f32,
+    /// which way the rails run
+    pub gleis: P,
+    /// how high the surface lies: flush with the rails' heads
+    pub y: f32,
+    /// so much the rails climb there with each metre along `gleis`
+    pub steigt: f32,
+    /// two tracks: how far each may lie beside the line's middle (0: one)
+    pub neben: f32,
+    /// it goes with another beside it, or it is a yard's: no barrier of its own
+    pub folgt: bool,
+    /// so much farther out lies the last of the tracks that go with it, before it and behind it along the way: line and barrier stand before that one
+    pub vor: [f32; 2],
+}
+
+/// from a track's middle to the edge of the slabs beside it
+pub const PLATTENRAND: f32 = 1.55;
+
+impl Wegenetz {
+    /// how far a place is from the side of the nearest of the places' bridges (looked for near by; f32::MAX: none)
+    pub fn brueckenrand(&self, p: P) -> f32 {
+        self.bruecken.iter().filter(|b| { let (a, e) = (b.linie[0].0, b.linie[b.linie.len() - 1].0); let r = abstand(a, e) + b.halb + 8.0; abstand(p, a) < r && abstand(p, e) < r }).map(|b| {
+            let l: Vec<P> = b.linie.iter().map(|q| q.0).collect();
+            an_linie(&l, p).0 - b.halb
+        }).fold(f32::MAX, f32::min)
+    }
+}
+
+impl Bahnstelle {
+    /// the sine of the angle between way and rails; how far along the way the rails' line runs for each metre to its right
+    pub fn schraeg(&self, hin: P) -> (f32, f32) {
+        let s = (hin.0 * self.gleis.1 - hin.1 * self.gleis.0).abs().max(0.5);
+        let c = hin.0 * self.gleis.0 + hin.1 * self.gleis.1;
+        // (its right hand)
+        let q = -hin.1 * self.gleis.0 + hin.0 * self.gleis.1;
+        (s, if q.abs() < 0.1 { 0.0 } else { (c / q).clamp(-1.7, 1.7) })
+    }
+
+    /// how far before the rails' middle the barrier of a way so wide (half) stands: its boom keeps clear of a train
+    pub fn schranke(&self, hin: P, halb: f32) -> f32 {
+        let (s, _) = self.schraeg(hin);
+        (self.neben + 3.2 + (halb + 0.9) * crate::math::sqrt((1.0 - s * s).max(0.0))) / s
+    }
 }
 
 /// a drive or a path meets a street that goes on
@@ -284,6 +356,34 @@ impl Kante {
         self.y[i - 1] + (self.y[i] - self.y[i - 1]) * t
     }
 
+    /// how high its surface lies at a place, `ab` to the right of its middle: across a railway that climbs it climbs with the rails, from edge to edge
+    pub fn flaeche(&self, s: f32, ab: f32) -> f32 {
+        if self.bahn.is_empty() { self.hoehe(s) } else { self.auf_bahn(s, ab).unwrap_or(self.hoehe(s)) }
+    }
+
+    /// that on and beside a railway's slabs (None: elsewhere): right before a bridge the street itself may lie lower than they do
+    fn auf_bahn(&self, s: f32, ab: f32) -> Option<f32> {
+        let mut neben = None;
+        for b in self.bahn.iter().filter(|b| (s - b.s).abs() < 60.0) {
+            let hin = self.richtung(b.s);
+            let (sinus, cot) = b.schraeg(hin);
+            let rechts = (-hin.1, hin.0);
+            let auf = |s: f32| b.y + b.steigt * ((s - b.s) * skalar(hin, b.gleis) + ab * skalar(rechts, b.gleis));
+            let (d, rand) = (s - b.s - ab * cot, (b.neben + PLATTENRAND) / sinus);
+            // (its slabs lie there even where another railway's crossing begins in the way's middle)
+            if d.abs() <= rand {
+                return Some(auf(s));
+            }
+            if s > b.von && s < b.bis {
+                // (from the way's own height at the crossing's end to the slabs' edge)
+                let (y, (ende, platte)) = (self.hoehe(s), if d < 0.0 { (b.von, b.s + ab * cot - rand) } else { (b.bis, b.s + ab * cot + rand) });
+                let t = if (platte - ende).abs() < 0.05 { 1.0 } else { ((s - ende) / (platte - ende)).clamp(0.0, 1.0) };
+                neben = Some(if y.is_nan() { auf(s) } else { y + (auf(platte) - y) * t });
+            }
+        }
+        neben
+    }
+
     pub fn richtung(&self, s: f32) -> P {
         let (i, _) = self.stelle(s);
         einheit(minus(self.punkte[i], self.punkte[i - 1]))
@@ -324,10 +424,34 @@ impl Kante {
                 h = h.min(TIEF + (BORD - TIEF) * (((s - q.s).abs() - q.halb - 0.3) / 0.9).clamp(0.0, 1.0));
             }
         }
+        for b in &self.bahn {
+            h = h.min(BORD * ((b.von - s).max(s - b.bis) / 0.9).clamp(0.0, 1.0));
+        }
         for z in &self.zebra {
             h = h.min(TIEF + (BORD - TIEF) * ((z[0] - s).max(s - z[1]) / 0.9).clamp(0.0, 1.0));
         }
         h
+    }
+
+    /// from where to where cars may be parked in its lanes for them: none right at a junction, where those on foot cross, at rails, on a bridge and before it (who
+    /// comes to its head round a bend needs the whole breadth)
+    pub fn parkstreifen(&self) -> Vec<[f32; 2]> {
+        const FREI: f32 = 5.0;
+        const KOPF: f32 = 16.0;
+        if self.profil.parken[0].max(self.profil.parken[1]) < 0.1 {
+            return Vec::new();
+        }
+        let mut zu: Vec<[f32; 2]> = self.zebra.iter().map(|z| [z[0] - 1.2, z[1] + 1.2]).chain(self.bahn.iter().map(|b| [b.von - FREI, b.bis + FREI])).chain(self.hoch.iter().map(|h| [h[0] - KOPF, h[1] + KOPF])).collect();
+        zu.push([self.lang() - self.ab[1] - FREI, f32::MAX]);
+        zu.sort_unstable_by(|a, b| a[0].total_cmp(&b[0]));
+        let (mut s, mut v) = (self.ab[0] + FREI, Vec::new());
+        for z in zu {
+            if z[0] - s > 6.0 {
+                v.push([s, z[0]]);
+            }
+            s = s.max(z[1]);
+        }
+        v
     }
 
     /// from where to where green stands in its middle
@@ -357,7 +481,7 @@ impl Kante {
         Some(if a <= b[0] {
             if a < self.profil.mitte && innen_s {
                 (Streifen::Mittelgruen, BORD)
-            } else if a > b[0] - self.profil.parken[seite] {
+            } else if a > b[0] - self.profil.parken[seite] && self.parkstreifen().iter().any(|p| s > p[0] && s < p[1]) {
                 (Streifen::Parken, 0.0)
             } else {
                 (Streifen::Fahrbahn, 0.0)
@@ -415,6 +539,14 @@ impl Wegenetz {
             }
         }
         best.1
+    }
+
+    /// what a junction is paved with: as the street that goes through; where two meet that differ as the best of them (asphalt before stones, stones before
+    /// earth)
+    pub fn belag(&self, k: usize) -> Art {
+        let kn = &self.knoten[k];
+        let durch = self.durch(k).map(|(i, j)| (self.arm(&kn.arme[i]).k.art, self.arm(&kn.arme[j]).k.art)).filter(|a| a.0.gepflastert() == a.1.gepflastert() && !a.0.lose() && !a.1.lose()).map(|a| a.0.min(a.1));
+        durch.unwrap_or_else(|| kn.arme.iter().filter(|a| a.mit).map(|a| &self.kanten[a.kante as usize]).min_by_key(|k| (k.rang, k.art)).map_or(Art::Asphalt, |k| k.art))
     }
 
     /// the net's surfaces over a square of n x n places, je m apart, the first at (x, z): for each its height (NAN: on the ground) and so high over
@@ -486,7 +618,7 @@ impl Wegenetz {
                 let rand = ab.abs() - e.breite(s)[0];
                 if (was as u8, rand) < rang[o] {
                     rang[o] = (was as u8, rand);
-                    out[o] = (e.hoehe(s), hoch);
+                    out[o] = (e.flaeche(s, ab), hoch);
                 }
             }
         }
@@ -537,7 +669,7 @@ impl Wegenetz {
             }
             let ab = sqrt_fast(d) * if kreuz(minus(b, a), minus(q, a)) > 0.0 { 1.0 } else { -1.0 };
             if let Some((was, hoch)) = k.quer_was(s, ab) {
-                let y = if k.y.is_empty() { f32::NAN } else { k.y[i - 1] + (k.y[i] - k.y[i - 1]) * t };
+                let y = if k.y.is_empty() { f32::NAN } else { k.flaeche(s, ab) };
                 besser(Stelle { was, art: k.art, kante: n, knoten: KEINER, y, hoch, rand: ab.abs() - k.breite(s)[0] });
             }
         }
@@ -571,7 +703,16 @@ impl Wegenetz {
                 continue;
             }
             let b = k.breite(s);
-            let d = sqrt_fast(d) - b[0] - if k.profil.bord { b[1] } else { 0.0 };
+            let quer = sqrt_fast(d);
+            let d = quer - b[0] - if k.profil.bord { b[1] } else { 0.0 };
+            if d < 3.5 && !k.bahn.is_empty() {
+                // (slabs that climb with the rails: no ground through their lower end)
+                let halb = quer - d.max(0.0);
+                let ab = if kreuz(minus(k.punkte[i], k.punkte[i - 1]), minus((x - k.um.0, z - k.um.1), k.punkte[i - 1])) > 0.0 { halb } else { -halb };
+                if let Some(y) = k.auf_bahn(s, ab) {
+                    best = best.min(y - TIEFER - 0.06 + 3.0 * (d - NEBEN).max(0.0));
+                }
+            }
             if d < 3.5 {
                 best = best.min(k.y[i - 1] + (k.y[i] - k.y[i - 1]) * t - TIEFER + 3.0 * (d - NEBEN).max(0.0));
             }

@@ -21,7 +21,9 @@ use crate::bild_land::Stoffbild;
 #[derive(Clone, Copy)]
 pub struct Spur(u8, u8, u8);
 
-const REGEN: [Spur; 4] = [Spur(0, 0, 1), Spur(1, 0, 1), Spur(2, 0, 1), Spur(3, 0, 1)];
+const REGEN: [Spur; 3] = [Spur(0, 0, 1), Spur(1, 0, 1), Spur(2, 0, 1)];
+/// four plumes of soot share the first row's last field: how high each one's smoke stood in it (0 .. 1), where it leant to, how black it is
+const RUSS: [(f64, f64, f64); 4] = [(1.0, 0.10, 0.96), (0.80, -0.13, 0.90), (0.92, -0.05, 0.62), (0.62, 0.08, 0.50)];
 const RISSE: [Spur; 2] = [Spur(0, 2, 1), Spur(1, 2, 1)];
 const ZIEGEL_FREI: Spur = Spur(2, 2, 1);
 const GEFLICKT: Spur = Spur(3, 2, 1);
@@ -67,6 +69,23 @@ pub fn spurenbild() -> Stoffbild {
             let (u, v) = (((x % K) as f64 + 0.5) / K as f64, 1.0 - ((y % K) as f64 + 0.5) / K as f64);
             let (fx, fy) = (x as f64, y as f64);
             let (c, a): ([f64; 3], f64) = match r {
+                0 if s == 3 => {
+                    // ---- soot over a window that burnt: as broad as the window and black at its foot, narrower and paler the higher, its edges billow
+                    let (px, py) = (x % (K / 2), y % (K / 2));
+                    let k = (x % K) / (K / 2) + 2 * ((y % K) / (K / 2));
+                    let (hoch, neigt, stark) = RUSS[k];
+                    let (u, v) = ((px as f64 + 0.5) / (K / 2) as f64, 1.0 - (py as f64 + 0.5) / (K / 2) as f64);
+                    let (gross, mittel, fein) = (rausch(fx, fy, 31.0, 1000) - 0.5, rausch(fx, fy, 13.0, 1001) - 0.5, rausch(fx, fy, 4.5, 1002) - 0.5);
+                    let w = v / hoch + (0.55 * gross + 0.30 * mittel) * clamp(4.0 * v, 0.0, 1.0);
+                    let mitte = 0.5 + neigt * v + 0.16 * (rausch(0.0, fy, 27.0, 1003 + k as u64) - 0.5) * v;
+                    let halb = 0.335 * (1.0 - 0.55 * clamp(w, 0.0, 1.0)) + 0.16 * gross * clamp(2.0 * v, 0.0, 1.0) + 0.05 * mittel;
+                    let seite = stufe(1.32, 0.30, (u - mitte).abs() / halb.max(0.05));
+                    let auf = clamp(1.0 - w, 0.0, 1.0);
+                    let auf = auf * (0.45 + 0.55 * auf);
+                    let rand = stufe(0.0, 0.06, u) * stufe(1.0, 0.94, u) * stufe(1.0, 0.90, v);
+                    let hell = 1.0 - auf;
+                    (core::array::from_fn(|i| [0.065, 0.058, 0.052][i] + [0.13, 0.115, 0.095][i] * hell), clamp(stark * seite * auf * (1.0 + 0.7 * mittel + 0.35 * fein) * rand, 0.0, 0.95))
+                }
                 0 => {
                     // ---- rain from a sill: strongest at its two ends
                     let fein = rausch(fx, fy * 0.04, 5.0, 800 + s as u64) * 0.6 + rausch(fx, fy * 0.03, 15.0, 810 + s as u64) * 0.6;
@@ -192,18 +211,41 @@ pub fn spur(bp: &mut Bauplatz, s: &Rahmen, t: Spur, [x0, x1]: [f32; 2], [y0, y1]
     bp.flaeche(SPUREN, &[s.p(x0, y0, vor), s.p(x1, y0, vor), s.p(x1, y1, vor), s.p(x0, y1, vor)], s.d(0.0, 0.0, 1.0), &[z(0.0, 0.0), z(1.0, 0.0), z(1.0, 1.0), z(0.0, 1.0)]);
 }
 
-/// what a fire left over a window: soot that runs out upwards (near by a trace, from afar a dark patch)
-pub fn russ(bp: &mut Bauplatz, s: &Rahmen, k: [f32; 2], y: [f32; 2], nah: bool) {
-    if nah {
-        // (rain's streaks turned over, twice)
-        for (vor, d) in [(0.014f32, 0.0f32), (0.017, 0.12)] {
-            let z = |x: f32, y: f32| [(0.01 + 0.98 * x) / 4.0, (0.01 + 0.98 * y) / 4.0];
-            bp.flaeche(SPUREN, &[s.p(k[0] + d, y[0], vor), s.p(k[1] - d, y[0], vor), s.p(k[1] - d, y[1], vor), s.p(k[0] + d, y[1], vor)], s.d(0.0, 0.0, 1.0), &[z(0.0, 0.0), z(1.0, 0.0), z(1.0, 1.0), z(0.0, 1.0)]);
-        }
+/// dirt that rain draws down a panel from its upper edge: on most of them, each of another length
+pub fn laeufer(bp: &mut Bauplatz, s: &Rahmen, x: [f32; 2], [y0, y1]: [f32; 2], vor: f32, salz: u32) {
+    let w = |k: u32| wuerfel(salz ^ 0x1AF5, k);
+    if w(0) < 0.72 {
+        spur(bp, s, REGEN[(w(1) * 3.0) as usize % 3], x, [y1 - (y1 - y0) * (0.55 + 0.45 * w(2)), y1], vor, w(3) < 0.5);
     }
-    let m = Muster::Farbe(farben::RUSS);
-    let o = y[0] + 0.45 * (y[1] - y[0]);
-    bp.wand(GLATT, m, &[s.p(k[0] + 0.25, y[0] + 0.15, 0.011), s.p(k[1] - 0.25, y[0] + 0.15, 0.011), s.p(k[1] - 0.42, o, 0.011), s.p(k[0] + 0.36, o, 0.011)], s.d(0.0, 0.0, 1.0), &[[0.0; 2]; 4]);
+}
+
+/// ivy that climbs a wall
+pub fn efeu(bp: &mut Bauplatz, s: &Rahmen, x: [f32; 2], y: [f32; 2], quer: bool) {
+    spur(bp, s, EFEU, x, y, 0.075, quer);
+}
+
+/// what a fire left over a window (near by): soot that runs out upwards.  x: the window's middle, half its breadth; y: its lintel, how high the wall is free over
+/// it; `vor` the wall's face.  No two alike: some windows have none, some a pale veil, some a black tongue twice as high
+pub fn russ(bp: &mut Bauplatz, s: &Rahmen, [x, halb]: [f32; 2], [y, bis]: [f32; 2], vor: f32, salz: u32) {
+    let w = |k: u32| wuerfel(salz ^ 0x3D91, k);
+    if w(0) < 0.27 || bis - y < 0.25 {
+        return;
+    }
+    let stark = w(1);
+    let mut fahne = |k: usize, weit: f32, hoch: f32, vor: f32, kehrt: bool| {
+        // (what the wall's end or the next window's sill cuts off is not there)
+        let v = ((bis - y) / hoch).min(1.0);
+        let z = |q: f32, h: f32| { let q = if kehrt { 1.0 - q } else { q }; [(3.0 + 0.5 * ((k & 1) as f32 + 0.01 + 0.98 * q)) / 4.0, 0.5 * ((k >> 1) as f32 + 0.985 - 0.975 * h) / 4.0] };
+        let (a, e, u, o) = (x - weit, x + weit, y - 0.015, y + v * hoch);
+        bp.flaeche(SPUREN, &[s.p(a, u, vor), s.p(e, u, vor), s.p(e, o, vor), s.p(a, o, vor)], s.d(0.0, 0.0, 1.0), &[z(0.0, 0.0), z(1.0, 0.0), z(1.0, v), z(0.0, v)]);
+    };
+    let weit = halb * (1.42 + 0.30 * w(2));
+    let hoch = (0.75 + 1.75 * stark * (0.5 + w(3))).min(3.0);
+    fahne(if stark > 0.45 { (w(4) * 2.0) as usize & 1 } else { 2 + ((w(4) * 2.0) as usize & 1) }, weit, hoch, vor, w(5) < 0.5);
+    if stark > 0.72 {
+        // (where it burnt longest: a second one over it, aside)
+        fahne(2 + ((w(6) * 2.0) as usize & 1), 1.25 * weit, 0.7 * hoch, vor + 0.002, w(7) < 0.5);
+    }
 }
 
 /// a small box of leaves with some flowers on it, before a wall
@@ -264,7 +306,7 @@ impl Fluegel<'_> {
         if w(0) < 0.25 + 0.65 * self.alter() && !matches!(t.fassade, Fassade::Blech | Fassade::Glas) {
             let lang = (0.55 + 1.0 * w(1)).min(fu - self.null - 0.1);
             if lang > 0.3 {
-                spur(bp, s, REGEN[(w(2) * 4.0) as usize & 3], [k[0] - 0.12, k[1] + 0.12], [fu - 0.08 - lang, fu - 0.07], 0.013, w(3) < 0.5);
+                spur(bp, s, REGEN[(w(2) * 3.0) as usize % 3], [k[0] - 0.12, k[1] + 0.12], [fu - 0.08 - lang, fu - 0.07], 0.013, w(3) < 0.5);
             }
         }
         // ---- a roller shutter, all or half of the way down
@@ -277,7 +319,7 @@ impl Fluegel<'_> {
             let h = (bis * (fo - fu) / 1.35).min(1.0);
             bp.flaeche(Bild::Tafel(was).stoff(), &[s.p(k[0], u, 0.03 - tiefe), s.p(k[1], u, 0.03 - tiefe), s.p(k[1], fo, 0.03 - tiefe), s.p(k[0], fo, 0.03 - tiefe)], s.d(0.0, 0.0, 1.0), &[z(0.0, 0.0), z(1.0, 0.0), z(1.0, h), z(0.0, h)]);
         } else if wohnt && g > 0 && matches!(art, Art::Klein | Art::Hoch | Art::Zwei) && w(6) < 0.13 {
-            blumen(bp, s, [k[0] + 0.04, k[1] - 0.04], fu, [0.02, 0.22], self.wurf ^ nr);
+            bp.koerper_von(s.d(0.0, 0.0, 1.0), true, |bp| blumen(bp, s, [k[0] + 0.04, k[1] - 0.04], fu, [0.02, 0.22], self.wurf ^ nr));
         }
         // ---- a lintel of bricks on end
         if matches!(t.fassade, Fassade::Backstein | Fassade::Klinker) && !matches!(art, Art::Hoch) {
@@ -582,27 +624,29 @@ impl Dach<'_> {
         }
         // ---- on the ridge: an aerial of rods on a mast, or a dish; a pipe or two through the tiles
         let first = y + self.hoch;
-        if self.z(7) < 0.34 && t.geschosse > 0 {
-            let o = k.p((self.z(8) - 0.5) * 1.4 * k.a, first - 0.3, 0.0);
-            let m = |h: f32| [o[0], o[1] + h, o[2]];
-            bp.rohr(GLATT, farben::STAHL_HELL, o, m(2.9), [0.022, 0.018], 5);
-            for (h, lang, zahl) in [(2.75f32, 1.3f32, 6), (2.0, 0.9, 4)] {
-                bp.stab(GLATT, farben::STAHL_HELL, [o[0] - 0.4, o[1] + h, o[2]], [o[0] + lang, o[1] + h, o[2]], 0.025);
-                for i in 0..zahl {
-                    let (x, b) = (o[0] - 0.35 + (lang + 0.3) * i as f32 / zahl as f32, 0.42 - 0.035 * i as f32);
-                    bp.stab(GLATT, farben::STAHL_HELL, [x, o[1] + h, o[2] - b], [x, o[1] + h, o[2] + b], 0.016);
+        bp.als_koerper([0.0, 1.0, 0.0], |bp| {
+            if self.z(7) < 0.34 && t.geschosse > 0 {
+                let o = k.p((self.z(8) - 0.5) * 1.4 * k.a, first - 0.3, 0.0);
+                let m = |h: f32| [o[0], o[1] + h, o[2]];
+                bp.rohr(GLATT, farben::STAHL_HELL, o, m(2.9), [0.022, 0.018], 5);
+                for (h, lang, zahl) in [(2.75f32, 1.3f32, 6), (2.0, 0.9, 4)] {
+                    bp.stab(GLATT, farben::STAHL_HELL, [o[0] - 0.4, o[1] + h, o[2]], [o[0] + lang, o[1] + h, o[2]], 0.025);
+                    for i in 0..zahl {
+                        let (x, b) = (o[0] - 0.35 + (lang + 0.3) * i as f32 / zahl as f32, 0.42 - 0.035 * i as f32);
+                        bp.stab(GLATT, farben::STAHL_HELL, [x, o[1] + h, o[2] - b], [x, o[1] + h, o[2] + b], 0.016);
+                    }
                 }
+            } else if self.z(7) < 0.62 {
+                let r = Rahmen { a: 0.0, b: 0.0, ..*k };
+                let a = (self.z(8) - 0.5) * 1.3 * k.a;
+                bp.rohr(GLATT, farben::STAHL_HELL, k.p(a, first - 0.4, 0.0), k.p(a, first + 0.75, 0.0), [0.025, 0.025], 5);
+                schuessel(bp, &r, [a, first + 0.6, 0.1]);
             }
-        } else if self.z(7) < 0.62 {
-            let r = Rahmen { a: 0.0, b: 0.0, ..*k };
-            let a = (self.z(8) - 0.5) * 1.3 * k.a;
-            bp.rohr(GLATT, farben::STAHL_HELL, k.p(a, first - 0.4, 0.0), k.p(a, first + 0.75, 0.0), [0.025, 0.025], 5);
-            schuessel(bp, &r, [a, first + 0.6, 0.1]);
-        }
+        });
         for i in 0..(2.0 * self.z(9) + 0.6) as u32 {
             let (a, b) = ((self.z(50 + i) - 0.5) * 1.6 * k.a, (0.25 + 0.4 * self.z(60 + i)) * k.b);
             let fuss = y + if quer < k.b { auf } else { auf * (1.0 - b / k.b) } - 0.2;
-            bp.rohr(GLATT, farben::ZINK, k.p(a, fuss, b), k.p(a, fuss + 0.75, b), [0.07, 0.07], 6);
+            bp.als_koerper([0.0, 1.0, 0.0], |bp| bp.rohr(GLATT, farben::ZINK, k.p(a, fuss, b), k.p(a, fuss + 0.75, b), [0.07, 0.07], 6));
         }
     }
 
@@ -615,20 +659,7 @@ impl Dach<'_> {
     pub fn flachdach(&self, bp: &mut Bauplatz, y: f32, [a, b]: [f32; 2]) {
         let r = &self.r;
         if self.sonnenfeld(a, b) {
-            // (panels in rows, tilted to the south)
-            let u = [1.0f32, 0.0, 0.0];
-            let (nx, nz) = (((1.4 * a) / 1.8) as i32, ((1.3 * b) / 2.2) as i32);
-            for i in 0..nx.min(14) {
-                for j in 0..nz.min(9) {
-                    let o = r.p((i as f32 + 0.5 - 0.5 * nx as f32) * 1.8, y, (j as f32 + 0.5 - 0.5 * nz as f32) * 2.2);
-                    let q = |x: f32, h: f32, z: f32| [o[0] + u[0] * x, o[1] + h, o[2] + z];
-                    let e = [q(-0.82, 0.18, 0.45), q(0.82, 0.18, 0.45), q(0.82, 0.68, -0.45), q(-0.82, 0.68, -0.45)];
-                    bp.wand(GLATT, Muster::Farbe(farben::SOLAR), &e, [0.0, 0.87, 0.48], &[[0.0; 2]; 4]);
-                    if self.stufe == Stufe::Nah {
-                        bp.wand(GLATT, Muster::Farbe(farben::STAHL), &e, [0.0, -0.87, -0.48], &[[0.0; 2]; 4]);
-                    }
-                }
-            }
+            super::flachdach::solar(bp, r, y, [a, b], self.stufe == Stufe::Nah);
         }
         if self.stufe != Stufe::Nah || self.knapp {
             return;
@@ -643,7 +674,7 @@ impl Dach<'_> {
         bp.kasten(GLATT, Muster::Farbe(farben::ZINK), o, r.u, r.v, [0.6, 0.6], [0.0, 0.55], false);
         for i in 0..3 {
             let o = r.p(1.7 * a * (self.z(24 + i) - 0.5), y, 1.7 * b * (self.z(28 + i) - 0.5));
-            bp.rohr(GLATT, farben::STAHL_HELL, o, [o[0], o[1] + 0.9, o[2]], [0.09, 0.09], 6);
+            bp.als_koerper([0.0, 1.0, 0.0], |bp| bp.rohr(GLATT, farben::STAHL_HELL, o, [o[0], o[1] + 0.9, o[2]], [0.09, 0.09], 6));
         }
     }
 }

@@ -29,7 +29,6 @@ pub const PLATTEN: Stoff = Stoff(M, 13);
 pub const KIES: Stoff = Stoff(M, 14);
 pub const ERDE: Stoff = Stoff(M, 15);
 pub const BORD: Stoff = Stoff(M, 16);
-pub const BANKETT: Stoff = Stoff(M, 17);
 pub const WEISS: Stoff = Stoff(M, 18);
 pub const GLEIS: Stoff = Stoff(M, 19);
 pub const BETON: Stoff = Stoff(M, 20);
@@ -394,25 +393,8 @@ pub fn stoffe() -> Vec<Stoffbild> {
         s.rau = 0.85;
         s
     });
-    // (a road's verge: gravel at the asphalt, then thin grass; its outer edge is torn)
-    v.push({
-        const N: usize = 256;
-        let mut s = Stoffbild::malen(N, |u, v, _, _| {
-            let (fuge, wer) = steine(u, v, [14, 240], 0.9, 1120);
-            let kies = mal(misch(KIESFARBE, ERDFARBE, 0.4), 0.74 + 0.36 * wer * stufe(0.0, 0.3, fuge));
-            let gras = mal(GRASFARBE, 1.0 + 0.5 * fleck(u, v, [30, 500], 1121) + 0.3 * fleck(u, v, [3, 40], 1122));
-            misch(kies, gras, clamp((u - 0.30) * 3.0 + 1.5 * fleck(u, v, [4, 60], 1123), 0.0, 1.0))
-        });
-        for y in 0..N {
-            for x in 0..N {
-                let (u, v) = ((x as f64 + 0.5) / N as f64, 1.0 - (y as f64 + 0.5) / N as f64);
-                let a = 0.86 - u + 0.42 * fleck(u, v, [10, 160], 1124) + 0.22 * fleck(u, v, [3, 30], 1125);
-                s.rgba[(y * N + x) * 4 + 3] = (clamp(0.5 + 3.0 * a, 0.0, 1.0) * 255.0) as u8;
-            }
-        }
-        (s.maske, s.rau) = (true, 0.97);
-        s
-    });
+    // (the earth of a verge where no map shows it)
+    v.push(Stoffbild::farbe([0.50, 0.46, 0.39], 0.97));
     v.push(Stoffbild::farbe([0.60, 0.60, 0.565], 0.75));
     // (ballast, a sleeper every 0.6 m, two rails)
     v.push({

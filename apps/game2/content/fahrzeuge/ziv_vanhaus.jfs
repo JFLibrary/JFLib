@@ -1,0 +1,42 @@
+// (Landstrich) Die Kabine der großen Transporter mit offenem Rahmen dahinter (gebaut von ziv_wagen.jfs): Pritsche, Rettungswagen, Wohnmobil setzen ihren Aufbau darauf.
+let T = import("ziv_transporter.jfs")
+
+/// die Tabelle; dazu: fn(add, E, nr) baut, was hinter der Kabine steht
+fn tabelle(dazu) {
+  let W = {
+    antrieb: "hinten", L: 2.98, B: 1.02, hoch: 2.28, grund: 0.215, rad: 0.352, radb: 0.225, spur: 0.860, achsen: [-1.78, 1.90], lauf: [1.90], mitte: 1.10, bogen: 0.408, felge: 0.60,
+    umriss: [[0.0, 2.98], [0.38, 2.962], [0.68, 2.890], [0.86, 2.750], [0.960, 2.520], [1.005, 2.220], [1.02, 1.75], [1.02, 1.10], [1.02, 0.55], [1.012, 0.36], [0.96, 0.26], [0.68, 0.225], [0.30, 0.220], [0.0, 0.22]],
+    seite: T.SEITE, bug: T.BUG, heck: [[0.20, 0.02], [0.40, 0.0], [1.30, 0.0]],
+    schulter: [[0.20, 1.255], [1.00, 1.235], [1.70, 1.195], [2.20, 1.120], [2.55, 1.040], [2.80, 0.982], [2.98, 0.955]],
+    haube: {ecke: 0.88, ende: 1.98, z0: 2.24, mitte: T.HAUBE, falten: [[0.55, 0.45, 0.012, 0.15]]},
+    saeulen: [
+      {u: ["mitte"], o: [0.0, 2.180, 1.360], bis: "v", n: 6},
+      {u: ["wurzel", 0.92], o: [0.770, 2.145, 1.240], bis: "lack", n: 2},
+      {u: [1.860], o: [0.828, 2.128, 1.150], bis: "l", n: 2, rahmen: [0.024, 0.024]},
+      {u: [1.440], o: [0.845, 2.145, 1.000], bis: "l", n: 4, tuer: "v", rahmen: [0.030, 0.040]},
+      {u: [0.480], o: [0.875, 2.160, 0.460], bis: "lack", n: 2},
+      {u: ["heck", 0.70], o: [0.690, 2.150, 0.310], bis: "h", n: 3},
+      {u: ["heck", 0.0], o: [0.0, 2.185, 0.300]},
+    ],
+    hausmitte: 1.0, bauch: 0.012,
+    dach: [[0.0, 2.180], [0.30, 2.255], [0.60, 2.268], [0.85, 2.235], [1.0, 2.185]],
+    tuer_u: 0.380,
+    zeilen: T.ZEILEN + [
+      [[0.55],      [0, 0.385, 0.480, 0.580, 0.690, 0.800, 0.900, 1.000, 1.080, 1.140, 1.198, 0]],
+      [["h", 0.0],  [0, 0.385, 0.480, 0.580, 0.690, 0.800, 0.900, 1.000, 1.080, 1.140, 1.198, 0]],
+    ],
+    felder: [["kotfluegel", ["v", 0.0], [1.440], 1, 11]] + T.FELDER + [["schweller", [1.46], [0.44], 0, 1], ["tuer v", [1.440], [0.480], 1, 11]],
+    falze: [{y: [[1.90, 1.000], [0.35, 1.025]], h: 0.010, oben: 0.040, unten: 0.16}],
+    muskel: 0.010, muskel_breit: 0.20, stoffe: {stoss: "schwarz"},
+    tueren: [["v", 1.440, 0.480]],
+    felgen: "stahl", schutzleiste: {y: 0.720, h: 0.100, mat: "ziv_schwarz"},
+    scheinwerfer: T.SCHEINWERFER, grill: T.GRILL,
+    schilder: {v: [0.500, 0.012]},
+    griffe: {y: 1.090, mat: "ziv_schwarz"}, aussenspiegel: {ort: [0.960, 1.250, 1.620], b: 0.215, h: 0.340, t: 0.130, mat: "ziv_schwarz"},
+    lichter: {schluss: [[0.900, 0.610, -2.97]], brems: [[0.796, 0.610, -2.97]], rueckfahr: [[0.650, 0.610, -2.97]], blink: [[0.712, 0.610, -2.97]]},
+    zeichen: [0.922, nil], antenne: "stab", antenne_v: 0.06,
+    innen: T.innen(0.38, [0.375, 1.225]),
+    dazu: dazu,
+  }
+  return W
+}

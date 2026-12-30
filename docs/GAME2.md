@@ -7048,14 +7048,15 @@ Der Entwurf mit allen Abfragen steht in `apps/game2/crates/landstrich/ENTWURF.md
   Türme, Mühlen …). 21 Stadtarten (Großstadt mit Bürotürmen, Gitterstadt, Residenz, Hafen, Zeche mit Halden, Sternfestung, Gartenstadt in Kreisen, Kurort …), jede mit eigenem Grundriss, eigenen Farben,
   Höhen, Vierteln und Plätzen, für das ganze Land zusammen verteilt (`arten`, `siedlung/gesicht.rs`; ENTWURF.md „Jede Stadt ist eine andere“); 31 Arten Viertel, 14 Dorfarten. Jede Stadt wächst von ihrem Kern nach außen: Hauptlinien, Viertel,
   Blöcke, Grundstücke, Häuser.
+  Zu jeder Reihe Stellplätze, jedem Tor, jedem Hof führt eine Zufahrt, kein Block ist Rasen von Bordstein zu Bordstein (`siedlung/zufahrt.rs`, `zweck.rs`; ENTWURF.md „Was Räder hat, kommt hin“; `--test landstrich --teil orte`).
 - **Netz** (`netz`): erst die Bahn, dann Autobahnen, Haupt-, Nebenstraßen, Wege, Pass- und Waldwege, gesucht über ein gebogenes Netz von 60 m, das keine
   Klasse steiler steigen lässt, als sie darf (eine Bahn 3 von 100): Lieber gibt es einen Umweg, einen Einschnitt, einen Tunnel oder eine Talbrücke, was am wenigsten kostet (`gradiente`). Autobahnen liegen auf einem Damm
   von gut 2 m, den Panzer und Lastwagen überall hinauf- und hinunterfahren. Zwischen beiden Hauptkasernen fährt immer
   eine Bahn, und **sie kommt in jede Stadt**: ein Gleisstück am Stadtrand mit Bahnhof und einer Rampe, an der Panzer abladen (`Kaserne::rampe`; an etwa
   der Hälfte der Kasernen ein eigenes Anschlussgleis). Über Wasser sind Brücken in der Mitte des Landes häufiger gesprengt; jede Lücke ist höchstens
   21 m weit, ein Brückenleger reicht hinüber.
-- **Flur** (`flur`, `wildnis`): Wälder mit Buchten und Zungen nach Hang, Boden und Bach, Wiesenbänder, Feldgehölze, Heide, Moor; Gemarkungen in Gewannen, Streifen, Blöcken, großen Schlägen oder Hufen,
-  geschnitten entlang der Straßen und Bäche; Wein an Südhängen. Wald auf rund 20 bis 40 % des Landes, auf beiden Seiten ähnlich viel.
+- **Flur** (`flur`, `wildnis`): Wälder mit Buchten und Zungen nach Hang, Boden und Bach, Wiesenbänder, Heide, Moor; dazwischen Felder als Blöcke von meist 100 bis 260 m Breite und 2 bis 11 ha,
+  die an Straßen, Bächen und Waldrändern enden und zu denen immer ein Weg führt; wenige kleine Lichtungen mit einer Art (Wildwiese, Kahlschlag, Kultur, Windwurf, Kuppe, Moorauge); Wein an Südhängen. Wald auf rund 20 bis 40 % des Landes, auf beiden Seiten ähnlich viel.
 - **Prüfen** (`pruefen::alles`): Ist jeder Ort zu erreichen, mit und ohne Brückenleger? Passen Straße und Schiene aufeinander, steht nichts auf der Fahrbahn
   oder im Wasser, wie steil, wie hoch, wie tief? Das sagt jeder Lauf von `game2 --landkarte ORDNER --landstrich SAMEN [--ort X,Z,BREITE] [--breite PIXEL]`,
   der auch die Karte als PNG schreibt.
@@ -7196,6 +7197,16 @@ Tafel (`farben.rs`), feinere Muster aus Feintexturen (`stoffe.rs`), Fenster, Tü
 - **Durchfahrten** (`haus.rs::torhaus`, 5,4 m breit, 4,3 m hoch): ein Panzer passt durch in den Hof; Dach und Wand gehen darüber weiter.
 - **Kleine Dinge der Höfe und Gärten** (`hofdinge.rs`): Wäsche, Schaukel, Sandkasten, Beete, Gewächshaus, Mülltonnen, Fahrräder, Kiosk, Wohnwagen, Zelt, Zapfsäule, Steg, Baukran ..;
   die Maße der festen stehen in `land_boden.rs::ding_halb`.
+- **Werke, Höfe, Bäder, Parkplätze** (`technik/`, 25.12.2026): 48 Arten Geräte in 123 Spielarten, vom Klärbecken mit Räumerbrücke über Schaltfeld und Umspanner bis zu Schüttbox, Schrotthaufen, Reifenstapel und Zapfinsel;
+  `maschinen.rs` Traktor, Kipper, Bagger, Stapler. Maße kommen aus `landstrich::siedlung::technik`, Stoffe aus `stoffe_anlagen.rs` (abgeplatzter Lack, Zink, Rost, vier Wasser, Schüttgut mit Korn, ein Blatt mit
+  Schildern). Körper: `game2_core/land_technik.rs`. Jedes Ding allein, nah und fern: `game2 --dingbild ORDNER --arten rundbecken,umspanner,.. [--fern] [--zahlen]` (`t_dingbild.rs`).
+- **Nah ist eine Farbe ein Stoff** (`dinge.rs::stoff_von`): Was in den Farben von Holz, Stein, Stahl, Rost oder Lack gebaut ist, bekommt nah Maserung, Poren, Zink, Rost, Kratzer; fern bleibt es ein Netz in einem Stoff.
+- **Böden** (`karte/belaege.rs`): Betonplatten mit Fugen, Flicken und Risse im Asphalt, Fahrspuren und Pfützen auf Höfen, Unkraut am Rand,
+  Becken mit Rand. Teiche, Zierbecken und Stadtgräben sind Wasser des Landes (`landstrich/weiher.rs`) und werden wie Flüsse und Seen gezeichnet, nicht auf den Boden gemalt. Striche (`plaetze.rs::striche`): Buchten, Ladezonen, Antreteplätze, das Vorfeld der Stützpunkte.
+- **Gärten und was an einem Haus wächst** (`karte/garten.rs`, 29.12.2026): Ein Garten ist ein ruhiger Rasen mit Mähbahnen, Stück für Stück anders gemäht; Beete mit Stauden und Büschen in Horsten, am Rand abgestochene Erde, liegen
+  nur an Hauswänden (nicht vor Türen) und an Gartenzäunen. Näher als 75 cm je Bildpunkt der Bodenkarte, wo die Häuser kein Teil der Karte sind, wächst nichts unter ihren Grundrissen (`Maler::unter_haeusern`), ab 30 cm auch nichts
+  unter Auffahrten, Rampen, Stufen und Vorbauten (`platten`, je Haus einmal gerechnet). Bis an die Wand wächst es weiter; hinter dünnen Wänden endet es eine Handbreit davor, weil die Karte ihre Pflanzen über 25 cm ausblendet.
+  In Ruinen und unter Masten wächst es.
 - **Was fällt**: gefallene Bäume liegen, überfahrene Mauern liegen als Steine da, Zäune als Latten und Draht (Autos: eigener Abschnitt unten) (`Zellen::gefallen`; Bilder `ort_vorher`,
   `ort_umgefahren`, `ort_neu`).
 - **Bilder**: `--landstrich-bilder ORDNER --nur ort_..` (Gasse, Markt, Kaserne, jede Hausart, Dorfformen, aus 60 bis 600 m), beliebige Stelle mit
@@ -7208,15 +7219,69 @@ Tafel (`farben.rs`), feinere Muster aus Feintexturen (`stoffe.rs`), Fenster, Tü
 - **Speicher**: `bild_land::platz` legt den Platz in den Netzbecken nach `Renderer::trim` an. Reicht er nicht, verdoppelt sich das Becken (und das Bild stockt):
   wer viele Netze dazutut, zieht `PLATZ` nach.
 
+### Kirchen, Türme, Baustellen, Ruinen (25.12.2026)
+
+Der Nutzer: Kirchen und andere Sonderbauten waren glatte Kästen mit Tapete, kaputte Häuser und Rohbauten zu einfach. Jetzt hat jeder dieser Bauten einen Plan aus Bauteilen, und **Bild und Körper lesen
+denselben Plan**. Die Pläne stehen in der Crate `landstrich` und kennen nichts vom Bild (kein `Bauplatz`): Wände (`Wand`: Mitte, Richtung, Außenseite, halbe Länge), Öffnungen (`Oeffnung`: Ort, Breite, Höhe, Form des
+Bogens), Klötze.
+
+| Plan (`crates/landstrich`) | Bild (`bild_land/haeuser`) | was |
+|---|---|---|
+| `kirchenbau.rs` | `kirche.rs` | sechs Baustile (romanisch, gotisch, barock, Backsteingotik, neugotisch, nach 1950): Fenster je Wand, Portal, Strebepfeiler, Uhr und Schallöffnungen am Turm, Helme |
+| `ruinen.rs` | `ruine.rs`, `bruch.rs` | was von einer Wand steht, wo sie bricht, Schutthaufen |
+| `rohbau.rs` | `rohbau.rs`, `baudinge.rs` | fünf Stände: Bodenplatte, Mauern, Decke auf Stützen, Dachstuhl, Stahlbetonskelett; Gerüste, auch an fertigen Häusern (`einruesten`) |
+| `vorbau.rs` | `vorbau.rs`, `turm.rs` | Säulenvorbau mit Giebel, Lauben mit Balkon, Kreuzgang, der Bogen zwischen zwei Tortürmen |
+| – | `turm.rs`, `sonder.rs`, `werkbau.rs`, `technik.rs`, `flachdach.rs` | Wehrtürme, Wasser- und Aussichtstürme; Kühlturm, Schlot, Tank, Silo, Gewächshaus, Stadion ..; Backsteinwände der Werke; Türen und Lamellen an Wänden ohne Fenster; Lichtkuppeln, Sonnenfelder, Lüfter |
+
+- **Welche Kirche wo**: `siedlung/haus.rs::kirche` wählt nach Gegend (im Norden Backstein), Größe und Zufall; der Baustil steht in den oberen vier Bits von `Trakt::farbe` (`Baustil::von`). Dieselben Bits sagen bei anderen
+  Häusern, ob gebaut wird (`Stand::von`, 9 bis 13) oder ein Gerüst davor steht (14 vorn, 15 hinten). Wer die Farbe liest, nimmt `& 15`.
+- **Bögen** (`bogen.rs`): eine Wand mit Löchern (`wand`), Gewände als Folge von Stufen, Maßwerk, Lisenen, Friese, Quader an den Ecken, Pfeiler, Fialen, Turmspitzen (`Krone`: Kreuz und Hahn nur auf Kirchen, sonst eine Fahne).
+- **Bruchkanten** (`bruch.rs`): `schichten(Fassade, Bauart)` sagt, woraus eine Wand von außen nach innen ist, `kante(..)` zieht den Bruch entlang einer Linie: jede Schicht bricht in ihren Steinen, Putz weiter zurück als Mauerwerk.
+  Gedacht auch für Häuser, die im Spiel getroffen werden.
+- **Verband**: Ziegel und Quader enden an beiden Ecken einer Wand mit ganzen Steinen, die nächste beginnt mit einem halben (`Rahmen::verband`); die Schichten eines Giebels gehen aus der Wand weiter.
+- **Feintexturen haben 1, 2, 4, 8 oder 16 Schichten je Wiederholung** (`stoffe.rs::fein`). Mit 13 Ziegelschichten in 16 Texeln verlor jede kleinere Stufe der Textur einige davon, und eine Ziegelwand sah ab 60 m aus wie aus
+  dreimal so großen Blöcken. Ziegel 24 × 7,5 cm, Quader 60 × 30 cm, Dachpfannen 30 × 30 cm, Biberschwänze und Schiefer 16 cm.
+- **Baustelle** (`siedlung/baustelle.rs`): Bauzaun mit Tor, Schild, Bauwagen, Steine auf Paletten, Sand, Aushub, Stahl, Schalholz, Mulde, bei großen ein Kran; nichts davon steht im Haus oder ineinander.
+- **Geprüft** (`pruefen_bauten.rs`, `--test landstrich --teil bauten`): kein Pfeiler, keine Säule auf einem Weg oder in einem anderen Haus, jedes Kirchenfenster ganz in seiner Wand und nicht hinter einem Anbau, jede Turmuhr frei
+  von Dach und Schallöffnung, jedes Tor mit zwei Türmen hat seinen Bogen (mindestens 4,2 m), jeder Stand eines Rohbaus kommt vor, kein Gerüst und kein Schutt einer Ruine auf einem Weg (Fahrbahn, Zufahrt, Gehweg).
+- **Ansehen**: `--hausbild ORDNER --schau ART[/MERKMAL],.. [--je N] [--seiten vorn,rechts,hinten,luft,turm,tuer,ecke] [--stufe nah|mittel|weit|fern]` stellt einzelne Bauten allein hin; `baustelle/dachstuhl` und `geruest` gehen auch.
+- **Breite Flächen einer Farbe** gibt es nahebei nicht mehr: `stoffe::maserung` gibt jeder Fläche des schlichten Stoffs ab 0,5 m² und 45 cm Breite den Stoff ihrer Farbe (Beton, Bretter, Blech, Putz ..), ebenso runden
+  Körpern und Trägern ab 21 cm. Eingeschaltet über `Bauplatz::maserung`, nur für Häuser in der nahen Stufe; `--teil deckung --glatte` zählt auf, was noch glatt ist (von 3180 m² je Kühlturm blieb nichts, was gemeint war).
+- **Die mittlere Stufe** (155 bis 980 m) spart Ecken, keine Formen: Wände tragen dort ihr Muster nicht mehr (es ist ab 170 m verblasst, `NAH`), Dächer sind gefaltet statt gestückelt (`Bauplatz::gefaltet`), Wände mit
+  Löchern bestehen aus Lagen mit gemeinsamen Ecken (`bogen::wand_in_lagen`), Fensterreihen im Giebel sind ein Stück aus dem Bild eines Geschosses, Ruinen haben 850 statt 3000 Punkte. Dichtester km² je Land, vorher und
+  jetzt (nahebei / ab 980 m, MB): 1929 17,2 / 9,2 und 14,2 / 7,1; 4: 21,8 / 12,2 und 17,8 / 9,0; 9: 20,3 und 16,2 / 6,5. Die Grenze der Prüfung (14,5 / 10,0) halten 1912, 1929, 13 und 21. Über ihr bleiben Städte mit
+  über 3000 Häusern je km² oder lauter reichen Fassaden, und das ist so entschieden: Samen 4 (17,8 / 9,0), 9 (16,2 / 6,5; ein zweites Quadrat 15,9 / 9,7), 26 (19,5 / 10,2) und 27 (17,3 / 9,4).
+  Heute gilt 18,5 / 10,0; 1929 braucht mit den geschlossenen Reihen 18,4 / 9,1. Hecken, Markisen und geschweifte Giebel teilen dort ihre Ecken, Brandwände von Ruinen hinter einem stehenden Haus haben keine Außenseite.
+- **Fachwerk** (`fachwerk.rs`) steht nur an Wohn-, Bauern- und Gasthäusern, Scheunen und kleinen Amtshäusern (bis drei Geschosse und 340 m²) und nur unter Sattel-, Walm- oder Krüppelwalmdach. `ordnen` läuft, wenn alles
+  geplant ist: Ein Haus bekommt ein solches Dach, alles andere (Anbauten mit Terrasse, Bahnhöfe, breite Bauten) andere Wände. Geprüft an jedem Trakt.
+- **Kein Dach glänzt** (`stoffe.rs`): Ein Stoff hat eine Rauheit für alle Entfernungen, sein Relief verblasst aber. Was nahe halb glatt ist, wird darum ab 150 m zum Spiegel. Ziegel, Schiefer und Pappe liegen über 0,9,
+  Blech bei 0,84 mit 5 % Metall; Falze, Stöße der Tafeln, Schrauben und Schmutzläufer trägt die Feintextur. Die Prüfung `daecher` misst alle nach oben gewandten Flächen: keine glatter als 0,80 (außer Glas), unter 2 % heller
+  als 0,70.
+- **Kein Haus steht im anderen** (`siedlung/reihe.rs`, 26.12.2026): In geschlossenen Reihen werden Häuser zwischen ihre Nachbarn eingepasst, Brandwand an Brandwand; vorher standen je Land 13 500 bis 17 300 Paare tiefer als
+  10 cm ineinander, jetzt keines (Prüfung `bauten`, auch gegen Stadtmauern, Bahnsteigdächer und Ortsbrücken; Samen 1912, 1929, 4, 7, 9, 13). Die Fronten sind dabei geschlossener als zuvor: offen waren 1912 am Gehweg 22,1 km
+  von 656 km, jetzt sind es 8,3 von 742, die Ortsmitten sind zu 21 statt 20 % überbaut, die Zahl der Häuser ist gleich (−0,8 bis +1,4 % je Land). An Biegungen und stumpfen Ecken schließt ein Keil die Front (7 000 bis 9 500 je Land): ein
+  schmaler flacher Trakt, bündig mit einem der beiden Häuser, nur Fassade, niemand kommt hinein. `ENTWURF.md` im Krate beschreibt den Weg.
+  Hofflügel, deren Fenster aus weniger als 5 m auf die Wand eines anderen Hauses sähen, gibt es nicht (das nimmt je Land 2 200 bis 2 800 weg, die Ortsmitten bleiben dichter als vor der Änderung).
+- **Wände, die ein Nachbar deckt**, fehlen nur, wo er sie ganz deckt (`haeuser::verdeckt` rechnet aus, welches Stück der Wand jeder Nachbar deckt und wie hoch);
+  sonst steht dort eine Brandwand ohne Fenster in einem Stück, ebenso ein Giebel, neben dem das Dach nicht genau gleich weitergeht und den kein Nachbar mit Wand und Dach ganz deckt (`giebel_zu`). Die Prüfung `waende` schießt von innen durch jede Wand: Kommt ein Strahl ins Freie, bevor
+  er etwas trifft, sieht man von dort ins Haus. Vorher waren es 39 807 von 849 968 Wänden (Samen 1929), jetzt 0 (1912 und 4: je 1, eine Naht, wo drei Dächer zusammenstoßen). Ab 980 m gilt die gröbere Regel von früher (`davor`).
+- **Tore am Hang** (`wand::schwelle`): die Auffahrt ist so breit wie das Tor, höchstens 12 % steil und 4 m lang. Reicht das nicht bis zum Boden des Hauses, sitzt das Tor tiefer in der Wand. Die Rampen sind nur Bild, kein Körper.
+- **Ruß** über Fenstern ist weich gemalt (vier Fahnen im Blatt der Spuren), je Fenster anders stark, jedes vierte hat keinen. Bruchkanten von Fachwerk zeigen Lehm mit Stroh und einzelne Balken, die stehen blieben.
+- **Turmdächer** (`kirche.rs::dachlinie`): der Fuß eines steilen Daches ist flacher und läuft über das Gesims hinaus. Ein gerades Dach schneidet das Gesims, und es steht als Balken quer im Dach. Dach, Dachluken und
+  Prüfung (`gesims_im_dach`) lesen dieselbe Linie; über einer Apsis sitzt das Gesims um so viel tiefer, wie das Dach bis dorthin fällt.
+- **Körper**: Schuppendächer der Werke haben ihre Zähne, achteckige Turmhelme ihre acht Seiten und die Ecken darunter, umlaufende Mansarddächer keine Giebel, Strebepfeiler, Säulen, Gerüste und Mauerreste stehen fest (`land_boden.rs`).
+- **Jedes Haus gebaut**: `--teil bauten` baut jedes Haus des Landes in allen vier Stufen und fällt durch, wenn ein Punkt keine Zahl ist oder weit neben dem Haus liegt. Das Land der Prüfungen wählt `--boden-samen N` (sonst 1912).
+- **Im Ort ansehen**: `--schau ART --umgebung [--ort NAME] --seiten turmvorn,flug` stellt das Haus mit allem, was um es steht, hin (`flug`: aus 35 m Höhe); `kaputt` und `geruest` sind Arten wie andere.
+
 ### Das Bild der Wälder und Felder (23.12.2026)
 
 **Wo jeder Baum steht** sagt `landstrich::baeume`: `im_kasten(land, kasten, hin)` (Bäume), `kleines` (Stümpfe, liegende Stämme, Windwurf, Holzpolter, Reisig,
 Steine, Ameisenhaufen), `staemme` (was ein Fahrzeug aufhält; `Landstrich::staemme`, daraus baut `land_boden.rs` die Körper). Bild und Körper fragen dasselbe,
-immer mit demselben Ergebnis. Der Wald besteht aus **Beständen** (`bestand`, um 180 m groß): Arten nach Boden, Höhe und Nässe, ein Alter (Kultur, Dickung,
-Stangen, Baumholz, Altholz), Reihen mit Rückegassen oder freier Stand, ein Waldboden. 250 bis 500 Bäume je Hektar, dazu Jungwuchs. Wege, Schneisen, Wasser und
+immer mit demselben Ergebnis. Der Wald besteht aus **Beständen** (`bestand`, um 180 m groß): Arten nach Boden, Höhe und Nässe, ein Alter (Dickung,
+Stangen, Baumholz, Altholz; ganz junge Bäume stehen auf den Lichtungen), Reihen mit Rückegassen oder freier Stand, ein Waldboden. 250 bis 500 Bäume je Hektar, dazu Jungwuchs. Ein Bestand geht in den nächsten über, Arten und Alter wechseln über rund einen Kilometer, keine Grenze ist gerade. Wege, Wasser und
 Orte bleiben frei. Außerhalb: Alleen, Ufergehölz, Hecken, Obstwiesen, Einzelbäume, Heide, Moor, Baumgrenze. `Landstrich::kronen` nennt die Höhe des Bestands.
-Ein Wald hat einen **Mantel**: außen Sträucher, dahinter Haseln und junge Bäume mit Lücken, darunter Unterholz. Schneisen sind 8,4 m breit, man sieht sie aus der Luft. Hecken stehen, wo eine Gemarkung sie hat
-(`Gemarkung::hecken`), alte Bäume auf Feldecken, Gruppen auf Weiden. `einzelne` gibt nur die Bäume, die man von weit sieht (allein, in Reihen, am Waldrand), `Bestaende::stuecke` teilt den Wald in Stücke von
+Ein Wald hat einen **Mantel**: außen Sträucher, dahinter Haseln und junge Bäume mit Lücken, darunter Unterholz. Hecken stehen, wo die Gegend sie hat
+(`flur::hecken`), am ehesten auf den Rainen zwischen zwei Feldern, alte Bäume auf Feldecken, Gruppen auf Weiden. `einzelne` gibt nur die Bäume, die man von weit sieht (allein, in Reihen, am Waldrand), `Bestaende::stuecke` teilt den Wald in Stücke von
 rund 36 Bäumen. `baeume::orte_raeumen` nimmt am Ende jeden Baum eines Orts weg, der in einem Haus, einer Mauer, auf Schienen oder im Wasser stünde; die Straßen räumt `wege/raeumen.rs`.
 `landstrich::pruefen::baeume` hält alle Bäume eines Lands dagegen (rund 3,4 Millionen im Land, 0,3 Millionen in den Orten: keiner steht falsch).
 
@@ -7228,11 +7293,14 @@ Das Bild (`apps/game2/src/bild_land/`):
   über ein Drittel des Wegs ein Bild mit Tiefe (95 bis 165 m, je nach Größe; durch ein Glas so viel später, wie es vergrößert). Bäume im Bestand haben ihr Bild bis 1,4 km, einzelne und die am Waldrand bis 5 km.
   Zwischen 0,9 und 1,4 km treten an die Stelle der Bestandsbäume **Waldstücke** (`horste.rs`: rund 36 Bäume mit Unterholz als ein Bild, sechs Arten Dach); die blenden von 3,4 bis 5,4 km in die Bodenkarte über.
   Was eine Baumart für eine Farbe hat, steht an zwei Stellen, die zusammenpassen müssen: `baeume/mod.rs` `ton` und `karte/farben.rs` `krone` (nachmessen: `--wald --farben`).
+- **Kein Loch beim Wechsel.** Ein Baum geht, wenn er klein auf dem Bildschirm wird, ein Waldstück kommt nach seiner eigenen Größe. Lärchen und Dickungen aus Kiefern waren fort, ehe ihr Waldstück da war: In
+  einem Band der Entfernung blieb auf einem Fünftel der Waldfläche nur der dunkle Boden. Beides sagt jetzt `dach::abloesung`; `--test landstrich --teil flur` fragt es an über 120 000 Stellen und prüft auch, dass kein Bestand
+  von oben viel dunkler ist als die übrigen. Der Schatten am Boden richtet sich danach, wie viel die Kronen decken (`farben::lichte`).
 - Ein Kronendach je Bestand (`wald/dach.rs`) ist nie zu sehen und wirft bis 2 km die fernen Schatten; ein Baum für sich wirft seinen selbst.
 - **Waldboden und Wiesen** (`grund.rs`): Die Bodenkarte sagt, was wo wächst (kurzes und hohes Gras, Blumen, Farn, Heidelbeeren, Falllaub, Schilf). Mit einem Landstrich ersetzen sie überall die des
   Übungsplatzes, auch auf den beiden Plätzen: Deren Boden malt dann ebenfalls die Karte (`karte/malen.rs`, `platzboden`).
 - **Felder nah** (`felder/pflanzen.rs`, `beete.rs`, `halme.rs`): 16 Früchte, Halm für Halm in den Reihen ihres Feldes gesät (`Scene::set_plant_beds`): Jeder steht genau dann, wenn sein Fuß in der Feldlinie liegt, am
-  Rand lehnen einige hinaus. Fahrgassen bleiben frei, zwischen Weg und Korn liegt ein Streifen Gras (`SAUM`), am Feldrand eine Furche. Von 2,5 m Höhe reichen sie rund 300 m, von oben kürzer.
+  Rand lehnen einige hinaus. Fahrgassen bleiben frei, zwischen Weg und Korn liegt ein Streifen Gras (`SAUM`), am Feldrand eine Furche; am Ende der Reihen das Vorgewende mit eigenen Reihen (`landstrich::feldbau`). Von 2,5 m Höhe reichen sie rund 300 m, von oben kürzer.
 - **Felder fern** (`felder/mod.rs`): wie jede Frucht von oben aussieht; die Bodenkarte malt sie mit denselben Fahrgassen und mit Lagerkorn.
 - **Heide** (`heide.rs`, `karte/heide.rs`): Inseln aus blühender, verblühter, grüner und grauer Heide, Drahtschmiele, Ginster, Sandflecken und Trampelpfade. Eine Funktion (`Heide::an`) sagt für jeden Ort, was dort
   wächst und welche Farbe es hat; danach malt die Karte, und danach stehen die Polster. Was feiner ist als ein Texel, geht in ihr Mittel über, darum ist sie auf jeder Stufe gleich hell.
@@ -7265,7 +7333,7 @@ Das Bild (`apps/game2/src/bild_land/`):
   sofort fertig. Alles folgt aus dem Spielstand, nie aus der Uhr: zwei gleiche Läufe sind bitgleich.
 - **Flugzeuge** brauchen Boden erst unter 70 m und unter 135 m/s (`Panzer::unten` ist gesetzt, solange keiner da ist: die Höhe von Kronen, Dächern, Wasser).
   Sie landen und starten, wo es eben genug ist. Fallschirmlasten, Schleudersitz, Schwimmen, Waten, Brückenleger gehen überall; Geschosse und Blicke treffen
-  auch ohne Kachel das Land und seine Häuser (`land_boden::strahl`). Krater gibt es außerhalb des westlichen Platzes nur als schwarze Stellen.
+  auch ohne Kachel das Land und seine Häuser (`land_boden::strahl`). Was Treffer an Häusern, Straßen und Boden bewirken, steht im nächsten Abschnitt.
 - **Brüstungen** der Brücken (`EBENE_BRUEST`): fest wie jede Mauer und so glatt, dass man an ihnen entlangschrammt; kein Rad, keine Laufrolle steht auf ihnen (`welt::unter_dem_rad`), außer der Rumpf liegt höher als sie.
   An ihren Enden sind sie dünn und führen nach innen: Vorher fuhr man die niedrigen Enden wie eine Rampe hinauf und blieb oben hängen.
 - **Quer im Bach**: Ein Kettenfahrzeug, das mit Bug und Heck auf beiden Ufern liegt, blieb dort für immer. Im Land reibt seine Wanne nicht, solange es fast steht (`spiel.rs`); auf den Plätzen selbst ist alles wie zuvor.
@@ -7283,25 +7351,281 @@ Das Bild (`apps/game2/src/bild_land/`):
   selbst ist nicht zu sehen. Prüfen: `--teil bahn`, im Fenster `tests/munster/landbahn.uis`.
 - **Ausfahrt**: Mit einem Landstrich führt eine Betonstraße vom Westtor der Kaserne zum Südrand der Karte (120, 1280), Höhe 12,70 m (`munster::AUSFAHRT`);
   dort beginnt die Hauptstraße der Kaserne (`netz::AUSFAHRT`).
-- **Prüfen**: `--test landstrich`, einzelne Teile mit `--teil kachel|quer|strasse|landen|abwurf|schlag|wald|fuss|tunnel|bruecke|kaserne|rand|kosten|gleich|autos|auffahrt|haufen|masten|wracks|land|regeln|waende|deckung`,
+- **Prüfen**: `--test landstrich`, einzelne Teile mit `--teil kachel|quer|strasse|landen|abwurf|schlag|wald|fuss|tunnel|bruecke|kaserne|rand|kosten|gleich|autos|auffahrt|haufen|masten|wracks|land|regeln|waende|deckung|querung|rand_wasser|aufbau|zerstoerung|truemmerbild|schweben|reste|innenbild|betreten|tordecken|feuerauftrag|schutt|plaetze|orte`,
   in einem anderen Land mit `--boden-samen N`;
   das Fenster dazu: `tests/munster/landkaserne.uis`.
+
+### Zerstörung: Treffer, Einsturz, Feuer, Schutt, Krater (25.12.2026)
+
+`game2_core/zerstoerung/` (die Regeln, reine Daten), `land_boden/schaden.rs` (Körper und Boden danach), `gefecht.rs` (`fliegen`), `spiel.rs` (`karte_tick`). Der Nutzer will nach Wochen Gefecht eine zerstörte Stadt,
+die gut aussieht, mit Schutt überall; Panzer fahren durch Häuser; Bomben und Artillerie machen auch in Beton und Straßen Löcher. Es sind grobe Spielregeln, keine Angaben zu echten Waffen; niemand kommt zu Schaden.
+
+- **Häuser aus Kacheln**: Ein getroffenes Haus wird zu Tafeln (`landstrich::aufbau`), jede Kachel ist ganz, ohne Putz und Außenschale, gerissen oder weg (`GANZ`, `SCHALE`, `RISS`, `WEG`). Bei Fenstern, Türen, Toren heißt
+  das: gesprungen, Scheibe oder Blatt heraus (der Rahmen trägt weiter), auch der Rahmen weg. Von einem Haus, dem nur Scheiben fehlen, merkt sich das Spiel die Orte der Druckwellen, nicht die Kacheln.
+- **Treffer** (`treffer.rs`): Reichweiten gehen mit der dritten Wurzel der Ladung und hängen vom Baustoff ab (Blech und Leichtbau am weitesten, Beton am wenigsten; in geschlossenen Räumen weiter). Geschosse fliegen durch
+  Fenster, Löcher und dünne Wände weiter, bis ihr Durchschlag verbraucht ist; daneben treffen sie die Wand. Haubitzengranaten und Lenkbomben haben einen Verzug (`Waffe::verzug`): Sie platzen erst 3 oder 9 m hinter dem ersten
+  Dach. Kugeln nehmen Scheiben, sechs Treffer in eine Kachel öffnen eine leichte Wand. Minen, Drohnen, Mörser und Handwaffen gehen denselben Weg, weil jeder `Vorfall` ihn geht.
+- **Tragwerk** (`tragwerk.rs`): Kraft fließt vom Boden durch jede Kachel, die steht; Decken und Dächer liegen auf Wänden, Unterzügen, Stützen, Stürze tragen ein Stück weit. Was keine Kraft mehr hat, fällt nach kurzem Zögern
+  in Stücken; fällt genug auf eine Decke, bricht auch sie. Schornsteine kippen, einzelne Wände ohne Halt auch.
+- **Feuer** (`feuer.rs`): Holz, Fachwerk und Dachstühle fangen Feuer; ein Brand hat zwanzig Stufen in 4 bis 10 Minuten, springt auf Nachbarn über und ist nach wenigen Häusern aus. Übrig bleiben Mauern ohne Dach und Decken.
+- **Schutt und Krater** (`schutt.rs`, `auflage.rs`): eine Schicht im Meterraster über dem Land, in Zentimetern. Gefallenes liegt ein Drittel lockerer da, als es war, und rutscht, bis es flach genug liegt. Krater in Wiese,
+  Asphalt, Pflaster und Beton sind verschieden tief. Räder, Ketten, Füße und Körper folgen der Schicht (`LandBoden::hoehe`), unter Fahrzeugen langsam. Ketten drücken Schutt auf 22 cm nieder und schieben ihn zur Seite
+  (`walzen`), so bleiben Straßen befahrbar.
+- **Niemand bleibt im Schutt hängen** (`rammen.rs`, `schutt.rs`; 26.12.2026). Was Fahrzeuge für immer festhielt, und was jetzt geschieht: Eine Kette drückte sich einen Graben, der Haufen davor blieb als Wand stehen; wird
+  eine Stelle niedriger, rutscht jetzt nach, was daneben zu steil steht (`nachgeben`). Die Wanne lag auf einem Grat, die Rollen hingen frei; loser Schutt, der höher liegt als die Wanne von unten, weicht dorthin aus, wo es
+  um sie am tiefsten ist (`bauch`), und Ketten ziehen auch an dem, worauf die Wanne liegt (`Panzer::raupen`). Bei Rädern rutscht solange nichts unter die Wanne nach (`haelt`), sonst kommt es so schnell zurück, wie
+  es weicht. Eine große Betonplatte vor dem Bug sammelt die Kraft vieler Takte, bis sie bricht (`gestemmt`); der Rest einer oberen Decke in einem beschädigten Haus trägt keinen Panzer mehr (`DECKE_TRAEGT`). An
+  stehenden Wänden blieb der Boden in 0,9 m Breite blank, ein Graben so tief wie der Schutt daneben; er liegt dort jetzt so hoch wie vor der Wand (`LandBoden::soll`).
+- **Durchfahren** (`rammen.rs`): Was gepanzert ist und ab 12 t wiegt, bricht mit seiner Wanne durch Wände, jeder Kubikmeter kostet Fahrt; vor einem hohen Sockel schiebt es sich eine Rampe auf. Leichte Fahrzeuge schaffen Bretter,
+  Türen und Leichtbau, an Mauerwerk bleiben sie stehen.
+- **Mauern und Brücken** (`mauern.rs`): Garten- und Stadtmauern brechen in Feldern von acht Spalten. Eine Brücke hält einzelne Granaten aus; eine große Bombe oder viele Treffer an einer Stelle nehmen ihr ein Stück Fahrbahn
+  (`gesprengt`, wie bisher, ein Brückenleger reicht hinüber).
+- **Körper**: Ein beschädigtes Haus bekommt statt des Klotzes je Tafel wenige Kästen (`aufbau::kaesten`), höchstens drei Häuser je Takt neu, beim Rammen sofort. Wer auf Boden ruht, der sich ändert, wird geweckt (`geweckt`).
+- **Ablegen und holen** (`ablage.rs`): `Zerstoerung::ablegen(kennung)` gibt Bytes mit Prüfsumme, `holen` liest sie; ein Haus, dessen Kräfte gerade gerechnet werden, beginnt dabei von vorn. Das Spiel ruft es noch nicht auf.
+- **Alles gezählt, nichts nach der Uhr**: Jeder Takt hat ein Budget (`LAST`, in Kacheln), das Treffer, Körper und Rammen seit dem letzten Takt schon anzehren; was nicht hineinpasst, kommt später dran. Zwei gleiche
+  Läufe sind gleich bis aufs letzte Bit.
+- **Kosten**: eine Minute in der Mitte der größten Stadt, acht Panzer, von denen immer einer fährt, drei Granaten je Sekunde, dazu Bomben (je Teil eines Takts das Kleinste aus fünf gleichen Läufen): der Schaden 0,24 ms je
+  Takt im Mittel, 1,6 ms bei 99,9 %, im längsten 3,7 ms: die erste Granate in der größten Kirche, die dann in Tafeln zerlegt wird. Die Regeln zerlegen ohne Möbel (`aufbau::leer`, halb so teuer wie `aufbau`, dieselben Kacheln);
+  48 Häuser bleiben zerlegt, keines geht, das eben noch gebraucht wurde. Körper bekommen nur die Tafeln neu, deren Kacheln sich geändert haben. Ruht alles, kostet es unter einer Mikrosekunde. 3 000 Granaten und 60 Bomben auf
+  eine Großstadt mit 28 000 Häusern sind in gut 20 s gerechnet und 2,8 MB groß.
+- **Für das Bild**: `Zerstoerung::seit(lauf)` (Häuser, die sich änderten: `Schaden::stand`, `klasse`, `brand`), `mauern_lauf`, `mauer(nr)` mit `mauern::form`, `auflage.seit(lauf)`, `stuecke` (fallen gerade, `lage(takt)`), `staub`,
+  `kraters`, `LandBoden::entkront` (Bäume in Schutt und an Kratern: nur noch ein Stumpf, dazu der Boden an seinem Fuß), `land_boden::im_schutt` (was nach der Schicht allein liegt oder fehlt).
+- **Bäume unter Beschuss** (`land_boden/schaden.rs`, `Baumrest`): Jeder Einschlag ab 0,4 kg gibt jedem Baum eine Dosis, (Fällweite / Abstand)², in einem Haus und hinter einem Haus weniger; Dosen zählen zusammen. Nach ihr und
+  nach seiner Zähigkeit (fest je Baum) ist er ein gesplitterter Stamm, kahl, versengt oder heil. Eine 155-mm-Granate im Wald wirft um, was bis 5 m steht, lässt bis etwa 7 m Stämme, bis 12 m Kahles, bis 19 m Versengtes
+  (längstens 26 m). Es sind dieselben Einschläge wie an den Häusern, auch die von Tagen und Wochen vor dem Spiel; im Spiel rechnet jeder Takt ein Quadrat von 12 m, von der Mitte nach außen (der längste Takt nach einer Granate im dichtesten Wald 1,4 ms, der mittlere 0,03 ms).
+- **Dinge unter Beschuss** (`land_boden/umgelegt.rs`, `schaden.rs` `druck`): `ding_druck` sagt je Art, bis zu welchem Abstand (Vielfache der dritten Wurzel der Ladung) ein Einschlag sie zerlegt und bis wohin er sie umwirft: Stoff, Draht
+  und dünne Bretter am weitesten, Buden und Bänke näher, Container, Stapel nur nah; Masten und Kräne knicken am Fuß und fallen vom Einschlag weg, ein Kran quer zu seinem Ausleger, damit der flach liegt. `zaun_druck` dasselbe für Stücke von Zäunen und Hecken. Jedes Stück ist etwas
+  zäher oder schwächer als das nächste, immer dasselbe. Mauern halten viel ab. Was neben einem ausgebrannten Haus steht und brennen kann, verbrennt mit (`brennt`). Fahrräder, Container und Mulden sind Wagen (`autos.rs`): Nach
+  Wochen Beschuss sind Fahrradständer ein Haufen, Container und Autos verschoben und verdreht, nie in ein Haus oder ineinander (`ausgebrannt`). Das Spiel und die Wochen davor gehen denselben Weg, zwei Läufe sind gleich.
+  Im Bild hat jedes Modell, das zerbrechen kann, ein zweites aus seinen eigenen Teilen (`haeuser/wrack.rs`): jedes zusammenhängende Stück legt sich auf seine flache Seite in die Nähe, Großes bleibt schief stehen, manches ist
+  verrußt. Gleich viele Netze, gleiche Stoffe: Eine Instanz wechselt nur ihr Netz, aus der Ferne wie aus der Nähe. Die Liste wandert nur ins Bild, wenn sich etwas ändert (`Liste`); dort
+  gilt nur, was neu darin ist (`zellen::unterschied`), und ein umgelegtes Stück Zaun lässt sein Quadrat neu bauen, nicht den Kilometer.
+- **Was der Krieg schon vor dem Spiel traf** (`zerstoerung/vorher.rs`): Bauten, die der Plan als getroffen führt (`Bestand::gebrannt`), sind gewöhnliche Häuser mit einem Schaden aus ihrer Nummer: einige Granaten oder
+  Bomben, manches brennt aus, alles nach denselben Regeln und mit demselben Bild. Es wird einmal je Land gerechnet (etwa 4 s, dann liegt es mit 3 MB neben der Landdatei und ist in 1 s wieder da), jedes Spiel beginnt mit einer Kopie. Ihr Schutt liegt nie auf einem Weg und bleibt daneben
+  so flach, dass nichts auf ihn herunterkommt; Krater gibt es keine. Danach zerlegt sie weiterer Beschuss wie jedes andere Haus. Auch Burgruinen und Rohbauten haben Tafeln für das, was steht; ein Gerüst stürzt, sobald ein
+  Stück seiner Wand fehlt (`rohbau::gestuerzt`), der Ausleger eines Krans mit seinem Mast.
+- **Brücken unter Beschuss**: Was auf der Fahrbahn platzt und sie nicht durchschlägt, hinterlässt eine aufgebrochene Stelle mit Eisen, Brocken und Ruß (`Belag::Bruecke`, `bild_land/brueckenmale.rs`). Was sie trägt, bleibt, wie es war.
+- **Unverändert** bleiben der Übungsplatz, beide Flugplätze mit ihren Bahnen (`auf_karte`) und Gerbersheim. Die gebackenen Kasernen haben keine Tafeln und bleiben ganz.
+- **Prüfen**: `--test landstrich --teil zerstoerung` oder einzeln `truemmer|durchbruch|durchschuss|gefecht|krater` (`t_zerstoerung.rs`; `--spur` schreibt die Fahrt durch das Haus Takt für Takt).
+  `--teil hausfahrt` (`t_hausfahrt.rs`, auch in `schutt`): neun zerschossene Häuser verschiedener Orte und Arten, Kampfpanzer und Geländewagen, die Front entlang und quer hindurch, höchstens 3 s Halt am Stück; wo ein Geländewagen
+  vor einer Mauer steht, muss er rückwärts wieder heraus (`--nur 3,5`: nur diese Häuser, `--spur`). `--teil splitter` (`t_splitter.rs`): eine Granate im Wald, 3 000 und 20 000 Einschläge auf die Stadt des Gefechts.
+
+### Das Bild beschädigter Häuser, ihr Inneres (25.12.2026)
+
+`bild_land/haeuser/`: `kaputt.rs` (welche es sind, eigene Netze, Wechsel), `schnitt.rs` (was von der Fassade bleibt), `truemmer.rs` (Bruchkanten, Decken, Dachstuhl), `schutt.rs` (Schutt, drinnen und draußen derselbe),
+`halt.rs` (was an nichts mehr hängt), `durchgang.rs` (Türen und Übergänge in der Fassade), `innen.rs`, `tueren.rs`, `moebel.rs`, `feuer.rs`, `fallen.rs`. Der Nutzer: kaputte Gebäude waren viel zu einfach und passten nicht zum Rest. Ein beschädigtes Haus entsteht jetzt aus **demselben Netz wie das ganze**, geschnitten an den Kacheln, die fehlen.
+
+- **Schnitt**: `Bauplatz::koerper` merkt sich beim Bauen, was als Ganzes steht oder geht (Gaube, Balkon, Schornstein, Blumenkasten). `Blaetter` legt jede Fläche auf ihre Tafel, `schneiden` nimmt heraus, was über fehlenden
+  Kacheln liegt. Die Bruchlinie (`Riss`) läuft nicht am Raster entlang, ihre Punkte sind mit Rauschen versetzt; fehlt nur die Außenschale, sieht man Mauerwerk mit einem Rand aus Putz. Ohne Schaden kommt das Netz bitgleich
+  heraus.
+- **Was dazukommt**: Bruchkanten mit allen Schichten der Wand (`bruch::kante`), Innenseiten, Decken mit Balken und Dielen oder als Platte mit Bewehrung, hängende Stücke, Sparren und Latten, Schornsteinschäfte, leere
+  Fensterhöhlen mit Resten von Rahmen, Ruß über Fenstern, verkohltes Holz, Schutt auf den Böden, der auf jeder Decke liegen bleibt, die ihn trägt.
+- **Schutt** (`schutt.rs`): `Haufen::von` rechnet aus den fehlenden Kacheln, wie viel wovon wo liegt (mal 1,35, ein Drittel fällt nach draußen); er rutscht, bis er nirgends steiler als 31° ist, und durch Wände, die fehlen, bis
+  auf den Gehweg. Nahebei hat jedes Dreieck seine eigene Seite zum Licht, Körnung und Farbe gehen über die Stücke hinweg, keine Kante ist länger als 85 cm, darauf Ziegel, Putzbrocken, Platten, Balken; weiter weg derselbe Haufen in gröberen Feldern. Für den
+  Schutt draußen gibt es dieselben Teile: `Decke` und `decke`, `farbe`, `unruhe`, `brocken`, `korn`, `scholle`.
+- **Nichts schwebt**: `schnitt::geerdet` nimmt Kacheln heraus, die an nichts mehr hängen, und Streifen unter 35 cm, neben denen die breiten fehlen (sonst bliebe ein Deckenrand als langer Balken stehen). `halt::absturz` sieht danach
+  die fertigen Netze an, ab 46 m samt den Innenseiten der Wände, Decken und Dächer (`innenseiten`): sonst fiele heraus, was an ihnen hängt, oder man sähe durch eine Wand von hinten. Abgebrochene Wände haben überall eine
+  Krone (`kronen`). Was in einem Gitter von 16 cm nichts berührt, das auf dem Boden steht, und nahe an einer fehlenden Kachel liegt, fällt heraus (Lampen, Rinnen, Gesimse). Es sind nur Bilder: Die Regeln der Kräfte bleiben,
+  wie sie sind.
+- **Wechsel im selben Bild**: Jedes Haus merkt sich, wo seine Dreiecke in den Netzen des Quadrats liegen (`Marke`). Ist sein eigenes Netz oben, blendet `Renderer::blank_indices` sie im selben Bild aus. Ein Nachbar, der dahinter
+  bisher verdeckt war, bekommt dabei auch ein eigenes Netz (`nackt`), denn in der Stadt fehlen verdeckte Wände. Eine ganze Stadt kostet nichts.
+- **Stufen**: bis 155 m das geschnittene Netz (ab 46 m Bruchkanten Stein für Stein, bis 12 Häuser mit Räumen); bis 720 m und 1 900 m gröbere Löcher aus denselben Tafeln; dahinter ein Klotz mit abgebrochener Oberkante.
+  Die mittleren Stufen werden je 100-m-Quadrat neu gebaut, nicht je Kilometer. Große Teile aus einem Stoff gehen mit 16 statt 32 Bytes je Punkt hinauf (`stoffe::aufteilen`, `kurz`), aber nur ab 46 m: Ihre Muster liegen
+  dann um wenige Zentimeter versetzt.
+- **Innen** (`innen.rs`): Wände mit Farbe oder Tapete, Fußleisten, Böden (Dielen, Buche, Fliesen, Linoleum, Beton), Treppen, Podeste, Rampen, je Raum ein Grundlicht nach seiner Fensterfläche, abends Lampen. Räume haben eigene Stoffe
+  (`RAUM`, `RAUMBRETT`, `RAUMFLIESE`, `RAUMBETON`), die `abendlicht` an ihrer Rauheit erkennt und mit der Tageszeit dunkler macht. Zu sehen bei Häusern, die offen sind oder betreten werden. Türen und Übergänge zwischen Flügeln
+  schneidet `durchgang.rs` aus der Fassade; Türen, die nur der Plan kennt, sieht man bei Schuppen, Jagdhütten und Forsthäusern auch von außen, bei den übrigen erst mit den Räumen (ab 45 m): Ein Plan kostet bei großen Häusern bis zu
+  7 ms. Betretene stehen in `Stand::land_betreten`: das Haus und seine Türen, die nicht zu sind, mit Winkel (`Aufbau::tueren`). Türblätter sind aus der Fassade geschnitten und drehen sich, breite Tore fahren hoch.
+- **Wo Flügel aneinanderstoßen** (Kirche, Markthalle, Hof): `Innenraum` kennt von jedem Flügel den Raum zwischen Wänden, Decke und Dachschrägen. Von der Wand des einen bleibt genau das stehen, was nicht vor dem Raum des
+  anderen liegt (`vor_der_wand`), an der Schräge entlang und nicht in Kacheln; was von der Fassade in einem fremden Raum stünde, fehlt (`oeffnen`). Bögen zwischen Schiffen haben ihren Umriss aus dem Plan
+  (`tafeln::durchgaenge`, `schnitt::Bogen`). In hohen Räumen hängen die Lampen an langen Schnüren. Steht ein Erker bündig mit
+  der Seitenwand, sind zwei Wände an einer Stelle; das Bild zeigt nur eine davon (`doppelt`).
+- **Fallende Stücke und Staub** (`fallen.rs`, `Feuerbild::staub`): ein Stück hat Farbe und Kern der Wand, aus der es kommt; wo es aufschlägt, steigt Staub in der Farbe des Materials auf, höchstens 22 Wolken. Stücke
+  einer Fachwerkwand bringen ihre Balken mit. Was zusammen herunterkommt (ab 1,8 m³ auf 8 × 8 m), wirft dazu eine große Wolke auf, die gut zehn Sekunden steht.
+- **Feuer** (`feuer.rs`): an den zwölf nächsten brennenden Häusern Flammen, Rauchsäule, später Glut, die nachlässt. Sie stehen nie höher als das, was im selben Viertel des Hauses noch
+  steht (`Schaden::hoch`); fällt es zusammen, brennt der Haufen.
+- **Was vor der Wand steht** (Gerüste, Strebepfeiler, Säulen; `land_boden::beiwerk_an`), hält keinen Panzer auf: Es fällt mit einem Stück der Wand dahinter, sobald die Wanne daran kommt (`rammen.rs`). Leichte Fahrzeuge bleiben daran
+  stehen. Geprüft in `--teil durchbruch`; `--spur` sagt, was im Weg steht und was die Wanne berührt.
+- **Burgruinen** bleiben, wie sie waren (`ruine.rs`), bis etwas sie trifft; ihre Mauern haben Tafeln wie andere auch. Bauten, die der Krieg vor dem Spiel traf, sind beschädigte Häuser (`vorher.rs`).
+- **Das Dach von innen** (`schnitt::umrisse`): Wie weit eine Dachfläche reicht, sagt die Hülle der Flächen, die das Bild von außen dort hat. Sie wird in Zehntelmillimetern und ganzen Zahlen gerechnet: Mit einer Toleranz verlor sie
+  Ecken, die ein Haar neben der Kante lagen, und in vier von zehn Kirchen fehlte innen das halbe Dach. Steile Mansarden mit weitem Überstand, Flachdächer hinter ihrer Brüstung und runde Dächer haben eigene Regeln dort.
+- **Licht durch Löcher**: Ein Loch in Außenwand oder Dach macht einen Raum hell wie ein Fenster seiner Größe (`Raumbild::beleuchten`, `Licht::frei`), seit dem 29.12.2026 auch eines in Decke oder Innenwand, so viel wie der Raum
+  dahinter selbst bekommt. Dunkel bleiben Schutt und Balken im Raum: Sie haben die Stoffe von draußen und nehmen das Licht des Renderers, nicht das der Räume.
+- **Was auf eine Decke fiel, liegt flach** (`holz_am_boden`) und endet vor Wänden und Bruchkanten. Schräg wie im Schutthaufen ragte es unten aus heilen Zimmerdecken.
+- **Prüfen**: `--test landstrich --teil innenbild` (`t_innen.rs`): über jedem Raum ist Dach oder Decke, in Räumen, auf Stufen und Auffahrten wächst nichts, vor den Wänden schon, Rasen hat keine Flecken, Wohnräume sind keine Säle, nach
+  Treffern ragt nichts durch heile Decken. `--was dach,bewuchs,rasen,wohnungen,decken` wählt aus, `--nur ORT/NR,…` einzelne Häuser, `--jedes N`, `--alles`, `--lang`; zum Gegenprüfen `--gras-im-haus`, `--flecken`, `--holz-schief`. `--dachplan`
+  schreibt die Dachflächen eines Hauses auf.
+- **Prüfen**: `--test landstrich --teil truemmerbild` (ohne Schaden bitgleich, zwei Läufe gleich, keine Fassade über einer fehlenden Kachel, keine Lücke, nichts hängt in der Luft, keine Brüche am Raster, Punkte je Stufe).
+  Dazu: nichts von der Fassade in einem Raum, keine Wand vor einem Fenster, kein zugemauerter Durchgang zwischen Flügeln, kein Raum, dem eine Wand fehlt, der Schutt so hoch wie die Schicht, auf der man geht. Zum Gegenprüfen `--pixelrand`, `--schweben` und `--ohne-ausblenden`. Ansehen: `--ruinen DIR` (zwölf Hausarten in fünf Stufen), `--hausbild DIR --schau KIND --schaden 26x25`, `--landstrich-bilder DIR --truemmer [--einsturz]` (die Stadt
+  ganz, zu 30 % und zu 80 % zerstört; drei Häuser, während sie fallen). `--schaden 0` zeigt ein ganzes Haus von innen mit offenen Türen, `--seiten raeume`
+  jeden seiner Räume (`--raeume 0,3,12` nur diese), `--planvon ORT/NR,…` schreibt Tafeln und Räume eines Hauses auf, `--seiten 'auge:u;v;h;nach u;v;h'` den Blick von einer Stelle, `--stufe mittel|weit|fern` die gröberen Netze; `--plan` und `--tafelstand` schreiben auf, was der Aufbau sagt.
+
+### Häuser, in die man hineingeht (25.12.2026)
+
+`landstrich/aufbau/` (`fassade.rs`, `tafeln.rs`, `grundriss.rs`, `raeume.rs`, `moebel.rs`, `davor.rs`: Daten, ohne Physik), `game2_core/betreten.rs` (wer hineingeht, Türen), `land_boden/hohl.rs` (Körper). Der Nutzer will in
+jedes Haus hineingehen können, die Grundrisse dürfen einfach sein. Alles folgt aus den Trakten eines Hauses und seinem Wurf, nichts wird abgelegt.
+
+- **Ein Fensterplan für Bild und Körper** (`fassade.rs`): Fenster, Türen, Tore, Schaufenster und Gauben stehen an einer Stelle; das Bild und die Tafeln lesen beide dort. Die Netze aller Häuser zweier Länder sind dabei bitgleich
+  geblieben (`--teil netze`).
+- **Tafeln** (`tafeln.rs`): Außenwände, Innenwände, Decken, Dächer, Kamine und Stützen als Raster, dessen Linien auf den Kanten der Öffnungen liegen. `huelle` sind die ersten Tafeln von `aufbau`, ihre Kacheln haben dieselben
+  Nummern.
+- **Räume** (`raeume.rs`): je nach `Zweck` ein anderer Grundriss: Flur mit Treppe und Zimmern (Wohnhaus), Wohnungen links und rechts der Treppe (Stadthaus), Mittelflur (Amt, Schule, Kaserne), ein Raum bis unters Dach
+  (Kirche, Theater, Markthalle), eine offene Fläche je Geschoss (Kaufhaus, Speicher), Halle mit Toren, Tenne und Boxen (Hof), Turm mit umlaufender Treppe. Innenwände meiden Fenster, auch die eines Trakts, der bündig in der Wand des anderen steht (Villen), und die Rückwand eines Ladens steht zwischen
+  den Seitenfenstern. Trakte sind durch Türen verbunden, durch
+  Türme geht man hindurch. Tiefe Zonen eines Hochhauses (über 7,2 m) sind Wohnungen in zwei Reihen (`grundriss::wohnung`): Zimmer an den Fenstern, dahinter Diele und Küche; in eine Küche kommt man aus der eigenen Diele, nicht vom
+  Hausflur. Glasfronten teilen sich dabei an ihren Sprossen. Ein Anbau hinter einer ganzen Hauszeile hat so viele Räume, wie er braucht. Ein Erker hat die Decken des Trakts, zu dem er offen ist, auch die über dem obersten Geschoss (`bucht`). Ein Trakt, in den kein Weg führt, und ein Haus, vor dessen Türen allen ein anderes steht (zwei von fünf Ställen), bekommen eine Tür nach draußen (`Tuer::neu`); im Bild des ganzen Hauses sieht man sie
+  nur bei Schuppen, Jagdhütten und Forsthäusern, bei den anderen erst, wenn jemand nah genug für die Räume ist.
+- **Tore, die tiefer liegen als der Boden** (`Schraeg`): dahinter führt eine Rampe hinauf, so breit wie die Halle. Steht ein anderer Trakt in ihrer Front (der Mittelbau eines Hofs vor dem Stall), lässt sie dessen Breite
+  aus, denn dort ist die Tür zwischen beiden, und die Halle geht neben ihm bis zu ihren Toren weiter (`vor_toren`). Liegt das Tor eines Bauernhauses
+  im Giebel des Wohntrakts selbst, ist dahinter eine Tenne (`tenne`): ein Geschoss hoch, mit Decke, der Heuboden darüber; die Zimmer beginnen an der Wand dahinter und haben eine eigene Haustür an der Seite.
+  Balkone enden an der Wand eines Trakts, der neben ihnen vorsteht, und fehlen, wo er das Feld verdeckt: Vorher ragten sie in Hochhäusern mit Quertrakten je Geschoss ein Stück in ein Zimmer. Der Bühnenturm eines Theaters
+  beginnt dort, wo der Saal endet; ein Boden darunter hing als Streifen im Saal.
+  Eine Tür, die ein Trakt nachträglich bekommt, führt in den Flur oder in die Küche: Läge dahinter ein Schlafzimmer oder Bad, tauscht der Raum mit der Küche (`empfang`). Beim Winzer steht das Kelterhaus neben dem Hoftrakt, nicht
+  dahinter, sein Tor sieht in den freien Hof (vorher war es in rund 1 650 Höfen halb verdeckt).
+- **Möbel** (`moebel.rs`): 34 Arten Kästen. Fabriken und Werkstätten haben Reihen aus Drehbänken, Pressen und Bohrwerken, Paletten daneben, Werkbänke und Regale an den Wänden, in Hallen ohne Stützen einen Laufkran unter dem Dach (er hängt an
+  den Wänden und fällt mit ihnen); Klassen Bankreihen vor der Tafel, das Pult davor; Lager Hochregale; lange Flure alle paar Schritte etwas. Was hoch hängt, hält niemanden auf. Eine Front aus Loggien (Plattenbau, Hochhaus)
+  liegt so tief im Zimmer, wie das Bild sie von außen zeigt: ihre Glaswand ist ein Stück wie die anderen (`LOGGIA`). Ein Stück bleibt nur stehen, wenn man danach noch von jeder Tür zu jeder anderen und in fast den ganzen Raum kommt (`geht`), eine Reihe nie vor einer Tür (`lichten`).
+- **Hohl und wieder zu** (`hohl.rs`): Ein ganzes Haus ist ein Klotz. Kommt jemand zu Fuß näher als 9 m oder ein Fahrzeug in den nächsten 1,5 s an ein Haus mit Toren, werden daraus Kästen: höchstens 60 neue je Takt, der Klotz
+  bleibt, bis alle da sind, dann wechselt alles in einem Takt. Sechs Sekunden nach dem Letzten ist es wieder ein Klotz, außer es steht noch etwas Bewegliches darin. Höchstens 40 zugleich, eines alle sechs Takte.
+  Ein Haus, das ein Fahrzeug einrennt, bekommt keine Möbel und Treppen als Körper, sonst hielten sie es auf; Möbel fallen mit der Decke unter ihnen weg. Nach einem Treffer entstehen nur die Kästen der Tafeln neu, an denen sich
+  etwas geändert hat (`Formen::gleich`).
+- **Auf dem, was übrig ist** (`land_boden::oberstes`, `LandBoden::bedacht`): Fallschirmlast, Schleudersitz, Zuschauerkamera, Drohnen, abstürzende Flugzeuge und die Höhe über Grund fragen nach dem Dach oder dem, was davon noch steht, und nach dem
+  Schutt. Durch ein Loch fliegt die Zuschauerkamera in die Räume und sieht dort dasselbe wie jemand zu Fuß.
+- **Tore**: ein Tor nimmt sein Bild mit, wenn es aufgeht. Steht ein anderes Haus dicht davor, bleibt es zu, und das Haus bekommt eine eigene Tür.
+- **Türen** (`betreten.rs`): zu sind sie Körper, in Bewegung keine (sie schieben niemanden). E öffnet und schließt, zwei Flügel zusammen; wer in der Öffnung steht, hält sie auf. Vor einem Fahrzeug im Schritttempo (unter 5 m/s)
+  geht ein Tor von selbst hoch, ein schnelleres fährt es ein. Offene Blätter sind auch für die Wanne kein Hindernis (`Zerstoerung::offen_tueren`), eingefahrene und zerschossene bleiben weg.
+  Zu hören sind sie wie die Werkstatttür in der Stadt, Tore tiefer und lauter (`LautArt::Haustuer`).
+- **Treppen** sind Schrägen; steiler als 38° sind sie Stufen, denn eine Figur steht nur auf Flächen bis 40°. Zwischen zwei Läufen nebeneinander steht eine Wange (`aufbau::wangen`), sonst fängt sich ein Fuß
+  an den Stufen daneben. An den Kanten von Schräge und Deckenloch blieb sie hängen, das ist im Controller behoben
+  ([PHYSICS.md](PHYSICS.md#schräge-kanten-auf-einem-hang-spiel-2-häuser)).
+- **Vor den Wänden** (`davor.rs`): Auffahrten vor Toren und Laderampen sind jetzt immer Körper (bisher nur im Bild, Räder sanken bis zu einem halben Meter ein). Liegt die Schwelle einer Tür mehr als 29 cm über dem Boden, kommt
+  man über Stufen hinauf; an einer Laderampe stehen sie an einem Ende. Das Bild zeigt sie (`haeuser/tueren.rs`, `stufen`): die an Laderampen und vor Schuppen immer, die vor den übrigen Türen mit den Räumen.
+- **Kamera**: in Räumen unter 3 m Höhe ist ihr Arm höchstens 1,6 m lang (`kamera::ZIMMER`).
+- **Gemessen** in drei Ländern (Samen 1929, 1912, 7): 1106 Häuser aller Arten, 22 Stunden Weg der Figur, 1100 betreten, 20 061 von 20 070 Räumen erreicht, durch 1279 von 1289 Türen wieder hinaus (sonst parkt meist etwas davor).
+  200 Häuser nacheinander: höchstens 40 zugleich offen, rund 8000 Kästen, danach so viele Körper wie in einem frischen Spiel. Beim Rennen durch die dichteste Stadt kosten Land und Figur je Takt 0,05 statt 0,04 ms, höchstens 2,7;
+  wer gleich in einem sehr großen Haus steht (Laden eines Spielstands), zahlt es in einem Takt (15 bis 70 ms), wer hingeht, verteilt über viele.
+- **Kein Inneres** haben Häuser, die offen oder voll sind (`betreten::kann`): Kran, Stadion, Parkhaus, Bahnsteigdach, Silo, Tank, Schlot, Kühlturm, Windrad, Sendemast, dazu Ruinen und Rohbauten.
+- **Prüfen**: `--test landstrich --teil aufbau` (ohne Physik: durch 120 Häuser jeder Art, jeder Raum), `--teil betreten` oder einzeln `hinein|taste|hallen|zweihundert|strassen` (`t_betreten.rs`, `t_hallen.rs`; mit Physik).
+  `--haus ORT/NR`, `--art KIND`, `--je N` wählen aus. Grundrisse ansehen: `--hausbild DIR --aufgeschnitten KIND,..|alle [--stock N] [--wege]`.
+
+### Gefecht um eine Stadt: Artillerie fährt vor und schießt (26.12.2026)
+
+`game2_core/feuerauftrag.rs` (Aufträge, Fahren, Schießen, Flugzeuge), `zerstoerung/raffer.rs` (Wochen auf einmal), `src/feuerkarte.rs` (die Karte), `militaer.rs` (die Wahl). Haubitzen beider Seiten fahren über Straßen und
+Feldwege in eine Feuerstellung, schießen im hohen Bogen auf ein Gebiet, wechseln die Stellung, laden anderswo nach. Es sind Spielregeln: keine Schießverfahren, keine Tabellen; Bewohner gibt es nicht, niemand kommt zu Schaden.
+
+**Im Spiel**
+- **Gefecht um eine Stadt**: Militär → Landstrich → Standort „Gefecht um eine Stadt". Zwei Geschütze jeder Seite stehen schon im Feld und richten sofort, die übrigen fahren vor; die erste Granate schlägt nach 20 bis 25 s ein. Die eine Seite hat fünf
+  selbstfahrende und bis zu zwei gezogene Haubitzen, die andere fünf selbstfahrende, jede dazu ein Flugzeug mit Bomben; alles geschieht von selbst und ohne Ende. Darunter zwei Zeilen statt des Fahrzeugs: „Die Stadt" („Noch unversehrt", „Seit Tagen
+  umkämpft": 3 000 Einschläge vorher, „Seit Wochen umkämpft": 20 000) und „Startplatz" (unten). Ein Hinweis auf die Karte steht die ersten 15 s im Bild.
+- **Startplatz** (`startplatz.rs`; `Wahl::start`): **Mitten in der Stadt** (Vorgabe): auf einem Gehweg mit Häusern auf beiden Seiten, ohne Schutt, nicht unter einem Baum, auch keinem gefallenen, mindestens 120 m neben den ersten Zielstellen
+  (`Feuerauftrag::zielstellen`), Blick die Straße entlang; nach 90 Schuss wandert das Feuer weiter, auch dorthin. **Am Stadtrand**: auf offenem Feld ohne hohe Frucht, 80 bis 250 m vor den ersten Häusern, 150 m außerhalb der beschossenen Kreise, nichts über
+  Augenhöhe in den ersten 30 m. Zeigt kein Feld genug Stadt (`GENUG`: Häuser 6 %, beschädigte 3,5 % des Bildes), beginnt man auf dem Gehweg der letzten Straße, 97 % der Häuser voraus (94, 88, wenn dort zu wenig zu sehen ist: `AUSSEN`, `STRASSE`: Häuser 24 %, ausgebrannte und eingestürzte 13 % des Bildes), Blick hinein; so ist es bei den meisten Städten. **Bei den Geschützen**:
+  am Ende der eigenen Reihe, die Stadt ist einige Kilometer weit weg.
+  Gemessen wird das Bild selbst (`schau`): 62° hoch, 16:9, Spalte für Spalte vom Auge in die Ferne, was näher steht, verdeckt, was dahinter ist; gezählt wird, wie viel davon heile, löchrige und zerstörte Häuser füllen. Zerstörte zählen sechsfach, gegen die Sonne
+  zählt ein Blick weniger, ein Hang etwas mehr. Die Höhen kommen aus Quadraten (`Umsicht`: Boden, Feldfrucht, Dächer oder was davon steht, Kronen): alle Plätze grob, die besten 200 fein, das Ergebnis mit den Höhen des Landes selbst (`genau_an`). Das kostet
+  0,1 bis 0,5 s auf allen Kernen und gibt auf einem Kern denselben Platz. Beschädigte Häuser zählen mehr, darum kann der Platz nach Wochen ein anderer sein als vorher. Gibt es keinen, steht man bei den Geschützen.
+  Der Ladeschirm bleibt, bis die beschädigten Häuser im Umkreis von 140 m im Bild stehen (`Szene::stadt_steht`; was weiter weg ist, kommt beim Spielen nach; gemessen 3 bis 20 s), höchstens 60 s wie sonst auch; die Zeit im Spiel läuft solange nicht. Sonst sähe man zuerst heile Häuser, die
+  eins nach dem anderen zerfallen.
+- **Feuer anfordern**: M (im Landstrich, außerhalb des Übungsplatzes; dort zweimal M) öffnet die Landkarte, der Mauszeiger ist frei. Klick auf eine Stelle, dann „Wenig" (2 Geschütze, 12 Schuss, 120 m) oder „Viel" (bis 6, 72 Schuss,
+  280 m), auch mit 1 und 2; Rechtsklick nimmt das Ziel weg. N nimmt die nächste Stadt, noch einmal die danach: So geht es auch im Flug, wo der Zeiger beim Steuern bleibt. Geschütze der eigenen Seite, die von ihrem Platz aus
+  hinreichen, schießen sofort; die anderen kommen 1 bis 3 km hinter dem Feld auf die Straße, nie vor den Augen des Spielers, und fahren vor. Der Funk sagt, wenn sie losfahren, wenn die erste Salve fliegt, wenn alles verschossen ist.
+  Laufende Aufträge stehen als rote Ringe auf der Karte, mit dem, was die Geschütze gerade tun. Geht es nicht, steht da warum.
+
+**Regeln**
+- **Stellung**: ein ebenes, freies Feld 2,5 bis 4,3 km vor dem Ziel auf der eigenen Seite, nicht in einem Ort, nicht in Mais, Sonnenblumen, Raps oder Roggen (nur wenn sonst nichts zu finden ist), nie in Wein, Hopfen, Obst, bis zu sieben Plätze mit 48 m Abstand, ein Nebenweg 16 bis 190 m dahinter. Gesucht wird mit Würfen aus der Nummer des Auftrags,
+  im Spiel mit einem kleinen Vorrat je Takt (`ARBEIT`); ein Feld, zu dem der Weg weit außen herum führt, zählt erst, wenn sich kein näheres findet (`UMWEG`). Nach Bäumen auf dem Weg fragt jeder Schritt nur 20 m weit: `Landstrich::staemme` rechnet einen Kasten jedes Mal neu, ein ganzer Weg auf einmal kostete
+  25 bis 40 ms.
+- **Weg** (`Netz`): die Straßen im Umkreis von 7 km als `panzer_ki::Strassen`, dazu, was eine Straße teurer macht (`Strassen::verteuern`): Feldwege etwas, Schutt und Krater viel (`belag` liest `Auflage`, wenn sich dort etwas ändert,
+  zwölf Straßen je Viertelsekunde). Darum fahren sie um verschüttete Straßen herum. Autobahnen und Waldwege nimmt niemand.
+- **Fahren** (`Dienst::fahren`): Kurven, Abstand in der Kolonne, langsam über Brücken und Feld, um den Spieler zu Fuß herum. Wer feststeckt, setzt zurück, nimmt dann eine andere Straße; hilft auch das nicht und der Spieler ist über 350 m weg, wird er weitergesetzt.
+- **Schießen**: 14 bis 20 Schuss je Stellung, die erste Salve gemeinsam. Gerichtet wird höchstens so steil, wie der eigene Turm es zulässt (`Panzer::bogen` fragt jetzt `Bauart::frei`; vorher blieben drei der sechs Arten
+  ewig beim Richten). Alle zielen auf dieselben drei Stellen im Gebiet und nach 90 Schuss auf andere, wo am meisten steht; die Streuung wächst mit der Entfernung. Was die Artillerie trifft,
+  weckt keine geparkten Mannschaften (`Artillerie::schiesst`).
+- **Flugzeuge** (`Bomber`): im Flug wie die Zieldarstellung (`werfer::Zielflug`), vier freifallende Bomben je Überflug, jedes Mal eine andere Linie; aufmunitioniert wird beim Wenden. Sie starten und landen nicht, zerstörte Bahnen
+  stören sie deshalb nicht.
+- **Wochen auf einmal** (`raffen`): Das Land wird in Quadrate von 128 m geteilt, jedes rechnet seine Einschläge für sich auf einem Kern, jeder bis zur Ruhe; dann werden die Quadrate zusammengelegt (je Kachel das Schlimmere, Schutt
+  addiert), und was zwei Quadrate trafen, wird noch einmal auf Halt geprüft. Danach fallen Bäume, Mauern, Zäune, Laternen, entstehen Krater, brennen Autos aus (`Spiel::umkaempft`). Was brannte, ist aus.
+- **Ohne Auftrag** tut nichts davon etwas (`Artillerie::ruht`). Neu auch ohne Auftrag: Eine Explosion weit weg von allen fällt jetzt auch die Bäume dort und trifft die Autos (vorher nur, wo gerade Boden gebaut war), und das Bild
+  bekommt jeden gefallenen Baum mindestens 8 s lang gesagt, auch wenn es mehr als 400 sind.
+- **Zahlen** (vier Länder, der Rechner war nebenbei belegt; je Takt der schnellste von bis zu vier gleichen Läufen): 24 Städte mit je fünf Haubitzen, 12 Minuten: 265-mal in Stellung, viermal weitergesetzt, 3 384 von 3 384 Einschlägen
+  im Gebiet, die erste Granate meist nach 150 bis 230 s, einmal nach 529 s. 218 von 224 Stadtseiten haben Platz für vier Geschütze. Gefecht beider Seiten: 484 bis 527 Einschläge in 14 Minuten; ein Takt mit allem kostet
+  0,6 bis 0,7 ms im Mittel, 1,8 ms bei 99 %, 2,9 ms bei 99,9 %, der längste 4,7 bis 6,6 ms (die erste Granate in einer Kirche; ein Bodenstück, das hereinkommt). 20 000 Einschläge vorher: 3,5 bis 7,5 s, 3 bis 4 MB, von 2 323 Häusern
+  sind dann 175 fast heil, 315 durchlöchert, 1 375 ausgebrannt, 220 Stümpfe. Zwei Stunden Gefecht danach: der Prozess wächst von 919 auf 931 MB, ein Takt kostet am Ende so viel wie am Anfang.
+- **Bilder** (1929, die dichte Stadt nach 20 000 Einschlägen, 204 Fahrzeuge; zwei andere Läufe teilten sich Rechner und Karte, darum nur als Anhalt): ohne Gefecht 30,4 ms je Bild samt Schritt im Median, im Gefecht 35,2 ms, bei 99 % 64 und
+  189 ms, das längste 95 und 322 ms. Das Ziel „kein Bild über 25 ms" ist damit nicht gezeigt; es braucht eine Messung auf freiem Rechner. In den längsten Bildern wartet das Spiel vor allem auf die Karte (200 bis 250 ms, während die eigene
+  Zeit der Karte höchstens 73 ms war) und setzt Fahrzeuge (bis 103 ms). Karte 10,9 und 11,5 ms im Median. Der Schritt: 5,3 und 6,9 ms im Mittel, in einem früheren Lauf 6,35 und 6,56 ms. Speicher der Karte 4 660 und 4 679 MB.
+- **Prüfen**: `--test landstrich --teil feuerauftrag` oder einzeln `stellungen|vorfahren|raffer|anfordern|startplatz|stadtgefecht` (`t_feuerauftrag.rs`; `--spur` schreibt mit, wo jeder fährt, `--stadt N` nur eine Stadt, `--uhren` woraus die längsten Takte bestehen, `--laeufe N` je Takt der schnellste von N gleichen Läufen), im Fenster `tests/munster/gefecht.uis`.
+  Bilder: `--landstrich-bilder DIR --landstrich 1929 --nur gefecht_start|gefecht_stufen|gefecht_stunde|gefecht_messen` (`t_gefecht_bilder.rs`): dieselben Orte vor dem Gefecht und nach 200, 2 000, 20 000 Einschlägen, eine Stunde Gefecht, was Takt und Bild kosten. `gefecht_start` zeigt den ersten Blick von jedem Startplatz; `--stand heil|tage|wochen` lädt nur diesen Stand.
+
+### Schutt und Krater im Bild (26.12.2026)
+
+Der Nutzer: überall Schutt, der sich wie echter Schutt um das Haus legt, und Löcher auch in Beton, in die man hineinfahren kann. Alles hier folgt aus der Schicht der Regeln (`Auflage`, `kraters`); das Bild rechnet keine eigene Höhe.
+
+- **Der Weg** (`bild_land/erde.rs`): Das Spiel gibt `Zerstoerung::boden_bild()` heraus, `Erdwerk` macht daraus im Hintergrund einen `Stand` (Höhe, Art, Krater, eine Nummer je Kachel). Gelände, Karte, Schuttnetz und Straßenlöcher
+  lesen denselben `Stand`, deshalb wechseln sie zusammen. Zwischen zwei Kratern bleibt keine Wand von einem Meter stehen (`SPITZE`). Im Krater geht das Gelände selbst hinunter; unter Schutt bleibt es, wo es war, darauf liegt das Netz.
+  Schaden kennen nur die drei feinsten Stufen des Geländes (bis 500 m); Geändertes fragt es dort in Portionen neu, das Nächste zuerst (`HOEHEN`, einige Millisekunden je Bild). Die Karte erfährt jede Änderung einmal, Fernes
+  einmal je Sekunde. So kostet das Heranfliegen an eine zerstörte Stadt nichts extra: Was nah wird, steht schon auf der Karte, und das Gelände liest es, wenn sein Fenster dort ankommt.
+- **Schutt** (`schuttnetz.rs`): je 32 m ein Netz über der Schicht, bis 74 m im halben Meter, bis 215 m im Meter, dahinter grob, ab 540 m nur noch die Karte. Die Punkte sitzen neben dem Raster, die Oberfläche ist unruhig und
+  geht am Rand unter den Boden: kein gerader Rand. Darauf bis 86 m einzelne Stücke, höchstens 6 000: Ziegel, Mauerstücke, Platten, Balken, Eisen, Asphaltschollen, Pflastersteine, Erdklumpen, je nachdem, was dort fiel; Kleines
+  nur bis 48 m. Stoffe und Stücke sind dieselben wie in den Häusern (`haeuser/schutt.rs`): Drinnen und was aus den Lücken quillt, gehört dem Haus, draußen liegt dieses Netz.
+- **Staub und Auswurf**: vier Dichten, deren Grenzen Höhenlinien sind, nicht Rasterzellen (`schleier`). Der Auswurf trägt Klumpen und Relief der Kratererde am selben Ort; nahe am Auge liegt er auch auf Wiesen und Feldern.
+  Bis 11 m rechnet er im Viertelmeter, aber nur, wo etwas anfängt oder aufhört; wo Schotter und Erde aufeinandertreffen, fransen die Dreiecke des Netzes aus (`dreiecke`), ebenso der Rand befestigter Höfe (`hof`). Steile Dreiecke haben ihr Bild von der Seite (`schuttstoffe::seite`), sonst stünden dort lange Streifen.
+- **Kein Rand geht verloren**: Das Spiel behält 24 000 Krater (`schutt::KRATER`), und wenn es mehr werden, gehen von den 2 000 ältesten die kleinsten zuerst; das Bild nimmt nur, was nah ist (`erde.rs` `Korb`, nach Quadraten).
+- **Löcher in Belägen** (`krater_land.rs`): Dreiecke von Straßen und befestigten Höfen über einem Krater fallen im selben Bild heraus (`Renderer::blank_indices`), ein Flicken je Achtelkilometer bringt den Rest zurück, geschnitten an
+  einer gebrochenen Linie. An ihr steht die Bruchkante mit ihren Schichten: Asphalt auf Schotter, Pflaster in Sand, Beton mit Eisen, Platten, darunter ein Streifen Erde bis in die Kraterwand. Markierungen und Bordsteine enden
+  dort. Auch auf Startbahnen und Höfen des Landes. Grobe und feine Dreiecke eines Flickens haben an gemeinsamen Kanten dieselben Ecken (`mit_nachbarn`): keine Haarrisse.
+  Jenseits von 230 m geht der Schnitt in halben Metern, die Bruchkante ist dort eine Fläche (`GROB`); Kanten und Erde haben 16 Byte je Ecke (`kaputt::kompakt`), sonst reichte eine Karte mit 8 GB nach 20 000 Einschlägen nicht.
+  Ein Straßennetz verliert Dreiecke nur paarweise; was nicht beieinander liegt, bekommt schon beim Bauen einen leeren Partner (`paarweise`).
+- **Was dort stand**: In drei Handbreit Schutt oder einem Loch liegen Zäune, Lampen, Schilder, Bänke; mitten in einem Loch ist nichts mehr da, auch keine Container, Stapel, Buden (`schaden::im_loch`, Körper und Bild). Bäume
+  verlieren die Krone (`stuempfe.rs`). Autos tief im Schutt sind begraben. Becken, Masten und Türme bleiben.
+- **Bäume, die Beschuss abbekamen** (`stuempfe.rs`): Alles, was nicht mehr heil ist, steht dort und sonst nirgends, in Feldern von 64 m. Versengte sind dasselbe Modell in Braun, Kahle haben eigene Modelle mit Ästen und dürren Zweigen
+  (`KahlHoch`, `KahlBreit`, `KahlKlein`; Nadelbäume `TotNadel`), Stämme die Rinde ihrer Art und Splitter am Bruch. Kahle und Versengte haben ihr Bild für die Ferne wie jeder Baum (einzelne bis 5 km), Stämme sieht man bis
+  420 m. Waldstücke, von denen zwei Fünftel der Bäume kein Laub mehr haben, wechseln den Ton (`Waldung::ton`): Ein beschossener Wald ist auch aus 2 km braun. Die drei Modelle kosten 9 MB; ohne Schaden bleibt alles nach
+  einem Vergleich stehen. Einen Teil eines Bauplans aus `FAMILIE` darf man nicht ungleich strecken: Welcher Stoff es ist, sagt die Länge der Normalen, und halbe Stämme waren aus blauem Blech.
+- **Aus der Ferne**: Die Karte des Bodens malt Schutt, Staub, Auswurf, Kratergrund und statt der Dächer Ruinen (`karte/truemmer.rs`); das Fernnetz eines Quadratkilometers wird nach zwölf neuen Ruinen oder 20 s neu gebaut, höchstens
+  eines je Sekunde (`umbau.rs`). Auf der Landkarte (M) und der kleinen Karte sind zerstörte Viertel dunkel. Damit man eine umkämpfte Stadt aus 3 km erkennt und 30 % anders aussehen als 80 %: Ausgebrannte sind innen schwarz, zwei von dreien
+  haben rußige Wände (`feuer::russig`, Spalte 7 der Palette), alles ohne Dach staubige; im Fernnetz haben Ruinen gezackte Mauern und einen hellen Kranz Schutt, auf der Karte liegt heller Staub 13 m weit. Bäume dicht an Ausgebranntem und
+  Eingestürztem haben keine Krone mehr (`LandBoden::sengen`, auch für die Körper).
+- **Rauch** steht bis 10,5 km: höchstens zwölf Säulen, die mit der Entfernung auseinanderrücken; jede steht dann für die Brände um sie herum und ist entsprechend größer. Ab 700 m besteht sie aus bis zu fünf Stücken übereinander, jedes
+  beginnt, wo der Rauch des unteren nach seinem halben Leben ist (`nebel::zieht`), größer, grauer, dünner (`haeuser/feuer.rs`). Ein einziges großes `Effect::Pyre` wird breit, aber kaum höher, und sah aus wie ein Ballen.
+- **Ohne Schaden** kehrt alles nach einem Vergleich um. Nur die Stoffe des Schutts liegen immer auf der Karte: Erst beim ersten Treffer geladen, hielten sie das Bild eine Sekunde auf.
+- **Ein getroffenes Haus** verschwindet aus dem Netz seines Quadrats. Weil dieses ferne Schatten wirft, ging die Szene danach über alle 830 000 Instanzen (50 ms); jetzt meldet `herausnehmen` die eine Instanz des Netzes als geändert, dann sieht sie nur diese an.
+- **Gemessen** (RTX 2070 SUPER, 1280 × 720, Startwert 1912; andere Programme liefen mit; Millisekunden vor der Karte: Median, 99 %, längstes Bild): ein Gang über heile Straßen 4,0, 7,7, 9,1, durch die Trümmer (die Hälfte der Häuser im Umkreis
+  von 300 m) 4,1, 8,9, 11,2; still 4,0, 5,9, 6,3, unter Beschuss 7,9, 16,2, 31,7 (3 von 1 200 Bildern über 25 ms, in jedem ein anderer Abschnitt, der sonst 1 ms braucht; in einem früheren Lauf keines). Vorher waren es still 10,6, 71,2, 98,4 und unter
+  Beschuss 13,4, 69,3, 130,9. Den Unterschied machen Fahrzeuge, die stehen (`bild_panzer::Eins::steht_da` lässt sie, wo sie sind; sonst kostete jedes Teil jedes geparkten Panzers in jedem Bild 5 bis 6 ms, wie weit weg er auch stand), und das Gelände, das
+  beschossenen Boden in Portionen neu fragt. Grafikkarte über der Stadt 8,1 bis 8,9 ms aus 300 m, 6,6 bis 7,0 ms aus 800 m, 4,7 bis 4,9 ms aus 3 km. Offen: Im schnellen Flug
+  über eine Stadt mit 2 200 Ruinen bleiben einzelne lange Bilder (100 m/s: 13,9, 27,0, 40,3, 30 von 1 800 über 25 ms; 230 m/s: 13,1, 29,4, 49,8, 57 von 1 800; über der heilen Stadt mit 100 m/s 6,1, 14,6, 33,3, eines).
+- **Speicher**: Ohne Schaden 21 MB mehr Texturen. Beim Gang durch Trümmer bleibt das Netzbecken bei 1,9 GB, im schnellen Flug (100 und 230 m/s) über eine Stadt mit 2 200 Ruinen wächst es einmal um ein Achtel auf 2,1 GB, die Karte hat dann 5,0 GB belegt.
+  Bilder mit `--landstrich-bilder` laden alles auf einmal; auch dort wächst ein volles Becken jetzt um ein Achtel (`bild_land::raum`), statt sich auf 3,7 GB zu verdoppeln.
+- **Rauschen**: `aufbau::rauschen` war nördlich von z = -10 650 falsch, Krater waren dort Quadrate; das prüft jetzt `schutt` im ganzen Land.
+- **Prüfen**: `--test landstrich --teil schutt` (sucht sich seine Orte in jedem Land, `--boden-samen 4`: Krater rund im ganzen Land; das Netz liegt auf dem Boden der Körper; um die Krater schaut kein bloßes Gelände durch; keine Straße hängt über einem Loch; Karte und Fernnetz zeigen die Ruinen; Geländewagen und Panzer kommen über
+  Schuttkegel und durch Krater). Ansehen: `--hausbild DIR --beschuss 0.5,200` (Anteil der Häuser, Umkreis) oder `--beschuss beton|autobahn|landstrasse|acker|wiese` (fünf Krater in einer Reihe), im Spiel
+  `--landstrich-bilder DIR --truemmer` (`--brennt 60`: eine Minute nach dem Beschuss, es brennt noch; `--zeiten abend,nacht`: dieselben Bilder auch dann), mit `--salve` die Zeit jedes Bildes und was darin die längste brauchte (`--phasen Gang,Kamera,Jet,Ruhe,Beschuss,danach,Truemmergang,Truemmerkamera,Truemmerjet`: diese Abschnitte, `--weit`, `--anteil`: wie weit und wie sehr zerstört);
+  `--nur gefecht_stufen --stufen 3000,20000` (dazu Bäume neben den Ruinen; `--ohne-splitter`: wie es ohne ihren Schaden aussah), `--nur gefecht_wald` ein Wald vor und nach 90 Granaten aus 2 000, 1 100, 300, 60 m und von innen;
+  `--teil schweben` (`t_schweben.rs`): 160 beschädigte Häuser einer Stadt nach 20 000 Einschlägen in allen fünf Stufen, gezählt werden Stücke ohne Verbindung zum Boden, Leisten, die mit einem Ende mehr als 2,5 m ins Leere ragen, und Blicke, die eine Fläche von hinten treffen
+  (`--ohne-innenseiten`: wie es vorher war; `--nur 33/325 --spur` oder `--enden`). Damit nichts ragt: Eine Fläche, die weit über die Tafel an ihrer Mitte hinausreicht (Rinne, Gesims), wird dort zerschnitten, und jedes Stück gehört zu dem,
+  woran es liegt (`schnitt::aufteilen`); Balken unter einem Boden gehen mit ihm. Gleiche Ecken eines beschädigten Hauses sind eine (`zellen::schweissen`, ein Sechstel weniger Punkte auf der Karte). `--teil reste` (`t_reste.rs`): kein Bau ist nach zwei Treffern im Inneren heil, auch keine Ruine und kein Rohbau; kein Ding, kein Zaunstück steht heil neben einem Einschlag;
+  kein Loch ohne seinen Krater; der Zustand vor dem Spiel und die Wochen Beschuss sind zweimal gleich.
+  `--teil schutt --karte-bild DIR` malt die Landkarte (M) mit einer zerstörten Stadt; `--ohne-schutt` lässt den Schaden am Boden weg, zum Messen.
 
 ### Stehengelassene Fahrzeuge und was sonst nachgibt (24.12.2026)
 
 Das Land ist geräumt; in keinem Auto sitzt jemand. `game2_core/autos.rs` (Spiel), `bild_land/autos/` (Bild), `content/fahrzeuge/ziv_*.jfs` (Modelle).
 
-- **18 Arten** (`Wagenart`): Kleinwagen, Kompakter, Limousine, Kombi, Geländewagen, Van, Pickup, Lieferwagen, Kastenwagen, Koffer-Lastwagen, Pritsche, Stadtbus, Reisebus, Schlepper, Bagger, Motorrad,
-  Wohnwagen, Ackerwagen; erfunden, ohne Marken, die Schilder leer. `ziv_bau.jfs` baut einen Wagen aus einer Tabelle (Umriss, Seitenlinie, Säulen, Lampen) in drei Stufen; was keine Autoform hat, sagt es
-  mit `eigen` selbst. Drei Familien, damit eine Straße nicht aus einem Auto besteht: rund mit runden Augen (Kleinwagen), alt und kantig mit eckigen Doppellampen (Limousine und Kombi, `ziv_kantig.jfs`),
-  neu und geschliffen (Kompakter, Geländewagen, Van). Vierzehn Lacke, die Hälfte grau, schwarz, weiß; Schmutz steigt von unten auf. Gebacken wird mit der Munster-Welt (`modelle_munster.txt`, Namen `zivil_*`); fehlen sie dort, stehen die
-  alten einfachen Modelle da. `--zivil ORDNER`: Modelle von woanders.
+- **59 Arten** (`Wagenart`), davon hier die 23 der Straße: Kleinwagen, Kompakter, Limousine, Kombi, Geländewagen, Van, Hochdachkombi, Sportwagen, Oldtimer, Taxi, Streifenwagen (ohne Hoheitszeichen), Pickup, Lieferwagen, Kastenwagen,
+  Pritsche; dazu Koffer-Lastwagen, Stadtbus, Reisebus, Schlepper, Bagger, Motorrad, Wohnwagen, Ackerwagen. Erfunden, ohne Marken; auf den Schildern stehen Zeichen, die es nirgends gibt.
+- **Die ersten fünfzehn** sind je eine Tabelle, aus der `ziv_wagen.jfs` alles baut (`content/fahrzeuge/FAHRZEUG.md`, „Zivile Wagen“): Bleche mit Fugen und Sicken, Lampen mit Topf, Linse und Glas, Räder mit
+  Profil und Bremse, ein Innenraum für den Blick des Fahrers, Achsen und Motor. Fünf Stufen (nah 26 000 bis 33 500 Dreiecke, dann 4 000, 1 000, 500, 90) und das ausgebrannte Wrack in zweien. Türen, Haube,
+  Klappe, Räder, Lenkrad, Zeiger und Lampen sind eigene Teile; was man zum Fahren wissen muss, gibt `Wagenart::texte()`. Die übrigen Arten stehen im nächsten Abschnitt.
+- **Farben** (`autos/stoffe.rs`): vierzehn Lacke, je gepflegt oder verwittert (Staub über dem Schweller, matter Lack, kleine Rostblasen unten, Kratzer). Sieben von zehn sind silbern, grau, schwarz oder weiß, drei
+  von zehn verwittert (auf den Dörfern vier), Kastenwagen meist weiß. Alles Kleine (Felgen, Uhren, Waben, Lampen, Schilder) teilt sich ein Bild (`tafel.rs`). Gebacken wird mit der Munster-Welt
+  (`modelle_munster.txt`, Namen `zivil_*`); fehlen sie dort, stehen die alten einfachen Modelle da. `--zivil ORDNER`: Modelle von woanders.
 - **Wo welche stehen**: `autos::von_ding` macht aus `Ding` Art und Farbe (in Städten andere als in Dörfern), gleich für Körper und Bild. Große Fahrzeuge stellt `landstrich/abgestellt.rs` als letzten Schritt
   dazu, mit eigenem Würfel, ohne an den Orten etwas zu ändern: Lastwagen mit dem Heck an Hallen und Lagern, Reisebusse vor Bahnhof, Hotel, Stadion, Stadtbusse an Haltestellen breiter Straßen, Anhänger hinter
   Schleppern, Bagger neben Baukränen und auf dem **Standstreifen der Autobahnen**, was nicht weiterkam (`ist_streifen`: jede Gruppe ein Ort für sich). Rastplätze gibt es im Land nicht.
 - **Zustand** (`Delle`): 6 × 16 Felder mit der Höhe des Blechs, wohin es mitging, bis zu 6 Stöße, Reifen, Scheiben, Brand. Das rechnet das Spiel, auf jedem Rechner gleich. Das Bild leitet die Form daraus ab
-  (`knautsch.rs`: Dach und Falten, Türen gehen auf, die Haube wölbt sich, Krümel und Teile liegen) und verformt je Bild höchstens einen nahen Wagen (rund 2 ms). Alle Arten zusammen: 9 MB
-  Netze auf der Karte, 22 MB zum Verformen im Hauptspeicher; im vollsten Stadtkern kosten sie 0,1 bis 0,25 ms der Grafikkarte bei 1920 × 1080 (`--nur autos_kosten`: mit und ohne im selben Lauf).
+  (`knautsch.rs`: Dach und Falten, Türen gehen auf, die Haube wölbt sich, Krümel und Teile liegen) und verformt je Bild höchstens einen nahen Wagen (im Mittel 2,5 ms). Alle 59 Arten zusammen: 94 MB
+  Netze und 57 MB Bilder auf der Karte, 123 MB zum Verformen im Hauptspeicher (gepackt, `packen.rs`; die ersten 23 allein: 27, 34 und 67 MB); im vollsten Stadtkern kosten die Autos 0,2 bis 0,35 ms der Grafikkarte bei 1920 × 1080 (`--nur autos_kosten`: mit und ohne im selben Lauf).
 - **Darüberfahren**: Ketten ab 18 t (`autos::walzt`) drücken nieder, was unter Bug, Kette und Wanne liegt; dabei hebt es den Bug, und jeder gestauchte Kubikmeter kostet Fahrt (`Stell`, `Mass::kostet`,
   probieren mit `--test autos --stell ..`). Ein Leopard behält quer über einen Kleinwagen bei 40 km/h 58 %, über einen Kastenwagen 44 %; aus dem Stand klettert er langsam. Busse und Lastwagen schiebt er nur.
   Räder schieben und beulen; ein Wolf bleibt hängen. Der Rest unter 0,56 m (`FLACH`) ist Boden, auch für Räder. Vor einer Wand steigt niemand auf: Wer mindestens dreimal so schwer ist und auf dem Wagen
@@ -7316,8 +7640,70 @@ Das Land ist geräumt; in keinem Auto sitzt jemand. `game2_core/autos.rs` (Spiel
 - **Dinge der Flur** (`landstrich/flurdinge.rs`, wieder eine Antwort für Bild und Spiel): Weidezaun 2,5 kJ je Stück, Tor 9, Hochsitz 16, Ballen 22 (`flur_haelt`). Umgelegt oder platt zeichnet sie
   `wald/kleines.rs`.
 - **Bild und Ton**: Glaskrümel, Staub, Flammen und Rauch (`bild_autowolken.rs`), eigene Klänge für Blech und Glas, der Blick nickt beim Aufprall einmal (`Panzer::anstoss`).
-- **Prüfen**: `--test autos` (Ebene, ohne Land), `--test landstrich --teil autos`; Bilder `--autos-bilder ORDNER [--nur bogen,film,wracks,stufen] [--art kompakt,..]` (kleine Bank, ohne Welt) und
+- **Prüfen**: `--test autos` (Ebene, ohne Land; am Modell: `--teil fahren`: aus dem Auge des Fahrers kein Loch, `--teil felgen`: nichts steht vor einer Felge), `--test landstrich --teil autos`; Bilder `--autos-bilder ORDNER [--nur bogen,film,wracks,stufen] [--art kompakt,..]` (kleine Bank, ohne Welt) und
   `--landstrich-bilder ORDNER --nur autos_strasse,autos_film_0,autos_zaun_mauer,..` (`t_autoland.rs`).
+
+### Boote, Lastwagen, Maschinen, Bahn (25.12.2026)
+
+Dieselbe Bauweise wie bei den Autos (`content/fahrzeuge/FAHRZEUG.md`, „Lastwagen, Busse, Maschinen, Boote, Bahn“): fünf Stufen, ausgebranntes Wrack, Gelenke, Tabellen zum Fahren.
+
+- **Straße**: Koffer, Kühl-, Tank-, Müllwagen, Kipper, Fahrmischer, Sattelzug, Feuerwehr, Rettungswagen (weißes Kreuz auf Grün, sonst ohne Zeichen), Autokran, Stadt- und Reisebus mit Sitzen und Fahrerplatz, Wohnmobil,
+  Wohnwagen, Anhänger, Motorrad, Fahrräder im Ständer
+  (sie stehen im Parkstreifen statt quer über den Gehweg). **Arbeit**: Gabelstapler, Bagger auf Ketten und Rädern, Radlader, Raupe, Walze, Schlepper, Mähdrescher, Ladewagen, Pflug, Egge, Container, Mulde.
+  **Wasser**: Ruder-, Motor-, Segel-, Kajütboot, Ausflugsschiff, Fischkutter, Hausboot, Frachtkahn, Fähre. **Schiene**: Rangierlok, gedeckter, offener, Kessel- und Flachwagen.
+- **Rumpf**: Lack mit Planken- und Plattenstößen, Wasserpass, Algen auf Höhe des Wassers, Unterwasserfarbe; Kiel, Scheuerleiste, Fender, Klampen, Reling, Steuer, Ruder, Motor, Plane. Boote schaukeln leicht auf ihrer
+  Stelle (`taue.rs` spannt die Taue zum Poller in jedem Bild neu).
+- **Wo Boote liegen** (`landstrich/boote.rs`): an Kais mit 16 bis 50 cm Spalt für die Fender, an Stegen, an Bojen; mit Wasser unter dem Kiel, nicht im Schilf, nicht ineinander. Seen ab 70 m Halbmesser haben an Wegen
+  Bootsstege (`OrtArt::Einzel`, „Bootssteg“), Flüsse ab 29 m Breite Frachtkähne. In den Ländern 1929, 4 und 9 liegen 1 050 bis 1 380 Boote; vorher waren es 416 (Land 1929).
+  Segelboote liegen an Seen und an Flüssen über 60 m Breite; an jedem See ab 120 m Halbmesser gibt es Stege, je rund 2 600 m Ufer einen, auch wo der nächste Weg weit ist.
+- **Wo Fahrzeuge stehen** (`landstrich/abgestellt.rs`): Löschfahrzeuge vor der Feuerwehr, Rettungswagen vor dem Krankenhaus, Tankwagen an Tankstellen, Lader in Sägewerken und Steinbrüchen, Geräte an Scheunen, Sattelzüge an
+  Hallen, Wohnmobile auf Campingplätzen, die Lok an einem Ende ihrer Wagen. Am Schluss rückt `aufraeumen` beiseite oder nimmt weg, was ineinander, in einem Haus oder im Wasser stünde (Land 1929: vorher 772 und 143
+  Fälle, jetzt keiner), dazu Gartenmöbel, Paletten und Fässer in Containern, Mulden und unter Kränen (995), Fahrzeuge in Baumstämmen (627), in Hecken und Zäunen (374)
+  und mit einer Ecke oder der Schaufel in einer Wand (71). Bagger und zweite Maschinen eines Krans stehen nur auf festem Grund,
+  nicht im Garten daneben; Autokran, Walze, Raupe auch auf den Höfen großer Hallen und Lager.
+- **Baukran, Betonmischer**: `bild_land/haeuser/baugeraet.rs` (Turm mit Fundament, Leiter, Kabine, Laufkatze, Ballast).
+- **Prüfen**: `--test landstrich --teil regeln` zählt Boote und Fahrzeuge an falscher Stelle (`boote::pruefen`, `abgestellt::pruefen`), `--teil autos`, dass alle 59 Arten vorkommen, Boote schwimmen und der Rest trocken steht;
+  `--test autos --teil fahren` liest die Tabellen von 37 Fahrzeugen. Bilder: `--landstrich-bilder ORDNER --nur gleis_0,see_0_nah,baustelle_0,rohbau_0,yard_0,steht_NAME_0,..`.
+- **Offen**: Boote und Lok kann man noch nicht fahren (ihre Maße liegen bereit).
+
+### In jedes Auto einsteigen und losfahren (25.12.2026)
+
+37 der 59 Arten haben einen Fahrerplatz (`Wagenart::texte()`). Wer neben einem davon steht, sieht denselben Hinweis wie bei den Militärfahrzeugen („In den Kombi steigen“, E) und fährt los.
+`game2_core/gefahren.rs` (Regeln, Fahren), `auflieger.rs`, `bild_land/autos/fahren.rs` (Bild), `land_fahren`-Prüfungen in `t_land_fahren.rs`.
+
+- **Ein Wagen, zwei Zustände.** Abgestellt ist er ein Eintrag in `Autos::wagen` und kostet je Takt nichts. Beim Einsteigen kommt an genau dieser Stelle ein `Panzer` ans **Ende** von `Gefecht::panzer`
+  (`Art::Zivil(Wagenart)`, Nummern nach `Art::ZAHL`; `Art::ALLE` kennt sie nicht, `Bauart::mit_zivilen` schon), mit derselben Farbe und denselben Dellen. Der Eintrag bleibt und zeigt, wie er steht
+  (`Wagen::haltung`: Räder, Lenkung, Türen, Lampen). Steht er nach dem Aussteigen 360 Takte still, ist er wieder nur ein Eintrag, an seinem neuen Platz, auch nach Wegfliegen und Wiederkommen.
+- **Türen**: Eine Fahrertür muss frei sein, sonst die andere Seite, am Bus vorn, am Motorrad links; ist alles zugestellt, sagt es das Spiel. Heraus kommt man, wo Platz ist, ins Wasser nur, wenn sonst nichts bleibt.
+  Eine Maschine, die in Paletten oder an einer Wand steht, bekommt erst eine kleinere Hülle (`eng`), bis sie frei ist, statt herausgeworfen zu werden.
+- **Fahren** auf dem Fahrwerk der Militärfahrzeuge (`fahrwerk.rs`: Federn je Rad, Bordstein, Gelände) mit eigenem Antrieb (`zivil_tick`): Gänge mit Schaltpause, Zug bis zur Leistung, Luft, Motorbremse,
+  Haftung und Rollwiderstand je Untergrund (`Untergrund`: Asphalt, Pflaster, Kopfstein, Kies, Erde, Acker, Wiese, Wald; nass bei Gewitter). Werte je Art in `fahrart`. Bergauf zieht der erste Gang nach, damit
+  auch ein Sattelzug 12 % schafft; weicher Boden hält nie mehr zurück, als die Räder dort nach der Steigung noch ziehen (das Schwerste kriecht, bleibt aber nicht liegen); im Stand hält die Bremse auf der Steigung.
+- **Der Sattelzug** hat einen Auflieger mit eigenem Körper am Drehzapfen (`auflieger.rs`: sechs Räder, bremst mit, drückt am Hang mit einem Teil des Gases nach, sonst zöge die Zugmaschine ihn auf nasser Wiese nicht); abgestellt merkt sich der Eintrag, wie er stand. **Das Motorrad** legt sich in die Kurve,
+  steht auf dem Ständer mit eingeschlagener Gabel und kippt nicht um (`zivil_aufrecht`). Gabelstapler und Mähdrescher lenken hinten, der Radlader im Knick, Bagger und Raupe mit den Ketten.
+- **Kein Rad steigt höher als seine Nabe**: Ein ziviles Rad tastet nur bis 12 cm über der Achse nach Boden (`UEBER_NABE` in `fahrwerk.rs`); vor einer Kiste oder Mülltonne bleibt der Wagen stehen, über Bordsteine und
+  flachen Schutt fährt er. Beim Motorrad gehören die Räder zur Hülle (`huelle_gefahren`), sonst stiege es daran hoch.
+- **Arbeiten**: B und Pfeiltasten wie bei den Pioniergeräten; was B dort sagt, der Titel und die Namen der Gelenke kommen von dem, was sich bewegt (`tasten::arbeit`, `arbeitsgelenk`: am Arm arbeiten,
+  Mulde kippen, Schaufel, Schild, Gabel, Schneidwerk, Hubwerk, Stützen bewegen, Trommel drehen). Die Trommel des Mischers dreht sich von selbst; mit B dreht sie der Fahrer in jede Richtung. T öffnet Heck- und Bustüren, Ladebordwand. **Licht** X, bei Dunkelheit geht es von selbst an;
+  Bremslicht, Rückfahrlicht, Blinker, Taxischild gehen mit; **Hupe** H, vier Stimmen.
+- **Schaden**: Der Stoß (`aufprall`) macht Dellen wie der Beschuss, Scheiben, Reifen und Motor gehen nach und nach kaputt, bis er steht; brennt er oder wird er überrollt, ist der Fahrer schon draußen.
+  Fahrzeuge ab 18 t drücken auch einen gefahrenen Wagen nieder.
+- **Bild**: Der nahe Wagen wird in seine Teile zerlegt (`Zerlegt`: Räder, Türen, Gelenke, Lenkrad, Zeiger, Lampen, Scheiben; 20 bis 50 Stücke, einmal 4 bis 16 ms beim Einsteigen), die Figur sitzt am Steuer.
+  Von innen sind die Scheiben klar, und die Stoffe der Kabine haben bei Tag ein eigenes schwaches Licht (`stoffe::hell`), sonst wäre sie schwarz. Scheinwerfer sind je Lampe ein starker, flacher Kegel
+  unter ihrer Höhe längs der Straße, ein breiterer und ein weiter davor: Die Fahrbahn ist von 5 bis 25 m etwa gleich hell. Steht etwas davor (`Haltung::frei`, je Takt ein Blick voraus), werden sie schwächer,
+  sonst wären Heck und Wand ein weißer Fleck; Lichter hat nur, was jemand fährt.
+- **Anzeige**: unten links wie bei den anderen, Bild von oben, Tempo, Gang, Licht, Schäden; Tasten in der Leiste (`tasten.rs`), auf dem Fahrerplatz rechts unten, damit die Uhren frei bleiben (`ecken.rs`, `unten_breit`). F1 Fahrerplatz, F3 von außen.
+  Alle Uhren haben dasselbe gemalte Blatt (bis 240 km/h, 8 000 Umdrehungen); wohin ein Zeiger im Modell zeigt, misst `Zerlegt` und dreht ihn auf die Null, Schwarz lackiertes ist von innen heller (`SCHWARZ_INNEN`).
+- **Auf einer Einfahrt abgestellt**: Vor Toren liegt der Keil der Auffahrt (`aufbau::davor`) über dem Gelände; wer dort parkt, steht mit allen Rädern darauf (`hohl::standflaeche`), nicht halb im Beton.
+- **Prüfen**: `--test gefahren` (Ebene: arten, kippen, aufprall, stufe, tueren, wechsel, arbeit, gleich, ruhe; mit `--munster` zerlegt), `--test landstrich --teil einsteigen,wagenstrasse,wagenacker,wagensteil,wagenwasser,wagenhalle,wagenschutt [--art NAME] [--ort X,Z] [--spur]`
+  (durch Tore in Garagen, Werkstätten, Hallen und Scheunen und wieder heraus; durch eine beschossene Stadt über das, was auf der Straße liegt); Der Fahrer der Prüfung weicht Abgestelltem aus (`vorbei`)
+  und schlägt nur so weit ein, wie der Bogen zu seinem Punkt braucht (ein lernendes Lenken warf den Sattelzug hin und her);
+  Bilder `--autos-bilder ORDNER --nur fahrer,dellen,gesicht,spiegel --art zivil_NAME`, im Land mit der Anzeige `--landstrich-bilder ORDNER --nur gefahren_ein,gefahren_stadt,gefahren_land,gefahren_nacht,gefahren_acker,gefahren_dellen,gefahren_halle,gefahren_hof,gefahren_schutt --art kompakt,..`.
+- **Spiegel** zeigen kein zweites Bild: Ihr Glas ist gemalt (`tafel::spiegelglas`: Himmel, Baumreihe, die Straße hinter einem), nimmt das Licht der Stunde an und ist nachts dunkel. Blankes Metall warf den
+  hellsten Himmel zurück, wohin es auch sah.
+- **Keine Marken**: Vorn und hinten sitzt eine glatte Chromplatte ohne Zeichen, das Lenkrad trägt keins. Nichts soll an einen Hersteller erinnern: keine senkrechten Chromstäbe im verchromten Rahmen,
+  kein Grün oder Blau mit gelben Felgen und gelber Haspel, keine weiße Zierlinie auf der Haube des Schleppers.
+- **Offen**: Boote, Lok, Anhänger hinter dem Schlepper (sie bleiben stehen), Mitfahrer, echte Spiegelbilder, Bergen und Verladen abgestellter ziviler Wagen.
 
 ### Wege und Wasser im Bild (23.12.2026)
 
@@ -7335,6 +7721,36 @@ Das Land ist geräumt; in keinem Auto sitzt jemand. `game2_core/autos.rs` (Spiel
 - **Kreuzungen ansehen**: `--landstrich-bilder ORDNER --landstrich SAMEN --kreuzungen [--art gross,stadt,dorf,land,ufer,bruecke,rampe,ampel,kreisel,bahn] [--je N] [--wurf W] [--sicht luft,fahrer,mensch]` (`t_strassen.rs`).
 - **Brücken** (`bruecken`): Platte, Balken, Steinbogen, Fachwerk, Stahlbogen, Schrägseil, Holz, Talbrücken. **Maße stehen einmal, in der Kiste** (`landstrich/bruecken.rs`): `Bruecke::koerper`, `stuetzen`,
   `schollen`; Bild und Körper (`land_boden.rs`) nehmen dieselben. Gesprengte haben abgebrochene Enden mit Bewehrung, liegende Schollen (auch als Körper), hängende Schienen, Absperrungen.
+- **Unter jeder Brücke läuft das Wasser durch** (Runde 3, 25.12.2026): Bett und Ufer gehen weiter, kein Damm steht darin. Über Schiffbarem sind mindestens 4,5 m frei, über anderem Wasser 2 m, über Straßen 4,7, über Gleisen 6;
+  die Straßen steigen dafür an, im Ort höchstens 5,5 von 100, wo der Platz reicht. Pfeiler stehen am Ufer, ein Boot von 3,5 m Breite und Höhe kommt durch. Neben den Widerlagern gepflasterte Böschungen, an Kais Leitern und Ringe.
+- **Der Streifen der Bahn bleibt frei** (`siedlung/bahnstreifen.rs`): Ortsstraßen kreuzen nur an Toren, möglichst quer, nicht an Kreuzungen und nicht im Bahnhof. Der Übergang hat Platten über die ganze Breite, bündig mit den
+  Schienen, eine Kante am Schotter, Haltlinie, Schranke, Kreuz. Gezählt von `landstrich/querungen.rs`, gehalten von `--test landstrich --teil querung [--boden-samen N]` (dazu fährt ein Leopard über Brücken jeder Art).
+  Bilder: `--kreuzungen --art steg,stadtsteg,bahn,bahnort`.
+- **Kurven für einen Lastwagen von 10 m** (Runde 3, 25.12.2026): Zwischen zwei Kreuzungen hat keine Straße eine Ecke. `siedlung/bogen.rs` weitet jede Kette von Punkten, bis ihr Halbmesser zur Straßenart passt (Gasse 11 m,
+  Sammelstraße 20, Hauptstraße 24, Ring 32), im Ort vor dem Bauen der Häuser und noch einmal danach; über Wasser und Schienen läuft sie gerade, davor und dahinter rund eine Fahrzeuglänge. Wo kein Platz ist, bleibt sie, wie sie
+  war, oder wird enger. Die Straßen der Region (`trassen.rs::weite_boegen`) und die Wege vom Ortsrand dorthin (`wege/anbindung.rs`) laufen durch dieselbe Rechnung. `wege/schlepp.rs` fährt jede Kurve mit einem Lastwagen ab und misst,
+  wie weit ein Hinterrad neben die Bahn gerät; `--teil querung` hält die Zahlen.
+- **Ortsränder** (`siedlung/plan.rs::rand`): Eine Stadt wächst an ihren Ausfallstraßen hinaus und bleibt dazwischen, an Hängen, an Wasser und nassen Wiesen zurück; ihre Fläche bleibt dabei die alte. `Ort::radius` reicht deshalb
+  `orte::AUSLAUF` weiter als die gedachte Größe (`Ort::gedacht`). `siedlung::pruefen::rand_streuung` sagt, wie weit ein Rand von einem Kreis entfernt ist.
+- **Fugen im Belag** (`bild_land/wege/belag.rs`): Über eine Kreuzung läuft der Belag der durchgehenden Straße (`Wegenetz::belag`). Wer mit Pflaster auf Asphalt trifft oder umgekehrt, endet an einer Reihe Läufersteine quer zu seiner
+  eigenen Richtung. Gepflasterte Parkstreifen (`Kante::parkstreifen`) enden 5 m vor Kreuzungen und vor Überwegen; zwischen ihnen und dem Asphalt liegt ebenfalls eine Reihe Steine.
+- **Hofgleise über Bäche**: jedes auf einer eigenen dünnen Platte (`bruecken::hofgleise`), die eines Bahnhofs auf einer Höhe. Vor Wasser, auf dem Boote fahren, und wo unter der Platte kein Meter frei bliebe, enden sie am Prellbock.
+- **Brücken aus einem Stück** (`netz.rs`, `bruecken.rs`, `trassen.rs`): Abschnitte eines Viadukts, die ineinander greifen, sind eine Brücke; zwei Straßen gleicher Art, die am Fluss aneinander stoßen, eine Straße
+  (`ueber_wasser_eins`); jeder als Brücke gemeldete Meter hat seine Platte (`fehlende_decks`). Wo unter einer Brücke kein Boot durchkäme, fällt ein Pfeiler weg, oder ein Feld reicht über das ganze Wasser (`frei_fuer_boote`).
+  Straßen im Ort queren einen Bach, statt ihm auf einer Brücke zu folgen (`bogen.rs::quer`). Vor einer Brücke parkt niemand, Einfahrten zweigen nicht von ihr ab, und ihre Brüstungen öffnen sich an den Enden auf 3,4 m Länge nach
+  außen (`land_boden.rs`, `BRUST_KEIL`): Wer etwas daneben ankommt, gleitet auf die Platte.
+- **Straßen neben und über Schienen** (`trassen.rs`): Wer nur neben der Bahn herläuft, hält 13 m Abstand (`neben_der_bahn`), wer sie quert, tut es mit mindestens rund 57 Grad, wo Platz ist (`steiler_queren`).
+- **Unter Brücken und an losen Enden** (`wege/bauen.rs`, `netz.rs`, `siedlung/plan.rs`): Ein Uferweg, der unter eine Brücke geriete, unter der niemand aufrecht steht, endet auf beiden Seiten davor; keine Straße endet unter einer
+  Platte. Um das Ende eines Bachs führt der Uferweg herum (`ufer_linien`). Eine Straße ins Nichts endet, bevor sie sich auf eine andere legt (`enden_frei`). Sandkästen, Schaukeln und Gartenmöbel stehen nicht über der Böschung (`ding_eben`).
+- **Kurven auf dem Damm** (`netz.rs`, `trassen.rs`): Auf der Innenseite einer Kurve ist das Bankett einer Landstraße breiter (100 durch den Halbmesser, höchstens 2,2 m, auslaufend auf 24 m; `Stueck::innen`), sonst rutschten die Hinterräder eines
+  langen LKW die Böschung hinab. Eine Straße, die ein Gleis quert und kurz darauf zurück, bleibt auf ihrer Seite (`nicht_zweimal_hinueber`). Vor einer schrägen Brücke läuft die Gasse gerade, bis auch die Ecken der Platte über dem Ufer sind (`bogen.rs`).
+- **Der Straßenrand** (`karte/malen.rs::bankett`, 29.12.2026): Das Bankett einer Landstraße gehört zur Bodenkarte und hat ihre Schärfe: Schotter am Asphalt, Erde mit Büscheln, Gras, ohne eine Linie dazwischen;
+  Halme wachsen bis an den Asphalt. Das eigene Netz mit einem über 24 m gezogenen Bild gibt es nicht mehr, nur noch die abfallende Kante des Asphalts.
+- **Brücken als Kuppe** (`netz.rs`, `kuppen`): Eine Haupt- oder Nebenstraße liegt über Wasser und über anderen Wegen als weiter Bogen (Halbmesser bis 900 m, enger, wo Kreuzung, Gleis oder Ort nah sind), die Dämme davor bis 1,6 m höher. Vorher war es
+  oft ein Buckel mit unter 200 m, auf dem eine Legebrücke nicht auflag und ein schneller Wagen abhob.
+- **Häuser an engen Kurven** (`wege/kurven.rs`): Wer lenkt, sieht 15 m voraus und schneidet die Kurve. Was ein langer LKW, der seine Spur hält, dabei streift, weicht: Ein schlichtes Haus wird auf einer Seite bis 6 m kürzer, der Streifen davor ist
+  gepflastert wie ein Vorplatz; sonst rückt es als Ganzes bis 3,2 m weg; ganz selten (etwa ein Dutzend je Land) steht dort statt des Hauses ein kleiner Platz mit Baum und Bank. Mauern laufen herum oder haben eine Lücke. `regeln` zählt solche Kurven (Grenze 0).
+- **Fußwege führen irgendwohin** (`wege/fusswege.rs`): Wo ein Weg vor den Türen einer Zeile oder in einem Park im Rasen aufhörte, geht er bis zur nächsten Straße oder zum nächsten Weg weiter, sonst zur Hauswand oder zu einer Bank auf einem kleinen Rund.
 - **Bahn** (`schienen`): zweigleisig zwischen den großen Städten, vor Bahnhöfen laufen die Gleise zusammen; Schotterbett, Schwellen, Schienen, Masten mit Fahrdraht, Signale, Übergänge mit Schranken und Andreaskreuz; auch die Gleise der Orte und Werke.
 - **Verladebahnhof** je Hauptkaserne (`landstrich/ladehof.rs`): ein Ort für sich mit zwei Ladegleisen, Kopf- und Seitenrampe (`Bestand::rampen`, `Rampe::koerper`: befahrbar, 1,25 m), Halle, Straße zum Tor.
 - **Tunnel** (`tunnel`): Portale, Röhre mit Lampen, das Gelände davor ausgespart (`Scene::set_terrain_holes`).
@@ -7345,7 +7761,7 @@ Das Land ist geräumt; in keinem Auto sitzt jemand. `game2_core/autos.rs` (Spiel
 
 ### Grenzen dieser Probekarte
 
-- Krater und fallende Bäume sieht man nur am westlichen Platz; im Land fallen die Stämme (als Körper), im Bild bisher nur die Bäume der Orte.
+- Fallende Bäume sieht man nur am westlichen Platz; im Land fallen die Stämme (als Körper), im Bild bisher nur die Bäume der Orte.
 
 ## Das Bild in Bewegung (Stand 23.12.2026)
 

@@ -1,0 +1,8 @@
+// (Landstrich) Ein Streifenwagen: der heutige Kombi (ziv_mittelklasse.jfs) mit breiten Streifen und Lichtern quer über dem Dach, ohne Wappen, ohne Schrift.
+let wagen = import("ziv_wagen.jfs")
+let W = import("ziv_mittelklasse.jfs").kombi()
+W["balken_dach"] = true
+W["reling"] = nil
+let st = fn(a, e, an) { return [{s: [a, e], y: [0.500, 0.700], mat: "ziv_streifen", an: an}, {s: [a, e], y: [0.455, 0.490], mat: "ziv_gelb", an: an}] }
+W["flecken"] = st([1.030], [0.975], "karosse") + st([0.955], [-0.020], "tuer v") + st([-0.040], [-0.970], "tuer h") + [{s: [["h", 0.36], ["h", 0.0]], y: [0.575, 0.625], mat: "ziv_streifen", an: "klappe"}]
+wagen.bauen(W, "Streifenwagen")

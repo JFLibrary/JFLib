@@ -755,7 +755,7 @@ Schauer und Gewitter	Showers and thunderstorms
 Mondnacht	Moonlit night
 Nacht	Night
 Gewitter	Thunderstorms
-Das Land entsteht beim Start: etwa eine Minute.	The land is made when you start: about a minute.
+Das Land entsteht beim Start: ein bis zwei Minuten.	The land is made when you start: one to two minutes.
 Das Land entsteht:	The land is being made:
 Gebirge und Täler	mountains and valleys
 Bäche und Seen	streams and lakes
@@ -1933,6 +1933,22 @@ abwerfen	drop
 alle neu aufstellen	reset all vehicles
 alles heil	all intact
 am Arm arbeiten	work the arm
+Mulde	Tipper body
+Mulde kippen	tip the body
+Schaufel	Bucket
+Schaufel bewegen	move the bucket
+Schild bewegen	move the blade
+Schneidwerk	Header
+Schneidwerk bewegen	move the header
+Hubwerk	Linkage
+Hubwerk bewegen	move the linkage
+Trommel	Drum
+Trommel drehen	turn the drum
+Stützen	Supports
+Stützen bewegen	move the supports
+Oberwagen drehen	Turn the cab
+Aufreißer	Ripper
+Abtankrohr	Unloading pipe
 anderes Fahrzeug	another vehicle
 anheben	lift
 anhängen, abhängen	hitch, unhitch
@@ -2731,4 +2747,126 @@ Mit der Bahn nach {}, {} km	By train to {}, {} km
 Pfeile wählen, Enter fährt ab	Arrows choose, Enter departs
 Abgeladen in {}.	Unloaded in {}.
 Erst die Ladung absetzen.	Set the load down first.
+Feuer anfordern	Call for fire
+Ziel: {}	Target: {}
+Wenig: 2 Geschütze, 12 Schuss	A little: 2 guns, 12 rounds
+Viel: bis 6 Geschütze, 72 Schuss	A lot: up to 6 guns, 72 rounds
+{} Geschütze fahren vor	{} guns are driving forward
+noch {} Schuss	{} rounds to go
+{} Schuss bisher	{} rounds so far
+Ein Geschütz übernimmt den Auftrag.	One gun takes the order.
+{} Geschütze übernehmen den Auftrag.	{} guns take the order.
+Klick: Feuer anfordern   N nächste Stadt	Click: call for fire   N nearest town
+N, dann 1 oder 2: Feuer auf die nächste Stadt	N, then 1 or 2: fire at the nearest town
+Artillerie: Wir fahren vor.	Artillery: we are driving forward.
+Artillerie: Erste Salve ist unterwegs.	Artillery: first salvo is on its way.
+Artillerie: Auftrag ausgeführt.	Artillery: order carried out.
+Feuer anfordern geht nur im Landstrich.	You can only call for fire in the region.
+Dorthin wird nicht geschossen: Übungsplatz oder Rand des Landstrichs.	No fire goes there: training area or edge of the region.
+Zu nah an Ihnen: Wählen Sie ein Ziel, das weiter weg liegt.	Too close to you: choose a target farther away.
+Ihre Seite hat hier keine Geschütze.	Your side has no guns here.
+Alle Geschütze haben schon einen Auftrag.	All guns have an order already.
+Kein Geschütz Ihrer Seite reicht bis dorthin.	No gun of your side reaches that far.
+Dort ist kein Platz für Geschütze.	There is no room for guns there.
+In Reichweite dieses Ziels ist kein Platz für Geschütze.	There is no room for guns within range of this target.
+Vor der Stadt ist kein Platz für Geschütze.	There is no room for guns outside the town.
+Das Gefecht um {} beginnt.	The battle for {} begins.
+Mit M öffnen Sie die Karte und fordern dort selbst Feuer an.	Press M for the map and call for fire there yourself.
+Gefecht um eine Stadt	Battle for a town
+Beide Seiten beschießen eine Stadt, Sie sind dabei	Both sides fire at a town, and you are there
+Startplatz	Where you begin
+Am Stadtrand	At the edge of the town
+Mitten in der Stadt	In the middle of the town
+Bei den Geschützen	Beside the guns
+Wo die Stadt anfängt, Blick hinein	Where the town begins, looking in
+Auf einem Gehweg: Dort schlägt es ein	On a pavement: this is where the shells come down
+Neben der eigenen Artillerie, einige Kilometer weit weg	Beside your own artillery, some kilometres away
+Die Stadt	The town
+Noch unversehrt	Still intact
+Die ersten Granaten fallen, wenn Sie da sind	The first shells fall once you are there
+Seit Tagen umkämpft	Fought over for days
+3 000 Einschläge vorher, dauert einige Sekunden	3,000 hits beforehand, takes a few seconds
+Seit Wochen umkämpft	Fought over for weeks
+20 000 Einschläge vorher, dauert bis zu einer Minute	20,000 hits beforehand, takes up to a minute
+Um die Stadt wurde schon gekämpft: Ihr Zustand wird berechnet …	The town has been fought over: working out its state …
 bei {}	near {}
+Kleinwagen	Small car
+In den Kleinwagen steigen	Get into the small car
+Kompaktwagen	Compact car
+In den Kompaktwagen steigen	Get into the compact car
+Limousine	Saloon
+In die Limousine steigen	Get into the saloon
+Kombi	Estate car
+In den Kombi steigen	Get into the estate car
+Geländewagen	Off-road car
+In den Geländewagen steigen	Get into the off-road car
+Van	Van
+In den Van steigen	Get into the van
+Pickup	Pickup
+Lieferwagen	Delivery van
+In den Lieferwagen steigen	Get into the delivery van
+Lastwagen	Lorry
+In den Lastwagen steigen	Get into the lorry
+Pritschenwagen	Flatbed truck
+In den Pritschenwagen steigen	Get into the flatbed truck
+Stadtbus	City bus
+In den Stadtbus steigen	Get into the city bus
+Reisebus	Coach
+In den Reisebus steigen	Get into the coach
+Traktor	Tractor
+Auf den Traktor steigen	Get onto the tractor
+Kettenbagger	Tracked excavator
+In den Bagger steigen	Get into the excavator
+Motorrad	Motorbike
+Auf das Motorrad steigen	Get onto the motorbike
+Sportwagen	Sports car
+In den Sportwagen steigen	Get into the sports car
+Oldtimer	Vintage car
+In den Oldtimer steigen	Get into the vintage car
+Taxi	Taxi
+In das Taxi steigen	Get into the taxi
+Streifenwagen	Patrol car
+In den Streifenwagen steigen	Get into the patrol car
+Hochdachkombi	High-roof van
+In den Hochdachkombi steigen	Get into the high-roof van
+Gabelstapler	Forklift
+Auf den Gabelstapler steigen	Get onto the forklift
+Radlader	Wheel loader
+In den Radlader steigen	Get into the wheel loader
+Planierraupe	Bulldozer
+In die Planierraupe steigen	Get into the bulldozer
+Straßenwalze	Road roller
+Auf die Straßenwalze steigen	Get onto the road roller
+Mobilbagger	Wheeled excavator
+Kipper	Tipper
+In den Kipper steigen	Get into the tipper
+Müllwagen	Refuse lorry
+In den Müllwagen steigen	Get into the refuse lorry
+Betonmischer	Concrete mixer
+In den Betonmischer steigen	Get into the concrete mixer
+Tankwagen	Tanker
+In den Tankwagen steigen	Get into the tanker
+Kühlwagen	Refrigerated lorry
+In den Kühlwagen steigen	Get into the refrigerated lorry
+Löschfahrzeug	Fire engine
+In das Löschfahrzeug steigen	Get into the fire engine
+Rettungswagen	Ambulance
+In den Rettungswagen steigen	Get into the ambulance
+Autokran	Mobile crane
+In den Autokran steigen	Get into the mobile crane
+Sattelzug	Articulated lorry
+In den Sattelzug steigen	Get into the articulated lorry
+Wohnmobil	Motorhome
+In das Wohnmobil steigen	Get into the motorhome
+Mähdrescher	Combine harvester
+Auf den Mähdrescher steigen	Get onto the combine harvester
+Auf die Räder stellen	Set it on its wheels
+Hier geht keine Tür auf.	No door opens here.
+Der Motor ist hin.	The engine is done for.
+Gerade noch herausgekommen.	Got out just in time.
+Licht an	lights on
+Licht aus	lights off
+hupen	sound the horn
+Türen und Klappen	doors and flaps
+Rückwärtsgang	reverse gear
+{}. Gang	gear {}

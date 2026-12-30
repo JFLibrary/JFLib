@@ -51,6 +51,8 @@ pub struct Strassen {
     /// the streets at each junction one after the other, by their number; where those of junction i begin (its last: i + 1)
     an: Vec<u32>,
     ab: Vec<u32>,
+    /// what a street costs besides its length (m): how slow it is, what lies on it (feuerauftrag.rs; empty: nothing)
+    zuschlag: Vec<f64>,
 }
 
 /// a junction a way may go through next: the cheapest first, of equal ones the one with the lower number
@@ -100,7 +102,33 @@ impl Strassen {
                 frei[n] += 1;
             }
         }
-        Strassen { knoten, kanten, an, ab }
+        Strassen { knoten, kanten, an, ab, zuschlag: Vec::new() }
+    }
+
+    /// the ways of a net whose streets have bends: junctions, the streets' two ends and their points
+    pub fn mit_linien(knoten: Vec<[f64; 2]>, linien: Vec<(usize, usize, Vec<[f64; 2]>)>) -> Strassen {
+        let kanten = linien.into_iter().map(|(von, nach, p)| { let lang = p.windows(2).map(|w| d2(w[0], w[1])).sum(); Kante { von, nach, p, lang } }).collect();
+        Strassen::neu(knoten, kanten)
+    }
+
+    /// what a street costs besides its length from now on (m)
+    pub fn verteuern(&mut self, strasse: usize, um: f64) {
+        self.zuschlag.resize(self.kanten.len(), 0.0);
+        self.zuschlag[strasse] = um;
+    }
+
+    pub fn zuschlag(&self, strasse: usize) -> f64 {
+        self.zuschlag.get(strasse).copied().unwrap_or(0.0)
+    }
+
+    /// a street: its points, how long it is
+    pub fn strasse(&self, i: usize) -> (&[[f64; 2]], f64) {
+        (&self.kanten[i].p, self.kanten[i].lang)
+    }
+
+    /// how many streets there are
+    pub fn zahl(&self) -> usize {
+        self.kanten.len()
     }
 
     /// the junctions; the streets: between which two, their points, how long (for the checks)
@@ -145,6 +173,35 @@ impl Strassen {
             aus.push(nach);
             return aus;
         }
+        let (u, ziel, kette) = self.suchen((ka, ja), (kb, jb), meiden);
+        if u == a.von {
+            aus.extend(a.p[0..=ja].iter().rev());
+        } else {
+            aus.extend(&a.p[ja..]);
+        }
+        aus.push(self.knoten[u]);
+        for &(i, bis) in kette.iter().rev() {
+            let k = &self.kanten[i];
+            if k.nach == bis {
+                aus.extend(&k.p);
+            } else {
+                aus.extend(k.p.iter().rev());
+            }
+            aus.push(self.knoten[bis]);
+        }
+        if ziel == b.von {
+            aus.extend(&b.p[0..=jb]);
+        } else {
+            aus.extend(b.p[jb..].iter().rev());
+        }
+        aus.push(nach);
+        aus
+    }
+
+    /// from one place on a street to another on another one -> the junction it leaves the first by, the one it comes into the last by, the streets between
+    /// (the last first, with the junction each leads to)
+    fn suchen(&self, (ka, ja): (usize, usize), (kb, jb): (usize, usize), meiden: &[usize]) -> (usize, usize, Vec<(usize, usize)>) {
+        let (a, b) = (&self.kanten[ka], &self.kanten[kb]);
         // the shortest way between the junctions (Munster has thousands of them: a heap, and an end as soon as both of the goal's are settled)
         let n = self.knoten.len();
         let mut kosten = alloc::vec![f64::INFINITY; n];
@@ -167,7 +224,7 @@ impl Strassen {
                 let i = i as usize;
                 let k = &self.kanten[i];
                 let w = if k.von == u { k.nach } else { k.von };
-                let c = kosten[u] + k.lang * if meiden.contains(&i) { 6.0 } else { 1.0 } + 8.0;
+                let c = kosten[u] + k.lang * if meiden.contains(&i) { 6.0 } else { 1.0 } + 8.0 + self.zuschlag(i);
                 if c < kosten[w] {
                     (kosten[w], durch[w]) = (c, Some(i));
                     offen.push(Naechster::neu(c, w));
@@ -187,27 +244,23 @@ impl Strassen {
                 break;
             }
         }
-        if u == a.von {
-            aus.extend(a.p[0..=ja].iter().rev());
-        } else {
-            aus.extend(&a.p[ja..]);
+        (u, ziel, kette)
+    }
+
+    /// the same as streets: which ones, along their points or against them, the one it begins on and the one it ends on with them (empty: there is no way)
+    pub fn kette(&self, von: (usize, usize), nach: (usize, usize), meiden: &[usize]) -> Vec<(usize, bool)> {
+        let _zeit = messe(Uhr::Weg);
+        if von.0 == nach.0 {
+            return alloc::vec![(von.0, von.1 <= nach.1)];
         }
-        aus.push(self.knoten[u]);
-        for &(i, bis) in kette.iter().rev() {
-            let k = &self.kanten[i];
-            if k.nach == bis {
-                aus.extend(&k.p);
-            } else {
-                aus.extend(k.p.iter().rev());
-            }
-            aus.push(self.knoten[bis]);
+        let (u, ziel, kette) = self.suchen(von, nach, meiden);
+        let (a, b) = (&self.kanten[von.0], &self.kanten[nach.0]);
+        if u != a.von && u != a.nach || kette.is_empty() && ziel != u {
+            return Vec::new();
         }
-        if ziel == b.von {
-            aus.extend(&b.p[0..=jb]);
-        } else {
-            aus.extend(b.p[jb..].iter().rev());
-        }
-        aus.push(nach);
+        let mut aus = alloc::vec![(von.0, u == a.nach)];
+        aus.extend(kette.iter().rev().map(|&(i, bis)| (i, self.kanten[i].nach == bis)));
+        aus.push((nach.0, ziel == b.von));
         aus
     }
 }

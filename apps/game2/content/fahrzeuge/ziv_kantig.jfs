@@ -1,21 +1,13 @@
 // (Landstrich) Das Gesicht der älteren, kantigen Wagen (Limousine, Kombi): zwei eckige Lampen nebeneinander, ein schwarzer Grill über die ganze Breite dazwischen,
-// Blinker um die Ecke, Stoßstangen aus schwarzem Kunststoff.  Erfunden, nach keinem Vorbild.
+// Blinker um die Ecke, Stoßstangen aus schwarzem Kunststoff.  Erfunden, nach keinem Vorbild.  Die Teile der Tabelle von ziv_karosse.jfs und ziv_licht.jfs.
+let SEITE = [[0.15, 0.055], [0.24, 0.022], [0.38, 0.008], [0.56, 0.0], [0.70, 0.0], [0.730, 0.004], [0.76, 0.012], [0.86, 0.022], [0.94, 0.036], [1.02, 0.060]]
+let BUG = [[0.15, 0.10], [0.24, 0.036], [0.36, 0.010], [0.50, 0.0], [0.64, 0.0], [0.76, 0.012], [0.82, 0.028], [0.88, 0.070]]
 let VORN = [
-  {s: [0.0, 0.435], u: [0.622, 0.622], o: [0.776, 0.776], mat: "ziv_schwarz", vor: 0.004, ns: 4, ny: 1, ab: 1},
-  {s: [0.0, 0.435], u: [0.662, 0.662], o: [0.670, 0.670], mat: "ziv_stahl", vor: 0.012, ns: 4, ny: 1},
-  {s: [0.0, 0.435], u: [0.696, 0.696], o: [0.704, 0.704], mat: "ziv_stahl", vor: 0.012, ns: 4, ny: 1},
-  {s: [0.0, 0.435], u: [0.730, 0.730], o: [0.738, 0.738], mat: "ziv_stahl", vor: 0.012, ns: 4, ny: 1},
-  {s: [0.0, 0.890], u: [0.774, 0.774], o: [0.790, 0.790], mat: "ziv_chrom", vor: 0.012, ns: 9, ny: 1, ab: 1},
-  {s: [0.440, 0.890], u: [0.622, 0.622], o: [0.774, 0.774], mat: "ziv_lampe", vor: 0.004, ns: 6, ny: 1, ab: 2},
-  {s: [0.460, 0.655], u: [0.638, 0.638], o: [0.760, 0.760], mat: "ziv_licht", vor: 0.012, ns: 3, ny: 1, ab: 1},
-  {s: [0.680, 0.870], u: [0.638, 0.638], o: [0.760, 0.760], mat: "ziv_licht", vor: 0.012, ns: 3, ny: 1, ab: 1},
-  {s: [0.905, 1.130], u: [0.640, 0.640], o: [0.762, 0.762], mat: "ziv_orange", vor: 0.006, ns: 5, ny: 1, ab: 2},
-  {s: [0.0, 1.420], u: [0.385, 0.385], o: [0.545, 0.545], mat: "ziv_schwarz", vor: 0.035, ns: 12, ny: 1, ab: 2},
-  {s: [0.0, 1.400], u: [0.470, 0.470], o: [0.484, 0.484], mat: "ziv_chrom", vor: 0.041, ns: 12, ny: 1},
-  {s: [0.0, 0.26], u: [0.392, 0.392], o: [0.500, 0.500], mat: "ziv_schild", vor: 0.046, ns: 2, ny: 1, ab: 1},
-  {s: [0.0, 0.60], u: [0.235, 0.245], o: [0.330, 0.330], mat: "ziv_schwarz", vor: 0.004, ns: 4, ny: 1, ab: 1},
+  ["stoss v", ["v", 0.0], ["v", 1.18], 0, 5], ["front v", ["v", 0.0], ["v", 1.18], 5, 11],
+  ["loch einlass", ["v", 0.0], ["v", 0.62], 1, 2], ["loch grill", ["v", 0.0], ["v", 0.440], 5, 7], ["loch lampe v", ["v", 0.440], ["v", 0.890], 5, 7],
+  ["loch blinker", ["v", 0.900], ["v", 1.130], 5, 7],
 ]
-let STOSS_HINTEN = [
-  {vonhinten: true, s: [0.0, 1.420], u: [0.385, 0.385], o: [0.545, 0.545], mat: "ziv_schwarz", vor: 0.035, ns: 12, ny: 1, ab: 2},
-  {vonhinten: true, s: [0.0, 1.400], u: [0.470, 0.470], o: [0.484, 0.484], mat: "ziv_chrom", vor: 0.041, ns: 12, ny: 1},
-]
+let SCHEINWERFER = {loch: "lampe v", tief: 0.050, art: "spiegel", linsen: [[0.25, 0.50, 0.052], [0.74, 0.50, 0.052]], stege: [[[0.50, 0.03], [0.50, 0.97]]]}
+let BLINKER = {loch: "blinker", vor: 0.001, felder: [["blink", 0.02, 0.98, 0.03, 0.97]]}
+let GRILL = [{loch: "grill", art: "balken", zahl: 5, tief: 0.040, breit: 0.010, sitzt: 0.010, mat: "ziv_schwarz", rahmen: "ziv_chrom"}, {loch: "einlass", art: "balken", zahl: 1, tief: 0.040}]
+let STOSS = [{y: [0.392, 0.532], vor: 0.034, bis: 1.42, mat: "ziv_schwarz", zier: "ziv_chrom"}, {hinten: true, y: [0.392, 0.532], vor: 0.034, bis: 1.42, mat: "ziv_schwarz", zier: "ziv_chrom"}]

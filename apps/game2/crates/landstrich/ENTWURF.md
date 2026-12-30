@@ -44,7 +44,7 @@ ringsum ebenes Land (`EBEN`), Straße und Bahn kommen von Süden an das Tor (120
 | Arten der Städte, Halden | `arten.rs`, `halden.rs` | `Ort::typ`; Berge aus Abraum im `Feld` (`Landstrich::besiedeln`) |
 | Siedlung | `siedlung/` | was in jedem Ort steht (`Bestand`, `typen.rs`), seine kleine Kaserne |
 | Wegenetz | `wege/` | Straßen der Region und der Orte als ein Graph: Kanten, Knoten, ihre Flächen; räumt weg, was im Weg stünde |
-| Flur | `flur.rs`, `wildnis.rs` | Felder, Wege, Wälder, Hütten |
+| Flur | `flur.rs`, `flurnetz.rs`, `flurteilen.rs`, `feldbau.rs`, `lichtungen.rs`, `wildnis.rs` | Felder, Wege, Wälder, Lichtungen, Hütten |
 | Bild | `apps/game2/src/bild_land/` | alles, was man sieht |
 | Boden | `game2_core/land*.rs` | worauf man fährt, geht, landet; Einnehmen |
 
@@ -98,6 +98,12 @@ Außen an Flussbiegungen steht der Talrand steil und nah am Wasser, innen läuft
 `baender` (Mittellinie, halbe Breite, Spiegel je Punkt, wohin), `seen` (Ringe `rand`, `inseln`), `zelle(x, z)`, `ufer(x, z)`, `kiesbett(x, z)`, `wall(x, z)`, `waelle` (Deiche, Dämme, Staumauern), `schleusen`,
 `seeflaeche(kasten, n, mehr)` (stehendes Wasser als Dreiecke). `stroeme` und `baeche` sind dieselben Bänder in der alten Form.
 
+**Wasser in Orten** (`weiher.rs`, 29.12.2026): Jeder Boden `Grund::Teich` (Dorfteich, Parkteich, Wasser im Steinbruch, Zierbecken mit Rand, Stadtgraben) wird nach dem Planen der Orte ein `See` in
+`Wasser::seen` (`Seeart::Weiher`, `Seeart::Zierbecken`; die ersten der Liste bleiben die Seen des Landes, dahinter `Wasser::weiher()`). Damit gelten Bett, Spiegel, Ufer, Schilf, Farbe in der Ferne,
+Waten und Schwimmen wie an Fluss und See, ohne eigenes Zeichnen. Teilflächen, die sich eine Kante teilen, sind ein Wasser. Der Spiegel liegt am niedrigsten Rand; fällt der Rand mehr als 7 m oder liegt
+ein Wasser des Landes näher als 8 m, wird die Fläche Wiese. Schneidet eine Straße daneben ins Land, sinkt der Spiegel mit (`senken`). Der **Stadtgraben** einer Festung (`strassenbild::graben`) ist ein
+Band um den Wall, 1,9 m tief zwischen zwei Böschungen, mit einer Brücke an jeder Straße, die hinübergeht, und einem Damm, wo das Gelände mehr als 3 m fällt; Stücke unter 105 m entfallen.
+
 **Landschaft** (`Landstrich::landschaft`): `boden(x, z)` → `Boden { guete, naesse, gestein, stufe, wald, moor, heide, berg }`, `insel(x, z)` (vom Festland nur über Meer oder See zu erreichen), dazu `gipfel`,
 `paesse`, `aussichten`, `gegenden` mit Namen, `plan`.
 
@@ -113,12 +119,57 @@ allen Kernen (rund 2 100 Orte in 1,5 bis 2 s). Reihenfolge wie bei einer Stadt, 
 2. **Ebener Graph** (`linien.rs`) aus allen Linien, daraus Flächen; große Flächen werden zu Vierteln, Viertel zu Blöcken geschnitten (`teilen.rs`): Jeder Schnitt ist eine Straße, die an einer Straße beginnt,
    dem Richtungsfeld folgt (Nachbarstraßen, Hang, Ufer, festes Raster) und an einer Straße endet. Schleifen und Stichstraßen für die Siedlungen ab 1970.
 3. **Viertel** (`stadt.rs`, `viertel.rs`) nach der Art der Stadt (`gesicht.rs`: Ringe und Anteile), Lage, Bahn, Wasser, Hang und Wind.
-4. **Grundstücke** (`parzellen.rs`) entlang der Straßen, Ecken zuerst; darauf **Häuser** aus mehreren Trakten (`haus.rs`, `hof.rs`), Anlagen mit eigenem Block (`anlagen.rs`, `werke.rs`).
+4. **Grundstücke** (`parzellen.rs`) entlang der Straßen, Ecken zuerst; darauf **Häuser** aus mehreren Trakten (`haus.rs`, `hof.rs`), in geschlossenen Reihen zwischen ihre Nachbarn eingepasst (`reihe.rs`),
+   Anlagen mit eigenem Block (`anlagen.rs`, `werke.rs`).
 5. **Straßenbild** (`strassenbild.rs`): Bäume, Laternen, Autos, Stadtmauer mit Toren, Kaimauern, Brücken, Schranken.
 
 **Kein Stück ohne Nutzen** (`hofraum.rs`, Runde 2): Was Häuser und Wege in einem Block übrig lassen, wird ein `Raum` (Raster von 1,4 m). Aus ihm nimmt `fuellen` je nach `Sitte` (dicht, alt, grün,
 Siedlung, Garten, Campus) das größte freie Rechteck und macht daraus Garagen, Stellplätze, Werkhof, Spielplatz, Wiese mit Wäsche, Gärten mit Zaun und Laube. `hofgarten` richtet den Garten hinter
-einem einzelnen Haus ein, `gewerbehof` einen Betriebshof, `dorfgruen` Obstgärten in Reihen, Beete, Koppeln hinter den Höfen (nur bis 52 m von einem Haus). Geschlossene Reihen haben Durchfahrten.
+einem einzelnen Haus ein, `dorfgruen` Obstgärten in Reihen, Beete, Koppeln hinter den Höfen (nur bis 52 m von einem Haus). Geschlossene Reihen haben Durchfahrten.
+
+**Was Betriebe, Plätze und Werke füllt** (Runde 3, 25.12.2026). Vorher lagen im Land 1929 auf 408 ha Pflaster, Asphalt, Beton und Kies Stellen, an denen im Umkreis von 10 m nichts stand; danach
+sind es 7 bis 12 ha je Land (Stützpunkte und Teiche nicht gerechnet).
+
+- `betrieb.rs`: Ein Hof bekommt, was sein `Gewerk` braucht (Handwerk, Spedition, Bauhof, Schrott, Fabrik, Hütte, Chemie, Hafen, Zeche, Holz, Kies, Wache, Handel, Landwirt): zuerst Ladezonen vor jedem
+  Tor, dann große Stücke mit Gassen dazwischen (`Teil`: Laster, Container, Regale, Schüttboxen, Haufen, Stahl, Tanks, Büro ..), dann was in die Reste passt, zuletzt die Ecken und Lichtmasten. `mag` sagt, was
+  zu welchem Gewerk passt; ein neuer Nutzen ist ein `Teil` mit `mag`, `mindest` und einem Arm in `teil`.
+- `parken.rs`: Ein Parkplatz sind Reihen zu 2,5 × 5 m an Gassen von 6 m, Bäume in Beeten zwischen den Buchten, Streifen mit Hecke und Laternen, Buchten für Rollstühle, Wagenbox vor dem Markt, Schranke, Automat.
+  Ein `Grund::Parkplatz` ist genau **eine** Reihe, ihre erste Kante die offene Seite; tiefer als 8 m sind es Buchten für Laster (3,7 m). Eine Bucht, vor der etwas steht, gibt es nicht:
+  Stellt sich ein späteres Haus oder eine spätere Reihe davor, macht `parken::raeumen` (letzter Schritt, nach den Fahrzeugen) aus der Reihe ein Beet.
+- `versorgung.rs`: Klärwerk (Rechen, Sandfang, Belebung, Nachklärung, Faulturm, Gas, Auslauf am Ufer), Umspannwerk, Freibad, Hallenbad, Wasserwerk. Jedes legt erst, was am meisten Platz braucht, und bleibt so groß,
+  wie es muss; der Rest des Blocks ist Wiese. Fände ein Werk keinen ebenen Boden für das, wozu es da ist (`ohne`), wird der Block grün.
+- `vorplatz.rs`: gepflasterter Boden um Kirche, Bahnhof, Theater, Bürohaus. `technik.rs`: die Maße aller Geräte (Bild und Körper lesen sie auch), `geraet_nahe` sucht einen Platz, `proben` und `oben_auf`: was
+  eben und lang ist, steht auf dem höchsten Boden unter sich.
+- `werke::gleisfeld`: Schotter liegt nur unter den Gleisen eines Bahnhofs und dazwischen; wo sie zusammenlaufen, wachsen Gras, Birken und Sträucher. `anlagen::schloss`: Der Hof teilt sich nach seiner Größe in
+  Rasenfelder, Kies ist nur so breit, wie man ihn befährt (6 bis 13 m). Plätze füllt `vorplatz.rs` in jeder Größe und Form.
+- **Halden** (`halden.rs`) hat nur eine Zechenstadt, 26 m um ihren Fuß steht kein Haus; über die Hälfte ist alt und bewachsen, sonst sind Kuppe und Schüttflanke roh, mit Förderband.
+- **Prüfen**: `kahl.rs` (kahle Stellen einer Größe, je Boden und Anlage) und `plaetze_pruefen.rs` (Buchten ohne Zufahrt, Werke ohne ihr Gerät, Geräte in Häusern oder ineinander); im Spiel
+  `--test landstrich --teil plaetze`. `Bestand::anlagen` sagt, welcher Block was ist.
+
+**Was Räder hat, kommt hin** (`zufahrt.rs`, 29.12.2026). Ein Rundgang fand Parkplätze als Inseln im Rasen, Garagentore auf der Wiese, Höfe ohne Weg. Jetzt ist der letzte Schritt jedes Orts (`Bau::fertig`) derselbe wie
+seine Prüfung: Der Boden wird ein Raster von 1 m (`Feld`), ein Wagen von 2 m Breite fährt von den Straßen über alles, was fest ist (`fluten`). Zu jeder Reihe von Buchten, jedem Tor, in Dörfern jedem festen Platz über
+45 m², den er nicht erreicht, legt `Leger` eine Zufahrt: der billigste Weg (`Suche`; Rasen kostet, Pflaster die Hälfte, Beete, Zäune und Bäume mehr, Häuser gehen nicht), gerade gezogen, mit Bögen, an der Straße mit
+offenem Maul und gesenktem Bordstein (`Bestand::fahrten`, `wege/bauen.rs::absenken`). Muss sie durch eine Reihe, fallen ganze Buchten weg. Vor mehreren Toren liegt ein Vorplatz. Geht es nicht:
+
+- Ein Tor sitzt auf der anderen Seite, sonst ist es eine Tür; die Garage ist dann ein Schuppen.
+- Eine Reihe Buchten wird Rasen, ein Platz im Dorf Wiese.
+
+Parkplätze, zwischen denen weniger als 3,2 m bleiben, werden einer (`zusammen`); eine Siedlung bekommt je 0,85 ha einen großen mit eigenen Gassen (`hofraum::stellplaetze`) statt einzelner Platten. Lange Fahrzeuge stehen
+nicht in schmalen Zufahrten (`abgestellt.rs`).
+
+**Kein Block ohne Häuser oder Zweck** (`zweck.rs`): Nach jedem Block misst `anders`, wie viel seines Bodens Häuser decken. Unter 5,5 % nimmt `Bau::zurueck` alles wieder weg, und ein anderes Viertel versucht es (`sonst`:
+Zeilen, dann Einzelhäuser). Kommt auch das zu nichts, ist der Block für etwas da: Park mit Spielplatz, Kleingärten, Sportplatz; in Gewerbe und Industrie ein Lagerhof. Weite Grünflächen einer Stadt haben gewundene Wege,
+dazwischen Wiesen mit einzelnen Bäumen, Gehölze, Obst, Koppeln, einen Bolzplatz (`anlagen::landschaft`). Liegt ein Viertel des Blocks im Wasser, ist er ein Stück Fluss: nur Uferwiese (`ufer`); Wege und Teiche eines Parks bleiben an Land (`an_land`). Hinter Arbeiterzeilen liegt je zwei Häuser ein Stück: Beete, Rasen, ein Hof.
+
+**Nichts steckt in der Wand** (`Bau::nichts_in_waenden`): Zäune und Hecken enden an Häusern, auch an später gebauten; ein Baum hält so viel Abstand, wie seine Krone breit ist (0,2 seiner Höhe, an Straßen 0,13), sonst
+steht dort ein kleinerer oder keiner. Mauerstücke unter 7,5 m, an die nichts anschließt, fallen weg (`orte_pruefen::lose`). Jedes Spielfeld hat zwei Tore und Bänke am Rand (`zweck::spielfelder`),
+auf dem Feld steht nichts, auf Buchten nichts Sperriges (`parken::raeumen`), vor Toren vier Meter weit kein Misthaufen, Holzstapel oder Baum (`zufahrt::vor_toren_frei`), gezählt vom Fuß der Auffahrt: am Hang ist sie bis zu vier Meter lang. Die Haustür sitzt neben dem Tor, nicht darin (`Plan::tuer_im_feld`).
+
+**Der letzte Blick** (`orte_pruefen::nachziehen`): Nach den Orten rücken Häuser vom Gehweg ab, Wege werden geräumt, Zäune gekürzt; das schneidet einige Zufahrten wieder ab. Ganz am Ende zählt dieselbe Regel noch
+einmal und räumt auf, was ihr nicht genügt.
+
+**Prüfen**: `orte_pruefen.rs` zählt das alles (rund 12 s), `--test landstrich --teil orte` hält es. Land 1929: von 9 219 Reihen hatten 6 186 keine Zufahrt, von 39 224 Toren 34 195, von 18 466 Dorfplätzen 16 221; jetzt
+keine Reihe, höchstens 2 von tausend Toren und Plätzen. Es sind fast so viele Buchten wie vorher (60 550, jetzt 59 950).
 
 **Ufer in der Stadt** (`uferzone.rs`): je Seite Hafen, Promenade, Kai, Wiese oder Natur. Kräne stehen nur an einer Hafenkante, mit Gleis und Ladung dahinter. `kai.rs` (`Landstrich::kais`) hebt den
 Boden hinter einer Kaimauer auf eine Ebene; `Landstrich::hoehe` kennt ihn, Bild und Körper damit auch.
@@ -151,11 +202,23 @@ dürfen Straßen enden. Was trotzdem ungeteilt bleibt oder keine Straße hat, wi
 **Kein Haus auf einem Weg**: `Bau::platz` prüft das ganze Haus alle 2,4 m gegen die Wege der Region, nicht nur seine Ecken. `wege/raeumen.rs` rückt danach zurück, was in einen Gehweg ragt (jeden Meter
 einer Front, bis zu siebenmal); ein Haus, das danach noch im Weg steht (etwa eines je Land), wird nicht gebaut. `raeumen::im_weg` ist dieselbe Frage, die `wege/pruefen.rs` stellt.
 
+**Kein Haus im anderen** (`siedlung/reihe.rs`): Häuser einer Reihe berühren sich Brandwand an Brandwand, sie greifen höchstens 7 cm ineinander (`bau::BERUEHRT`). Vorher durfte ein Haus hinter einer Biegung mit 30 % seiner halben
+Breite im Nachbarn stehen, das gab 14 000 bis 17 000 Paare je Land. `einpassen` misst, was die Nachbarn und die Straße von der Front eines Grundstücks übrig lassen, und baut das Haus so breit; wo eine Biegung zu viel davon
+nimmt, wird es weniger tief, erst zuletzt fällt es weg. `stutzen` kürzt die Flügel im Hof. Zwischen zwei geraden Häusern an einer Biegung oder einer stumpfen Ecke bleibt vorn ein Keil offen: `keile` setzt dort ein Stück Wand
+bis zur niedrigeren Traufe ein, bündig mit einem der beiden, und hängt es an das Haus, an dem es sitzt (`Bestand::anbauen`). Wer später Häuser verrückt (`wege/raeumen.rs`, `wege/kurven.rs`), stellt sie in kein anderes; ein Keil, dessen
+Haus dabei so kurz wurde, dass er es nicht mehr berührt (rund 30 je Land), fällt weg (`ohne_lose`). Zuletzt
+gehen Hofflügel, die einander das Licht nehmen (`hoefe_lichten`, weniger als 5 m bis zur Wand eines anderen Hauses). Geprüft in `pruefen_bauten`: kein Paar über 10 cm, auch nicht gegen
+Stadtmauer und Ortsbrücken (`ineinander`), kein dunkler Hofflügel.
+
 **Ecken**: Straßen münden an einer Platzecke oder deutlich daneben (`ordnen.rs::knick`), Kreuzungen wenige Schritte auseinander werden eine (`Netz::verschmelzen`), Fußwege bekommen Knoten, wo eine Straße der Region sie
 quert (`bauen.rs::pfade_teilen`), eine Straße der Region endet nie an einem losen Stummel (`anbindung.rs`).
 
 Dörfer (`dorf.rs`, 14 Arten, 4 Arten Weiler) und Einzelplätze (`einzel.rs`, 16 Arten) nehmen dieselben Teile. Stützpunkte (`stuetzpunkt.rs`) haben drei Grundrisse, je gespiegelt. `pruefen.rs` sagt für jeden Ort, ob alles gilt: nichts auf der Fahrbahn, nichts im Wasser, nichts
 ineinander, alle Straßen hängen zusammen, jede Einfahrt hat Anschluss, jede Straße über Wasser eine Brücke, jede Stadt ihre Kaserne mit Tor, Stellplätzen und freiem Landeplatz.
+
+**Gleise und Masten** (29.12.2026): Ein Lokschuppen steht nur, wo ein Gleis mit Weiche (Halbmesser ab 80 m) vom Bahnhof zur Drehscheibe kommt (`werke::abzweig`). Die Flur kennt die Nebengleise: bis
+46 m zwischen ihnen und der Strecke und 6,5 m daneben wächst Gras (`flur::gleise_frei`). Eine Freileitung (`Zaunart::Freileitung`) hat einen Punkt je Mast; `masten.rs` rückt jeden aus Wasser, Brücke,
+Straße und Gleis ans Ufer, höchstens 66 m von einem zum nächsten. Der Uferweg einer Stadt ist ein Fußweg und endet darum an der nächsten Straße. Regeln dazu: `wege::pruefen`.
 
 Was andere davon brauchen: `Bestand::umriss` (bis hierher keine Felder; `Ort::bebaut`, `Ort::gebaut`), `Bestand::bruecken` (Straßen des Orts über Wasser, noch ohne Höhe), `Bestand::gleise` (Nebengleise, Anschluss
 der Kaserne bis zur Rampe), `Bestand::kaserne`, `Bestand::typ`. Trakte mit `ab > 0` stehen auf anderen oder schweben (Bahnsteigdächer, Kranausleger, Mühlrad).
@@ -210,11 +273,61 @@ Ortsstraße eine Straße der Region durch den Ort trägt (die Karte malt sie so,
 65 Grad dreht er auf der Stelle. Was ihm keinen Platz lässt (`engen`), weicht in `freimachen`: Ein Haus wird an der Ecke schmaler, eine Mauer öffnet sich, ein Ding fällt weg. Bahnsteigdächer enden an einer Straße, die die Gleise quert.
 `im_weg` prüft beides mit Grenze 0.
 
+**Wer lenkt, schneidet die Kurve** (`wege/kurven.rs`): Der Kasten der Hülle darf in jedem Schritt die beste Stelle quer zur Straße wählen, ein Fahrer nicht. `kurven` fährt jede Kette von Kanten (`schlepp::ketten`) in beiden Richtungen in der rechten
+Spur, zielt 15 m voraus (8 m, wo keine zwei Spuren sind) und merkt sich, was ein 10 m langes Fahrzeug dort streift. `freimachen` lässt es weichen (Seite kürzer, ganzes Haus versetzt, sonst Platz statt Haus; Mauer herum), `engen` zählt für `im_weg`, Grenze 0.
+
+**Fußwege** (`wege/fusswege.rs`): vor dem Netz, je Ort. Erst die Gruppen von Wegen, die an keiner Straße hängen, dann jedes lose Ende: der billigste gerade oder einmal geknickte Weg zu einem anderen, nicht durch Häuser, Mauern, Gärten, Gleise, Wasser; durch
+Hecken und Gartenzäune nur ein kurzes Stück (`raeumen` öffnet sie). Was übrig bleibt, biegt zur Hauswand ab oder endet an einer Bank. Eine Bank, die selbst im Weg steht, zählt nicht als Ziel: `raeumen` nimmt sie weg.
+`lose` zählt danach noch etwa 5 Enden je Land (Grenze 15), `allein` etwa 300 Gruppen ohne Straße (Grenze 400).
+
+**Brücken als Kuppe** (`netz.rs`, `kuppen`): zuletzt im Höhenprofil jeder Landstraße. Jede Reihe von Punkten mit `soll` (Höhe über Wasser oder Weg) bekommt einen Bogen über ihrer Mitte, der weiteste zuerst; er gilt, wenn alles Feste (Kreuzung, Gleis, Ende, Viadukt darüber) mit der erlaubten Steigung erreichbar bleibt und die Dämme höchstens 1,6 m wachsen.
+Kommt die Straße einen Hang herab auf die Brücke, bleibt ihre alte Linie, wo sie höher liegt, sonst entstünde dort eine Stufe (`bauwerke` zählt Stellen über 60 %, Grenze 0). Lange Brücken (über 260 m) und lange hohe Strecken (über 900 m) bleiben, wie sie sind.
+Liegt eine Bahn wenige Schritte hinter einem Ortstor auf hohem Damm, kommt keine Straße von dort auf Schienenhöhe: der Damm bekommt eine Brücke, die Straße geht unten hindurch (`unterfuehrungen`).
+
+**Freie Einfahrten** (`wege/raeumen.rs`, `vor_toren`): Vor jedem Hallentor bleiben 11 m in der Breite des Tors frei von Ware; ein LKW fährt sonst über die Paletten hinein und kommt rückwärts nicht mehr heraus.
+
+**Ein Plan ohne lose Kreuzungen** (`siedlung/linien.rs`): `verschmelzen`, `bahnstreifen` und `boegen` verschieben Ecken, danach können sich zwei Linien ohne gemeinsame Ecke schneiden. Dann laufen die Flächen beiderseits ineinander, und ein Gelände (Kaserne) wird nicht mehr als eigene Fläche
+erkannt. `verknoten` legt in jeden solchen Schnitt eine Ecke, `schliessen` führt eine Grenze, die kurz vor einer Linie endet, bis zu ihr. `im_weg` prüft, dass auf keinem Stellplatz einer Kaserne ein Haus steht.
+
 **Ein Land als Datei** (`ablage.rs`): `Landstrich::ablegen(kennung, werk)` und `holen`. Jede Struktur mit eigenen Feldern nennt sie in `ablegbar!(..)`; wer ein Feld hinzufügt, muss es dort nennen, sonst baut es nicht.
 
 **Berge und Brücken**: Nichts zweigt in einem Tunnel oder auf einem Viadukt ab, die das Gitter kennt (`Gitter::bau`). Entsteht der Tunnel erst aus dem Höhenprofil, haben die Röhren eine gemeinsame Halle (`Tunnel::trifft`,
 `drin`): in Bild und Körper keine Wand, wo die andere hohl ist. Wo auf einer Brücke eine Straße einmündet, hat sie kein Geländer (`Bruecke::offen`, `brust`). Wege und Waldwege enden vor einem Tunnelmund und wo über oder
 unter ihnen kein Platz ist (`Netz::wo_platz_ist`), Ortsstraßen ebenso (`auseinander`). Eine Linie, die zweimal durch denselben Knoten kommt, wird geteilt.
+
+**Was unter einer Brücke liegt** (gezählt von `querungen.rs`, Prüfteil `querung`): Wasser, Bett und Ufer laufen durch. `Landstrich::am_wasser` lässt in einem Gewässer, das breiter ist als ein Rohr (`bruecken::ROHR`), keinen
+Straßendamm zu, wo immer zwei Wege sich treffen; daneben fällt er so steil ab wie ein Widerlager. Über Schiffbarem bleiben mindestens 4,5 m frei, über anderem Wasser 2 m (`ueber_wasser`), über Straßen 4,7, über Gleisen 6.
+Dafür steigen die Straßen: im Land über weiche Rampen (`netz.rs`), im Ort mit höchstens 5,5 von 100 (`AUFFAHRT`), auch über die nächsten Kreuzungen hinweg (`wege/sohle.rs`). Kreuzungen neben einem Fluss liegen von vornherein
+so hoch, wie ihre Brücken es brauchen (`am_wasser_hoch`). Endet ein Deck in einer Kreuzung über dem Wasser, geht es unter deren Fläche bis ans Ufer weiter (`koepfe_ans_land`). Pfeiler stehen am Ufer oder in der Strömung
+(`pfeiler_ans_ufer`, `Bruecke::strom`): Ein Boot von 3,5 m Breite und Höhe kommt bis auf eine Handvoll Brücken je Land durch (`querungen::durchfahrt`); wo es nicht reicht, fällt ein Pfeiler weg oder ein Feld überspannt das Wasser (`frei_fuer_boote`).
+
+**Straßen am Bach** (`trassen.rs`): Was ein fließendes Wasser entlangläuft, liegt an einem Ufer und quert höchstens einmal, möglichst gerade (`neben_dem_bach`). Danach werden Bögen weiter (`weite_boegen`: Hauptstraßen ab 55 m
+Radius, Nebenstraßen ab 34 m, am steilen Hang bis hinab auf 12 m); Kreuzungen, feste Punkte und Bahnübergänge bleiben, wo sie sind. Zwischen zwei Punkten folgt eine Straße einer Kurve, keiner Ecke (`netz.rs`, `dicht`). Zwei Kreuzungen im Ort, die keine 9 m auseinander liegen, sind eine (`linien::Netz::ohne_tritte`).
+Fällt das Ufer am Widerlager wie eine Klippe ab, hält es eine Mauer, unter dem Deck hindurch bis an den nächsten Kai (`bild_land/wege/bruecken.rs`, `ufermauer`).
+
+**Kurven** (`siedlung/bogen.rs`, 25.12.2026): Jede Straße zwischen zwei Kreuzungen ist eine Kette von Punkten, 3 m auseinander. Wo sie enger ist, als ihre Art es will (`radius`), geben die Punkte einander nach, bis es passt oder nichts
+mehr geht; über Wasser und Gleise (`gerade`: 14 m davor und dahinter) bleibt sie eine Linie, daneben keine Kurve unter 15 m. Kein Punkt wandert weiter als 24 m (vor dem Bauen) oder 8 m (danach), keiner auf eine andere Straße (`stoesst`), ins Wasser oder
+auf einen Platz. Biegt eine schmale Gasse dicht an ihrer Brücke ab, ist die Platte breiter (`strassenbild::breiter_im_bogen`). `wege/schlepp.rs` fährt jede Kurve nach: Radstand 5,2 m, 10 m lang.
+
+**Ortsränder** (`plan.rs::rand`, 25.12.2026): Der Rand ist kein Kreis mit Beulen. Vom Kern aus wächst die Fläche in alle Richtungen verschieden schnell: an Ausfallstraßen weit hinaus, an Hängen, Wasser und nassem Boden kaum, bis die
+Fläche der alten Größe erreicht ist. `orte::AUSLAUF` ist das Verhältnis zwischen dem Kreis, in den alles passt (`Ort::radius`), und der gedachten Größe (`Ort::gedacht`): Wer nach der Größe eines Ortes fragt, nimmt die zweite.
+
+**Brücken aus einem Stück, Schienen, Einfahrten** (26.12.2026): Abschnitte einer Brücke, die ineinander greifen, werden vor dem Bauen verbunden, jeder als Brücke gemeldete Meter hat eine Platte (`netz.rs::fehlende_decks`).
+Zwei Straßen gleicher Art, die am Fluss aneinander stoßen, sind eine (`ueber_wasser_eins`). Wer neben der Bahn herläuft, hält 13 m Abstand, auch bis an ihr Ende (`neben_der_bahn`); wer sie quert, quert steil (`steiler_queren`).
+Die Einfahrt eines Ortes sucht sich trockenen Boden (`trocken_am_rand`), keine Zufahrt hängt an einer Platte (`bauen::eines_ortes`). Neben der Fahrbahn einer Straßenbrücke liegt ein erhöhter Streifen (`bruecken::kappe`).
+Wo der Ortsrand einem Bach folgt, reicht die Landstraße über ihn hinüber (`ordnen::ueber_den_bach`), sonst träfen sich zwei Brücken im Wasser. Lose Enden: `Netz::enden_frei` läuft zweimal, vor und nach den Wegen der Orte.
+Gassen, die unter einer Platte enden, und Uferwege mit weniger als 2,4 m Luft darunter werden dort geteilt (`bauen::eines_ortes`); die Gasse im Bestand bleibt ganz, gebaut werden die Teile.
+Das Bankett ist innen in Kurven breiter (`netz::innen_breiter`, je Stück `Stueck::innen`, Vorzeichen = Seite): nur Gelände, die gezeichnete Straße bleibt gleich. `trassen::nicht_zweimal_hinueber` läuft vor `quer_ueber_schienen`.
+
+**Enden** (25.12.2026): Führt eine Neben- oder kleinere Straße ins Nichts, wird sie ein Waldweg bis vor ihre erste Brücke (`Netz::sackgassen`). Die Wege vom Ortsrand zur Region beginnen genau auf deren Knoten und enden genau auf
+der Ecke einer Ortsstraße (`bauen::landwege`), sonst blieben zwei Knoten einen Schritt nebeneinander.
+
+**Gleise im Ort** (`siedlung/bahnstreifen.rs`): Die Bahn war zuerst da. Ihr Streifen bleibt frei von Straßen; was ein Plan darüber gezeichnet hat, läuft am Streifen entlang zum nächsten **Tor**. Tore liegen quer zum Gleis, weit
+auseinander, nicht im Bahnhof und nicht an einer Kreuzung. Ein Markt, der auf dem Streifen läge, rückt daneben (`plan.rs`, `markt`). Dort ist der Belag sauber geschnitten (`Kante::bahn`, `Bahnstelle`): Platten über die ganze Breite, eine Schwelle aus Beton am Ende des Schotters, Haltlinie, Schranke
+und Andreaskreuz davor. Hofgleise liegen in eigenem Grund; kreuzen sie eine Straße, bekommen sie dieselben Platten,
+kreuzen sie eine Landstraße spitz, enden sie davor an einem Prellbock (`hofgleise_vor_strassen`). Gleise dicht nebeneinander teilen sich Schranke und Linie (`Bahnstelle::folgt`, `vor`).
+Steigt das Gleis, steigen Platten, Fahrbahn und Boden darunter mit ihm, quer über die ganze Straße (`Kante::flaeche`: dieselbe Fläche für Bild, Räder und Boden).
+Rückt eine Straße aus dem Streifen, nimmt sie die Grenzen mit, die an ihr begannen (`grenzen_halten`): eine lose Grenze würde weggeräumt, und die Häuser des nächsten Blocks stünden in der Kaserne.
 
 **Regeln, die der Graph hält** (`wege/pruefen.rs`, geprüft für jedes Land): nichts kreuzt ohne Knoten oder Brücke; keine zwei Flächen überlappen; keine zwei Straßen näher als 12 m nebeneinander; Winkel ab 45 Grad; Knoten ab 30 m
 auseinander (alte Kerne 18); kein Stummel unter 40 m, jedes Ende eine Wende; kein Knoten am Brückenkopf. `im_weg`: kein Haus, kein Baum, keine Mauer, kein Ding auf Fahrbahn oder Gehweg.
@@ -222,10 +335,21 @@ auseinander (alte Kerne 18); kein Stummel unter 40 m, jedes Ende eine Wende; kei
 **Breiten** (Fahrbahn, `typen::Klasse::halb`, `siedlung/strassen.rs`): Autobahn 29 m mit Mittel- und Standstreifen, Rampe 6, Hauptstraße 10, Nebenstraße 8,2, Weg 6, Waldweg 4,5; in Städten Magistrale 16 (vier Streifen, Grün in
 der Mitte), Ring 16,4, Hauptstraße 10,4, Allee 10,8 mit Parkstreifen und Baumstreifen, Sammelstraße 10,4 mit Parkstreifen, Wohnstraße 8, Gasse 5,8; Gehwege 1,4 bis 4,8 m; Bordstein 12 cm.
 
-## Flur: was das Land bedeckt (`flur.rs`, Runde 2)
+## Flur: was das Land bedeckt (`flur.rs`, Runde 3)
 
 - **Was von selbst wächst**, sagt ein Raster von 12,5 m (`bewuchs`): Wald nach Hang, Boden, Höhe, Nässe und Nähe der Häuser, mit Wellen aller Größen darauf, also mit Buchten und Zungen; Auwald und Wiesenband an Bächen,
-  Feldgehölze, Lichtungen, Kahlschläge, Heide, Moor, Almen, Fels, Wiese um Seen. Um Orte sind Wald, Heide und Moor zurückgedrängt, hier weiter, dort weniger; auf ebenem Land wächst Gras bis rund 1900 m, Fels liegt auf Hängen und Gipfeln; über 1050 m gibt es nur noch eingezäunte Weiden, über 1300 m keine Felder und Feldwege mehr. Der Waldanteil wird auf 22,5 bis 40 % gestellt. Das Bit `NATUR` heißt: Hier gilt das, nicht das Feld, das auf dem Papier dort liegt;
+  Heide, Moor, Almen, Fels, Wiese um Seen. Um Orte sind Wald, Heide und Moor zurückgedrängt, hier weiter, dort weniger; auf ebenem Land wächst Gras bis rund 1900 m, Fels liegt auf Hängen und Gipfeln; über 1050 m gibt es nur noch eingezäunte Weiden, über 1300 m keine Felder und Feldwege mehr. Der Waldanteil wird auf 22,5 bis 40 % gestellt. Das Bit `NATUR` heißt: Hier gilt das, nicht das Feld, das auf dem Papier dort liegt; `GRUEN`: zu nass oder zu steil für den Pflug (also Wiese oder Weide), `WEIN`: ein Weinhang, `LICHT`: Hier kann eine Lichtung sein;
   `feld(x, z)` gibt dann ein Stück ohne Ecken (Wiese, Heide, Moor, Brache). Wer Felder zeichnet, fragt erst `decke`, dann `feld`.
-- **Gemarkungen** (`Gemarkung`, `Flurart`): Gewanne, Streifen, Blöcke, große Schläge, Hufen, je nach Landschaft und Gegend. Zerlegt wird zuerst entlang der Straßen, Bahnen und Bäche (`Kanten`), dann quer zur längsten Seite
-  (`zerlegen`); die großen Schnitte sind die Feldwege. `hecken` sagt, wie viele Raine Hecken sind (`baeume.rs`; `Fluren::gemarkung(x, z)` findet die Gemarkung eines Orts). Wein steht an Südhängen, Obst bei den Dörfern.
+- **Felder sind Blöcke zwischen den Wegen.** Alles, woran ein Feld endet (Straßen mit ihrem Randstreifen, Bahnen, Bäche, Ortsränder, der geglättete Rand von Wald, Heide und Nasswiese), wird als Linie übereinandergelegt, an den
+  Kreuzungen geschnitten und umlaufen (`flurnetz::flaechen`, ganze Zahlen von 1/16 m: keine Kreuzung geht verloren). Was offen endet, führt ein Feldweg weiter; eine Insel aus Bäumen oder Häusern wird angebunden, damit kein Stück
+  ein Loch hat. Jedes Stück teilt `flurteilen::teilen` immer weiter quer zu seinen Seiten, bis die Teile so groß sind, wie die Gegend es will (`Umstand::wunsch`: Börde um 15 ha, Waldberge um 4, kleiner am Dorf, am Hang und auf
+  schlechtem Boden). Ein Schnitt kostet, was er schief, schmal, spitz oder ohne Zufahrt macht; die großen Schnitte sind Feldwege, die übrigen Raine oder nur eine Furche. Schmaler als 46 m, kleiner als 0,6 ha oder spitz wird kein Feld:
+  Das wird Wiese, Brache, Obst oder Gehölz.
+- **Wie die Felder liegen**, sagt ein Richtungsfeld von 200 m (`Achsen`): Straßen und Hänge geben die Richtung vor, dazwischen gleicht sie sich über Kilometer aus. Keine Gemarkung endet an einer Linie.
+- **Was darauf wächst**: Grünland an Bächen, am Hang, in der Höhe und um die Dörfer, sonst Acker; benachbarte Äcker tragen fast immer Verschiedenes (`saeen`), Raps auf rund einem Zehntel. `flur::hecken` sagt, wie viele Raine Hecken sind.
+- **Wie ein Feld bestellt ist** (`feldbau.rs`): Reihen längs, an den Enden ein Vorgewende von 13 m mit eigenen Reihen und eigener Fahrgasse, die erste Gasse 12 m neben der langen Seite. Karte und Halme fragen dieselbe Funktion. Ein Feld
+  ist nicht konvex (seine Seite biegt sich mit der Straße): `umriss::innen` sagt, was darin liegt, `feldbau::konvex` teilt es.
+- **Lichtungen** (`lichtungen.rs`) sind einzelne Orte mit einer Art: Wildwiese am Bach oder Weg, trockene Kuppe, Moorauge, Kahlschlag, Kultur, Windwurf. Rund 0,2 bis 1,2 ha, auf 1,4 km² Wald eine, der Rand mit Buchten; `Fluren::lichtung(x, z)`.
+- **Nachmessen**: `pruefen_flur` (Größe, Breite, Seitenverhältnis, Reste, Zufahrt, Lichtungen), gefragt von `game2 --test landstrich --teil flur [--boden-samen N]`. In acht Ländern sind die Äcker 98 bis 115 / 160 bis 192 /
+  251 bis 306 m breit (10/50/90 %), 1:1,7 lang und um 5 ha groß; vorher waren es im Land 1929 14/27/91 m und 1:6,6. Rund ein Sechstel der Fläche liegt in Feldern, die weniger als zwei Drittel ihres Rechtecks füllen: Dort treffen
+  sich Straßen schräg oder der Waldrand läuft rund.

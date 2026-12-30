@@ -369,20 +369,40 @@ fn zelle(t: &mut Tischler, s: usize, r: usize) {
                 }
             }
             _ => {
-                let c = [0.52, 0.49, 0.43];
-                t.zarge(c);
-                t.glas([0.07, 0.07, w - 0.07, h - 0.07]);
-                // (leaded panes: lozenges, here and there a coloured one, a border of colour)
-                let blei = |x: f32, y: f32| ((x * w * 5.0 + y * h * 3.0 + 40.0).br(), (x * w * 5.0 - y * h * 3.0 + 40.0).br());
+                // ---- leaded glass, one light of a church's window: a border of colour, in it lozenges; at the other a row of medallions between them.
+                // (Closed: by day one sees only its lead and a glimmer of its colours from outside)
                 let farbig = s == 7;
-                let nr = |x: f32, y: f32| wurf((x * w * 5.0 + y * h * 3.0 + 40.0) as i64, (x * w * 5.0 - y * h * 3.0 + 40.0) as i64, 741) as f32;
-                let k = t.k([0.07, 0.07, w - 0.07, h - 0.07]);
-                t.b.flaeche(k, |x, y| if (nr(x, y) > if farbig { 0.45 } else { 0.90 }) || (x - 0.5).abs() * w > 0.5 * w - 0.20 { -1.0 } else { 1.0 }, move |x, y| { let q = nr(x, y); [[0.30, 0.10, 0.09], [0.10, 0.18, 0.34], [0.34, 0.27, 0.08], [0.11, 0.24, 0.15]][(q * 57.0) as usize & 3] }, 0.62);
-                t.b.flaeche(k, |x, y| { let (a, b) = blei(x, y); a.min(1.0 - a).min(b.min(1.0 - b)) * 0.10 - 0.0045 }, |_, _| [0.10, 0.10, 0.10], 1.0);
-                t.brett([0.5 * w - 0.05, 0.05, 0.5 * w + 0.05, h - 0.05], 0.09, 0.030, c);
-                for y in [0.33, 0.62] {
-                    t.brett([0.05, y * h - 0.03, w - 0.05, y * h + 0.03], 0.05, 0.015, c);
-                }
+                t.brett([0.0, 0.0, w, h], 0.010, 0.002, [0.12, 0.13, 0.14]);
+                let nr = move |a: f32, b: f32, k: u64| wurf(a as i64, b as i64, k) as f32;
+                let bunt = |q: f32| -> F3 { [[0.30, 0.07, 0.07], [0.07, 0.13, 0.31], [0.33, 0.25, 0.08], [0.08, 0.21, 0.12], [0.22, 0.10, 0.24], [0.10, 0.22, 0.30]][(q * 6.0) as usize % 6] };
+                let hell = |q: f32| -> F3 { mal([0.17, 0.20, 0.19], 0.75 + 0.6 * q) };
+                const R: f32 = 0.15;
+                // (which pane a place belongs to: its number, how far (m) it is from the pane's lead)
+                let scheibe = move |x: f32, y: f32| -> (f32, F3) {
+                    let (u, v) = (x * w, y * h);
+                    let rand = u.min(w - u);
+                    if rand < R {
+                        let k = (v / 0.22).br();
+                        return (rand.min((R - rand).abs()).min(k.min(1.0 - k) * 0.22), if ((v / 0.22) as i64) & 1 == 0 { bunt(if farbig { 0.0 } else { 0.4 }) } else { bunt(if farbig { 0.2 } else { 0.55 }) });
+                    }
+                    let m = v / 1.0;
+                    let (cx, cy) = (u - 0.5 * w, (m.br() - 0.5) * 1.0);
+                    let d = physics::math::sqrt((cx * cx + cy * cy) as f64) as f32;
+                    if farbig && d < 0.42 {
+                        // (a ring, in it a figure of a few panes)
+                        if d > 0.33 { let g = physics::math::atan2(cy as f64, cx as f64) as f32 * 8.0 / 6.283 + 8.0; return ((d - 0.33).min(0.42 - d).min((g.br()).min(1.0 - g.br()) * 0.25), bunt(nr(g, m, 742) * 0.9)); }
+                        let (p, q) = ((cx + 0.33) / 0.165, (cy + 0.33) / 0.22);
+                        let k = (p.br().min(1.0 - p.br()) * 0.165).min(q.br().min(1.0 - q.br()) * 0.22);
+                        return (k.min(0.33 - d), mal(bunt(nr(p + 7.0 * m as i64 as f32, q, 743)), 1.35));
+                    }
+                    let (p, q) = (u * 5.0 + v * 3.0 + 40.0, u * 5.0 - v * 3.0 + 40.0);
+                    let z = nr(p, q, 741);
+                    let k = p.br().min(1.0 - p.br()).min(q.br().min(1.0 - q.br())) * 0.10;
+                    (if farbig { k.min(d - 0.42) } else { k }, if z > if farbig { 0.72 } else { 0.93 } { bunt(z * 13.0 - (z * 13.0) as i64 as f32) } else { hell(z) })
+                };
+                let k = t.k([0.0, 0.0, w, h]);
+                // (each pane a little askew in its lead: the light plays on them)
+                t.b.relief(k, move |x, y| { let (d, _) = scheibe(x, y); (-1.0, if d < 0.006 { 0.012 } else { 0.004 + 0.004 * (d * 20.0).min(1.0) }) }, move |x, y| { let (d, c) = scheibe(x, y); if d < 0.006 { [0.20, 0.21, 0.22] } else { c } });
             }
         },
         // ---- shutters: slats in a frame, or two panels

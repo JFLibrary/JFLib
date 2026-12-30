@@ -1,0 +1,171 @@
+// (Landstrich) Was man zum Fahren eines zivilen Wagens über ihn wissen muss, aus seiner Tabelle: die Maße (Achsen, Gelenke, Sitze, Auge, Lenkrad, Uhren, Lichter, Ausstieg,
+// Körper) und das Blech, in der Form der Militärfahrzeuge (FAHRZEUG.md, PANZER.md).  tools/ziv_masse.py schreibt daraus ziv_NAME_masse.jfs und ziv_NAME_panzerung.jfs; niemand
+// ändert die von Hand.
+let Z = import("zivil_teile.jfs")
+let ka = import("ziv_karosse.jfs")
+let bau = import("ziv_bau.jfs")
+
+fn _r(x) { let v = math.round(x * 1000.0) / 1000.0; return v == 0 ? 0.0 : v }
+fn _p(p) { return "[${_r(p[0])}, ${_r(p[1])}, ${_r(p[2])}]" }
+fn _l(l) { return "[${", ".join([_p(p) for p in l])}]" }
+fn _g(name, ort, achse, art, bis, tempo, nutzen) { return "  {name: \"${name}\", an: \"wanne\", ort: ${_p(ort)}, achse: ${_p(achse)}, art: \"${art}\", von: 0, bis: ${_r(bis)}, ruhe: 0, tempo: ${tempo}, nutzen: \"${nutzen}\"}," }
+
+/// die Mitte eines Felds der Haut (sein Rechteck von Ort bis Ort, Linie k0 bis k1)
+fn _mitte(W, F, name) {
+  for f in W.felder {
+    if f[0] != name { continue }
+    let s = (F.ort(f[1]) + F.ort(f[2])) / 2.0
+    let z = F.zeilen(s)
+    return F.P(s, (z[f[3]] + z[f[4]]) / 2.0)
+  }
+  return nil
+}
+
+/// die Mitten der Lampen einer Art, links: [[x, y, z], ...]
+fn _lampen(W, F, licht) {
+  let l = []
+  for q in W.get("runde", []) { if q.licht == licht { l.push(F.P(F.ort(q.ort[0]), q.ort[1])) } }
+  if licht == "abblend" {
+    for q in W.get("augen", []) { l.push(F.P(q.ort[0], q.ort[1])) }
+    if W.get("scheinwerfer", nil) != nil { l.push(_mitte(W, F, "loch ${W.scheinwerfer.loch}")) }
+  }
+  for q in W.get("leuchten", []) {
+    let m = nil
+    for f in q.felder { if f[0] == licht { m = _mitte(W, F, "loch ${q.loch}") } }
+    if m != nil { l.push(m) }
+  }
+  return l + W.get("lichter", {}).get(licht, [])
+}
+
+fn zeilen(W, name) {
+  let F = ka.form(W)
+  let a = W.achsen
+  let I = W.innen
+  let zv = W.umriss[0][1]
+  let zh = W.umriss[len(W.umriss) - 1][1]
+  let offen = zh > a[0]
+  let s0 = I.sitze[0]
+  let lk = I.lenkrad
+  let xf = I.lenkrad_x
+  let zug = W.get("antrieb", "vorn")
+  let dach = 0.0
+  for q in W.dach { dach = math.max(dach, q[1]) }
+  let o = []
+  let z = fn(t) { o.push(t) }
+  z("// (Landstrich) ${name}: die Maße zum Fahren (FAHRZEUG.md, „Zivile Wagen“), geschrieben von tools/ziv_masse.py aus der Tabelle des Modells; nicht von Hand ändern.")
+  z("let NAME = \"${name}\"")
+  z("let ANTRIEB = \"rad\"")
+  z("let ACHSEN_Z = [${_r(a[1])}, ${_r(a[0])}]")
+  z("let ROLLEN_ART = [\"a\", \"a\"]")
+  z("let ROLLE_R = ${_r(W.rad)}")
+  z("let ROLLE_Y = ${_r(W.rad)}")
+  z("let AUS = 0.10")
+  z("let EIN = 0.08")
+  z("let SPUR = ${_r(W.spur)}")
+  z("let SPUR_JE = [${_r(W.spur)}, ${_r(W.spur)}]")
+  z("let REIFEN = ${_r(W.radb)}")
+  z("let KETTENBREITE = ${_r(W.radb)}")
+  z("let LENKEN = [1.0, 0.0]")
+  z("let EINSCHLAG = ${W.get("einschlag", 36)}")
+  z("let ANGETRIEBEN = ${zug == "beide" ? "[1, 1]" : (zug == "vorn" ? "[1, 0]" : "[0, 1]")}")
+  z("let BOLZEN_Y = 0")
+  z("let AUF_ROLLE = 0")
+  z("let DACH = ${_r(dach)}")
+  for t in ["TURM_X = 0", "TURM_Z = 0", "ZAPFEN = [0, 0]", "MUENDUNG = 0", "MUENDUNGEN = []", "RUECKLAUF = 0", "TURM_MG = nil", "BUG_MG = nil", "OPTIK = [0, 0, 0]", "NEBEL = []", "KUPPEL = [0, 0]", "KUPPEL_Y = 0", "LUKE = nil", "ANTENNEN = []", "ANTENNEN_AM_TURM = false", "TURM_MITTE = [0, 0, 0]", "TURM_HALB = [0, 0, 0]", "RAKETEN = []", "RAKETEN_AN = \"turm\""] { z("let ${t}") }
+  // ---- was sich bewegt
+  z("let GELENKE = [")
+  for t in W.get("tueren", []) {
+    let x = F.P(F.sz(t[1]), 0.6)[0] - 0.02
+    z(_g("tuer ${t[0]}l", [x, W.tuer_u, t[1] - 0.005], [0, -1, 0], "dreh", 66, 110, "tuer"))
+    z(_g("tuer ${t[0]}r", [-x, W.tuer_u, t[1] - 0.005], [0, 1, 0], "dreh", 66, 110, "tuer"))
+  }
+  z(_g("haube", [0.0, W.haube.mitte[0][1] - 0.01, W.haube.ende + 0.01], [-1, 0, 0], "dreh", 52, 50, "haube"))
+  let hat = fn(n) { for f in W.felder { if f[0] == n { return f } }; return nil }
+  let kl = hat("klappe")
+  if W.get("deckel", nil) != nil { z(_g("klappe", [0.0, W.deckel.mitte[0][1] - 0.01, W.deckel.ende - 0.01], [1, 0, 0], "dreh", 72, 70, "haube")) } else {
+    if kl != nil && W.get("klappe", nil) != nil {
+      let q = W.saeulen[len(W.saeulen) - 1].o
+      z(_g("klappe", [0.0, q[1] - 0.015, q[2] + 0.03], [1, 0, 0], "dreh", 78, 70, "haube"))
+    } else {
+      if kl != nil { let s = F.ort(kl[2]); let y = F.zeilen(s)[kl[3]]; z(_g("klappe", [0.0, y, F.P(s, y)[2] + 0.02], [-1, 0, 0], "dreh", 90, 90, "bordwand")) }
+      if offen && W.get("bordwand", nil) != nil { z(_g("klappe", [0.0, 0.875, -2.945], [-1, 0, 0], "dreh", 90, 90, "bordwand")) }
+    }
+  }
+  let fl = hat("fluegel")
+  if fl != nil {
+    let p = F.P(F.ort(fl[1]), 0.9)
+    z(_g("tuer hl", [p[0], 0.62, p[2] + 0.01], [0, -1, 0], "dreh", 105, 100, "tuer"))
+    z(_g("tuer hr", [-p[0], 0.62, p[2] + 0.01], [0, 1, 0], "dreh", 105, 100, "tuer"))
+  }
+  let sc = hat("schiebetuer")
+  if sc != nil {
+    let l = sc[1][0] - sc[2][0]
+    let x = F.P(F.sz(sc[1][0]), 0.6)[0]
+    for q in [["l", 1.0], ["r", -1.0]] { z(_g("schiebetuer ${q[0]}", [x * q[1], W.tuer_u, sc[1][0]], [0.055 * q[1], 0, -0.9985], "schub", l * 0.94, 0.9, "tuer")) }
+  }
+  z("]")
+  // ---- wer darin sitzt: die Hüften (der Fahrer zuerst), das Auge des Fahrers, wo man aussteigt [x, y, z, Gier]
+  let ins = []
+  for q in I.sitze { ins.push([q[0], q[1] + 0.02, q[2]]); if I.get("beide", true) && q[0] > 0.1 { ins.push([-q[0], q[1] + 0.02, q[2]]) } }
+  for q in I.get("bank", []) { let n = q[6]; for k in 0..n { ins.push([q[1] - (q[1] - q[0]) * (k + 0.5) / n, q[2] + 0.02, q[3]]) } }
+  z("let INSASSEN = [${", ".join(["[${_r(p[0])}, ${_r(p[1])}, ${_r(p[2])}, 0]" for p in ins])}]")
+  z("let SEHSCHLITZ = ${_p([s0[0], s0[1] + 0.665, s0[2] + 0.02])}")
+  let za = s0[2] + 0.15
+  let xa = W.B + 0.60
+  z("let AUSSTIEG = [[${_r(xa)}, 0, ${_r(za)}, 90], [${_r(-xa)}, 0, ${_r(za)}, -90]]")
+  // ---- womit der Fahrer umgeht: das Lenkrad dreht sich um die Achse seines Neigungswinkels, die Zeiger um die z-Achse der Uhren
+  z("let LENKRAD = {ort: ${_p([xf, lk[0], lk[1]])}, neigung: ${_r(lk[2])}, halbmesser: ${_r(I.get("lenk_r", 0.185))}, uebersetzung: ${W.get("uebersetzung", 15)}}")
+  let alt = I.get("art", "neu") == "alt"
+  let zi = I.get("scheibe", I.vorn) - I.get("tief", 0.40)
+  z("let UHREN = {tacho: ${_p([xf + 0.075, I.brett - (alt ? 0.090 : 0.036), zi])}, dreh: ${_p([xf - 0.075, I.brett - (alt ? 0.090 : 0.036), zi])}, neigung: ${alt ? -3 : 14}, von: -135, bis: 135, kmh: 240, umdrehungen: 8000}")
+  let li = fn(n) { return _l([p for p in _lampen(W, F, n) if p != nil]) }
+  z("let LICHTER = {abblend: ${li("abblend")}, schluss: ${li("schluss")}, brems: ${li("brems")}, rueckfahr: ${li("rueckfahr")}, blink: ${li("blink")}}")
+  // ---- der Körper
+  let g = W.grund
+  let gu = F.kante(F.sz((a[0] + a[1]) / 2.0 > zh + 0.3 ? (a[0] + a[1]) / 2.0 : zh + 0.5))
+  z("let WANNE_MITTE = ${_p([0.0, (g + 0.14 + gu) / 2.0, (zv - W.L) / 2.0])}")
+  z("let WANNE_HALB = ${_p([W.B - 0.015, (gu - g - 0.14) / 2.0, (zv + W.L) / 2.0 - 0.03])}")
+  let hs = W.saeulen
+  let vo = hs[0].o
+  let hi = hs[len(hs) - 1].o
+  let hb = 0.0
+  for q in hs { hb = math.max(hb, q.o[0]) }
+  z("let HAUS_MITTE = ${_p([0.0, (gu + dach) / 2.0, (vo[2] + hi[2]) / 2.0])}")
+  z("let HAUS_HALB = ${_p([(hb + W.B) / 2.0 - 0.03, (dach - gu) / 2.0, (vo[2] - hi[2]) / 2.0 + 0.10])}")
+
+  // ==== das Blech
+  let b = []
+  let y = fn(t) { b.push(t) }
+  let koerper = fn(x0, x1, pu, na, di, se, sn) {
+    y("  {gruppe: \"wanne\", art: \"zy\", von: ${_r(x0)}, bis: ${_r(x1)}, punkte: [${", ".join(["[${_r(p[0])}, ${_r(p[1])}]" for p in pu])}],")
+    y("   platten: [${", ".join(["\"${n}\"" for n in na])}], dicke: [${", ".join(["${d}" for d in di])}], seite: ${se}, seitenname: \"${sn}\"},")
+  }
+  y("// (Landstrich) ${name}: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.")
+  y("let KOERPER = [")
+  let zs = I.vorn
+  let ks = F.kante(F.sz(zs))
+  let kv = F.kante(0.0)
+  koerper(-W.B + 0.06, W.B - 0.06, [[zs, g + 0.06], [zv - 0.12, g + 0.02], [zv - 0.005, g + 0.24], [zv - 0.05, kv], [zs, math.max(ks, W.haube.mitte[0][1] - 0.02)]], ["Unterseite", "Stoßfänger", "Kühlergrill", "Motorhaube", "Spritzwand"], [1, 1.5, 1, 1, 1.2], 1, "Kotflügel")
+  let kh = F.kante(F.l)
+  let ze = offen ? zh + 0.02 : zh + 0.005
+  koerper(-W.B + 0.015, W.B - 0.015, [[ze + 0.10, g + 0.06], [zs, g + 0.04], [zs, ks], [ze + 0.06, kh]], ["Boden", "Spritzwand", "offen", offen ? "Rückwand" : "Heck"], [1.2, 1.2, 0.1, 1], 1.2, "Tür")
+  let oben = [[q.o[2], q.o[1]] for q in hs]
+  let kv2 = W.haube.mitte[0][1]
+  let us = hs[len(hs) - 1].u
+  let zu = len(us) == 3 ? us[2] : (us[0] == "deckel" ? W.deckel.ende : zh + 0.06)
+  let yu = len(us) == 3 ? us[1] : F.kante(F.sz(zu))
+  koerper(-(hb + W.B) / 2.0 + 0.03, (hb + W.B) / 2.0 - 0.03, [[zu, yu], [W.haube.ende + 0.05, kv2], [vo[2], vo[1]], [(vo[2] + hi[2]) / 2.0, dach], [hi[2], hi[1]]], ["offen", "Frontscheibe", "Dach", "Dach", fl != nil ? "Hecktür" : "Heckscheibe"], [0.1, 0.5, 1, 1, fl != nil ? 1 : 0.5], sc != nil ? 1 : 0.5, sc != nil ? "Kastenwand" : "Seitenscheibe")
+  if offen {
+    koerper(-1.0, 1.0, [[-2.94, 0.80], [0.14, 0.80], [0.14, 0.87], [-2.94, 0.87]], ["Ladeboden", "Ladeboden", "Ladeboden", "Ladeboden"], [20, 20, 20, 20], 20, "Ladeboden")
+    for q in [[0.99, 1.02], [-1.02, -0.99]] { koerper(q[0], q[1], [[-2.93, 0.875], [0.13, 0.875], [0.13, 1.275], [-2.93, 1.275]], ["Bordwand", "Bordwand", "Bordwand", "Bordwand"], [2, 2, 2, 2], 2, "Bordwand") }
+    koerper(-0.99, 0.99, [[-2.961, 0.875], [-2.929, 0.875], [-2.929, 1.275], [-2.961, 1.275]], ["Bordwand", "Bordwand", "Bordwand", "Bordwand"], [2, 2, 2, 2], 2, "Bordwand")
+    for q in [[0.375, 0.465], [-0.465, -0.375]] { koerper(q[0], q[1], [[-2.91, 0.56], [0.19, 0.56], [0.19, 0.72], [-2.91, 0.72]], ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], [4, 4, 4, 4], 4, "Rahmen") }
+  }
+  y("]")
+  y("let MODULE = [")
+  let ym = math.min(kv - 0.05, W.haube.mitte[2][1] - 0.10)
+  y("  {name: \"motor\", gruppe: \"wanne\", lo: ${_p([-0.36, g + 0.10, a[1] - 0.12])}, hi: ${_p([0.36, ym, a[1] + 0.40])}},")
+  y("  {name: \"tank\", gruppe: \"wanne\", lo: ${_p(offen ? [-0.80, 0.42, -0.60] : [-0.50, g + 0.01, a[0] + 0.36])}, hi: ${_p(offen ? [-0.50, 0.68, 0.05] : [0.10, g + 0.13, a[0] + 0.80])}},")
+  y("]")
+  return {masse: o, panzerung: b}
+}

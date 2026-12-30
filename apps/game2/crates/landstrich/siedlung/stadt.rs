@@ -228,7 +228,7 @@ pub fn planen(a: &Auftrag) -> Bestand {
 pub fn planen_mit(a: &Auftrag, zeigen: &mut dyn FnMut(&Baublock)) -> Bestand {
     let mut rng = Rng::new(a.seed ^ 0x57AD_7000_0000_0001);
     let gross = a.art == crate::orte::OrtArt::Grossstadt;
-    let boden = Boden::neu(a, 1.02 * a.radius, if gross { (a.radius / 160.0).max(10.0) } else { 8.0 });
+    let boden = Boden::neu(a, 1.02 * a.radius, if gross { (a.radius / 180.0).max(10.0) } else { 8.0 });
     let mut plan = Plan::neu(a, &boden, Rng::new(rng.next_u64()));
     plan.anlage();
     let c = plan.c;
@@ -324,7 +324,8 @@ pub fn planen_mit(a: &Auftrag, zeigen: &mut dyn FnMut(&Baublock)) -> Bestand {
     let ein = |p: P| a.einfahrten.iter().any(|e| abstand(e.0, p) < 1.5);
     stichwege(&mut alle, 48.0);
     kappen(&mut alle, &ein, 44.0, 12.0);
-    let land = landwege(&mut alle, &plan.umriss, a.einfahrten, a.einwaerts);
+    plan.boegen(&mut alle, false);
+    let land = landwege(&mut alle, &plan.umriss, a.einfahrten, a.einwaerts, a.wasser);
     let mut bau = Bau::neu(a, &boden, c, Rng::new(rng.next_u64()));
     bau.strassen_ein(&alle);
     bau.landwege_ein(land);

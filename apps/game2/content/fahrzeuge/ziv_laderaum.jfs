@@ -1,0 +1,43 @@
+// (Landstrich) Der Laderaum der Transporter mit Schiebetüren und zwei Flügeltüren hinten: innen verkleidet, damit man durch offene Türen nicht ins Freie sieht,
+// die Trennwand hinter den Sitzen, Scharniere und Griff außen.
+let bau = import("ziv_bau.jfs")
+let H = import("ziv_haut.jfs")
+
+/// L: {vorn, hinten: z, boden, oben, breit: halbe Breite unten, breit_oben, scharniere: {unten: [y, ...], oben: [h, ...]} (auf dem Band, am Fensterhaus),
+///  fluegel: [s, c] wo die Türen beginnen (s vom Heck her), griff: y, stufe: true}
+fn bauen(add, E, nr, L) {
+  if nr > 1 { return nil }
+  let q = fn(z) { return [vec(-L.breit, L.boden, z), vec(-L.breit, L.boden + 0.75, z), vec(-L.breit_oben, L.oben, z), vec(L.breit_oben, L.oben, z), vec(L.breit, L.boden + 0.75, z), vec(L.breit, L.boden, z)] }
+  // (die Trennwand hat zwei Seiten, der Raum dahinter nur die nach innen)
+  // (nach oben schmaler wie das Haus: sonst stächen ihre Ecken durch die Dachkante)
+  let bo2 = L.breit_oben - 0.035
+  let pr = [[-L.breit + 0.02, 0.0], [L.breit - 0.02, 0.0], [L.breit - 0.02, 0.75], [bo2, L.oben - L.boden - 0.06], [bo2 - 0.05, L.oben - L.boden], [-bo2 + 0.05, L.oben - L.boden], [-bo2, L.oben - L.boden - 0.06], [-L.breit + 0.02, 0.75]]
+  let g = [geom.extrude(pr, 0.03).move(0, L.boden, L.vorn + 0.02)]
+  add(geom.merge(g), "ziv_innen", "innen")
+  if nr > 0 { return nil }
+  let boden = bau.blatt([[vec(-L.breit, L.boden, L.vorn), vec(L.breit, L.boden, L.vorn)], [vec(-L.breit, L.boden, L.hinten), vec(L.breit, L.boden, L.hinten)]], [0, L.boden - 1.0, (L.vorn + L.hinten) / 2.0])
+  add(boden, "ziv_holz", "innen")
+  // (hinter den Schiebetüren ist die Seite offen: die Verkleidung beginnt dahinter)
+  let v = L.tuer_h
+  let z = [v, (v + L.hinten) / 2.0, L.hinten]
+  let seite = bau.blatt([[q(k)[4] for k in z], [q(k)[5] for k in z]], [9.0, L.boden + 0.4, (v + L.hinten) / 2.0])
+  let oben = bau.blatt([[q(k)[4] for k in z], [q(k)[3] for k in z]], [9.0, L.boden + 1.2, (v + L.hinten) / 2.0])
+  add(bau.spiegeln(geom.merge(seite, oben)), "ziv_innen", "innen")
+  let m = (L.vorn + L.hinten) / 2.0
+  add(bau.blatt([[vec(-L.breit_oben, L.oben, L.vorn), vec(L.breit_oben, L.oben, L.vorn)], [vec(-L.breit_oben, L.oben, L.hinten), vec(L.breit_oben, L.oben, L.hinten)]], [0, L.oben + 2.0, m]), "ziv_innen", "innen")
+  // (Rippen, Zurrschienen)
+  add(bau.spiegeln(geom.merge([geom.box(0.035, 0.030, v - L.hinten - 0.06).move(L.breit - 0.018, y, (v + L.hinten) / 2.0) for y in [L.boden + 0.30, L.boden + 0.72]])), "ziv_stahl", "innen")
+  let F = E.F
+  let platte = fn(p, d) { return geom.box(0.052, 0.085, 0.022).bevel(0.007, 1).rotate_y(math.atan2(d.x, d.z) * 180.0 / math.pi).move(vec(p) + d * 0.004) }
+  let fl = F.l - L.fluegel[0] + 0.010
+  let hl = [platte(F.P(fl, y), H.normale(F.P, fl, y, [0, 0.8, -1.0])) for y in L.scharniere.unten]
+  let G = E.HA.G
+  for h in L.scharniere.oben { let c = L.fluegel[1] + 0.012; hl.push(platte(G(c, h), H.normale(G, c, h, [0, 1.2, -1.0], 0.01, 0.01))) }
+  hl = geom.merge(hl)
+  add(hl, "ziv_schwarz", "tuer hl")
+  add(hl.mirror("x"), "ziv_schwarz", "tuer hr")
+  // (der Griff an der rechten Tür, die zuerst aufgeht)
+  let gr = vec(F.P(F.l - 0.085, L.griff))
+  add(geom.merge(geom.box(0.050, 0.200, 0.012).bevel(0.004, 1), geom.box(0.026, 0.120, 0.034).bevel(0.008, 1).move(0, 0.040, -0.012)).move(-gr.x, L.griff, gr.z - 0.004), "ziv_schwarz", "tuer hr")
+  if L.get("stufe", false) { add(geom.box(1.50, 0.05, 0.16).bevel(0.012, 1).move(0, 0.36, -E.F.W.L - 0.04), "ziv_schwarz", "karosse") }
+}

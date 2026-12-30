@@ -1,0 +1,78 @@
+// (Landstrich) Ein Löschfahrzeug (ohne Wappen und Namen): Mannschaftskabine, Geräteaufbau mit Rolläden, Leiter und Kasten auf dem Dach, Haspel und Pumpe im Heck, Blaulichter.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+let L = import("ziv_lkw.jfs")
+
+let R = "ziv_lack_rot"
+let HAUS = {b: 1.20, z0: 2.10, doppel: 1.06, z1: 3.96, av: 2.60, rad: 0.50, y0: 0.94, yb: 1.76, y1: 2.72, lack: R, stoss: "ziv_lack_weiss", blau: true}
+let UNTEN = {z0: -3.60, z1: 3.10, achsen: [["v", 2.60, false], ["h", -1.80, true]], rad: 0.50, radb: 0.29, y: 0.92, b: 1.20, heck: false}
+
+fn rollo(K, x, z0, z1, y0, y1) {
+  T.kiste(K, "ziv_blech", x - 0.030, y0, z0, x - 0.006, y1, z1, {s: true, bis: 2})
+  if K.nr > 0 { return nil }
+  let n = int((y1 - y0 - 0.06) / 0.062)
+  T.zu(K, "ziv_blech", geom.merge([geom.box(0.012, 0.050, z1 - z0 - 0.05).move(x - 0.006, y0 + 0.07 + 0.062 * i, 0.5 * (z0 + z1)) for i in 0..n]), {s: true})
+  T.stab(K, "ziv_stahl", [x + 0.012, y0 + 0.045, z0 + 0.12], [x + 0.012, y0 + 0.045, z1 - 0.12], 0.012, {s: true})
+  for z in [z0, z1] { T.kiste(K, "ziv_dichtung", x - 0.008, y0, z - 0.012, x + 0.003, y1, z + 0.012, {s: true}) }
+}
+
+let teile = fn(K) {
+  L.fahrerhaus(K, HAUS)
+  L.fahrgestell(K, UNTEN)
+  let z0 = -3.86
+  let z1 = 0.96
+  let x = 1.24
+  // ---- der Geräteaufbau: Rahmen aus Lisenen, über dem Rad ein Radkasten
+  let r = 0.62
+  let n = K.nr == 0 ? 9 : 4
+  let bogen = [[-1.80 + r * math.cos_deg(w), 0.50 + r * math.sin_deg(w)] for w in T.stellen(6.0, 174.0, n)]
+  T.platte(K, R, [[z0, 0.56], [z0, 3.05], [z1, 3.05], [z1, 0.56]] + bogen, x - 0.05, x, {s: true, wichtig: 2.0, glatt: 40, f: 0.006})
+  T.kiste(K, R, -x + 0.04, 3.00, z0, x - 0.04, 3.05, z1, {bis: 2})
+  T.kiste(K, R, -x + 0.04, 0.92, z1 - 0.04, x - 0.04, 3.05, z1, {bis: 2})
+  T.kiste(K, "ziv_dunkel", -x + 0.05, 1.18, z0 + 0.05, x - 0.05, 2.99, z1 - 0.05, {bis: 1})
+  L.kotfluegel(K, -1.80, 0.50, r, 0.62, x - 0.02, 6.0, 174.0, {})
+  for q in [[z1 - 1.34, z1 - 0.10, 0.70, 2.70], [z1 - 2.02, z1 - 1.42, 0.0, 0.0], [-2.42, -1.18, 1.22, 2.70], [z0 + 0.10, z0 + 1.32, 0.70, 2.70]] { if q[3] > 0 { rollo(K, x + 0.004, q[0], q[1], q[2], q[3]) } }
+  // gelbe und weiße Streifen, Umrissleuchten, Trittklappen
+  T.kiste(K, "ziv_weiss", x - 0.002, 2.76, z0 + 0.02, x + 0.004, 2.92, z1 - 0.02, {s: true, bis: 2, wichtig: 1.5})
+  T.kiste(K, "ziv_gelb", x - 0.002, 0.58, z0 + 0.02, x + 0.004, 0.66, -2.46, {s: true, bis: 1})
+  T.kiste(K, "ziv_gelb", x - 0.002, 0.58, -1.14, x + 0.004, 0.66, z1 - 0.02, {s: true, bis: 1})
+  T.kiste(K, "ziv_weiss", 1.198, 1.40, 1.12, 1.205, 1.52, 2.50, {s: true, bis: 1})
+  // ---- hinten: Rolladen über der Pumpe, Haspel, Leuchten, Warnschraffur
+  T.platte(K, R, [[z0, 0.56], [z0, 3.05], [z0 + 0.05, 3.05], [z0 + 0.05, 0.56]], 0.86, x, {s: true, bis: 2})
+  T.kiste(K, R, -0.86, 2.74, z0, 0.86, 3.05, z0 + 0.05, {bis: 1})
+  T.kiste(K, "ziv_blech", -0.86, 1.60, z0 + 0.012, 0.86, 2.74, z0 + 0.03, {bis: 2})
+  if K.nr == 0 { T.zu(K, "ziv_blech", geom.merge([geom.box(1.70, 0.050, 0.012).move(0, 1.66 + 0.062 * i, z0 + 0.008) for i in 0..17])) }
+  T.kiste(K, "ziv_blech", -0.86, 0.66, z0 + 0.10, 0.86, 1.60, z0 + 0.14, {bis: 1})
+  if K.nr < 2 {
+    for q in [[-0.60, 0.90], [-0.30, 0.90], [0.30, 0.90], [0.60, 0.90]] { T.drehung(K, "ziv_rot", [[0.0, -0.16], [0.075, -0.16], [0.075, -0.06], [0.055, -0.06], [0.055, 0.05], [0.0, 0.05]], "z", [q[0], q[1], z0 + 0.12], {bis: 0}) }
+    for q in [[-0.45, 1.30, 0.10], [-0.15, 1.30, 0.10], [0.15, 1.30, 0.07], [0.35, 1.30, 0.07], [0.55, 1.30, 0.07]] { T.drehung(K, "ziv_schwarzglanz", [[0.0, -0.02], [q[2], -0.02], [q[2], 0.0], [q[2] * 0.85, 0.005], [0.0, 0.005]], "z", [q[0], q[1], z0 + 0.085], {bis: 0}) }
+    T.drehung(K, "ziv_schwarz", [[0.0, -0.22], [0.20, -0.22], [0.20, 0.22], [0.0, 0.22]], "x", [0.0, 1.12, z0 + 0.32], {bis: 0})
+  }
+  T.kiste(K, "ziv_lack_weiss", -x + 0.02, 0.44, z0 - 0.10, x - 0.02, 0.60, z0 + 0.06, {f: 0.02, bis: 2})
+  T.kiste(K, "ziv_schwarz", -x + 0.05, 0.60, z0 - 0.09, x - 0.05, 0.612, z0 + 0.02, {bis: 0})
+  T.warnstreifen(K, 0.88, 1.22, 0.80, 1.10, z0 - 0.004, {vorn: false})
+  T.warnstreifen(K, -1.22, -0.88, 0.80, 1.10, z0 - 0.004, {vorn: false})
+  T.heckleuchten(K, 1.20, 0.52, z0 - 0.112, 0.34, 0.10)
+  T.kennzeichen(K, 0.0, 0.52, z0 - 0.108)
+  for s in [1.0, -1.0] {
+    T.drehung(K, "ziv_schwarz", [[0.10, 0.0], [0.10, 0.03], [0.0, 0.03]], "y", [s * 1.02, 3.05, z0 + 0.22], {bis: 1})
+    if !K.leer { T.drehung(K, "ziv_blau", [[0.09, 0.03], [0.088, 0.14], [0.06, 0.18], [0.0, 0.19]], "y", [s * 1.02, 3.05, z0 + 0.22], {bis: 2, wichtig: 1.5}) }
+    T.leuchte(K, "abblend", s * 1.05, 2.96, z0 - 0.004, 0.16, 0.10, {vorn: false, mat: "ziv_klarglas"})
+  }
+  // ---- auf dem Dach: Riffelblech, Reling, die Schiebleiter, ein Kasten, Schläuche in ihrer Kiste
+  T.kiste(K, "ziv_blech", -x + 0.10, 3.05, z0 + 0.06, x - 0.10, 3.062, z1 - 0.10, {bis: 1})
+  T.kiste(K, "ziv_blech", x - 0.09, 3.05, z0 + 0.45, x - 0.05, 3.20, z1 - 0.06, {s: true, bis: 2, wichtig: 1.4, f: 0.01})
+  for s in [0.18, 0.66] { for y in [3.16, 3.25] { T.balken(K, "ziv_blech", [s, y, z0 - 0.02], [s, y, z1 - 0.20], 0.030, 0.065, {bis: 2, wichtig: 1.4}) } }
+  if K.nr < 2 { let m = K.nr == 0 ? 17 : 8; T.zu(K, "ziv_blech", geom.merge([geom.cylinder(0.014, 0.48, 6).rotate_z(90).move(0.66, 3.20, z0 + 0.18 + (z1 - z0 - 0.5) * i / m) for i in 0..m + 1])) }
+  T.kiste(K, "ziv_blech", -0.96, 3.06, -2.20, -0.30, 3.34, 0.30, {f: 0.015, bis: 2})
+  if K.nr == 0 { for z in [-1.4, -0.5] { T.kiste(K, "ziv_schwarz", -0.29, 3.18, z - 0.05, -0.275, 3.25, z + 0.05) }; T.kiste(K, "ziv_fuge", -0.965, 3.28, -2.205, -0.295, 3.286, 0.305) }
+  T.stab(K, "ziv_schwarz", [-0.62, 3.14, -3.30], [-0.62, 3.14, -2.40], 0.075, {bis: 1})
+  // Aufstieg hinten rechts, Lichtmast
+  for x2 in [-0.92, -1.16] { T.rohr(K, "ziv_blech", [[x2, 0.70, z0 - 0.06], [x2, 3.30, z0 - 0.06], [x2, 3.42, z0 + 0.10], [x2, 3.06, z0 + 0.20]], 0.015, {rund: 0.08, bis: 1}) }
+  if K.nr == 0 { for i in 0..9 { T.stab(K, "ziv_blech", [-0.92, 0.82 + 0.27 * i, z0 - 0.06], [-1.16, 0.82 + 0.27 * i, z0 - 0.06], 0.012) } }
+}
+let M = L.masse(HAUS, UNTEN, {dach: 3.06, kmh: 110, haus: [[0.0, 2.0, 0.0], [1.22, 1.06, 3.8]],
+  koerper: [[-1.24, 1.24, [[-3.86, 0.92], [-3.86, 3.05], [0.96, 3.05], [0.96, 0.92]], ["Heck", "Aufbaudach", "Aufbau", "Aufbauboden"], [2, 2, 2, 4], 2, "Aufbau"]],
+  module: [["wasser", [-0.60, 1.20, -1.90], [0.60, 2.20, 0.30]]]})
+G.bauen({L: 3.98, B: 1.25, H: 3.10, felge: 0.22, gross: 3.5, teile: teile, masse: M}, "Löschfahrzeug")

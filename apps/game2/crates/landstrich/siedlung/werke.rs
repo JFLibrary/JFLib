@@ -43,7 +43,7 @@ fn hof_von<'p>(p: &'p [P], u: P) -> Hof<'p> {
     Hof { p, o: plus(mal(u, 0.5 * (lo.0 + hi.0)), mal(h, hi.1)), h, u, lang: hi.0 - lo.0, tief: hi.1 - lo.1 }
 }
 
-fn turm_haus(bau: &mut Bau, p: &[P], m: P, h: P, art: Hausart, breit: f32, hoch: f32, dach: Dachform, spitz: f32, rund: bool, f: Fassade) -> bool {
+pub fn turm_haus(bau: &mut Bau, p: &[P], m: P, h: P, art: Hausart, breit: f32, hoch: f32, dach: Dachform, spitz: f32, rund: bool, f: Fassade) -> bool {
     let k = Kleid { fassade: f, farbe: farbe(&mut bau.rng), dach, dachfarbe: 12, hoch, steil: 0.0, merkmale: merkmal::FENSTERLOS };
     let mut x = Riss::neu(m, h, k);
     x.turm(0.0, 0.0, breit, hoch, dach, spitz, rund).merkmale |= merkmal::FENSTERLOS;
@@ -225,8 +225,8 @@ fn werkshof(bau: &mut Bau, y: &Hof, kind: u8) {
         bau.belegen(super::bau::Kiste { m: k.m, u: k.u, a: 0.5 * k.lang, b: 0.5 * k.kurz, reihe: 0 });
     }
     // ---- the rest of the yard: goods, lorries, heaps
-    let mut raum = super::hofraum::Raum::neu(bau, y.p, y.u, 2.0, 2.2, 1.2);
-    super::hofraum::gewerbehof(bau, y.p, &mut raum);
+    use super::betrieb::Gewerk;
+    super::betrieb::hof(bau, y.p, y.u, match kind { 2 => Gewerk::Chemie, 1 => Gewerk::Huette, _ => Gewerk::Fabrik });
     bau.baeume_in(y.p, 5.0, 1);
 }
 
@@ -312,79 +312,17 @@ pub fn kraftwerk(bau: &mut Bau, b: &Block) {
     for v in [(0.3f32, 0.3f32), (-0.3, 0.3), (0.3, -0.3), (-0.3, -0.3)] {
         let m = hin(hin(k.m, k.u, v.0 * k.lang), innen(k.u), v.1 * k.kurz);
         if !bau.im_haus(m, 14.0) && eckig(m, k.u, hb, ht).iter().all(|e| drin(&q, *e) && !bau.im_haus(*e, 2.0)) {
-            umspannwerk(bau, &eckig(m, k.u, hb.min(60.0), ht.min(44.0)));
+            super::versorgung::umspannwerk(bau, &eckig(m, k.u, hb.min(60.0), ht.min(44.0)));
             break;
         }
     }
     hallen(bau, &y, 8.0, y.tief - 6.0, (20.0, 40.0), (14.0, 26.0), 16.0, 0.5, 5);
-    let mut raum = super::hofraum::Raum::neu(bau, y.p, y.u, 2.0, 2.2, 1.2);
-    super::hofraum::gewerbehof(bau, y.p, &mut raum);
+    super::betrieb::hof(bau, y.p, y.u, super::betrieb::Gewerk::Zeche);
     zaun_mit_tor(bau, &q, p.o, 5.0, Zaunart::Maschen, 2.4);
 }
 
-pub fn umspannwerk(bau: &mut Bau, p: &[P]) {
-    let k = kasten(p);
-    let v = innen(k.u);
-    bau.grund(p.to_vec(), Grund::Kies);
-    let kl = Kleid { fassade: Fassade::Klinker, farbe: 4, dach: Dachform::Flach, dachfarbe: 12, hoch: 4.0, steil: 0.0, merkmale: merkmal::TUER };
-    let mut x = Riss::neu(hin(hin(k.m, k.u, -0.3 * k.lang), v, -0.32 * k.kurz), mal(v, -1.0), kl);
-    x.fluegel((-7.0, 7.0), (0.0, 6.0), 1);
-    bau.stelle(p, Hausart::Umspannwerk, &x, 0, 0.5, 1.0);
-    // (transformers in a row between walls, rows of masts)
-    let n = ((k.lang * 0.7 / 11.0) as i32).clamp(1, 7);
-    for i in 0..n {
-        let m = hin(hin(k.m, k.u, (i as f32 - 0.5 * (n - 1) as f32) * 11.0), v, 0.08 * k.kurz);
-        let mut x = Riss::neu(m, v, Kleid { fassade: Fassade::Blech, hoch: 3.6, merkmale: merkmal::FENSTERLOS, ..kl });
-        x.fluegel((-2.2, 2.2), (0.0, 3.4), 1);
-        bau.stelle(p, Hausart::Umspannwerk, &x, 0, 0.0, 0.5);
-        for d in [-0.18f32, 0.3, 0.42] {
-            let q = hin(hin(m, k.u, 5.0), v, d * k.kurz);
-            if drin(p, q) && rand_abstand(p, q) > 2.0 {
-                bau.ding(q, k.u, Dingart::Strommast);
-            }
-        }
-    }
-    let tor = mi(p[0], p[1], 0.5);
-    zaun_mit_tor(bau, p, tor, 3.0, Zaunart::Stacheldraht, 2.4);
-}
-
-pub fn klaerwerk(bau: &mut Bau, b: &Block) {
-    let Some(p) = platz(b) else { return };
-    let q = p.f.p.clone();
-    bau.grund(q.clone(), Grund::Wiese);
-    let k = kasten(&q);
-    let v = innen(k.u);
-    let r = (0.12 * k.kurz).clamp(5.0, if bau.c.gross { 19.0 } else { 10.0 });
-    let n = ((0.8 * k.lang / (2.6 * r)) as i32).clamp(1, 6);
-    // ---- round basins in a row, long ones beside them, the digesters
-    for i in 0..n {
-        let m = hin(hin(k.m, k.u, (i as f32 - 0.5 * (n - 1) as f32) * 2.6 * r), v, 0.22 * k.kurz);
-        let ring: Vec<P> = (0..16).map(|i| hin(m, richtung(i as f32 * TAU / 16.0), r)).collect();
-        if ring.iter().all(|e| drin(&q, *e)) {
-            bau.grund((0..16).map(|i| hin(m, richtung(i as f32 * TAU / 16.0), r + 1.3)).collect(), Grund::Beton);
-            bau.grund(ring, Grund::Becken);
-            bau.belegen(Kiste { m, u: k.u, a: r, b: r, reihe: 0 });
-        }
-        let m = hin(hin(k.m, k.u, (i as f32 - 0.5 * (n - 1) as f32) * 2.6 * r), v, -0.1 * k.kurz);
-        for s in [-1.0f32, 1.0] {
-            let e = eckig(hin(m, k.u, s * 0.58 * r), v, 1.7 * r, 0.95 * r);
-            if e.iter().all(|e| drin(&q, *e)) {
-                bau.grund(e.to_vec(), Grund::Becken);
-                bau.belegen(Kiste { m: mi(e[0], e[2], 0.5), u: v, a: 0.85 * r, b: 0.48 * r, reihe: 0 });
-            }
-        }
-    }
-    for s in [-0.34f32, 0.34] {
-        turm_haus(bau, &q, hin(hin(k.m, k.u, s * k.lang), v, -0.34 * k.kurz), v, Hausart::Tank, 13.0, 15.0, Dachform::Kuppel, 5.0, true, Fassade::Beton);
-    }
-    let kl = Kleid { fassade: Fassade::Klinker, farbe: 5, dach: Dachform::Flach, dachfarbe: 12, hoch: 4.4, steil: 0.0, merkmale: merkmal::TUER | merkmal::TORE };
-    let mut x = Riss::neu(hin(p.o, p.h, -6.0), p.h, kl);
-    x.fluegel((-13.0, 13.0), (0.0, 9.0), 1);
-    bau.stelle(&q, Hausart::Halle, &x, 0, 1.0, 1.5);
-    zaun_mit_tor(bau, &q, p.o, 4.0, Zaunart::Maschen, 2.0);
-    bau.baeume_in(&q, 14.0, 2);
-}
-
+/// behind a quay: tracks along it, a street with lamps, sheds and tall warehouses, between them what came and what goes (betrieb.rs); a block that is
+/// deeper than a harbour of this town needs ends in green
 pub fn hafen(bau: &mut Bau, b: &Block) {
     let Some(f) = baufeld(b) else { return };
     // ---- its side to the water
@@ -393,48 +331,107 @@ pub fn hafen(bau: &mut Bau, b: &Block) {
     let nah = wasser(s) < 60.0;
     let u = einheit(minus(s.p[s.p.len() - 1], s.p[0]));
     let o = an_stelle(&s.p, 0.5 * s.lang).0;
-    let tief = strahl(&f.p, hin(o, aussen(u), -0.3), innen(u), 700.0);
-    let y = Hof { p: &f.p, o, h: aussen(u), u, lang: s.lang, tief };
-    bau.grund(f.p.clone(), if bau.zelle_ja(5, 0.5) { Grund::Beton } else { Grund::Pflaster });
-    if !nah {
-        // (behind the quays: sheds, tanks, boxes)
-        let (h, d) = (bau.z(10.0, 16.0), 0.5 * y.tief);
-        if bau.ja(0.4) {
-            tanks(bau, y.p, y.ort(0.22 * y.lang, d), y.u, 6, 9.0, h);
-        }
-        hallen(bau, &y, 7.0, y.tief - 6.0, (32.0, 70.0), (24.0, 42.0), 14.0, 0.7, 4);
-        return;
+    if nah {
+        // (the quay with its cranes lies before the block, by the water: uferzone)
+        bau.kaien.extend(super::uferzone::seite(o, aussen(u), s.lang));
     }
-    // ---- the quay with its cranes lies before the block, by the water (uferzone); here the tall warehouses behind it
-    bau.kaien.extend(super::uferzone::seite(y.o, y.h, y.lang));
-    let c = bau.c;
-    // (the ground behind the quay to the block's last corner)
-    let quai = skalar(y.o, y.h);
     let y = hof_von(&f.p, u);
-    let vor = skalar(y.o, y.h) - quai;
-    let mut d = 5.0 + vor;
-    let mut reihe_nr = 0;
+    let vor = (skalar(y.o, y.h) - skalar(o, y.h)).max(0.0);
+    // ---- as deep as it has to be
+    let genug = vor + if bau.c.gross { 170.0 } else { 78.0 };
+    let mut p = f.p.clone();
+    if y.tief > genug + 26.0 {
+        p = halb(&f.p, y.ort(0.0, genug), y.h);
+        let rest = halb(&f.p, y.ort(0.0, genug), mal(y.h, -1.0));
+        if inhalt(&p).abs() + inhalt(&rest).abs() > 1.02 * inhalt(&f.p).abs() || p.len() < 3 {
+            p = f.p.clone();
+        } else {
+            let rest = richtig(rest);
+            bau.grund(rest.clone(), Grund::Wiese);
+            bau.baeume_in(&rest, 38.0, 2);
+            p = richtig(p);
+        }
+    }
+    // ---- parcels along the water, each with a surface of its own
+    let zahl = ((y.lang / 74.0) as i32).max(1);
+    for i in 0..zahl {
+        let x = |i: i32| (i as f32 / zahl as f32 - 0.5) * (y.lang + 4.0);
+        let q = halb(&halb(&p, y.ort(x(i), 0.0), y.u), y.ort(x(i + 1), 0.0), mal(y.u, -1.0));
+        if q.len() > 2 {
+            let g = bau.einer(&[Grund::Beton, Grund::Asphalt, Grund::Verbund, Grund::Pflaster]);
+            bau.grund(q, g);
+        }
+    }
+    let y = Hof { p: &p, tief: y.tief.min(genug), ..y };
+    let mut d = 3.0 + vor;
+    if nah && y.lang > 90.0 && y.tief - vor > 46.0 {
+        // ---- two tracks behind the cranes, wagons on them
+        for i in 0..2 {
+            let v = [y.ort(-0.46 * y.lang, d + 3.0 + 4.7 * i as f32), y.ort(0.0, d + 3.0 + 4.7 * i as f32), y.ort(0.46 * y.lang, d + 3.0 + 4.7 * i as f32)];
+            for t in super::plan::teile_wo(&v, 4.0, &|q| drin(&p, q) && rand_abstand(&p, q) > 2.2) {
+                if bogenmass(&t) > 50.0 {
+                    gleis(bau, t.clone());
+                    wagen(bau, &t, 0.35, Dingart::Gueterwagen);
+                }
+            }
+        }
+        d += 11.0;
+    }
+    // ---- the street through it
+    let l = [y.ort(-0.5 * y.lang, d + 3.4), y.ort(0.0, d + 3.4), y.ort(0.5 * y.lang, d + 3.4)];
+    // (not where the bank comes into the block: along the water it would stand on piers for its whole length)
+    for t in super::plan::teile_wo(&l, 4.0, &|q| drin(&p, q) && !bau.im_haus(q, 3.0) && bau.boden.wasser(q) > 5.5) {
+        if bogenmass(&t) > 40.0 && y.tief - vor > 40.0 {
+            bau.zufahrt(&t, 3.0, Belag::Asphalt, Gassenart::Zufahrt);
+            for i in 0..(bogenmass(&t) / 28.0) as i32 {
+                let (q, r) = an_stelle(&t, (i as f32 + 0.5) * 28.0);
+                bau.klein(hin(q, innen(r), 3.8), aussen(r), Dingart::Laterne, 0);
+            }
+        }
+    }
+    if y.tief - vor > 40.0 {
+        d += 8.6;
+    }
+    // ---- rows of houses and stores
+    let c = bau.c;
+    let mut nr = 0;
     while d + 16.0 < y.tief {
-        let t = bau.z(15.0, 22.0);
+        let t = bau.z(17.0, 25.0);
         let mut v = -0.5 * y.lang + 5.0;
         while v + 16.0 < 0.5 * y.lang {
-            let br = bau.z(22.0, 46.0).min(0.5 * y.lang - 4.0 - v);
-            match bau.wurf(if reihe_nr == 0 { 8 } else { 5 }) {
+            let br = bau.z(24.0, 50.0).min(0.5 * y.lang - 4.0 - v);
+            match bau.wurf(if nr == 0 { 9 } else { 7 }) {
                 0 => lager(bau, y.p, y.ort(v + 0.5 * br, d + 0.5 * t), y.u, br, t),
-                1 if reihe_nr > 0 => { let h = bau.z(10.0, 18.0); tanks(bau, y.p, y.ort(v + 0.5 * br, d + 0.5 * t), y.u, 2, 7.0, h); }
+                1 if nr > 0 => { let h = bau.z(10.0, 18.0); tanks(bau, y.p, y.ort(v + 0.5 * br, d + 0.5 * t), y.u, 2, 7.0, h); }
+                2 | 3 => {
+                    // (a shed: long, low, gate by gate)
+                    let k = Kleid { fassade: bau.einer(&[Fassade::Blech, Fassade::Backstein, Fassade::Blech]), farbe: farbe(&mut bau.rng), dach: bau.einer(&[Dachform::Sattel, Dachform::Tonne]), dachfarbe: 12, hoch: 6.4, steil: 0.26, merkmale: merkmal::TORE };
+                    let mut x = Riss::neu(y.ort(v + 0.5 * br, d), y.h, k);
+                    x.fluegel((-0.5 * br, 0.5 * br), (0.0, t), 1);
+                    bau.stelle(y.p, Hausart::Halle, &x, 0, 1.0, 2.0);
+                }
+                4 => {} // (left to what lies in the open)
                 _ => {
                     let k = Kleid { fassade: if c.nord() || bau.ja(0.6) { Fassade::Backstein } else { Fassade::Beton }, farbe: farbe(&mut bau.rng), dach: bau.einer(&[Dachform::Sattel, Dachform::Flach, Dachform::Mansarde]), dachfarbe: c.dachfarbe(&mut bau.rng), hoch: 3.6, steil: 0.7, merkmale: merkmal::TORE };
                     let g = 3 + bau.wurf(4) as u8;
                     let mut x = Riss::neu(y.ort(v + 0.5 * br, d), y.h, k);
-                    x.fluegel((-0.5 * br, 0.5 * br), (0.0, t), g);
+                    x.fluegel((-0.5 * br, 0.5 * br), (0.0, t.min(22.0)), g);
                     bau.stelle(y.p, Hausart::Hafenspeicher, &x, 0, 1.0, 2.0);
                 }
             }
-            v += br + bau.z(4.0, 12.0);
+            v += br + bau.z(5.0, 14.0);
         }
-        d += t + bau.z(10.0, 15.0);
-        reihe_nr += 1;
+        d += t + if nr % 2 == 0 { bau.z(24.0, 34.0) } else { bau.z(11.0, 15.0) };
+        nr += 1;
     }
+    // ---- a belt over a store for what is poured
+    if y.tief - vor > 60.0 && bau.ja(0.6) {
+        if let Some(q) = bau.geraet_nahe(y.p, y.ort(0.2 * y.lang, 0.6 * y.tief), y.h, Dingart::Foerderband, 1, 1.0, 1.0, 50.0) {
+            let gut = 7 + bau.wurf(4) as u16;
+            bau.geraet_nahe(y.p, hin(q, y.h, -19.0), y.h, Dingart::Haufen, gut, 1.0, 0.0, 12.0);
+        }
+    }
+    super::betrieb::hof(bau, y.p, y.u, super::betrieb::Gewerk::Hafen);
 }
 
 // ---- the mine
@@ -469,8 +466,12 @@ pub fn zeche(bau: &mut Bau, plan: &Plan, b: &Block, u: P) {
     x.fluegel((-19.0 * g, 19.0 * g), (0.0, 17.0), 1);
     let q = x.aufsatz((-19.0 * g, -14.0 * g), (-12.0, 0.2), 14.0, 4.0, Dachform::Flach, 0.0);
     q.merkmale = merkmal::FENSTERLOS;
+    // (no hall under the bridge its belt comes in on)
+    let bruecke = Bau::kiste(q, 0);
     let reihe = bau.neue_reihe();
-    bau.stelle(y.p, Hausart::Fabrik, &x, reihe, 2.0, 2.0);
+    if bau.stelle(y.p, Hausart::Fabrik, &x, reihe, 2.0, 2.0) {
+        bau.belegen(bruecke);
+    }
     kraft(bau, &y, 0.36 * y.lang, 0.56 * y.tief, false);
     turm_haus(bau, y.p, y.ort(-0.38 * y.lang, 0.5 * y.tief), y.h, Hausart::Gasometer, 34.0 * g.min(1.4), 38.0, Dachform::Kuppel, 5.0, true, Fassade::Blech);
     turm_haus(bau, y.p, y.ort(0.40 * y.lang, 0.28 * y.tief), y.h, Hausart::Kuehlturm, 24.0, 30.0, Dachform::Ohne, 0.0, true, Fassade::Holz);
@@ -483,8 +484,7 @@ pub fn zeche(bau: &mut Bau, plan: &Plan, b: &Block, u: P) {
         bau.stelle(y.p, Hausart::Buero, &x, 0, 1.0, 2.0);
     }
     hallen(bau, &y, 24.0, 0.78 * y.tief, (18.0, 34.0), (14.0, 24.0), 12.0, 0.5, 3);
-    let mut raum = super::hofraum::Raum::neu(bau, y.p, y.u, 2.0, 2.2, 1.2);
-    super::hofraum::gewerbehof(bau, y.p, &mut raum);
+    super::betrieb::hof(bau, y.p, y.u, super::betrieb::Gewerk::Zeche);
     zaun_mit_tor(bau, &f.p, y.ort(-0.12 * y.lang, 0.0), 5.0, Zaunart::Mauer, 2.4);
 }
 
@@ -494,16 +494,48 @@ fn zur_bahn(plan: &Plan, p: P) -> f32 {
     plan.schienen.iter().map(|s| an_linie(&s.l, p).0).fold(f32::MAX, f32::min)
 }
 
+/// half the ground a track takes
+pub const GLEIS_BREIT: f32 = 1.9;
+
 /// a track laid: nothing stands on it
 pub fn gleis(bau: &mut Bau, l: Vec<P>) {
+    let l = if l.len() < 2 { l } else { bau.gleis_ohne_strassen(&l) };
     if l.len() < 2 || bogenmass(&l) < 12.0 {
         return;
     }
     for w in l.windows(2) {
         let m = mi(w[0], w[1], 0.5);
-        bau.belegen(Kiste { m, u: einheit(minus(w[1], w[0])), a: 0.5 * abstand(w[0], w[1]), b: 1.9, reihe: 0 });
+        bau.belegen(Kiste { m, u: einheit(minus(w[1], w[0])), a: 0.5 * abstand(w[0], w[1]), b: GLEIS_BREIT, reihe: 0 });
     }
     bau.b.gleise.push(l);
+}
+
+/// the ground of a yard of sidings, laid under everything from the `unten`th on: ballast under the tracks and between them where they lie close; beyond
+/// them, where they run together towards the yard's ends, what grows where nobody goes: grass, birches, shrubs
+pub fn gleisfeld(bau: &mut Bau, schienen: &[Vec<P>], b: &Block, unten: usize) {
+    let Some(f) = baufeld(b) else { return };
+    let gleise: Vec<Vec<P>> = bau.b.gleise.iter().chain(schienen).flat_map(|l| super::plan::teile_wo(l, 4.0, &|q| drin(&f.p, q))).filter(|t| t.len() > 1 && bogenmass(t) > 6.0).collect();
+    let oben = bau.b.flaechen.split_off(unten);
+    bau.grund(f.p.clone(), Grund::Brache);
+    for t in &gleise {
+        let t = duenn(t, 0.1);
+        bau.grund(richtig(daneben(&t, 2.5).into_iter().chain(daneben(&t, -2.5).into_iter().rev()).collect()), Grund::Gleisschotter);
+    }
+    bau.b.flaechen.extend(oben);
+    let k = kasten(&f.p);
+    for _ in 0..(inhalt(&f.p).abs() / 60.0) as i32 {
+        let q = hin(hin(k.m, k.u, bau.z(-0.5, 0.5) * k.lang), innen(k.u), bau.z(-0.5, 0.5) * k.kurz);
+        if !drin(&f.p, q) || rand_abstand(&f.p, q) < 2.0 || gleise.iter().any(|t| an_linie(t, q).0 < 6.0) {
+            continue;
+        }
+        if bau.ja(0.45) {
+            let h = bau.z(4.0, 11.0);
+            bau.baum(q, h, Baumart::Birke);
+        } else {
+            let h = bau.z(0.9, 2.4);
+            bau.baum(q, h, Baumart::Strauch);
+        }
+    }
 }
 
 fn wagen(bau: &mut Bau, l: &[P], voll: f32, art: Dingart) {
@@ -519,7 +551,10 @@ fn wagen(bau: &mut Bau, l: &[P], voll: f32, art: Dingart) {
                 let (p, d) = an_stelle(l, s);
                 let a = if bau.ja(0.75) { art } else { bau.einer(&[Dingart::Kesselwagen, Dingart::Flachwagen, Dingart::Gueterwagen]) };
                 let wurf = bau.rng.next_u64() as u16;
-                bau.b.dinge.push(Ding { x: p.0, z: p.1, hin: d, art: a, wurf });
+                // (none on a bridge)
+                if [-6.0f32, 0.0, 6.0].iter().all(|w| { let q = hin(p, d, *w); (bau.a.wasser)(q.0, q.1) > 2.0 }) {
+                    bau.b.dinge.push(Ding { x: p.0, z: p.1, hin: d, art: a, wurf });
+                }
                 s += 12.6;
             }
         }
@@ -567,12 +602,51 @@ fn anschluss_wert(bau: &mut Bau, plan: &Plan, z: P, d: P) -> (f32, Option<Vec<P>
             // (it keeps by the line: no siding goes through gardens for long)
             let fern = v.iter().filter(|q| an_linie(&s.l, **q).0 > 55.0 && abstand(**q, z) > 60.0).count();
             let wert = eng + 0.000012 * l + 0.0012 * fern as f32 + if nass { 1.0 } else { 0.0 };
+            if wert >= best.0 {
+                continue;
+            }
+            // (nor along a street or through a junction; across one if it must be)
+            let (schlecht, quer) = bau.gleis_in_strassen(&v);
+            let wert = wert + if schlecht > 0.1 { 1.0 } else { 0.0015 * quer as f32 };
             if wert < best.0 {
                 best = (wert, Some(v));
             }
         }
     }
     best
+}
+
+/// a track that leaves one of `gleise` by a switch and comes to `z` running along `d`, or none: no tighter than a yard's switches are, through no house, no
+/// street, no water
+fn abzweig(bau: &Bau, gleise: &[Vec<P>], z: P, d: P) -> Option<Vec<P>> {
+    let mut best: (f32, Option<Vec<P>>) = (1.0 / 80.0, None);
+    for l in gleise {
+        let ganz = bogenmass(l);
+        let am = an_linie(l, z).1;
+        for i in -36i32..=36 {
+            let t = am + i as f32 * 7.0;
+            if t < 2.0 || t > ganz - 2.0 {
+                continue;
+            }
+            let (a, r) = an_stelle(l, t);
+            let r = if skalar(r, minus(z, a)) > 0.0 { r } else { mal(r, -1.0) };
+            let weit = abstand(a, z);
+            if !(38.0..270.0).contains(&weit) {
+                continue;
+            }
+            let (p1, p2) = (hin(a, r, 0.40 * weit), hin(z, d, -0.40 * weit));
+            let v: Vec<P> = (0..=18).map(|i| { let t = i as f32 / 18.0; let q = 1.0 - t; plus(plus(mal(a, q * q * q), mal(p1, 3.0 * q * q * t)), plus(mal(p2, 3.0 * q * t * t), mal(z, t * t * t))) }).collect();
+            let eng = v.windows(3).map(|w| { let (x, y) = (minus(w[1], w[0]), minus(w[2], w[1])); if skalar(x, y) < 0.0 { 1.0 } else { kreuz(einheit(x), einheit(y)).abs() / (0.5 * (laenge(x) + laenge(y))).max(0.1) } }).fold(0.0, f32::max);
+            let wert = eng + 0.00001 * weit;
+            // (nor over another of the yard's tracks)
+            let frei = |v: &[P]| v.iter().all(|q| !bau.im_haus_ohne_gleise(*q, 2.6) && bau.zur_strasse(*q, 4.0) > 2.4 && (bau.a.wasser)(q.0, q.1) > 4.0)
+                && v[1..].windows(2).all(|w| gleise.iter().all(|g| g.windows(2).all(|x| schnitt(w[0], w[1], x[0], x[1]).is_none())));
+            if wert < best.0 && frei(&v) {
+                best = (wert, Some(v));
+            }
+        }
+    }
+    best.1
 }
 
 /// what lies beside the line from one offset to another, s metres round the halt: a strip
@@ -598,6 +672,7 @@ pub fn bahnhof(bau: &mut Bau, plan: &Plan) {
         o -= 4.8;
     }
     let halb = 0.5 * h.lang;
+    let erstes = bau.b.gleise.len();
     for (i, (ab, weit)) in neben.iter().enumerate() {
         let w = weit * (halb + 45.0);
         let (von, bis) = ((h.s - w - 120.0).max(4.0), (h.s + w + 120.0).min(ganz - 4.0));
@@ -629,9 +704,14 @@ pub fn bahnhof(bau: &mut Bau, plan: &Plan) {
             let (p, d) = an_stelle(l, s);
             let k = Kleid { fassade: Fassade::Blech, farbe: 3, dach: Dachform::Pult, dachfarbe: 12, hoch: 0.4, steil: 0.1, merkmale: merkmal::FENSTERLOS };
             let mut x = Riss::neu(hin(p, innen(d), m * h.seite), n, k);
-            x.aufsatz((-0.5 * je, 0.5 * je), (-0.4 * br, 0.4 * br), 3.7, 0.4, Dachform::Sattel, 0.5);
+            // (where the line bends each is as long as the platform's inner edge leaves it)
+            let ende = |s: f32, b: f32| { let (q, e) = an_stelle(l, s); skalar(minus(hin(q, innen(e), b * h.seite), x.o), x.u()) };
+            let zu = [s - 0.5 * je, s + 0.5 * je].map(|s| [ende(s, m - 0.4 * br), ende(s, m + 0.4 * br)]);
+            let (a, e) = if zu[0][0] < zu[1][0] { (zu[0], zu[1]) } else { (zu[1], zu[0]) };
+            x.aufsatz((a[0].max(a[1]), e[0].min(e[1])), (-0.4 * br, 0.4 * br), 3.7, 0.4, Dachform::Sattel, 0.5);
             let wurf = bau.rng.next_u64() as u32;
             bau.b.haus(Hausart::Bahnsteigdach, wurf, &x.t);
+            bau.belegen(Bau::kiste(&x.t[0], 0));
             if i % 2 == 0 {
                 let q = hin(p, innen(d), (m + 0.2 * br) * h.seite);
                 bau.ding(q, n, Dingart::Bank);
@@ -674,7 +754,9 @@ pub fn bahnhof(bau: &mut Bau, plan: &Plan) {
     if !bau.haus(Hausart::Bahnhof, &x.t, reihe, 0.0, 0.0) {
         bau.haus(Hausart::Bahnhof, &x.t[..1], reihe, 0.0, 0.0);
     }
-    bau.grund(eckig(hin(h.p, n, b_stadt + 0.5 * tief), h.d, h.lang, tief).to_vec(), Grund::Pflaster);
+    let vor = richtig(eckig(hin(h.p, n, b_stadt + 0.5 * tief), h.d, h.lang, tief).to_vec());
+    bau.grund(vor.clone(), Grund::Pflaster);
+    super::vorplatz::ausstatten(bau, &vor, h.d, false);
     // ---- behind: the goods shed, the signal box, where engines rest
     let wo = |bau: &mut Bau, s: f32, ab: f32, r: &dyn Fn(P, P) -> Riss, art: Hausart| -> bool {
         let (p, d) = an_stelle(l, (h.s + s).clamp(5.0, ganz - 5.0));
@@ -721,6 +803,11 @@ pub fn bahnhof(bau: &mut Bau, plan: &Plan) {
             // (stalls in a fan round the turntable)
             let nach = mal(innen(d), -h.seite);
             let zahl = 9;
+            // (its table turns to a track that comes from the yard; without one there is no shed)
+            let mut hof: Vec<Vec<P>> = bau.b.gleise[erstes..].to_vec();
+            hof.push(l.clone());
+            let ein = [1.0f32, -1.0].iter().flat_map(|z| [0.60f32, 0.45, 0.75, 0.95, 0.30].map(|w| (*z, plus(mal(d, z * crate::math::cos(w)), mal(nach, crate::math::sin(w)))))).find_map(|(z, r)| Some((z, r, abzweig(bau, &hof, hin(m, r, -12.0), r)?)));
+            let Some((von, r_ein, zufahrt)) = ein else { continue };
             let mut x = Riss::neu(m, nach, zi);
             x.t.clear();
             for i in 0..zahl {
@@ -735,8 +822,14 @@ pub fn bahnhof(bau: &mut Bau, plan: &Plan) {
                     let r = gedreht(nach, (i as f32 - 0.5 * (zahl - 1) as f32) * 0.21);
                     bau.b.gleise.push(vec![hin(m, r, 12.0), hin(m, r, 31.0)]);
                 }
-                bau.b.gleise.push(vec![hin(m, d, -12.0), hin(m, d, 12.0)]);
-                let w = turm_haus(bau, &eckig(m, d, 160.0, 160.0), hin(m, d, 24.0), d, Hausart::Wasserturm, 7.5, 19.0, Dachform::Kuppel, 3.5, true, Fassade::Backstein);
+                bau.b.gleise.push(vec![hin(m, r_ein, -12.0), hin(m, r_ein, 12.0)]);
+                // (no wagon stands where the switch is)
+                bau.b.dinge.retain(|q| !matches!(q.art, Dingart::Gueterwagen | Dingart::Kesselwagen | Dingart::Flachwagen) || an_linie(&zufahrt, (q.x, q.z)).0 > 8.0);
+                for w in zufahrt.windows(2) {
+                    bau.belegen(Kiste { m: mi(w[0], w[1], 0.5), u: einheit(minus(w[1], w[0])), a: 0.5 * abstand(w[0], w[1]), b: GLEIS_BREIT, reihe: 0 });
+                }
+                bau.b.gleise.push(zufahrt);
+                let w = turm_haus(bau, &eckig(m, d, 160.0, 160.0), hin(m, d, 24.0 * von), d, Hausart::Wasserturm, 7.5, 19.0, Dachform::Kuppel, 3.5, true, Fassade::Backstein);
                 let _ = w;
                 break;
             }
@@ -786,12 +879,23 @@ pub fn kasernenblock(bau: &mut Bau, b: &Block) {
     k.steil = 0.8;
     k.fassade = Fassade::Klinker;
     let kf = kasten(&q);
-    let ex = eckig(p.m, kf.u, 0.34 * kf.lang, 0.36 * kf.kurz);
+    let (el, eb) = ((0.34 * kf.lang).min(64.0), (0.36 * kf.kurz).min(44.0));
+    let ex = eckig(p.m, kf.u, el, eb);
     if ex.iter().all(|e| drin(&q, *e)) {
         bau.grund(ex.to_vec(), Grund::Exerzierplatz);
-        bau.belegen(Kiste { m: p.m, u: kf.u, a: 0.17 * kf.lang, b: 0.18 * kf.kurz, reihe: 0 });
+        bau.belegen(Kiste { m: p.m, u: kf.u, a: 0.5 * el, b: 0.5 * eb, reihe: 0 });
+        for (x, y) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+            bau.klein(hin(hin(p.m, kf.u, x * (0.5 * el + 1.0)), innen(kf.u), y * (0.5 * eb + 1.0)), kf.u, Dingart::Lichtmast, 1);
+        }
+        let art = bau.einer(&[Baumart::Linde, Baumart::Pappel, Baumart::Ahorn]);
+        for s in [-1.0f32, 1.0] {
+            for i in 0..(el / 9.0) as i32 {
+                let q = hin(hin(p.m, kf.u, (i as f32 + 0.5) * 9.0 - 0.5 * el), innen(kf.u), s * (0.5 * eb + 3.6));
+                bau.baum(q, 12.0, art);
+            }
+        }
     }
-    bau.ding(p.m, p.h, Dingart::Fahnenmast);
+    bau.ding(hin(p.m, innen(kf.u), 0.5 * eb - 1.5), p.h, Dingart::Fahnenmast);
     riegel(bau, &q, kf.u, 40.0, 62.0, 15.0, &mut |bau, o, h, l| {
         let mut x = Riss::neu(o, h, k);
         x.fluegel((-0.5 * l, 0.5 * l), (0.0, 15.0), 3).merkmale |= merkmal::TUER | merkmal::GAUBEN;
@@ -802,6 +906,10 @@ pub fn kasernenblock(bau: &mut Bau, b: &Block) {
             bau.stelle(&q, Hausart::Fahrzeughalle, &x, 0, 4.0, 6.0);
         }
     });
+    if inhalt(&q).abs() > 5.0e4 {
+        super::anlagen::spielfeld(bau, &q, 100.0, 64.0, Grund::Sportplatz);
+    }
+    super::anlagen::gruenflaeche(bau, &q, kf.u, 4.0);
     zaun_mit_tor(bau, &q, p.o, 5.0, Zaunart::Mauer, 2.4);
     bau.baeume_in(&q, 22.0, 1);
 }
@@ -825,6 +933,25 @@ pub fn kaserne(bau: &mut Bau, plan: &Plan, b: &Block, u: P) {
     let (hb, ht) = (0.40 * l, 0.30 * t);
     let hof_q = eckig(ort(hof.0, hof.1), y.u, hb, ht);
     bau.grund(richtig(hof_q.to_vec()), Grund::Exerzierplatz);
+    // (lamps at its corners, lindens along two sides; at its back bays with trailers and boxes)
+    for (x, d) in [(-0.5f32, -0.5f32), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)] {
+        bau.klein(ort(hof.0 + x * (hb + 2.4), hof.1 + d * (ht + 2.4)), mal(y.h, if d > 0.0 { -1.0 } else { 1.0 }), Dingart::Lichtmast, 1);
+    }
+    for i in 0..(hb / 10.0) as i32 {
+        bau.baum(ort(hof.0 - 0.5 * hb + 5.0 + 10.0 * i as f32, hof.1 - 0.5 * ht - 4.0), 11.0, Baumart::Linde);
+    }
+    {
+        let n = (((hb - 6.0) / 3.7) as i32).min(14);
+        let (x0, x1) = (hof.0 + 0.5 * hb - 1.0 - 3.7 * n as f32, hof.0 + 0.5 * hb - 1.0);
+        let (d0, d1) = (hof.1 + 0.5 * ht - 10.2, hof.1 + 0.5 * ht - 0.8);
+        bau.grund(vec![ort(x0, d0), ort(x1, d0), ort(x1, d1), ort(x0, d1)], Grund::Parkplatz);
+        for i in 0..n {
+            if bau.ja(0.62) {
+                let a = bau.einer(&[Dingart::Anhaenger, Dingart::Container, Dingart::Anhaenger, Dingart::Lieferwagen]);
+                bau.ding(ort(x0 + 3.7 * (i as f32 + 0.5), 0.5 * (d0 + d1)), y.h, a);
+            }
+        }
+    }
     let halle_d = t - 21.0;
     bau.zufahrt(&[ort(tor_x, 0.0), ort(tor_x, 0.12 * t), ort(tor_x, 0.40 * t), ort(tor_x, halle_d - 8.0)], 3.6, Belag::Asphalt, Gassenart::Zufahrt);
     let vor_hallen = richtig(eckig(ort(0.16 * l, halle_d - 12.0), y.u, 0.58 * l, 20.0).to_vec());

@@ -122,16 +122,25 @@ pub fn planen(a: &Auftrag) -> Bestand {
         l.flaeche([bu + bb, bu + bb + 34.0], if s < 0.0 { [e(bl), e(bl - 46.0)] } else { [e(bl - 46.0), e(bl)] }, Grund::Beton);
     }
     let rollweg = -225.0;
-    l.flaeche([rollweg - 9.0, rollweg + 9.0], [-548.0, 548.0], Grund::Beton);
+    l.flaeche([rollweg - 9.0, rollweg + 9.0], [-548.0, 548.0], Grund::Vorfeld);
     for m in [-548.0f32, 0.0, 548.0] {
         let m = m.clamp(-539.0, 539.0);
-        l.flaeche([bu + bb, rollweg - 9.0], [m - 9.0, m + 9.0], Grund::Beton);
+        l.flaeche([bu + bb, rollweg - 9.0], [m - 9.0, m + 9.0], Grund::Vorfeld);
     }
     // (z turns what lies along the runway round; `quer`: two places in order)
     let quer = |a: f32, b: f32| if z > 0.0 { [a, b] } else { [-b, -a] };
     // (turned round, all of it lies a little farther on: the road from the gate comes in beside the hangars)
     let vf = move |m: f32| z * m - if z > 0.0 { 0.0 } else { 66.0 };
-    l.flaeche([rollweg + 9.0, -70.0], if z > 0.0 { [-235.0, 150.0] } else { [-216.0, 183.0] }, Grund::Beton);
+    let (v0, v1) = if z > 0.0 { (-235.0f32, 150.0f32) } else { (-216.0, 183.0) };
+    // (its side by the taxiway first: Grund::Vorfeld)
+    let ecken = vec![l.ort(rollweg + 9.0, v0), l.ort(rollweg + 9.0, v1), l.ort(-70.0, v1), l.ort(-70.0, v0)];
+    l.b.flaechen.push(Flaeche { ecken, art: Grund::Vorfeld });
+    for (m, h) in [(v0 - 3.5, 1.0f32), (v1 + 3.5, -1.0)] {
+        for u in [-176.0f32, -100.0] {
+            let (p, h) = (l.ort(u, m), l.weg(0.0, h));
+            l.b.dinge.push(Ding { x: p.0, z: p.1, hin: h, art: Dingart::Lichtmast, wurf: 0 });
+        }
+    }
     // ---- the hangars look onto the apron, a tower beside them
     let blech = Kleid { fassade: Fassade::Blech, farbe: 6, dach: Dachform::Tonne, dachfarbe: 12, dachhoch: 5.5, hoch: 7.6, merkmale: merkmal::TORE };
     match art {
@@ -178,7 +187,11 @@ pub fn planen(a: &Auftrag) -> Bestand {
     let tor = LAGER_TOR;
     let as_ = Belag::Asphalt;
     if z > 0.0 {
-        l.strasse(&[tor, (tor.0 - 30.0, tor.1), (-20.0, tor.1), (-92.0, tor.1), (-92.0, 140.0)], 3.8, as_, Gassenart::Strasse);
+        // (its bend as wide as a long lorry needs)
+        let r = 16.0;
+        let bogen = (0..=6).map(|i| { let (s, c) = crate::noise::sin_cos(i as f32 * core::f32::consts::FRAC_PI_2 / 6.0); let vor = if tor.1 < 140.0 { 1.0 } else { -1.0 }; (-92.0 + r * (1.0 - s), tor.1 + vor * r * (1.0 - c)) });
+        let weg: Vec<P> = [tor, (tor.0 - 30.0, tor.1), (-20.0, tor.1)].into_iter().chain(bogen).chain([(-92.0, 140.0)]).collect();
+        l.strasse(&weg, 3.8, as_, Gassenart::Strasse);
     } else {
         l.strasse(&[tor, (tor.0 - 30.0, tor.1), (-20.0, tor.1), (-66.0, tor.1)], 3.8, as_, Gassenart::Strasse);
     }
@@ -409,7 +422,7 @@ enum Zone {
 /// the ground between the buildings: greens with paths, hedges, benches, a place to grill; a course of obstacles, a place where the exercise is talked
 /// over; goods, trailers, spare parts; lorries in rows on the vehicles' concrete
 fn leben(l: &mut Bau, k: &[[f32; 2]; 2], zone: Zone) {
-    use super::hofraum::{gewerbehof, Raum, Recht};
+    use super::hofraum::{Raum, Recht};
     let boden = super::boden::Boden::neu(l.a, 1.05 * l.a.radius, 40.0);
     let mut rng = Rng::new(l.r.next_u64());
     let c = super::charakter::Charakter::neu(l.a, &boden, &mut rng);
@@ -433,20 +446,26 @@ fn leben(l: &mut Bau, k: &[[f32; 2]; 2], zone: Zone) {
         raum.nimm_kreis((d.x, d.z), 3.0);
     }
     match zone {
-        Zone::Technik => gewerbehof(&mut bau, &p, &mut raum),
+        Zone::Technik => super::betrieb::fuellen(&mut bau, &p, l.u, super::betrieb::Gewerk::Bauhof, &mut raum),
         Zone::Fahrzeuge => {
             // (in the middle, where no hall's gate is: rows of lorries and trailers, a way between them)
-            for _ in 0..3 {
+            for _ in 0..7 {
                 let Some(r) = raum.groesstes([9.0, 30.0], [18.0, 70.0]) else { break };
-                raum.nimm(&r, 26.0);
+                raum.nimm(&r, 19.0);
                 if r.b < 6.5 {
                     continue;
                 }
-                let n = (2.0 * r.a / 4.4) as i32;
+                // (bays on the concrete, a mast with lamps at both ends)
+                let n = (2.0 * r.a / 3.7) as i32;
+                let (x, y) = (0.5 * 3.7 * n as f32, 4.6);
+                bau.grund(vec![r.ort(-x, y), r.ort(x, y), r.ort(x, -y), r.ort(-x, -y)], Grund::Parkplatz);
+                for s in [-1.0f32, 1.0] {
+                    bau.klein(r.ort(s * (r.a + 1.5), 0.0), innen(r.u), Dingart::Lichtmast, 1);
+                }
                 for i in 0..n {
                     if bau.ja(0.72) {
                         let art = bau.einer(&[Dingart::Lieferwagen, Dingart::Lieferwagen, Dingart::Anhaenger, Dingart::Container]);
-                        bau.ding(r.ort((i as f32 + 0.5 - 0.5 * n as f32) * 4.4, 0.0), innen(r.u), art);
+                        bau.ding(r.ort((i as f32 + 0.5 - 0.5 * n as f32) * 3.7, 0.0), innen(r.u), art);
                     }
                 }
             }

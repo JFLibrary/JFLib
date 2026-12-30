@@ -549,7 +549,7 @@ impl Gefecht {
         let mit = vf + l.rot.rotate((r.rel.pos - alt.pos) * (1.0 / DT));
         let unter = |x: f64, z: f64| {
             if let Some(r) = self.luftraum.filter(|_| flugplatz::draussen(x, z)) {
-                return r.land.map_or_else(|| crate::munster::fern(None, x, z), |l| crate::land_boden::fest(l, x, z));
+                return r.land.map_or_else(|| crate::munster::fern(None, x, z), |l| crate::land_boden::oberstes(l, self.truemmer.as_ref(), [x, z]));
             }
             let filter = Filter::mask(EBENE_WELT);
             sim.world().ray_cast(Vec3::new(x, von.y, z), -Vec3::Y, 9000.0, &filter).map_or(0.0, |(_, h)| h.point.y)

@@ -1,0 +1,50 @@
+// (Landstrich) Was Motorrad und Fahrrad gemeinsam haben: das Speichenrad.
+let T = import("ziv_teil.jfs")
+let dreh = import("ziv_dreh.jfs")
+
+/// ein Rad im Ursprung quer zu x: r Halbmesser, d halbe Dicke des Reifens, zahl Speichen; o: {profil, speiche: Halbmesser, felge: Material, nabe: [Halbmesser, halbe Breite], scheibe: Halbmesser}
+fn rad(K, r, d, zahl, o = {}) {
+  let n = [30, 16, 9, 7, 5][K.nr]
+  let m = []
+  if !K.leer {
+    let p = K.nr < 2 ? [[r - 1.9 * d, d * 0.62], [r - 1.4 * d, d * 0.98], [r - 0.7 * d, d * 0.86], [r - 0.1 * d, d * 0.35], [r - 0.1 * d, -d * 0.35], [r - 0.7 * d, -d * 0.86], [r - 1.4 * d, -d * 0.98], [r - 1.9 * d, -d * 0.62]] : [[r - 1.9 * d, d * 0.8], [r, 0.0], [r - 1.9 * d, -d * 0.8]]
+    m.push([dreh.um_x(p, n, 60), "ziv_gummi"])
+    if K.nr < 2 { m.push([T.nach_innen([[r - 1.88 * d, d * 0.62], [r - 1.95 * d, 0.0], [r - 1.88 * d, -d * 0.62]], n), "ziv_gummi"]) } else { m.push([dreh.um_x(p, n, 60).flip().scale(1, 0.995, 0.995), "ziv_gummi"]) }
+    if K.nr == 0 && o.get("profil", false) { let l = []; for k in 0..26 { for s in [-1.0, 1.0] { l.push(geom.box(d * 0.60, 0.012, 0.020).rotate_y(s * 28.0).rotate_z(-s * 24.0).move(s * d * 0.40, r - 0.0165, 0).rotate_x(360.0 * (k + (s > 0 ? 0.5 : 0.0)) / 26)) } }; m.push([geom.merge(l), "ziv_schwarz"]) }
+  }
+  if K.nr < 3 {
+    let f = r - 2.0 * d
+    let fm = o.get("felge", "ziv_chrom")
+    m.push([dreh.um_x([[f + 0.012, d * 0.55], [f - 0.006, d * 0.62], [f - 0.012, d * 0.30], [f - 0.012, -d * 0.30], [f - 0.006, -d * 0.62], [f + 0.012, -d * 0.55]], n, 40).flip(), fm])
+    m.push([dreh.um_x([[f + 0.012, d * 0.55], [f + 0.012, -d * 0.55]], n, 40), fm])
+    let na = o.get("nabe", [0.03, 0.05])
+    m.push([dreh.um_x([[0.0, na[1]], [na[0] * 0.5, na[1]], [na[0], na[1] * 0.8], [na[0] * 0.7, 0.0], [na[0], -na[1] * 0.8], [na[0] * 0.5, -na[1]], [0.0, -na[1]]], K.nr == 0 ? 12 : 6, 40), "ziv_stahl"])
+    if K.nr < 2 {
+      let l = []
+      let z = K.nr == 0 ? zahl : int(zahl / 2)
+      for k in 0..z {
+        let a = 360.0 * k / z
+        let s = k % 2 == 0 ? 1.0 : -1.0
+        let v = (k % 4 < 2 ? 1.0 : -1.0) * 34.0
+        let p0 = vec(s * na[1] * 0.8, na[0] * math.cos_deg(a + v), na[0] * math.sin_deg(a + v))
+        let p1 = vec(0.0, (f - 0.008) * math.cos_deg(a), (f - 0.008) * math.sin_deg(a))
+        l.push(T.richten(geom.cylinder(o.get("speiche", 0.0014) * (K.nr == 0 ? 1.0 : 1.6), (p1 - p0).length(), 3).rotate_x(90), p0, p1))
+      }
+      m.push([geom.merge(l), "ziv_stahl"])
+    }
+    let sch = o.get("scheibe", 0.0)
+    if sch > 0 { m.push([dreh.um_x([[sch * 0.62, na[1] * 1.2], [sch, na[1] * 1.2], [sch, na[1] * 1.2 - 0.005], [sch * 0.62, na[1] * 1.2 - 0.005]], K.nr == 0 ? 24 : 10, 30), "ziv_rohstahl"]) }
+  }
+  return m
+}
+fn setzen(K, m, ort, o = {}) { for q in m { let t = q[0]; if o.get("gier", 0.0) != 0 { t = t.rotate_y(o.gier) }; T.zu(K, q[1], t.move(vec(ort)), {g: K.nr > 1 ? K.gruppe : o.get("g", K.gruppe)}) } }
+
+/// ein Bogen Blech über einem Rad (Schutzblech): Halbmesser r, halbe Breite b, von Winkel a bis c, gewölbt
+fn blech(K, stoff, ort, r, b, a, c, o = {}) {
+  let n = [12, 6, 3, 2, 2][K.nr]
+  let P = fn(u, v) { return [ort[0] + b * v, ort[1] + (r - o.get("wolb", 0.35) * b * v * v) * math.sin_deg(u), ort[2] + (r - o.get("wolb", 0.35) * b * v * v) * math.cos_deg(u)] }
+  let vs = K.nr == 0 ? [-1.0, -0.5, 0.0, 0.5, 1.0] : [-1.0, 0.0, 1.0]
+  let g = T.gitter(P, T.stellen(a, c, n), vs, ort, 60)
+  T.zu(K, stoff, g, o)
+  T.zu(K, "ziv_schwarz", g.flip(), o)
+}

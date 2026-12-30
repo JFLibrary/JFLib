@@ -10,6 +10,9 @@ use crate::rng::Rng;
 use crate::typen::*;
 use alloc::vec::Vec;
 
+/// walls of a closed row touch: so far one house may stand in another (m; pruefen_bauten allows a hand's breadth, and a corner sees more of it than a wall)
+pub const BERUEHRT: f32 = 0.07;
+
 /// the ground of a wing
 #[derive(Clone, Copy, Debug)]
 pub struct Kiste {
@@ -17,9 +20,21 @@ pub struct Kiste {
     pub u: P,
     pub a: f32,
     pub b: f32,
-    /// houses of one row do not mind each other
+    /// houses of one row stand wall to wall, whatever room others keep
     pub reihe: u32,
 }
+
+/// whose a ground is that is taken: how high it stands up to its eaves, the house in Bestand::haeuser (0, u32::MAX: none)
+#[derive(Clone, Copy, Debug)]
+pub struct Wand {
+    pub traufe: f32,
+    pub haus: u32,
+}
+
+/// Bau::merken
+pub type Merke = [usize; 13];
+
+const KEINS: Wand = Wand { traufe: 0.0, haus: u32::MAX };
 
 pub struct Bau<'a> {
     pub a: &'a Auftrag<'a>,
@@ -33,7 +48,11 @@ pub struct Bau<'a> {
     stueck_von: Vec<u32>,
     sr: Raster,
     kisten: Vec<Kiste>,
+    waende: Vec<Wand>,
     hr: Raster,
+    /// what stands over a gateway: under it one drives, beside it nothing gets in
+    ueber: Vec<Kiste>,
+    ur: Raster,
     pub reihe: u32,
     /// the kind of line each of Bestand::gassen is
     pub gassen_typ: Vec<u16>,
@@ -43,12 +62,24 @@ pub struct Bau<'a> {
     pub laderampe: Option<(P, P)>,
     /// where a port's blocks look to the water (uferzone)
     pub kaien: Vec<super::uferzone::Kaiseite>,
+    /// a fortress's moat, in pieces (strassenbild::graben)
+    pub graben: Vec<Vec<P>>,
 }
 
 impl<'a> Bau<'a> {
     pub fn neu(a: &'a Auftrag<'a>, boden: &'a Boden<'a>, c: Charakter, rng: Rng) -> Bau<'a> {
         let r = 1.05 * a.radius;
-        Bau { a, boden, c, rng, b: Bestand::default(), strassen: Vec::new(), stueck_von: Vec::new(), sr: Raster::neu(r, 24.0), kisten: Vec::new(), hr: Raster::neu(r, 20.0), reihe: 0, gassen_typ: Vec::new(), hang: false, laderampe: None, kaien: Vec::new() }
+        let mut b = Bau { a, boden, c, rng, b: Bestand::default(), strassen: Vec::new(), stueck_von: Vec::new(), sr: Raster::neu(r, 24.0), kisten: Vec::new(), waende: Vec::new(), hr: Raster::neu(r, 20.0), ueber: Vec::new(), ur: Raster::neu(r, 40.0), reihe: 0, gassen_typ: Vec::new(), hang: false, laderampe: None, kaien: Vec::new(), graben: Vec::new() };
+        // (nothing stands on the region's rails, nor so near that a train would brush it)
+        for w in a.bahn.iter().flat_map(|l| l.windows(2)) {
+            b.belegen(Kiste { m: mi(w[0], w[1], 0.5), u: einheit(minus(w[1], w[0])), a: 0.5 * abstand(w[0], w[1]), b: 3.1, reihe: 0 });
+        }
+        b
+    }
+
+    /// how far the shore is that a street has to cross: of the land's waters, of the moat with its steep banks (< 0: in it)
+    pub fn ufer(&self, q: P) -> f32 {
+        self.graben.iter().map(|g| if drin(g, q) { -rand_abstand(g, q) } else { rand_abstand(g, q) } - 2.5).fold((self.a.wasser)(q.0, q.1), f32::min)
     }
 
     pub fn strassen_ein(&mut self, n: &Netz) {
@@ -117,6 +148,11 @@ impl<'a> Bau<'a> {
         }
     }
 
+    /// every piece of a street within r of a place: from, to, half its width with the pavements, its kind (some more than once)
+    pub fn sr_um(&self, p: P, r: f32, f: &mut dyn FnMut(P, P, f32, u16)) {
+        self.sr.irgend([p.0 - r, p.1 - r, p.0 + r, p.1 + r], |n| { let s = &self.strassen[n as usize]; f(s.0, s.1, s.2, s.3); false });
+    }
+
     /// a drive, a path in a yard: nothing stands on it, nothing fronts on it
     pub fn zufahrt(&mut self, l: &[P], halb: f32, belag: Belag, art: Gassenart) {
         if l.len() < 2 {
@@ -165,19 +201,22 @@ impl<'a> Bau<'a> {
 
     /// is there room for a box (its middle, along u, half sides): `luft` to streets, `haus` to other houses
     pub fn platz(&self, k: &Kiste, luft: f32, haus: f32) -> bool {
-        let r = laenge((k.a, k.b)) + luft.max(haus) + 0.1;
+        self.platz_haus(k, haus) && self.platz_boden(k, luft)
+    }
+
+    /// the houses alone: does one stand there, or nearer than `haus` (in its own row: wall to wall)
+    pub fn platz_haus(&self, k: &Kiste, haus: f32) -> bool {
+        let r = laenge((k.a, k.b)) + haus.max(0.0) + 0.1;
+        let um = [k.m.0 - r, k.m.1 - r, k.m.0 + r, k.m.1 + r];
+        let steht = |q: &Kiste| { let h = if q.reihe != k.reihe || q.reihe == 0 { haus } else { 0.0 }; kisten(k.m, k.u, k.a + h, k.b + h, q.m, q.u, q.a, q.b, BERUEHRT) };
+        !self.hr.irgend(um, |n| steht(&self.kisten[n as usize])) && !self.ur.irgend(um, |n| steht(&self.ueber[n as usize]))
+    }
+
+    /// the ground alone: no street (`luft` beside it), no water, none of the region's own ways, level
+    pub fn platz_boden(&self, k: &Kiste, luft: f32) -> bool {
+        let r = laenge((k.a, k.b)) + luft.max(0.0) + 0.1;
         let um = [k.m.0 - r, k.m.1 - r, k.m.0 + r, k.m.1 + r];
         if self.sr.irgend(um, |n| { let s = &self.strassen[n as usize]; kiste_stueck(k.m, k.u, k.a, k.b, s.0, s.1) < s.2 + luft - 0.02 }) {
-            return false;
-        }
-        if self.hr.irgend(um, |n| { let q = &self.kisten[n as usize]; 
-            if q.reihe != k.reihe || q.reihe == 0 {
-                return kisten(k.m, k.u, k.a + haus, k.b + haus, q.m, q.u, q.a, q.b, 0.12);
-            }
-            // (neighbours in a row may meet behind a bend, not more)
-            let (x, y) = ((0.3 * k.a.min(k.b)).max(0.35), (0.3 * q.a.min(q.b)).max(0.35));
-            kisten(k.m, k.u, k.a, k.b, q.m, q.u, q.a, q.b, x) && kisten(q.m, q.u, q.a, q.b, k.m, k.u, k.a, k.b, y)
-        }) {
             return false;
         }
         let e = eckig(k.m, k.u, 2.0 * k.a, 2.0 * k.b);
@@ -199,6 +238,12 @@ impl<'a> Bau<'a> {
         self.hr.irgend([k[0] - luft, k[1] - luft, k[2] + luft, k[3] + luft], |n| { f(&self.kisten[n as usize]); false });
     }
 
+    /// the same with whose each is, and what stands over gateways (reihe.rs)
+    pub fn waende_in(&self, k: [f32; 4], f: &mut dyn FnMut(&Kiste, Wand)) {
+        self.hr.irgend(k, |n| { f(&self.kisten[n as usize], self.waende[n as usize]); false });
+        self.ur.irgend(k, |n| { f(&self.ueber[n as usize], KEINS); false });
+    }
+
     /// every piece of a street or a drive about a box (some more than once): from, to, half its width
     pub fn wege_in(&self, k: [f32; 4], luft: f32, f: &mut dyn FnMut(P, P, f32)) {
         self.sr.irgend([k[0] - luft, k[1] - luft, k[2] + luft, k[3] + luft], |n| { let s = &self.strassen[n as usize]; f(s.0, s.1, s.2); false });
@@ -211,17 +256,32 @@ impl<'a> Bau<'a> {
     pub fn belegen(&mut self, k: Kiste) {
         let r = laenge((k.a, k.b));
         self.kisten.push(k);
+        self.waende.push(KEINS);
         self.hr.ein([k.m.0 - r, k.m.1 - r, k.m.0 + r, k.m.1 + r], self.kisten.len() as u32 - 1);
     }
 
     /// a building if there is room for all of it
     pub fn haus(&mut self, art: Hausart, t: &[Trakt], reihe: u32, luft: f32, abstand_h: f32) -> bool {
         let unten = |t: &&Trakt| t.ab < 0.1;
-        if t.is_empty() || t.iter().filter(unten).any(|x| x.breit < 0.8 || x.tief < 0.8 || !self.platz(&Self::kiste(x, reihe), luft, abstand_h)) {
+        if t.is_empty() || t.iter().filter(unten).any(|x| x.breit < 0.6 || x.tief < 0.6 || !self.platz(&Self::kiste(x, reihe), luft, abstand_h)) {
+            return false;
+        }
+        // (what stands over a gateway, juts out over the ground: beside its neighbours, not in them)
+        let auf = |x: &Trakt| t.iter().filter(unten).any(|t| [(0.0, 0.0), (0.98, 0.98), (0.98, -0.98), (-0.98, -0.98), (-0.98, 0.98)].iter().all(|e| { let e = x.ecke(e.0, e.1); let (u, v) = t.innen(e.0, e.1); u.abs() < 0.5 * t.breit && v.abs() < 0.5 * t.tief }));
+        let frei: Vec<Kiste> = t.iter().filter(|x| !unten(x) && x.ab < 9.0 && !auf(x)).map(|x| Self::kiste(x, reihe)).collect();
+        if frei.iter().any(|k| !self.platz_haus(k, 0.0)) {
             return false;
         }
         for x in t.iter().filter(unten) {
             self.belegen(Self::kiste(x, reihe));
+            if let Some(w) = self.waende.last_mut() {
+                *w = Wand { traufe: x.traufe(), haus: self.b.haeuser.len() as u32 };
+            }
+        }
+        for k in frei {
+            let r = laenge((k.a, k.b));
+            self.ueber.push(k);
+            self.ur.ein([k.m.0 - r, k.m.1 - r, k.m.0 + r, k.m.1 + r], self.ueber.len() as u32 - 1);
         }
         let mut t = t.to_vec();
         if self.c.schaden > 0.0 && self.rng.chance(self.c.schaden) {
@@ -232,6 +292,49 @@ impl<'a> Bau<'a> {
         let wurf = self.rng.next_u64() as u32;
         self.b.haus(art, wurf, &t);
         true
+    }
+
+    /// one more wing for a house that stands
+    pub fn anbauen(&mut self, haus: u32, t: &Trakt, reihe: u32) {
+        self.belegen(Self::kiste(t, reihe));
+        if let Some(w) = self.waende.last_mut() {
+            *w = Wand { traufe: t.traufe(), haus };
+        }
+        self.b.anbauen(haus as usize, t);
+    }
+
+    /// how much there is of everything: zurueck takes away what came after
+    pub fn merken(&self) -> Merke {
+        let b = &self.b;
+        [b.flaechen.len(), b.haeuser.len(), b.trakte.len(), b.zaeune.len(), b.baeume.len(), b.dinge.len(), b.gassen.len(), b.gleise.len(), b.rampen.len(), self.strassen.len(), self.kisten.len(), self.ueber.len(), self.kaien.len()]
+    }
+
+    /// what was tried on a block and came to nothing is not there
+    pub fn zurueck(&mut self, m: &Merke) {
+        let b = &mut self.b;
+        b.flaechen.truncate(m[0]);
+        b.haeuser.truncate(m[1]);
+        b.trakte.truncate(m[2]);
+        b.zaeune.truncate(m[3]);
+        b.baeume.truncate(m[4]);
+        b.dinge.truncate(m[5]);
+        b.gassen.truncate(m[6]);
+        self.gassen_typ.truncate(m[6]);
+        b.gleise.truncate(m[7]);
+        b.rampen.truncate(m[8]);
+        // (the rasters know them by their numbers: they lie where nobody asks)
+        let fort = (1.0e7, 1.0e7);
+        self.strassen[m[9]..].iter_mut().for_each(|s| *s = (fort, fort, 0.0, FELDWEG));
+        self.stueck_von[m[9]..].iter_mut().for_each(|s| *s = u32::MAX);
+        self.kisten[m[10]..].iter_mut().for_each(|k| *k = Kiste { m: fort, u: (1.0, 0.0), a: 0.0, b: 0.0, reihe: 0 });
+        self.waende[m[10]..].iter_mut().for_each(|w| *w = KEINS);
+        self.ueber[m[11]..].iter_mut().for_each(|k| *k = Kiste { m: fort, u: (1.0, 0.0), a: 0.0, b: 0.0, reihe: 0 });
+        self.kaien.truncate(m[12]);
+    }
+
+    /// how much ground the houses cover that came since (m²; sheds are none)
+    pub fn bebaut(&self, m: &Merke) -> f32 {
+        self.b.haeuser[m[1]..].iter().filter(|h| h.art != Hausart::Schuppen).flat_map(|h| self.b.teile(h)).filter(|t| t.ab < 1.0).map(|t| t.breit * t.tief).sum()
     }
 
     pub fn neue_reihe(&mut self) -> u32 {
@@ -307,6 +410,11 @@ impl<'a> Bau<'a> {
         p
     }
 
+    /// says what a ground is (Bestand::anlagen)
+    pub fn anlage(&mut self, art: Anlagenart, ecken: Vec<P>) {
+        self.b.anlagen.push(Anlagenort { art, ecken });
+    }
+
     pub fn zaun(&mut self, p: Vec<P>, art: Zaunart, hoch: f32) {
         if p.len() >= 2 {
             self.b.zaeune.push(Zaun { punkte: p, art, hoch });
@@ -319,6 +427,15 @@ impl<'a> Bau<'a> {
             let q = &self.kisten[n as usize];
             let d = minus(p, q.m);
             skalar(d, q.u).abs() < q.a + r && skalar(d, innen(q.u)).abs() < q.b + r
+        })
+    }
+
+    /// the same, but for the ground of tracks (werke::GLEIS_BREIT)
+    pub fn im_haus_ohne_gleise(&self, p: P, r: f32) -> bool {
+        self.hr.irgend([p.0 - r, p.1 - r, p.0 + r, p.1 + r], |n| {
+            let q = &self.kisten[n as usize];
+            let d = minus(p, q.m);
+            (q.reihe != 0 || q.b != super::werke::GLEIS_BREIT) && skalar(d, q.u).abs() < q.a + r && skalar(d, innen(q.u)).abs() < q.b + r
         })
     }
 
@@ -407,7 +524,65 @@ impl<'a> Bau<'a> {
         }
         self.wege_um_haeuser();
         self.wege_an_bruecken();
+        self.gleise_raeumen();
+        super::zweck::spielfelder(&mut self);
+        self.nichts_in_waenden();
+        super::zufahrt::anschliessen(&mut self);
         self.b
+    }
+
+    /// how far the nearest wall is (up to `weit`; 0: within)
+    pub fn zur_wand(&self, p: P, weit: f32) -> f32 {
+        let mut best = weit;
+        self.hr.irgend([p.0 - weit, p.1 - weit, p.0 + weit, p.1 + weit], |n| {
+            if self.waende[n as usize].haus != u32::MAX {
+                let q = &self.kisten[n as usize];
+                let d = minus(p, q.m);
+                best = best.min(laenge(((skalar(d, q.u).abs() - q.a).max(0.0), (skalar(d, innen(q.u)).abs() - q.b).max(0.0))));
+            }
+            best <= 0.0
+        });
+        best
+    }
+
+    /// whatever was put there first: a fence, a hedge ends at a wall, a tree keeps as far from one as its crown is broad (beside a street, where they are
+    /// pruned, it may touch); where there is less room a lesser one stands, or none
+    fn nichts_in_waenden(&mut self) {
+        let mut z = core::mem::take(&mut self.b.zaeune);
+        let mut neu: Vec<Zaun> = Vec::new();
+        z.retain(|z| {
+            if matches!(z.art, Zaunart::Freileitung | Zaunart::Stadtmauer | Zaunart::Kaimauer) || !z.punkte.windows(2).any(|w| { let n = (abstand(w[0], w[1]) / 0.6) as i32 + 1; (0..=n).any(|i| self.zur_wand(mi(w[0], w[1], i as f32 / n as f32), 0.2) <= 0.0) }) {
+                return true;
+            }
+            for t in super::plan::teile_wo(&z.punkte, 0.5, &|p| self.zur_wand(p, 0.2) > 0.0) {
+                // (a stump is no fence)
+                if bogenmass(&t) > 1.5 {
+                    neu.push(Zaun { punkte: t, art: z.art, hoch: z.hoch });
+                }
+            }
+            false
+        });
+        z.extend(neu);
+        self.b.zaeune = z;
+        let mut b = core::mem::take(&mut self.b.baeume);
+        b.retain_mut(|t| {
+            let voll = 0.21 * t.hoch;
+            let d = self.zur_wand((t.x, t.z), voll);
+            if d >= voll {
+                return true;
+            }
+            let strasse = self.zur_strasse((t.x, t.z), 1.0) < 0.6;
+            let hoch = d / if strasse { 0.13 } else { 0.2 };
+            if hoch < t.hoch {
+                // (as low as its kind still is a tree)
+                if hoch < if t.art == Baumart::Strauch { 0.5 * t.hoch } else { (0.55 * t.hoch).max(4.0) } {
+                    return false;
+                }
+                t.hoch = hoch;
+            }
+            true
+        });
+        self.b.baeume = b;
     }
 
     /// a path beside a bridge that is not its own ends before its walls; two bridges in one place: the lesser path has none and ends at the water

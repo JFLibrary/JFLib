@@ -68,6 +68,8 @@ pub const HALTEN: u32 = 12;
 pub const RAUS: f64 = 2.5;
 /// the pivot's height follows the feet by this share a tick
 pub const HOEHE_FEDER: f64 = 0.2;
+/// in a room lower than this over the feet the arm is no longer than that (m)
+pub const ZIMMER: [f64; 2] = [3.0, 1.6];
 /// the figure hidden when the eye is nearer than this to its head or to its body's axis; shown again only beyond NAH_ZURUECK
 /// more (so it does not flicker at the edge)
 pub const NAH_KOPF: f64 = 0.33;
@@ -130,6 +132,15 @@ impl Spiel {
         }
     }
 
+    /// how long the arm may be where the figure stands
+    fn zimmer_arm(&self) -> f64 {
+        if self.modus != Modus::ZuFuss {
+            return f64::INFINITY;
+        }
+        let decke = self.karte.as_ref().and_then(|k| k.land_boden.as_ref()).and_then(|b| b.decke(&self.sim, self.figur.position));
+        if decke.is_some_and(|h| h < ZIMMER[0]) { ZIMMER[1] } else { f64::INFINITY }
+    }
+
     /// the camera after the tick's moves: the pivot, the spring arm, the car's swing back, the figure near the eye.
     /// `umsehen`: the player turns the view now or holds the button for it
     pub(crate) fn kamera_folgen(&mut self, umsehen: bool) {
@@ -157,7 +168,10 @@ impl Spiel {
                 self.kamera.target = self.drehpunkt(self.kamera.yaw, self.kamera_seite);
             }
             // (in the two seats inside the eye is the seat's: Spiel::ansicht_raum)
-            Modus::ImPanzer => self.kamera.target = self.panzer_drehpunkt(),
+            Modus::ImPanzer => {
+                self.kamera.target = self.panzer_drehpunkt();
+                self.hinter_dem_wagen(umsehen);
+            }
             Modus::ImAuto => {
                 let l = self.auto_lage();
                 self.kamera.target = l.pos + Vec3::new(0.0, AUTO_DREHPUNKT, 0.0);
@@ -176,7 +190,9 @@ impl Spiel {
         }
         // the eye: from the pivot back along the view, as far as nothing is in the way
         let (forward, _, _) = game::camera::basis(self.kamera.yaw, self.kamera.pitch);
-        let soll = frei(self, self.kamera.target, forward * -self.kamera.distance, &filter);
+        // ((the region) in a building's low room it stays close to the shoulder)
+        let arm = self.kamera.distance.min(self.zimmer_arm());
+        let soll = frei(self, self.kamera.target, forward * -arm, &filter);
         self.kamera_abstand = feder(self.kamera_abstand, soll, &mut self.kamera_halten);
         // the figure near the eye: hidden (shown again NAH_ZURUECK farther)
         let mehr = if self.kamera_nah { NAH_ZURUECK } else { 0.0 };
@@ -195,6 +211,24 @@ impl Spiel {
             };
             (eye - kopf).length() < NAH_KOPF + mehr || zur_strecke(eye, a, b) < NAH_KOERPER + mehr
         };
+    }
+
+    /// (gefahren.rs) behind a civil car as behind the town's: the faster it goes the sooner, not while it is backed up by a metre or two
+    fn hinter_dem_wagen(&mut self, umsehen: bool) {
+        let Some((l, v)) = self.panzer().filter(|p| p.zivil.is_some() && !p.arbeitet).map(|p| (p.lage(&self.sim), p.fahrt)) else { return };
+        if umsehen {
+            self.wagen.frei = FREI_AUTO;
+        } else if self.wagen.frei > 0 {
+            self.wagen.frei -= 1;
+        } else if v.abs() > 1.0 {
+            let r = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
+            // (backing up it looks where it goes)
+            let ziel = if v > -1.0 { physics::math::atan2(-r.x, -r.z) } else { physics::math::atan2(r.x, r.z) };
+            let d = game::camera::wrap_angle(ziel - self.kamera.yaw);
+            let max = clamp(0.35 * v.abs(), 0.5, 2.4) * DT;
+            // (softly at the end: a car that steers a little does not shake the picture)
+            self.kamera.yaw = game::camera::wrap_angle(self.kamera.yaw + clamp(d * 0.05, -max, max));
+        }
     }
 
     /// the camera set from scratch (a new game, a script's place, getting out): the pivot at the full shoulder, the arm

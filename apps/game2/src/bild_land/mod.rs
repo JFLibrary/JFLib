@@ -7,6 +7,9 @@
 //   haeuser    the buildings, fences, things and trees of a place (haeuser/mod.rs: with squares of its own near by)
 //   grund      what grows on the ground by itself
 //   heide      what grows on the heath
+//   erde       rubble and craters: what the ground's parts below have to know of them; schuttnetz their own surface near by and what lies on it
+//              (schuttstoffe: of what), krater_land holes in what is paved, stuempfe trees that lost their crowns to it
+//   umbau      when a square far away is made anew after its buildings were hit
 //   feines     what is there only near by: squares of 250 m of their own
 //   wege       streets, roads, tracks, railways, bridges (wege/mod.rs): near by meshes on the ground, beyond them the map shows them
 //   felder     the crops' colours; near by their plants
@@ -17,6 +20,7 @@
 // as long as something finer is not (Wann).
 
 pub mod baeume;
+pub mod erde;
 pub mod feines;
 pub mod felder;
 pub mod grund;
@@ -24,8 +28,14 @@ pub mod autos;
 pub mod haeuser;
 pub mod heide;
 pub mod karte;
+pub mod krater_land;
 pub mod schlange;
+pub mod brueckenmale;
+pub mod schuttnetz;
+pub mod schuttstoffe;
+pub mod stuempfe;
 pub mod ufer;
+pub mod umbau;
 pub mod vorwald;
 pub mod wald;
 pub mod wasser;
@@ -39,6 +49,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use game2_core::flugplatz::{self, Land, OST};
+use game2_core::zerstoerung::auflage::Auflage;
+use game2_core::zerstoerung::Krater;
 use game2_core::fluss;
 use game2_core::munster::{self, stufe, Gelaende, HALB};
 use landstrich::Landstrich;
@@ -140,7 +152,7 @@ impl Stoffbild {
 }
 
 /// the modules' materials, in the order of their numbers
-pub(crate) const STOFFE: [fn() -> Vec<Stoffbild>; 8] = [haeuser::stoffe, wege::stoffe, autos::stoffe::stoffe, haeuser::fensterstoffe, wasser::stoffe, haeuser::fassaden_a, haeuser::fassaden_b, haeuser::gruende];
+pub(crate) const STOFFE: [fn() -> Vec<Stoffbild>; 10] = [haeuser::stoffe, wege::stoffe, autos::stoffe::stoffe, haeuser::fensterstoffe, wasser::stoffe, haeuser::fassaden_a, haeuser::fassaden_b, haeuser::gruende, haeuser::stoffe_anlagen::stoffe, schuttstoffe::stoffe];
 
 /// when a mesh of a square is shown
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -218,6 +230,8 @@ pub struct Quelle {
     pub g: Arc<Gelaende>,
     pub erde: Arc<munster::Erde>,
     pub land: Land,
+    /// the region's rubble and craters (Teile::getroffen)
+    pub getroffen: Arc<SpinLock<Arc<erde::Stand>>>,
 }
 
 /// on what level the ground is as high as the woods on it are (16 m from point to point: one is a kilometre away; there the last trees end)
@@ -258,7 +272,7 @@ fn unter_wasser(l: &'static Landstrich, x: f64, z: f64, je: f64, h: f64) -> f64 
 }
 
 impl Quelle {
-    fn punkt(&self, level: u32, x: f64, z: f64) -> (f32, [u8; 4]) {
+    fn punkt(&self, treffer: Option<&erde::Stand>, level: u32, x: f64, z: f64) -> (f32, [u8; 4]) {
         let (wx, wz) = (x, z);
         let [x, z] = im_land(x, z);
         let u = x - flugplatz::platz(x);
@@ -292,6 +306,9 @@ impl Quelle {
         if [wx, wz] != [x, z] {
             h = draussen(l, wx, wz, [x, z], h);
         }
+        if let Some(t) = treffer.filter(|_| level < erde::STUFEN) {
+            h = t.boden(level, x, z, h);
+        }
         if level >= 2 {
             h = unter_wasser(l, x, z, je, h);
             if r < 2000.0 && fluss::draussen(u, z).is_some_and(|q| q.d < 0.75 * je) {
@@ -310,23 +327,27 @@ impl TerrainSource for Quelle {
     fn samples(&self, level: u32, x0: i64, z0: i64, w: u32, h: u32, heights: &mut [f32], weights: &mut [[u8; 4]]) {
         let s = 1i64 << level;
         let (w, h) = (w as usize, h as usize);
-        let eins = |n: usize| self.punkt(level, ((x0 + (n % w) as i64) * s) as f64, ((z0 + (n / w) as i64) * s) as f64);
-        if w * h < 1500 {
+        let t = self.getroffen.lock().clone();
+        let (a, b) = (((x0 * s) as f64, (z0 * s) as f64), (((x0 + w as i64) * s) as f64, ((z0 + h as i64) * s) as f64));
+        let t = (level < erde::STUFEN && t.trifft([a.0, a.1, b.0, b.1], 9.0)).then_some(&*t);
+        let eins = |n: usize| self.punkt(t, level, ((x0 + (n % w) as i64) * s) as f64, ((z0 + (n / w) as i64) * s) as f64);
+        // (shelled ground takes some times as long: a jet over a destroyed town asks for a thousand such places in every picture)
+        let (ab, stueck) = if t.is_some() { (400, 192) } else { (1500, 512) };
+        if w * h < ab {
             for n in 0..w * h {
                 (heights[n], weights[n]) = eins(n);
             }
             return;
         }
         // (many: on every core, in pieces)
-        const STUECK: usize = 512;
         let fertig = SpinLock::new(Vec::new());
-        let _ = plat::parallel_for((w * h).div_ceil(STUECK), &|p, _| {
-            let v: Vec<(f32, [u8; 4])> = (p * STUECK..((p + 1) * STUECK).min(w * h)).map(eins).collect();
+        let _ = plat::parallel_for((w * h).div_ceil(stueck), &|p, _| {
+            let v: Vec<(f32, [u8; 4])> = (p * stueck..((p + 1) * stueck).min(w * h)).map(eins).collect();
             fertig.lock().push((p, v));
         });
         for (p, v) in fertig.lock().drain(..) {
             for (q, (a, b)) in v.into_iter().enumerate() {
-                (heights[p * STUECK + q], weights[p * STUECK + q]) = (a, b);
+                (heights[p * stueck + q], weights[p * stueck + q]) = (a, b);
             }
         }
     }
@@ -340,11 +361,14 @@ const PLATZ: [u32; 3] = [9_500_000, 26_000_000, 7_000_000];
 
 /// the largest pieces of the land are about so large (vertices, 16-bit, 32-bit indices): while the pools have no room for one, nothing new goes up
 const STUECK: [u32; 3] = [300_000, 900_000, 900_000];
+/// ... in a town under fire: damaged houses, rubble and holes in streets together brought more than that in a single picture.  Then add_mesh doubled the
+/// indices' pool to a gigabyte, the vertices' one found no room to grow any more, and most of the houses about him stayed whole for minutes
+const STUECK_KAPUTT: [u32; 3] = [900_000, 2_700_000, 900_000];
 
 /// what the vehicles, the area and the weapons take of the pools before the region comes (measured: game2 --speicher, "im Netzbecken")
-/// Too little and a pool doubles while it loads: 2 GB beside 4 (2026-12-24: 55.8, 208.0 and 7.8 million with J4FF's weapons and the cars; `--speicher`
-/// and every start print them, "Netzbecken vor dem Spiel")
-const VORHER: [u32; 3] = [57_000_000, 212_000_000, 8_200_000];
+/// Too little and a pool doubles while it loads: 2 GB beside 4; too much is not there for the rest meanwhile (2026-12-25: 31.3, 212.9 and 7.8 million with boats,
+/// lorries and machines, a compact vertex (fuhrpark.rs) counting half; `--speicher` and every start print them, "Netzbecken vor dem Spiel")
+const VORHER: [u32; 3] = [33_000_000, 215_000_000, 8_200_000];
 
 /// before anything is loaded: the pools at once as large as they will be.  Growing by doubling needs the old buffer beside the new one: with the
 /// region that no longer went into a card of 8 GB
@@ -504,12 +528,22 @@ pub struct Welt {
     pub platt: SpinLock<Arc<alloc::collections::BTreeSet<(u16, u32, u32)>>>,
     /// what was knocked over beside the region's roads
     pub rand: SpinLock<Arc<game2_core::land_boden::Rand>>,
+    /// the buildings that took damage (haeuser/kaputt.rs)
+    pub schaden: SpinLock<Arc<haeuser::kaputt::Karte>>,
+    /// trees that are not whole any more, as the map knows them
+    pub kahl: SpinLock<Arc<stuempfe::Entkront>>,
+    /// rubble and craters about the eye (shared with the terrain's Quelle)
+    pub erde: Arc<SpinLock<Arc<erde::Stand>>>,
+    /// what of a building lies on the ground before its walls (karte/garten.rs), as far as somebody asked
+    pub platten: SpinLock<BTreeMap<game2_core::zerstoerung::HausNr, Arc<Vec<[(f32, f32); 4]>>>>,
+    /// goes up after each change of `erde` or `schaden` that the map shows
+    pub stempel: core::sync::atomic::AtomicU32,
 }
 
 impl Welt {
     pub fn neu(l: &'static Landstrich) -> Welt {
         let (nx, nz) = (((X1 - X0) / KACHEL) as i32, ((Z1 - Z0) / KACHEL) as i32);
-        let mut w = Welt { l, platz: None, nx, nz, inhalt: (0..nx * nz).map(|_| Inhalt::default()).collect(), plan: wege::linien::Netzplan::neu(l), schienen: wege::schienen::Schienen::neu(l), ufer: ufer::Uferplan::default(), tunnelloecher: wege::tunnel::alle_loecher(l), feinbruecken: BTreeMap::new(), tafeln: wege::tafeln::Tafeln::neu(l), ortsbild: Vec::new(), orte: Default::default(), platt: SpinLock::new(Arc::default()), rand: SpinLock::new(Arc::default()) };
+        let mut w = Welt { l, platz: None, nx, nz, inhalt: (0..nx * nz).map(|_| Inhalt::default()).collect(), plan: wege::linien::Netzplan::neu(l), schienen: wege::schienen::Schienen::neu(l), ufer: ufer::Uferplan::default(), tunnelloecher: wege::tunnel::alle_loecher(l), feinbruecken: BTreeMap::new(), tafeln: wege::tafeln::Tafeln::neu(l), ortsbild: Vec::new(), orte: Default::default(), platt: SpinLock::new(Arc::default()), rand: SpinLock::new(Arc::default()), schaden: SpinLock::new(Arc::default()), kahl: SpinLock::new(Arc::default()), erde: Arc::new(SpinLock::new(Arc::default())), platten: SpinLock::new(BTreeMap::new()), stempel: core::sync::atomic::AtomicU32::new(0) };
         w.feinbruecken = wege::feinbruecken(l, &w.plan);
         w.ufer = ufer::Uferplan::neu(l, &w.plan);
         let nr = |x: f32, z: f32| {
@@ -630,6 +664,16 @@ impl Welt {
         self.rand.lock().clone()
     }
 
+    pub fn erde(&self) -> Arc<erde::Stand> {
+        self.erde.lock().clone()
+    }
+
+    /// the ground under what spills out of a ruin: far lower where a crater is, so that the heap ends at its wall and nothing hangs over it
+    pub fn boden_jetzt(&self, x: f64, z: f64) -> f64 {
+        let e = self.erde();
+        boden(self.l, x, z) + if e.leer() { 0.0 } else { 2.5 * (e.hub(x, z) as f64).min(0.0) }
+    }
+
     pub fn an(&self, i: i32, k: i32) -> &Inhalt {
         &self.inhalt[(k * self.nx + i) as usize]
     }
@@ -649,6 +693,9 @@ impl Welt {
         for t in &mut teile {
             // (faces without area, as at a gable's top, are nothing to turn)
             weite::richten(&mut t.2);
+            if nah {
+                krater_land::paarweise(&mut t.2);
+            }
         }
         (um, teile)
     }
@@ -677,10 +724,24 @@ struct Kachel {
     um: [f64; 2],
 }
 
+impl Kachel {
+    fn weg(self, r: &mut Renderer, s: &mut Scene) -> gpu::Result<()> {
+        for (mesh, _, _, da) in self.teile {
+            if let Some(id) = da {
+                s.remove(id)?;
+            }
+            r.remove_mesh(mesh)?;
+        }
+        Ok(())
+    }
+}
+
 /// squares of 1 km in the scene: those of what stands out from the land, those of the ways near by
 struct Kacheln {
     da: BTreeMap<(i32, i32), Kachel>,
-    strom: Strom<([f64; 2], Vec<Teil>)>,
+    strom: Strom<(u64, ([f64; 2], Vec<Teil>))>,
+    /// squares that are no longer as they are to be, since when (µs): made anew, the old ones stay until then
+    alt: BTreeMap<(i32, i32), u64>,
     /// the one that is going up: which, its meshes still to come, those that are up
     gerade: Option<((i32, i32), Vec<Teil>, Kachel)>,
     nah: bool,
@@ -693,7 +754,19 @@ pub struct Teile {
     karte: karte::Bodenkarte,
     kacheln: [Kacheln; 2],
     haeuser: haeuser::zellen::Zellen,
+    fallen: haeuser::fallen::Fallen,
     autos: autos::Autos,
+    /// rubble and craters: what the game says they are, what follows from it
+    boden_jetzt: (Arc<Auflage>, Arc<Vec<Krater>>),
+    schaden_jetzt: (u32, Arc<haeuser::kaputt::Karte>),
+    erdwerk: erde::Erdwerk,
+    umbau: umbau::Umbau,
+    schuttnetz: schuttnetz::Schuttnetz,
+    male: brueckenmale::Male,
+    /// (for the measurements: --ohne-schutt) the ground's damage stays out of the picture
+    ohne_schutt: bool,
+    stuempfe: stuempfe::Stuempfe,
+    loecher: krater_land::Loecher,
     waldung: wald::waldung::Waldung,
     /// all that grows in the region, the fields about the eye
     kraut: Vec<PlantKind>,
@@ -721,7 +794,7 @@ pub struct Teile {
     wasser: wasser::Karten,
     feines: feines::Feines,
     /// the tunnels' mouths where the ground is open now
-    loecher: Vec<TerrainHole>,
+    tunnelloecher: Vec<TerrainHole>,
     /// for the measurements: triangles in the squares that are there
     pub dreiecke: usize,
     /// the eye of the last picture, when that was, whether it jumped a little while ago (pictures)
@@ -753,13 +826,32 @@ pub(crate) fn ringe(auge: Vec3, weit: f64, seite: f64) -> impl Iterator<Item = (
     ((b - n).max(0)..=(b + n).min(nz - 1)).flat_map(move |k| ((a - n).max(0)..=(a + n).min(nx - 1)).map(move |i| (i, k)))
 }
 
+/// room in the pools for a mesh, before it goes up: a full pool gets an eighth more and not, as add_mesh would have it, as much again (all of a city at once,
+/// as a picture has it, made 3.7 GB of 1.9).  While one plays Teile::platz_da has seen to it before
+pub(crate) fn raum(r: &mut Renderer, punkte: usize, ecken: usize) -> gpu::Result<()> {
+    let (n, i) = (punkte as u32, ecken as u32);
+    let braucht = if punkte > 0xFFFF { [n, 0, i] } else { [n, i, 0] };
+    if !r.meshes_fit(braucht[0], braucht[1], braucht[2]) {
+        let p = r.pool_use();
+        let soll: [u32; 3] = core::array::from_fn(|k| if p[k].1 - p[k].0 < braucht[k] { p[k].1 + (p[k].1 / 8).max(braucht[k]).max(STUECK[k]) } else { p[k].1 });
+        // (one that is refused: add_mesh says so itself)
+        let _ = r.reserve_meshes(soll[0], soll[1], soll[2]);
+        // (the old one goes before the next is made)
+        let dev = r.device().clone();
+        dev.queue().flush()?;
+        let _ = dev.wait_idle();
+    }
+    Ok(())
+}
+
 pub(crate) fn netz_hin(r: &mut Renderer, m: &Netz) -> gpu::Result<MeshId> {
+    raum(r, m.0.len(), m.3.len())?;
     r.add_mesh(&MeshData { positions: &m.0, normals: &m.1, uvs: &m.2, indices: &m.3 })
 }
 
 impl Kacheln {
     fn neu(nah: bool) -> Kacheln {
-        Kacheln { da: BTreeMap::new(), strom: Strom::neu(if nah { Art::Wege } else { Art::Quadrat }, 0), gerade: None, nah }
+        Kacheln { da: BTreeMap::new(), strom: Strom::neu(if nah { Art::Wege } else { Art::Quadrat }, 0), alt: BTreeMap::new(), gerade: None, nah }
     }
 
     /// squares come and go -> triangles that came
@@ -771,34 +863,34 @@ impl Kacheln {
         let alt: Vec<(i32, i32)> = self.da.keys().copied().filter(|&n| weg(n) > fort).collect();
         for q in alt {
             let Some(t) = self.da.remove(&q) else { continue };
-            for (mesh, _, _, da) in t.teile {
-                if let Some(id) = da {
-                    s.remove(id)?;
-                }
-                r.remove_mesh(mesh)?;
-            }
+            t.weg(r, s)?;
         }
         // ---- what comes
         let gross = if self.nah { 1.0 } else { 9.0 };
         let gerade = self.gerade.as_ref().map(|g| g.0);
-        let soll: Vec<((i32, i32), f32)> = ringe(b.auge, weit + 1500.0, KACHEL).filter(|n| !self.da.contains_key(n) && Some(*n) != gerade).filter_map(|n| {
+        let soll: Vec<((i32, i32), f32)> = ringe(b.auge, weit + 1500.0, KACHEL).filter(|n| (!self.da.contains_key(n) || self.alt.contains_key(n)) && Some(*n) != gerade).filter_map(|n| {
             let (x, z) = (X0 + n.0 as f64 * KACHEL, Z0 + n.1 as f64 * KACHEL);
             (b.weg_bald(x, z, KACHEL, 6.0) < weit).then(|| (n, b.fehlt(x, z, KACHEL, gross)))
         }).collect();
         let (w, nah) = (w.clone(), self.nah);
-        self.strom.weiter(sch, soll, sofort, move |n| w.bauen(n.0, n.1, nah));
+        self.strom.weiter(sch, soll, sofort, move |n| (plat::time_us(), w.bauen(n.0, n.1, nah)));
         // (the nearest first)
         self.strom.warten.sort_unstable_by(|a, b| weg(b.0).total_cmp(&weg(a.0)));
         let mut neu = 0;
         while zeit.frei() {
             if self.gerade.is_none() {
-                self.gerade = self.strom.warten.pop().map(|(n, (um, teile))| (n, teile, Kachel { teile: Vec::new(), um }));
+                self.gerade = self.strom.warten.pop().map(|(n, (t, (um, teile)))| {
+                    if self.alt.get(&n).is_some_and(|a| *a < t) {
+                        self.alt.remove(&n);
+                    }
+                    (n, teile, Kachel { teile: Vec::new(), um })
+                });
             }
             let Some((n, teile, k)) = &mut self.gerade else { break };
             let Some((stoff, wann, m)) = teile.pop() else {
                 let n = *n;
-                if let Some((_, _, k)) = self.gerade.take() {
-                    self.da.insert(n, k);
+                if let Some((_, _, k)) = self.gerade.take() && let Some(alt) = self.da.insert(n, k) {
+                    alt.weg(r, s)?;
                 }
                 continue;
             };
@@ -838,6 +930,14 @@ impl Kacheln {
 
 /// the materials with windows that shine in the evening, as they are made
 type Leuchten = Vec<(MaterialId, MaterialDesc)>;
+
+/// how much a material that is lit from within shines when the lamps behind windows shine `an` (0: by day)
+pub(crate) fn abendlicht(d: &MaterialDesc, an: f32) -> [f32; 3] {
+    // (a room has what comes in from outside: by day most, at night next to nothing)
+    let raum = d.material.roughness == haeuser::stoffe::RAUMRAU && d.rooms.is_none();
+    let k = if an == 0.0 { 1.0 } else if an > 0.09 { 0.20 } else if an > 0.07 { 0.0007 } else { 0.0065 };
+    if raum { haeuser::stoffe::RAUMLICHT.map(|c| c * k) } else { [an; 3] }
+}
 
 /// a module's materials onto the card; those that shine in the evening into `leuchten`
 pub(crate) fn stoffe_hin(r: &mut Renderer, liste: &[Stoffbild], leuchten: &mut Leuchten) -> gpu::Result<Vec<MaterialId>> {
@@ -884,7 +984,7 @@ fn stoffe_mit(r: &mut Renderer, liste: &[Stoffbild], innen: Option<TextureRef>, 
             d.detail = Some(q);
         }
         let id = r.add_material_desc(&d)?;
-        if t.licht.is_some() || d.rooms.is_some() {
+        if t.licht.is_some() || d.rooms.is_some() || t.leuchtet == haeuser::stoffe::RAUMLICHT {
             leuchten.push((id, d));
         }
         v.push(id);
@@ -924,6 +1024,8 @@ pub(crate) fn werkstoffe(r: &mut Renderer, texturen: &[Vec<Stoffbild>]) -> gpu::
     let ids = r.add_material_family(&familie)?;
     let bau = haeuser::stoffe::BAU;
     stoffe[bau.0 as usize][bau.1 as usize] = ids[0];
+    debug_assert_eq!(stoffe.len(), haeuser::stoffe::EINZELN as usize);
+    stoffe.push(ids.clone());
     for (s, (id, d)) in haeuser::stoffe::FAMILIE.iter().zip(ids.iter().zip(&familie)) {
         if texturen[s.0 as usize][s.1 as usize].licht.is_some() {
             leuchten.push((*id, *d));
@@ -939,6 +1041,15 @@ impl Teile {
         let t0 = plat::time_us();
         let mut welt = Welt::neu(l);
         welt.platz = Some(g.clone());
+        // (what the war hit before the game is there from the first picture on)
+        let mut umbau = umbau::Umbau::default();
+        let mut erdwerk = erde::Erdwerk::default();
+        if let Some(v) = &g.vorher {
+            let bild = v.zerstoerung.bild();
+            *welt.schaden.lock() = bild.1.clone();
+            umbau.von(&bild);
+            *welt.erde.lock() = Arc::new(erdwerk.von(v.zerstoerung.boden_bild()));
+        }
         let welt = Arc::new(welt);
         let texturen = SpinLock::new(Vec::new());
         let _ = plat::parallel_for(STOFFE.len(), &|n, _| {
@@ -960,7 +1071,7 @@ impl Teile {
         haeuser.laden(r, waldung.baeume.clone())?;
         let kleinkram = wald::kleines::Kleinkram::neu(r, waldung.baeume.blaetter, wald::kleines::RINDEN.map(|n| waldung.baeume.rinden[n as usize]))?;
         crate::out(&format!("  Texturen des Landstrichs: {:.0} MB auf der Karte\n", (r.texture_bytes() - vorher) as f64 / 1e6));
-        Ok(Teile { autos: autos::Autos::default(), welt, stoffe, schlange: Schlange::neu(), karte, kacheln: [Kacheln::neu(false), Kacheln::neu(true)], haeuser, waldung, kraut: Vec::new(), beete: Default::default(), kleinkram, vorwald: None, zeiten: [0; 10], belichtung: [0.0, 1.0, 0.0], leuchten, haelt: 0, becken: Default::default(), becken_hoch: [0; 3], voll: [0; 2], abend: 0.0, wasser: wasser::Karten::neu(g, klasse, wege::im_strom(l)), feines: feines::Feines::default(), loecher: Vec::new(), dreiecke: 0, blick: None, sprung: 0 })
+        Ok(Teile { boden_jetzt: Default::default(), schaden_jetzt: Default::default(), erdwerk, umbau, schuttnetz: Default::default(), male: Default::default(), ohne_schutt: crate::flag("--ohne-schutt"), stuempfe: Default::default(), loecher: Default::default(), autos: autos::Autos::default(), fallen: haeuser::fallen::Fallen::default(), welt, stoffe, schlange: Schlange::neu(), karte, kacheln: [Kacheln::neu(false), Kacheln::neu(true)], haeuser, waldung, kraut: Vec::new(), beete: Default::default(), kleinkram, vorwald: None, zeiten: [0; 10], belichtung: [0.0, 1.0, 0.0], leuchten, haelt: 0, becken: Default::default(), becken_hoch: [0; 3], voll: [0; 2], abend: 0.0, wasser: wasser::Karten::neu(g, klasse, wege::im_strom(l)), feines: feines::Feines::default(), tunnelloecher: Vec::new(), dreiecke: 0, blick: None, sprung: 0 })
     }
 
     /// (for the measurements)
@@ -974,8 +1085,90 @@ impl Teile {
     }
 
     /// what fell and what was run over in the places (game2_core land_boden.rs)
-    pub fn gefallen(&mut self, s: &mut Scene, faelle: &[game2_core::land_boden::Landfall], platt: &[(u16, bool, u32, u32)], gekippt: &[(u16, u32, [f64; 2], f64)]) -> gpu::Result<()> {
-        self.haeuser.gefallen(s, &self.welt, faelle, platt, gekippt)
+    pub fn gefallen(&mut self, s: &mut Scene, faelle: &[game2_core::land_boden::Landfall], liegt: &Arc<game2_core::land_boden::Liste>, faellt: &[(u16, u32, [f64; 2], f64)]) -> gpu::Result<()> {
+        self.haeuser.gefallen(s, &self.welt, faelle, liegt, faellt)
+    }
+
+    /// trees whose crowns falling rubble took (game2_core LandBoden::entkront); after `gefallen`
+    pub fn entkront(&mut self, r: &mut Renderer, s: &mut Scene, neu: &Arc<stuempfe::Entkront>, faelle: &[game2_core::land_boden::Landfall]) -> gpu::Result<()> {
+        self.haeuser.entkront(s, &self.welt, neu)?;
+        self.waldung.entkront(s, neu)?;
+        *self.welt.kahl.lock() = neu.clone();
+        self.stuempfe.setzen(r, s, &self.welt, &self.stoffe, &self.waldung.baeume, neu, faelle)
+    }
+
+    /// what the game has of damage to buildings (zerstoerung::Zerstoerung::bild)
+    pub fn truemmer(&mut self, stand: &(u32, Arc<haeuser::kaputt::Karte>), betreten: &haeuser::kaputt::Betreten, boden: &(Arc<Auflage>, Arc<Vec<Krater>>)) {
+        if !self.ohne_schutt {
+            (self.boden_jetzt, self.schaden_jetzt) = (boden.clone(), stand.clone());
+        }
+        self.haeuser.truemmer(&self.welt, stand);
+        self.haeuser.kaputt.betreten(&self.welt, betreten);
+    }
+
+    /// the region's rubble and craters as the terrain asks for them
+    pub fn getroffen(&self) -> Arc<SpinLock<Arc<erde::Stand>>> {
+        self.welt.erde.clone()
+    }
+
+    /// what the game's rubble, craters, ruins change of the ground, its map, the squares far away.  Nothing without damage
+    fn schaden(&mut self, r: &mut Renderer, s: &mut Scene, b: &Blick, sofort: bool) -> gpu::Result<()> {
+        if self.boden_jetzt.0.leer() && self.schaden_jetzt.1.is_empty() && self.welt.erde.lock().leer() && self.umbau.wartet() == 0 && self.erdwerk.wartet() == 0 {
+            return Ok(());
+        }
+        let neues = self.erdwerk.setzen(s, &self.welt, &self.schlange, b, &self.boden_jetzt, sofort);
+        if neues.alles {
+            for n in self.loecher.leeren(r, s)? {
+                self.kacheln[1].alt.insert(n, plat::time_us());
+            }
+        }
+        self.haeuser.grund_neu(s, &self.welt, &neues.felder)?;
+        self.stuempfe.grund_neu(s, &self.welt, &neues.felder)?;
+        let haeuser = self.umbau.neues(&self.welt, &self.schaden_jetzt, &neues.karte);
+        let km = self.umbau.dran(sofort);
+        if neues.karte.is_empty() && haeuser.is_empty() && km.is_empty() {
+            return Ok(());
+        }
+        let nr = self.welt.stempel.fetch_add(1, core::sync::atomic::Ordering::AcqRel) + 1;
+        for f in neues.karte.iter().map(|f| [f[0] - 8, f[1] - 8, f[2] + 8, f[3] + 8]).chain(haeuser) {
+            self.karte.anders(f, nr, 0, karte::GROB);
+        }
+        for (i, k) in km {
+            let e = self.welt.ecke(i, k).map(|v| v as i32);
+            // (dust from rubble at its edge lies beyond that as well)
+            const R: i32 = 16;
+            let (a, [x0, z0], [x1, z1]) = (&self.boden_jetzt.0, e, e.map(|v| v + KACHEL as i32));
+            let da = |f: [i32; 4]| i32::from((f[1]..f[3]).step_by(R as usize).any(|z| (f[0]..f[2]).step_by(R as usize).any(|x| a.da(x.div_euclid(64), z.div_euclid(64)))));
+            let f = [x0 - R * da([x0, z0, x0 + R, z1]), z0 - R * da([x0, z0, x1, z0 + R]), x1 + R * da([x1 - R, z0, x1, z1]), z1 + R * da([x0, z1 - R, x1, z1])];
+            self.karte.anders(f, nr, karte::GROB, usize::MAX);
+            if (0..self.welt.nx).contains(&i) && (0..self.welt.nz).contains(&k) && !self.welt.an(i, k).haeuser.is_empty() {
+                self.kacheln[0].alt.insert((i, k), plat::time_us());
+            }
+        }
+        Ok(())
+    }
+
+    /// rubble's own surface, holes in streets: after the streets are up
+    fn truemmer_setzen(&mut self, r: &mut Renderer, s: &mut Scene, b: &Blick, sofort: bool, zeit: &Zeitmass) -> gpu::Result<()> {
+        self.schuttnetz.setzen(r, s, &self.welt, &self.stoffe, &self.schlange, b, sofort, zeit)?;
+        self.male.setzen(r, s, &self.welt, &self.stoffe, b)?;
+        let strassen = &self.kacheln[1].da;
+        self.loecher.setzen(r, s, &self.welt, &self.stoffe, &self.schlange, b, &|n| strassen.get(&n).map(|k| k.teile.iter().map(|t| (t.1, t.0)).collect()), sofort, zeit)
+    }
+
+    /// what falls off buildings at a moment (zerstoerung::Fallstueck)
+    pub fn fallen(&mut self, r: &mut Renderer, s: &mut Scene, (stuecke, takt): &(Vec<game2_core::zerstoerung::Fallstueck>, f64), auge: Vec3) -> gpu::Result<()> {
+        self.fallen.setzen(r, s, &self.welt, &self.stoffe, stuecke, *takt, auge)
+    }
+
+    /// (in the evening) where lamps burn in buildings with rooms
+    pub fn lampen(&self, auge: Vec3) -> Vec<[f64; 3]> {
+        self.haeuser.kaputt.lampen(auge.to_array(), 45.0, 10)
+    }
+
+    /// the boats that lie about the eye, rocking (t: seconds)
+    pub fn schaukeln(&self, s: &mut Scene, auge: Vec3, t: f64) -> gpu::Result<()> {
+        self.haeuser.schaukeln(s, &self.welt, auge, t)
     }
 
     /// what was knocked over beside the roads: the squares it stands in are made anew
@@ -994,6 +1187,12 @@ impl Teile {
             Some(n) => self.autos.setzen(r, s, n, &self.stoffe[autos::stoffe::M as usize], st, auge, sofort),
             None => Ok(()),
         }
+    }
+
+    /// the lamps of those somebody drives (autos/fahren.rs), a little light in the cabin he sits in
+    pub fn autolichter(&mut self, st: &[autos::Lage], auge: Vec3, dunkel: f32) -> Vec<render3d::Light> {
+        self.autos.fahrende.dunkel = dunkel > 0.5;
+        autos::fahren::lichter(st, &self.autos.fahrende, auge, dunkel)
     }
 
     /// the eye as the queue needs it: where, which way it looks, how fast it goes (over some pictures)
@@ -1025,6 +1224,7 @@ impl Teile {
         let b = self.sehen(auge, hin, pixel);
         let hoch = b.hoch;
         let zeit = if sofort || self.platz_da(r)? { Zeitmass::neu(MASS[usize::from(self.sprung > 0)], sofort) } else { Zeitmass::halt() };
+        self.schaden(r, s, &b, sofort)?;
         // ---- the ground's map
         self.karte.setzen(s, &self.welt, &self.schlange, &b, sofort, &zeit)?;
         lap(0);
@@ -1032,6 +1232,7 @@ impl Teile {
         for k in &mut self.kacheln {
             self.dreiecke += k.setzen(r, s, &self.welt, &self.schlange, &b, sofort, &zeit, &mut self.haelt)?;
         }
+        self.truemmer_setzen(r, s, &b, sofort, &zeit)?;
         lap(1);
         // ---- the nearer town
         self.haeuser.setzen(r, s, &self.welt, &self.stoffe, &self.schlange, &b, sofort, &zeit)?;
@@ -1051,6 +1252,7 @@ impl Teile {
         // (--ohne-baeume: the land's map alone, to hold it against the trees)
         if !crate::flag("--ohne-baeume") {
             self.waldung.setzen(r, s, &self.welt, &self.schlange, &b, sofort, &zeit, gefallen, &|n| haeuser.ganz_da(n))?;
+            self.stuempfe.weiter(s, &self.welt, &b, sofort)?;
         }
         lap(5);
         if !self.kraut.is_empty() {
@@ -1068,9 +1270,9 @@ impl Teile {
         lap(8);
         // ---- before a tunnel's mouth the ground is open
         let l = wege::tunnel::loecher(&self.welt, auge);
-        if l != self.loecher {
+        if l != self.tunnelloecher {
             s.set_terrain_holes(&l)?;
-            self.loecher = l;
+            self.tunnelloecher = l;
         }
         lap(9);
         self.zeiten = zeiten;
@@ -1131,7 +1333,7 @@ impl Teile {
         if an != self.abend {
             self.abend = an;
             for (id, d) in &mut self.leuchten {
-                d.material.emissive = [an; 3];
+                d.material.emissive = abendlicht(d, an);
                 r.set_material_desc(*id, d)?;
             }
         }
@@ -1160,7 +1362,8 @@ impl Teile {
     /// beside the old one.  Else nothing new goes up until something far away has gone: add_mesh would double the pool, which a full card
     /// refuses, and with that picture the window loses its device and everything on it
     fn platz_da(&mut self, r: &mut Renderer) -> gpu::Result<bool> {
-        if r.meshes_fit(STUECK[0], STUECK[1], STUECK[2]) || crate::flag("--ohne-vorrat") {
+        let stueck = if self.haeuser.kaputt.leer() { STUECK } else { STUECK_KAPUTT };
+        if r.meshes_fit(stueck[0], stueck[1], stueck[2]) || crate::flag("--ohne-vorrat") {
             self.voll = [0; 2];
             return Ok(true);
         }
@@ -1172,11 +1375,11 @@ impl Teile {
             return Ok(false);
         }
         let p = r.pool_use();
-        let soll: [u32; 3] = core::array::from_fn(|k| if p[k].1 - p[k].0 < STUECK[k] { p[k].1 + (p[k].1 / 8).max(2 * STUECK[k]) } else { p[k].1 });
+        let soll: [u32; 3] = core::array::from_fn(|k| if p[k].1 - p[k].0 < stueck[k] { p[k].1 + (p[k].1 / 8).max(2 * stueck[k]) } else { p[k].1 });
         let neu = (0..3).filter(|&k| soll[k] > p[k].1).map(|k| soll[k] as u64 * [32, 2, 4][k]).sum::<u64>();
         let frei = r.device().memory_budget().is_none_or(|b| b.budget.saturating_sub(b.usage) > neu + (256 << 20));
         let gut = frei && match r.reserve_meshes(soll[0], soll[1], soll[2]) {
-            Ok(()) => r.meshes_fit(STUECK[0], STUECK[1], STUECK[2]),
+            Ok(()) => r.meshes_fit(stueck[0], stueck[1], stueck[2]),
             Err(gpu::GpuError::OutOfMemory) => false,
             Err(e) => return Err(e),
         };
@@ -1187,12 +1390,26 @@ impl Teile {
 
     /// things that are not there yet
     pub fn wartet(&self) -> usize {
-        self.schlange.wartet() + self.karte.wartet() + self.kacheln.iter().map(|k| k.strom.warten.len() + usize::from(k.gerade.is_some())).sum::<usize>() + self.haeuser.wartet() + self.feines.wartet() + self.waldung.wartet() + self.kleinkram.wartet()
+        self.schlange.wartet() + self.karte.wartet() + self.kacheln.iter().map(|k| k.strom.warten.len() + usize::from(k.gerade.is_some())).sum::<usize>() + self.haeuser.wartet() + self.feines.wartet() + self.waldung.wartet() + self.kleinkram.wartet() + self.erdwerk.wartet() + self.schuttnetz.wartet() + self.loecher.wartet()
+    }
+
+    /// (a battle for a town begins) in how many squares so near an eye the damaged houses do not all stand yet instead of the whole ones: they come
+    /// nearest first
+    pub fn kaputte_fehlen(&self, auge: Vec3, umkreis: f64) -> usize {
+        let (seite, e) = (haeuser::zellen::SEITE, self.welt.ecke(0, 0));
+        // (a square's nearest place: those at the corners of the ring are farther than houses are made for)
+        let weg = |v: f64, a: f64| (a - v).max(v - a - seite).max(0.0);
+        let nah = |z: &(i32, i32)| {
+            let (x, y) = (weg(auge.x, e[0] + z.0 as f64 * seite), weg(auge.z, e[1] + z.1 as f64 * seite));
+            x * x + y * y < umkreis * umkreis
+        };
+        ringe(auge, umkreis, seite).filter(nah).filter(|z| !self.haeuser.kaputt.bereit(z)).count()
     }
 
     /// for the measurements: squares, those that wait
     pub fn stand(&self) -> String {
-        format!("{} Quadrate, {} mit Wegen, {:.1} Mio. Dreiecke gebaut, ein Quadrat hielt höchstens {:.1} ms auf; {}; gebaut: {}; Netzbecken {:?}, höchstens {:?} belegt; {}; {}; Wasser: {} Blätter, längster Bau {:.0} ms; {}; {}; {} Kleinteile", self.kacheln[0].da.len(), self.kacheln[1].da.len(), self.dreiecke as f64 / 1e6, self.haelt as f64 / 1000.0, self.karte.stand(), self.schlange.stand(), self.becken, self.becken_hoch, self.haeuser.stand(), self.feines.stand(), self.wasser.zahl, self.wasser.laengste as f64 / 1000.0, self.waldung.stand(), self.beete.stand(), self.kleinkram.zahl())
+        let schaden = if self.welt.erde.lock().leer() { String::new() } else { format!("; {}; {}", self.schuttnetz.stand(), self.loecher.stand()) };
+        format!("{} Quadrate, {} mit Wegen, {:.1} Mio. Dreiecke gebaut, ein Quadrat hielt höchstens {:.1} ms auf; {}; gebaut: {}; Netzbecken {:?}, höchstens {:?} belegt; {}; {}; Wasser: {} Blätter, längster Bau {:.0} ms; {}; {}; {} Kleinteile{schaden}", self.kacheln[0].da.len(), self.kacheln[1].da.len(), self.dreiecke as f64 / 1e6, self.haelt as f64 / 1000.0, self.karte.stand(), self.schlange.stand(), self.becken, self.becken_hoch, self.haeuser.stand(), self.feines.stand(), self.wasser.zahl, self.wasser.laengste as f64 / 1000.0, self.waldung.stand(), self.beete.stand(), self.kleinkram.zahl())
     }
 }
 

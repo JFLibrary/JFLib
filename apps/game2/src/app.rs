@@ -337,6 +337,9 @@ fn landstrich_da(seed: u64) -> Option<game2_core::flugplatz::Land> {
 }
 
 /// all cores for work on the region
+/// so much longer than other messages the one stays that a battle for a town begins with (ticks)
+const HINWEIS: u64 = 10 * game2_core::spiel::TAKTE as u64;
+
 pub fn mit_werk<R>(melde: &dyn Fn(f32, &str), f: impl FnOnce(&landstrich::Werk) -> R) -> R {
     f(&landstrich::Werk { uhr: &|| plat::time_us() as u64, melde, viele: &|n, f| { let _ = plat::parallel_for(n, &|i, _| f(i)); }, kisten: &|k| { let k: Vec<rt::sync::SpinLock<Option<Box<dyn FnOnce() + Send + '_>>>> = k.into_iter().map(|f| rt::sync::SpinLock::new(Some(f))).collect(); let _ = plat::parallel_for(k.len(), &|i, _| { let f = k[i].lock().take(); if let Some(f) = f { f() } }); } })
 }
@@ -351,13 +354,21 @@ fn landstrich_mit(seed: u64, melde: &dyn Fn(f32, &str)) -> game2_core::flugplatz
     let zone = landstrich::Zone::Mitteleuropa;
     let da = if lager { mit_werk(melde, |werk| crate::land_lager::holen(seed, zone, werk)) } else { None };
     let neu = da.is_none();
-    let l = da.unwrap_or_else(|| mit_werk(melde, |werk| landstrich::Landstrich::neu(seed, zone, werk)));
+    let datei = crate::arg("--landdatei");
+    let l = da.unwrap_or_else(|| mit_werk(melde, |werk| match &datei {
+        Some(p) => crate::land_lager::datei_oder(p, seed, zone, werk),
+        None => landstrich::Landstrich::neu(seed, zone, werk),
+    }));
     let mut t = String::from("  Landstrich: ");
     for (was, us) in &l.zeiten {
         t.push_str(&format!("{was} {:.1} s, ", *us as f64 / 1e6));
     }
     crate::out(&format!("{t}Samen {seed}\n"));
-    let l = game2_core::flugplatz::Land(Box::leak(Box::new(l)));
+    let mut l = Box::new(l);
+    let uhr = plat::time_us();
+    mit_werk(&|_, _| {}, |werk| game2_core::land_boden::lagen(&mut l, werk));
+    crate::out(&format!("  wie die Häuser stehen: {:.2} s\n", (plat::time_us() - uhr) as f64 / 1e6));
+    let l = game2_core::flugplatz::Land(Box::leak(l));
     *LAND.lock() = Some((seed, l));
     if lager && neu {
         // (while the game goes on)
@@ -385,9 +396,36 @@ struct Landbau {
     fertig: Arc<rt::sync::SpinLock<Option<(game2_core::flugplatz::Land, crate::landkarte::Blatt)>>>,
 }
 
+/// what the war did to a region before the game: worked out once, kept on the disk beside the region a player loads
+fn vorher(l: game2_core::flugplatz::Land, korb: &Arc<game2_core::land_boden::Korb>) -> Arc<game2_core::land_boden::Vorher> {
+    static DA: rt::sync::SpinLock<Option<(game2_core::flugplatz::Land, Arc<game2_core::land_boden::Vorher>)>> = rt::sync::SpinLock::new(None);
+    if let Some(v) = (*DA.lock()).as_ref().filter(|v| v.0 == l).map(|v| v.1.clone()) {
+        return v;
+    }
+    let uhr = plat::time_us();
+    let lager = LANDLAGER.load(core::sync::atomic::Ordering::Relaxed);
+    let v = if let Some(z) = lager.then(|| crate::land_lager::vorher_holen(l.0.seed)).flatten() {
+        Arc::new(game2_core::land_boden::Vorher::aus(l, korb, z))
+    } else {
+        let v = Arc::new(mit_werk(&|_, _| {}, |werk| game2_core::land_boden::Vorher::neu(l, korb, werk)));
+        if lager {
+            let z = v.zerstoerung.clone();
+            let _ = plat::thread_spawn(2 << 20, Box::new(move || crate::land_lager::vorher_ablegen(l.0.seed, z)));
+        }
+        v
+    };
+    crate::out(&format!("  was der Krieg traf: {} Häuser, {:.2} s\n", v.zerstoerung.haeuser().count(), (plat::time_us() - uhr) as f64 / 1e6));
+    *DA.lock() = Some((l, v.clone()));
+    v
+}
+
 pub fn munster_gelaende_in(land: Option<game2_core::flugplatz::Land>) -> Arc<game2_core::munster::Gelaende> {
     use game2_core::munster::{Gelaende, Vorarbeit, N};
-    let fertig = |mut g: Gelaende| { g.mit_land(land); Arc::new(g) };
+    let fertig = |mut g: Gelaende| {
+        g.mit_land(land);
+        g.vorher = land.zip(g.land_korb.as_ref()).map(|(l, k)| vorher(l, k));
+        Arc::new(g)
+    };
     let v = Vorarbeit::mit(land.is_some());
     let da = rt::sync::SpinLock::new(Vec::with_capacity(N));
     let ganz = plat::parallel_for(N, &|k, _| {
@@ -719,6 +757,8 @@ pub struct App2 {
     /// (the region) the one the scene shows, its making, its map
     szene_land: Option<game2_core::flugplatz::Land>,
     landbau: Option<(plat::Job, Landbau)>,
+    /// (the region) the weeks of fire on the battle's town, worked out while the loading screen shows
+    vorkampf: Option<(plat::Job, Arc<rt::sync::SpinLock<Option<game2_core::feuerauftrag::Vorkampf>>>)>,
     landkarte: crate::landkarte::Landkarte,
     heide: bool,
     inhalt: Arc<Inhalt>,
@@ -831,6 +871,8 @@ pub struct App2 {
     /// (2026-12-15) the loading screen: what it begins, the frames it has been up, since when (us)
     beginn: Option<Beginn>,
     lade_bilder: u32,
+    /// (the region) the battle for a town begins: the loading screen stays until the town stands as the shells left it (pictures nothing came for)
+    lade_stadt: Option<u32>,
     lade_seit: u64,
     /// (S35) it goes no earlier than this
     lade_frei: u64,
@@ -884,6 +926,7 @@ impl App2 {
             gelaende: None,
             szene_land: None,
             landbau: None,
+            vorkampf: None,
             landkarte: crate::landkarte::Landkarte::neu(),
             heide: false,
             inhalt,
@@ -966,6 +1009,7 @@ impl App2 {
             shown: Zustand::Spielen,
             beginn: None,
             lade_bilder: 0,
+            lade_stadt: None,
             lade_seit: 0,
             lade_frei: 0,
             esc: u32::MAX,
@@ -1026,6 +1070,12 @@ impl App2 {
         } else {
             (self.zeit, Wetter::Klar)
         }
+    }
+
+    /// how wet the ground is under it, whether one drives with lamps on
+    fn strasse(&self) -> (f64, bool) {
+        let (zeit, wetter) = self.himmel();
+        (if wetter == Wetter::Gewitter { 1.0 } else { 0.0 }, matches!(zeit, Tageszeit::Nacht | Tageszeit::Daemmerung) || matches!(wetter, Wetter::Nebel | Wetter::Gewitter))
     }
 
     /// (the region) the sky the home screen says (`--zeit` and `--wetter` say more than it)
@@ -1123,6 +1173,56 @@ impl App2 {
         false
     }
 
+    /// (the region) the home screen's battle for a town that was fought over for days already: worked out in the background -> it is there
+    fn vorkampf_bereit(&mut self) -> bool {
+        let (soll, land) = (self.heim.wahl.einschlaege(), self.land_soll().and_then(landstrich_da));
+        let (Some(land), true) = (land, soll > 0) else {
+            self.vorkampf = None;
+            return true;
+        };
+        let Some((job, da)) = &self.vorkampf else {
+            let Some(ort) = game2_core::feuerauftrag::gefechtsstadt(land) else { return true };
+            let da = Arc::new(rt::sync::SpinLock::new(None));
+            let mut job = plat::Job::new();
+            let d = da.clone();
+            job.set(1, move |_, _| {
+                let v = mit_werk(&|_, _| {}, |w| game2_core::feuerauftrag::vorkampf(land, w, ort, soll));
+                *d.lock() = Some(v);
+            });
+            job.start();
+            self.vorkampf = Some((job, da));
+            return false;
+        };
+        if self.scripted {
+            let _ = job.wait();
+        }
+        let fertig = da.lock().is_some();
+        fertig || job.done()
+    }
+
+    /// (the region) the home screen's battle for a town: its guns, its town as the weeks before left it, the player beside his side's battery
+    fn stadtgefecht(&mut self, s: &mut Spiel, land: game2_core::flugplatz::Land) {
+        if let Some(v) = self.vorkampf.take().and_then(|v| v.1.lock().take()) {
+            s.umkaempft(v);
+        }
+        let w = self.welt.clone();
+        let ort = game2_core::feuerauftrag::gefechtsstadt(land).unwrap_or(0);
+        let (platz, himmel) = (self.heim.wahl.start().3, self.land_zeit);
+        let sonne = crate::luft::sonnenseite(himmel.0, himmel.1);
+        match mit_werk(&|_, _| {}, |werk| s.stadtgefecht(ort, platz, sonne, werk, &|a| w.as_ref().is_some_and(|w| w.hat_munster(a.datei())))) {
+            Ok((von, blick)) => {
+                crate::militaer::hinstellen(s, von, blick);
+                self.lade_stadt = Some(0);
+                s.melde("Das Gefecht um {} beginnt.\nMit M öffnen Sie die Karte und fordern dort selbst Feuer an.", alloc::vec![land.0.orte[ort].name.clone()]);
+                // (long enough to be read by one who looks at the town first)
+                if let Some(m) = s.meldung.as_mut() {
+                    m.bis += HINWEIS;
+                }
+            }
+            Err(e) => s.melde(e, Vec::new()),
+        }
+    }
+
     /// (the region) who holds which barracks when a game is left: the next one in the same land goes on with that
     fn runde_merken(&mut self) {
         if let Some(r) = self.spiel.as_ref().filter(|_| !self.heim.runde_neu).and_then(crate::militaer::Runde::von) {
@@ -1149,6 +1249,9 @@ impl App2 {
         }
         // ((military wave 1) the player where the home screen says, on the side it says)
         crate::militaer::aufstellen(&mut s, &self.heim.wahl);
+        if let Some(l) = land.filter(|_| self.heim.wahl.gefecht()) {
+            self.stadtgefecht(&mut s, l);
+        }
         // ((military wave 2) with the weapons chosen there)
         s.bewaffnen(&self.heim.wahl.haupt, &self.heim.wahl.zweit).unwrap_or_else(|e| panic!("{e}"));
         // ((military round 3) the best results on the infantry's range)
@@ -1252,6 +1355,7 @@ impl App2 {
     fn lade(&mut self, was: Beginn) {
         self.beginn = Some(was);
         self.lade_bilder = 0;
+        self.lade_stadt = None;
         self.zustand = Zustand::Laden;
         self.hinweis_menu.clear();
     }
@@ -1262,7 +1366,7 @@ impl App2 {
         if self.lade_bilder < 2 {
             return;
         }
-        if matches!(self.beginn, Some(Beginn::Munster)) && !self.land_bereit() {
+        if matches!(self.beginn, Some(Beginn::Munster)) && !(self.land_bereit() && self.vorkampf_bereit()) {
             return;
         }
         if let Some(was) = self.beginn.take() {
@@ -1301,8 +1405,10 @@ impl App2 {
         let Some(fokus) = self.spiel.as_ref().map(|s| s.fokus()) else { return };
         let fertig = {
             let sz = self.szene.borrow();
+            // (whole houses that fall in one after the other are no first view of a town after weeks; a script's run draws only for its shots)
+            let steht = self.lade_stadt.as_mut().is_none_or(|n| sz.stadt_steht(n)) || sz.sofort();
             // (a picture that does not come, no GPU or a fault of its own: the ground is enough after a while)
-            now >= self.lade_frei && sz.geladen(fokus) || sz.bereit() && (sz.fehler.is_some() || now > self.lade_seit + 60_000_000)
+            now >= self.lade_frei && sz.geladen(fokus) && steht || sz.bereit() && (sz.fehler.is_some() || now > self.lade_seit + 60_000_000)
         };
         if fertig {
             self.szene.borrow_mut().schnell(false);
@@ -1340,6 +1446,8 @@ impl App2 {
         let p = land.as_ref().map_or(p, |l| l.0 as _);
         match &land {
             Some((_, was)) => ui.text(TS_BODY | TX_WRAP, &format!("{} {} …", t("Das Land entsteht:"), t(was))),
+            None if self.vorkampf.is_some() => ui.text(TS_BODY | TX_WRAP, &t("Um die Stadt wurde schon gekämpft: Ihr Zustand wird berechnet …")),
+            None if self.lade_stadt.is_some() => ui.text(TS_BODY | TX_WRAP, &t("Die Stadt wird geladen …")),
             None => ui.text(TS_BODY | TX_WRAP, &t(if heide { "Der Übungsplatz wird geladen …" } else { "Gerbersheim wird geladen …" })),
         };
         ui.spacer(10);
@@ -1617,6 +1725,11 @@ impl App2 {
         zwischenbild(bild, s, (&a, &b, k), &self.leben, self.kam_rest, self.blick);
     }
 
+    /// (the region) its map is open and the pointer is the map's
+    fn landkarte_zeiger(&self) -> bool {
+        self.landkarte.offen && self.heide && self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(crate::feuerkarte::zeiger)
+    }
+
     /// (S36) the pointer is the game's while it plays, so that the view follows the mouse: caught when the game runs in the
     /// window in front, free in every menu, in a dialog, at the bench.  The platform lets it go by itself with Esc and with the
     /// window losing the focus: then the game pauses.  A script's run plays the lock (lib/ui, headless) and never touches the
@@ -1624,7 +1737,7 @@ impl App2 {
     /// change of the lock lays the window out again); the mouse's way is taken in every pass, it is given once
     fn fangen(&mut self, ui: &mut Ui, aktiv: bool, neu: bool) {
         let frei = self.ohne_fang || self.scripted && !ui.headless();
-        let spielt = self.zustand == Zustand::Spielen && !self.spielerkarte.offen && !self.zwischen.notizbuch && self.spiel.as_ref().is_some_and(|s| s.gespraech.is_none() && s.werkbank.as_ref().is_none_or(|w| !w.an));
+        let spielt = self.zustand == Zustand::Spielen && !self.spielerkarte.offen && !self.landkarte_zeiger() && !self.zwischen.notizbuch && self.spiel.as_ref().is_some_and(|s| s.gespraech.is_none() && s.werkbank.as_ref().is_none_or(|w| !w.an));
         let will = !frei && aktiv && (spielt || self.zustand == Zustand::Zuschauen);
         if !will {
             // (a window that goes away from the front may lose the lock first, and the free camera ends with it as with Esc: the game waits then too)
@@ -1918,7 +2031,7 @@ impl App2 {
         if let Some(me) = &s.meldung {
             // (above the hint; while a dialog's box covers the bottom, at the top)
             let y = if s.gespraech.is_some() { m } else { unten - ui.dp(56) };
-            App2::block(ui, w / 2, y, 1, &[meldung(&me.text, &me.werte)], false);
+            App2::block(ui, w / 2, y, 1, &meldung(&me.text, &me.werte).split('\n').map(String::from).collect::<Vec<_>>(), false);
         }
         if s.gespraech.is_none() {
             if let Some(hw) = &s.hinweis {
@@ -2045,7 +2158,7 @@ impl App2 {
         // the message over the buttons
         let unten = h - m - ui.dp(40);
         if let Some(me) = &s.meldung {
-            App2::block(ui, w / 2, unten - ui.dp(56), 1, &[meldung(&me.text, &me.werte)], false);
+            App2::block(ui, w / 2, unten - ui.dp(56), 1, &meldung(&me.text, &me.werte).split('\n').map(String::from).collect::<Vec<_>>(), false);
         }
         let hand = b.werkzeug;
         drop(sicht);
@@ -2439,7 +2552,7 @@ impl App for App2 {
             App2::hintergrund(ui, w, h);
         }
         // ((military wave 1) the player's map: only on the training area, only while it plays)
-        let karte_offen = self.spielerkarte.offen && self.heide && self.zustand == Zustand::Spielen;
+        let karte_offen = self.spielerkarte.offen && self.heide && self.zustand == Zustand::Spielen || self.landkarte_zeiger();
         self.zeiger = (inp.x, inp.y);
         // the keys while the view has the focus
         if inp.ev & EV_FOCUS != 0 {
@@ -2601,8 +2714,8 @@ impl App for App2 {
         }
         // ((military wave 1) Back opens and closes the map; while it is open the pad moves it, B closes it, A sets a marker, X the next kind)
         if self.heide && self.zustand == Zustand::Spielen && (self.pad.zurueck || karte_offen && self.pad.auf) {
-            if self.spielerkarte.offen {
-                self.spielerkarte.offen = false;
+            if self.spielerkarte.offen || self.landkarte.offen {
+                (self.spielerkarte.offen, self.landkarte.offen) = (false, false);
             } else if let Some(s) = &self.spiel {
                 self.spielerkarte.oeffnen(s);
             }
@@ -2620,6 +2733,9 @@ impl App for App2 {
         if !self.heide && self.zustand == Zustand::Spielen && self.pad.kreuz.1 < 0 {
             self.zwischen.umschalten(self.spiel.as_ref());
             self.stadtplan.offen &= !self.zwischen.notizbuch;
+        }
+        if self.landkarte_zeiger() {
+            self.landkarte.feuer.eingabe(&inp);
         }
         if karte_offen && self.spielerkarte.offen {
             let p = self.pad;
@@ -2707,6 +2823,7 @@ impl App for App2 {
                 self.akku += dt;
                 let ab = plat::time_us();
                 let mut n = 0;
+                let (nass, dunkel) = self.strasse();
                 while self.akku >= DT && n < 8 {
                     let maus = self.blick;
                     let e = self.eingabe(DT);
@@ -2714,6 +2831,8 @@ impl App for App2 {
                         // ((S36) what turns the view besides the mouse (the keys, the pad, the swing back behind the car, the tram in
                         // a curve) comes with the tick: the picture takes it between two ticks like every movement)
                         let mut soll = s.kamera;
+                        // (what the road and the drivers of the region's cars know of the sky)
+                        (s.gefahren.nass, s.gefahren.dunkel) = (nass, dunkel);
                         crate::stoppuhr::weiter();
                         s.tick(&e);
                         crate::stoppuhr::runde("SPIELSCHRITT");
@@ -2777,6 +2896,11 @@ impl App for App2 {
                     self.zwischen.buch(ui, w, h, s);
                 }
                 if self.landkarte.offen && self.heide {
+                    // (fire asked for on it: what came of that stands there in the next frame)
+                    if let (Some((o, m)), Some(s)) = (self.landkarte.feuer.los.take(), self.spiel.as_mut()) {
+                        let r = s.feuer_anfordern(o, m);
+                        self.landkarte.feuer.antwort(r);
+                    }
                     if let Some(s) = self.spiel.as_ref() {
                         self.landkarte.zeichnen(ui, w, h, s);
                     }

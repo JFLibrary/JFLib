@@ -4,8 +4,9 @@
 //!
 //! A wood is no lawn of trees: it is parted into stands (`Bestand`) of some three hectares, each planted or grown at one time: rows of young
 //! spruces, a hall of old beeches, pines on sand, alders with their feet in the water.  What a stand is follows from the soil, the wet, the height
-//! (Landschaft::boden) and its number; what kind of wood it is (Fluren::decke) each place says for itself.  Between some stands runs a ride,
-//! through planted ones a lane every few rows: there one gets through with a vehicle.
+//! (Landschaft::boden) and what its neighbours are; what kind of wood it is (Fluren::decke) each place says for itself.  One passes into the next, trees of
+//! both among each other: no line between them.  Through some planted ones runs a lane every few rows: there one gets through with a vehicle.  What lies open
+//! in a wood are its clearings (lichtungen), each of its kind.
 //!
 //!   Umfeld     what lies about a box: roads, tracks, stacks of timber, where a wood ends
 //!   bestand    the stand a place belongs to
@@ -15,6 +16,7 @@
 //!   kleines    stumps, logs, stacks, boulders
 
 use crate::gelaende::Hoehenstufe;
+use crate::lichtungen::{Lichtart, Lichtung};
 use crate::noise::{fbm, floor_i, grad, hash2, sin_cos, smooth, sqrt_fast, unit};
 use crate::typen::*;
 use crate::{geo, vom_platz, Landstrich, OST};
@@ -24,8 +26,10 @@ use alloc::vec::Vec;
 pub const PLATZ_AB: f32 = 1780.0;
 /// a stand's cell (m)
 const G: f32 = 178.0;
+/// so far a stand's edge wanders to and fro (m)
+const BUCHT: f32 = 62.0;
 /// so far from a stand's middle its ground may reach
-const WEIT: f32 = 1.42 * G;
+const WEIT: f32 = 1.42 * G + BUCHT;
 
 /// how a tree grew
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -112,8 +116,6 @@ pub struct Bestand {
     /// the shares of dead trees, of the ground that lies open
     pub tot: f32,
     pub luecken: f32,
-    /// a storm went through it
-    pub wind: bool,
     pub boden: Waldboden,
 }
 
@@ -341,30 +343,28 @@ fn stelle(salz: u32, i: i32, k: i32) -> Stelle {
 
 /// the stands whose ground may reach into a box
 fn stellen(salz: u32, k: [f32; 4]) -> Vec<Stelle> {
+    let k = weiter(k, BUCHT);
     let (i0, i1) = (floor_i(k[0] / G) - 1, floor_i(k[2] / G) + 1);
     let (k0, k1) = (floor_i(k[1] / G) - 1, floor_i(k[3] / G) + 1);
     (k0..=k1).flat_map(|b| (i0..=i1).map(move |a| stelle(salz, a, b))).collect()
 }
 
-/// half as wide as a ride between two stands is (m): crowns do not close over it, one sees it from the air
-const SCHNEISE: f32 = 4.2;
-
-/// which of them a place belongs to; how far the border to the next one is, whether a ride runs along it
-fn naechste(v: &[Stelle], x: f32, z: f32) -> (usize, f32, bool) {
-    let (mut a, mut b) = ((f32::MAX, 0usize), (f32::MAX, 0usize));
+/// which of them a place belongs to.  Nobody drew the borders with a ruler: they wander, and trees of both stand on both sides (`korn` 0 .. 1: each tree's own)
+fn naechste(v: &[Stelle], salz: u32, x: f32, z: f32, korn: (f32, f32)) -> usize {
+    let x1 = x + 34.0 * grad(x / 110.0, z / 110.0, salz ^ 0x5A9) + 11.0 * grad(x / 27.0, z / 27.0, salz ^ 0x5AA) + 52.0 * (korn.0 - 0.5);
+    let z1 = z + 34.0 * grad(x / 110.0, z / 110.0, salz ^ 0x5AB) + 11.0 * grad(x / 27.0, z / 27.0, salz ^ 0x5AC) + 52.0 * (korn.1 - 0.5);
+    let mut a = (f32::MAX, 0usize);
     for (n, s) in v.iter().enumerate() {
-        let d = (s.m.0 - x) * (s.m.0 - x) + (s.m.1 - z) * (s.m.1 - z);
+        let d = (s.m.0 - x1) * (s.m.0 - x1) + (s.m.1 - z1) * (s.m.1 - z1);
         if d < a.0 {
-            b = a;
             a = (d, n);
-        } else if d < b.0 {
-            b = (d, n);
         }
     }
-    let (p, q) = (v[a.1], v[b.1]);
-    let grenze = 0.5 * (b.0 - a.0) / lang_von(p.m, q.m).max(1.0);
-    (a.1, grenze, (p.nr ^ q.nr).wrapping_mul(0x9E37_79B1) >> 24 < 92)
+    a.1
 }
+
+/// (`naechste`) on the border's middle
+const MITTE: (f32, f32) = (0.5, 0.5);
 
 /// the stands of a box, each worked out once: for who asks about many places in it
 pub struct Bestaende {
@@ -379,11 +379,12 @@ impl Bestaende {
         Bestaende { v, fertig: alloc::vec![[None; 3]; n] }
     }
 
-    /// the stand a place belongs to (`d`: what kind of wood it is there), whether it lies on a ride between two of them, whether nothing stands there
-    pub fn an(&mut self, l: &Landstrich, x: f32, z: f32, d: Decke) -> (Bestand, bool, bool) {
-        let (n, grenze, schneise) = naechste(&self.v, x, z);
+    /// the stand a place belongs to (`d`: what kind of wood it is there), whether no tree stands there
+    pub fn an(&mut self, l: &Landstrich, x: f32, z: f32, d: Decke) -> (Bestand, bool) {
+        let h = hash2((x * 8.0) as i32, (z * 8.0) as i32, 0x5AD);
+        let n = naechste(&self.v, l.salz, x, z, (unit(h, 0), unit(h, 1)));
         let b = *self.fertig[n][match d { Decke::Nadelwald => 0, Decke::Laubwald => 1, _ => 2usize }].get_or_insert_with(|| machen(l, self.v[n], d));
-        (b, schneise && grenze < SCHNEISE, luecke(&b, x, z) || umgeweht(&b, x, z))
+        (b, luecke(&b, x, z))
     }
 
     /// the woods of a box in pieces: each stand's lie in rows along its own, `seite` m from one to the next; its middle, a number of its own.  Where a wood
@@ -412,19 +413,9 @@ impl Bestaende {
                     let h = hash2(a, r, salz);
                     // (every other row half a step on, each a little out of its place: from the air no pattern of rows)
                     let (p, q) = ((a as f32 + 0.5 * (r & 1) as f32 + 0.44 * (unit(h, 0) - 0.5)) * s, (r as f32 + 0.44 * (unit(h, 1) - 0.5)) * s);
-                    let (mut x, mut z) = (b.mitte.0 + p * b.lang.0 - q * b.lang.1, b.mitte.1 + p * b.lang.1 + q * b.lang.0);
-                    let (nah, grenze, schneise) = naechste(v, x, z);
-                    if !drin(&k, x, z) || nah != n {
+                    let (x, z) = (b.mitte.0 + p * b.lang.0 - q * b.lang.1, b.mitte.1 + p * b.lang.1 + q * b.lang.0);
+                    if !drin(&k, x, z) || naechste(v, l.salz, x, z, (0.25 + 0.5 * unit(h, 2), 0.25 + 0.5 * unit(h, 3))) != n {
                         return;
-                    }
-                    // (beside a ride they stand along it and leave it open)
-                    let ab = SCHNEISE + 0.50 * s;
-                    if schneise && grenze < ab {
-                        let e = 0.5;
-                        let d = |a: f32, c: f32| naechste(v, x + a, z + c).1 - naechste(v, x - a, z - c).1;
-                        let g = (d(e, 0.0), d(0.0, e));
-                        let lang = crate::math::sqrt(g.0 * g.0 + g.1 * g.1).max(0.05);
-                        (x, z) = (x + g.0 / lang * (ab - grenze), z + g.1 / lang * (ab - grenze));
                     }
                     if l.fluren.decke(x, z) != art {
                         return;
@@ -443,7 +434,7 @@ impl Bestaende {
 /// the stand a place belongs to, were it wood of this kind
 pub fn bestand(l: &Landstrich, x: f32, z: f32, d: Decke) -> Bestand {
     let v = stellen(l.salz, [x, z, x, z]);
-    machen(l, v[naechste(&v, x, z).0], d)
+    machen(l, v[naechste(&v, l.salz, x, z, MITTE)], d)
 }
 
 fn machen(l: &Landstrich, s: Stelle, d: Decke) -> Bestand {
@@ -454,6 +445,8 @@ fn machen(l: &Landstrich, s: Stelle, d: Decke) -> Bestand {
     let platz = vom_platz(x, z) < 2700.0;
     let u = |k: u32| unit(s.nr, k);
     let n2 = hash2(s.nr as i32, 3, 0x5A7);
+    // (what was planted on one hill was planted on the next: kinds and ages pass into others over some kilometre, each stand a little by itself)
+    let art_nr = |k: u32| crate::lichtungen::rang(l.salz ^ 0x5AE ^ k, x, z, 1500.0, unit(n2, k));
     let v = |k: u32| unit(n2, k);
     let aue = l.wasser.fluss(x, z).is_some_and(|f| f[0] < 45.0);
     let moor = b.moor > 0.40;
@@ -472,7 +465,7 @@ fn machen(l: &Landstrich, s: Stelle, d: Decke) -> Bestand {
     } else {
         // (the higher, the more spruce and fir; low down pines too)
         let kiefer = 0.36 - 0.0007 * (h - 100.0).clamp(0.0, 430.0);
-        match v(0) {
+        match art_nr(0) {
             w if w < kiefer => [(B::Kiefer, 0.78), (B::Fichte, 0.12), (B::Birke, 0.06), (B::Buche, 0.04)],
             w if w < kiefer + 0.09 => [(B::Laerche, 0.74), (B::Fichte, 0.16), (B::Buche, 0.10), (B::Birke, 0.0)],
             w if w > 0.90 - 0.00025 * h.clamp(0.0, 1000.0) => [(B::Tanne, 0.52), (B::Fichte, 0.34), (B::Buche, 0.14), (B::Ahorn, 0.0)],
@@ -489,7 +482,7 @@ fn machen(l: &Landstrich, s: Stelle, d: Decke) -> Bestand {
         [(B::Birke, 0.52), (B::Eiche, 0.34), (B::Kiefer, 0.14), (B::Buche, 0.0)]
     } else {
         let eiche = 0.46 - 0.0010 * (h - 60.0).clamp(0.0, 380.0);
-        match v(1) {
+        match art_nr(1) {
             w if w < eiche => [(B::Eiche, 0.66), (B::Buche, 0.18), (B::Linde, 0.08), (B::Birke, 0.08)],
             w if w > 0.90 => [(B::Birke, 0.70), (B::Eiche, 0.12), (B::Esche, 0.10), (B::Kiefer, 0.08)],
             w if w > 0.76 => [(B::Esche, 0.36), (B::Ahorn, 0.32), (B::Linde, 0.18), (B::Buche, 0.14)],
@@ -511,9 +504,9 @@ fn machen(l: &Landstrich, s: Stelle, d: Decke) -> Bestand {
     let art = arten[0].0;
     // ---- how old it is.  (Of what grows of itself on poor or wet ground hardly any was planted)
     let wild = moor || bruch || hoch || sand && art == B::Birke;
-    let alter = match u(2) {
-        w if w < if wild { 0.03 } else { 0.07 } => Alter::Kultur,
-        w if w < if wild { 0.10 } else { 0.16 } => Alter::Dickung,
+    // (where all of it is young lies a clearing: lichtungen)
+    let alter = match crate::lichtungen::rang(l.salz ^ 0x5AF, x, z, 760.0, u(2)) {
+        w if w < 0.06 && art != B::Laerche => Alter::Dickung,
         w if w < if art.nadel() { 0.40 } else { 0.30 } => Alter::Stangen,
         w if w < 0.72 => Alter::Baumholz,
         _ => Alter::Altholz,
@@ -521,8 +514,11 @@ fn machen(l: &Landstrich, s: Stelle, d: Decke) -> Bestand {
     let alter = if d == Decke::Kahlschlag { Alter::Kultur } else if platz { Alter::Baumholz } else { alter };
     let anteil = match alter {
         Alter::Kultur => 0.055 + 0.035 * u(3),
-        Alter::Dickung => 0.16 + 0.10 * u(3),
-        Alter::Stangen => 0.44 + 0.12 * u(3),
+        // (seen from the air lower ones are gone long before the wood about them: a thicket would be a hole in it)
+        Alter::Dickung => 0.29 + 0.07 * u(3),
+        // (pines and birches never grow as high as the others: lower than ten metres their crowns would leave most of the dark ground open)
+        Alter::Stangen if matches!(art, B::Kiefer | B::Birke | B::Erle) => 0.60 + 0.08 * u(3),
+        Alter::Stangen => 0.52 + 0.09 * u(3),
         Alter::Baumholz => 0.70 + 0.14 * u(3),
         Alter::Altholz => 0.92 + 0.13 * u(3),
     };
@@ -531,25 +527,33 @@ fn machen(l: &Landstrich, s: Stelle, d: Decke) -> Bestand {
     // ---- how close they stand
     let (mut je, wirr, mut gasse, streut): (f32, f32, i32, f32) = match (alter, art.nadel()) {
         (Alter::Kultur, _) => (2.5, 0.25, 0, 0.35),
-        (Alter::Dickung, true) => (2.5, 0.30, 7, 0.22),
-        (Alter::Dickung, false) => (2.7, 0.75, 0, 0.30),
-        (Alter::Stangen, true) => (3.3, 0.16, 7, 0.10),
-        (Alter::Stangen, false) => (3.9, 0.70, 6, 0.16),
-        (Alter::Baumholz, true) => (4.5, 0.42, 6, 0.10),
+        (Alter::Dickung, true) => (2.6, 0.62, 9, 0.17),
+        (Alter::Dickung, false) => (2.9, 0.75, 0, 0.18),
+        (Alter::Stangen, true) => (3.3, 0.56, 9, 0.14),
+        (Alter::Stangen, false) => (3.9, 0.80, 8, 0.18),
+        (Alter::Baumholz, true) => (4.5, 0.74, 8, 0.13),
         (Alter::Baumholz, false) => (5.7, 0.92, 0, 0.14),
         (Alter::Altholz, true) => (6.3, 0.86, 0, 0.12),
         (Alter::Altholz, false) => (7.8, 1.0, 0, 0.12),
     };
+    // (from the air no country is hatched: one stand in four has its lanes still open)
+    if u(4) > 0.26 {
+        gasse = 0;
+    }
     if art == B::Eiche && alter >= Alter::Baumholz {
         je *= 1.10;
     }
     if art == B::Kiefer && alter >= Alter::Baumholz {
         je *= 1.06;
     }
+    // (birches have narrow crowns)
+    if art == B::Birke && alter == Alter::Baumholz {
+        je *= 0.86;
+    }
     let mut luecken = match alter { Alter::Altholz => 0.10 + 0.12 * v(3), Alter::Baumholz => 0.05, Alter::Stangen => 0.02, _ => 0.04 };
     if wild {
         (gasse, luecken) = (0, luecken + 0.10);
-        je = if moor { 5.2 } else if hoch { je.max(5.6) } else { je.max(4.4) };
+        je = if moor { 5.2 } else if hoch { je.max(5.6) } else { je.max(if alter == Alter::Stangen { 3.6 } else { 4.4 }) };
     }
     let (wirr, streut) = if wild { (1.0, streut + 0.14) } else { (wirr, streut) };
     // ---- what grows under them
@@ -593,19 +597,8 @@ fn machen(l: &Landstrich, s: Stelle, d: Decke) -> Bestand {
         unterart,
         tot: match alter { Alter::Altholz => 0.035, Alter::Baumholz => 0.012, Alter::Stangen => 0.02, _ => 0.0 } * if wild { 2.5 } else { 1.0 },
         luecken,
-        wind: alter >= Alter::Baumholz && art.nadel() && !platz && v(3) > 0.88,
         boden,
     }
-}
-
-/// where the storm went through a stand: a strip
-fn umgeweht(b: &Bestand, x: f32, z: f32) -> bool {
-    if !b.wind {
-        return false;
-    }
-    let (dx, dz) = (x - b.mitte.0, z - b.mitte.1);
-    let q = dx * b.lang.0 + dz * b.lang.1 + 9.0 * grad(x / 26.0, z / 26.0, b.nr);
-    q.abs() < 24.0
 }
 
 /// how open the ground is there (> 0: no tree stands)
@@ -688,8 +681,7 @@ fn waelder(l: &Landstrich, k: &[f32; 4], u: &Umfeld, rand: bool, hin: &mut dyn F
                 if !drin(k, x, z) || rand && !u.rand(x, z) || am_platz(x, z) {
                     return;
                 }
-                let (nah, grenze, schneise) = naechste(&v, x, z);
-                if nah != n || schneise && grenze < SCHNEISE || l.fluren.decke(x, z) != art || luecke(&b, x, z) || umgeweht(&b, x, z) || !u.frei(x, z, 0.0) || nass(l, x, z, 1.2) {
+                if naechste(&v, l.salz, x, z, (unit(h, 2), unit(h, 3))) != n || l.fluren.decke(x, z) != art || luecke(&b, x, z) || !u.frei(x, z, 0.0) || nass(l, x, z, 1.2) {
                     return;
                 }
                 let h2 = hash2(r, a, salz ^ 0x5B7);
@@ -726,14 +718,14 @@ fn waelder(l: &Landstrich, k: &[f32; 4], u: &Umfeld, rand: bool, hin: &mut dyn F
         if !d.wald() {
             return;
         }
-        let n = naechste(&v, x, z).0;
+        let n = naechste(&v, l.salz, x, z, (unit(h, 2), unit(h, 3)));
         let b = *fertig[n][art_von(d)].get_or_insert_with(|| machen(l, v[n], d));
         let rand = u.rand(x, z);
         // (the wood's coat: outermost bush by bush with hardly a gap, behind them hazels and young trees up to the crowns.  A gap here and there, where cattle
         // or the wind got in)
         let ganz_aussen = rand && [(4.5, 0.0), (-4.5, 0.0), (0.0, 4.5), (0.0, -4.5), (3.2, 3.2), (-3.2, 3.2), (3.2, -3.2), (-3.2, -3.2)].iter().any(|q| !l.fluren.decke(x + q.0, z + q.1).wald());
         let loch = rand && grad(x / 27.0, z / 27.0, l.salz ^ 0x5B9) > 0.42;
-        let dicht = if rand { if loch { 0.12 } else if ganz_aussen { 0.90 } else { 0.52 } } else { b.unter * (0.35 + 1.5 * (0.5 + 0.9 * grad(x / 23.0, z / 23.0, b.nr ^ 0x75)).clamp(0.0, 1.0)) * if umgeweht(&b, x, z) { 2.0 } else { 1.0 } };
+        let dicht = if rand { if loch { 0.12 } else if ganz_aussen { 0.90 } else { 0.52 } } else { b.unter * (0.35 + 1.5 * (0.5 + 0.9 * grad(x / 23.0, z / 23.0, b.nr ^ 0x75)).clamp(0.0, 1.0)) };
         if unit(h, 0) >= dicht || vom_platz(x, z) < 2300.0 && !rand || !u.frei(x, z, if rand { 0.6 } else { 0.3 }) || nass(l, x, z, 1.0) {
             return;
         }
@@ -855,13 +847,19 @@ fn ufer(l: &Landstrich, k: &[f32; 4], u: &Umfeld, hin: &mut dyn FnMut(Baum)) {
     }
 }
 
+/// how much a ring turns at one of its corners (0: it goes straight on .. 2: back)
+fn ecke(e: &[P], i: usize) -> f32 {
+    let (v, m, n) = (e[(i + e.len() - 1) % e.len()], e[i], e[(i + 1) % e.len()]);
+    1.0 - ((m.0 - v.0) * (n.0 - m.0) + (m.1 - v.1) * (n.1 - m.1)) / (lang_von(v, m) * lang_von(m, n)).max(0.01)
+}
+
 /// orchards, trees on pastures, hedges along the edges of fields
 fn fluren(l: &Landstrich, k: &[f32; 4], u: &Umfeld, hin: &mut dyn FnMut(Baum)) {
     use Baumart as B;
     for n in l.fluren.korb.kasten(weiter(*k, 2.0)) {
         let f = &l.fluren.felder[n as usize];
         let e = l.fluren.ecken(f);
-        let m = geo::mitte(e);
+        let m = geo::schwerpunkt(e);
         if f.frucht == Frucht::Obstwiese {
             let nr = hash2(m.0 as i32, m.1 as i32, l.salz ^ 0x5E1);
             let art = [B::Apfel, B::Apfel, B::Kirsche, B::Birne][(nr >> 9 & 3) as usize];
@@ -869,7 +867,7 @@ fn fluren(l: &Landstrich, k: &[f32; 4], u: &Umfeld, hin: &mut dyn FnMut(Baum)) {
                 let h = hash2(a, r, nr);
                 let (p, q) = ((a as f32 + 0.10 * (unit(h, 0) - 0.5)) * 8.0, (r as f32 + 0.10 * (unit(h, 1) - 0.5)) * 8.6);
                 let (x, z) = (m.0 + p * f.reihe.0 - q * f.reihe.1, m.1 + p * f.reihe.1 + q * f.reihe.0);
-                if drin(k, x, z) && geo::drin(e, x, z) && unit(h, 2) > 0.08 && !am_platz(x, z) && u.frei(x, z, 0.3) && !nass(l, x, z, 1.5) && l.fluren.decke(x, z) != Decke::Ort {
+                if drin(k, x, z) && crate::umriss::innen(e, x, z) && unit(h, 2) > 0.08 && !am_platz(x, z) && u.frei(x, z, 0.3) && !nass(l, x, z, 1.5) && l.fluren.decke(x, z) != Decke::Ort {
                     let art = if unit(h, 3) < 0.12 { B::Birne } else { art };
                     hin(baum(x, z, voll(art) * (0.62 + 0.45 * unit(h, 2)), art, Wuchs::Frei, h));
                 }
@@ -884,19 +882,29 @@ fn fluren(l: &Landstrich, k: &[f32; 4], u: &Umfeld, hin: &mut dyn FnMut(Baum)) {
             let (a, b) = (e[i], e[(i + 1) % e.len()]);
             let lang = lang_von(a, b);
             let kk = weiter([a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)], 3.0);
-            if lang < 22.0 || !schneidet(&kk, k) {
+            if lang < 7.0 || !schneidet(&kk, k) {
                 continue;
             }
+            // (a side that bends with its road is one side: all of it has a hedge or none)
+            let mut von = i;
+            for _ in 0..e.len() {
+                let vor = (von + e.len() - 1) % e.len();
+                if ecke(e, von) > 0.45 || vor == i {
+                    break;
+                }
+                von = vor;
+            }
+            let nr = hash2((e[von].0 * 2.0) as i32, (e[von].1 * 2.0) as i32, l.salz ^ 0x5E2);
             let mm = ((a.0 + b.0) * 0.5, (a.1 + b.1) * 0.5);
-            let nr = hash2((mm.0 * 2.0) as i32, (mm.1 * 2.0) as i32, l.salz ^ 0x5E2);
-            // (what the parish has: flur.rs says how many of its borders are hedges; none on the large fields, every one in a country of blocks by the sea)
-            let dicht = l.fluren.gemarkung(mm.0, mm.1).map_or(0.25, |g| g.hecken) * (0.75 + 0.5 * heckenland(l, mm.0, mm.1));
-            if unit(nr, 0) > dicht {
+            // (none on the large fields of the plains, every other one in a country of blocks by the sea; a strip of grass between two fields was mostly left for
+            // the hedge on it)
+            let q = ((b.0 - a.0) / lang, (b.1 - a.1) / lang);
+            let aus = (q.1 * dreh, -q.0 * dreh);
+            let hecken = crate::flur::hecken(&l.landschaft, l.salz, e[von].0, e[von].1);
+            let rain = l.fluren.feld(mm.0 + aus.0 * 6.5, mm.1 + aus.1 * 6.5).is_some_and(|f| f.zahl > 0) && l.fluren.pfad(mm.0 + aus.0 * 2.4, mm.1 + aus.1 * 2.4) > 2.0;
+            if unit(nr, 0) > if rain { 0.30 + 0.60 * hecken } else { hecken * (0.65 + 0.5 * heckenland(l, e[von].0, e[von].1)) } {
                 continue;
             }
-            let q = ((b.0 - a.0) / lang, (b.1 - a.1) / lang);
-            // (outwards)
-            let aus = (q.1 * dreh, -q.0 * dreh);
             if l.fluren.feld(mm.0 + aus.0 * 1.6, mm.1 + aus.1 * 1.6).is_some() || !matches!(l.fluren.decke(mm.0 + aus.0 * 9.0, mm.1 + aus.1 * 9.0), Decke::Feld | Decke::Wiese) {
                 continue;
             }
@@ -937,13 +945,13 @@ fn fluren(l: &Landstrich, k: &[f32; 4], u: &Umfeld, hin: &mut dyn FnMut(Baum)) {
         }
         for (i, p) in l.fluren.ecken(f).iter().enumerate() {
             let h = hash2((p.0 * 2.0) as i32, (p.1 * 2.0) as i32, l.salz ^ 0x5E7);
-            if unit(h, 0) > 0.085 {
+            if unit(h, 0) > 0.085 || ecke(l.fluren.ecken(f), i) < 0.6 {
                 continue;
             }
-            let hecken = l.fluren.gemarkung(p.0, p.1).map_or(0.25, |g| g.hecken);
+            let hecken = crate::flur::hecken(&l.landschaft, l.salz, p.0, p.1);
             let (x, z) = (p.0 + 1.6 * (unit(h, 1) - 0.5), p.1 + 1.6 * (unit(h, 2) - 0.5));
             // (whichever of the fields that meet there has it: the first that asks for this corner, by its place)
-            if unit(h, 3) > 0.25 + 0.9 * hecken || !drin(k, x, z) || am_platz(x, z) || i > 7 || !matches!(l.fluren.decke(x, z), Decke::Feld | Decke::Wiese) || l.fluren.korb.an(p.0, p.1).iter().any(|m| *m < n && l.fluren.ecken(&l.fluren.felder[*m as usize]).iter().any(|q| lang_von(*q, *p) < 0.4)) || !u.frei(x, z, 0.8) || nass(l, x, z, 2.0) {
+            if unit(h, 3) > 0.25 + 0.9 * hecken || !drin(k, x, z) || am_platz(x, z) || !matches!(l.fluren.decke(x, z), Decke::Feld | Decke::Wiese) || l.fluren.korb.an(p.0, p.1).iter().any(|m| *m < n && l.fluren.ecken(&l.fluren.felder[*m as usize]).iter().any(|q| lang_von(*q, *p) < 0.4)) || !u.frei(x, z, 0.8) || nass(l, x, z, 2.0) {
                 continue;
             }
             let hoehe = l.feld.spline(x, z);
@@ -1002,6 +1010,67 @@ fn bestellt(l: &Landstrich, x: f32, z: f32) -> bool {
     l.fluren.feld(x, z).is_some_and(|f| f.zahl > 0 && !matches!(f.frucht, Frucht::Heide | Frucht::Moor | Frucht::Brache | Frucht::Weide | Frucht::Wiese))
 }
 
+/// what stands in a clearing: bushes and young trees where it begins, what its kind leaves or plants inside
+fn lichtung(l: &Landstrich, li: &Lichtung, k: &[f32; 4], u: &Umfeld, hin: &mut dyn FnMut(Baum)) {
+    use Baumart as B;
+    let r = li.weit() + 10.0;
+    let k = [k[0].max(li.mitte.0 - r), k[1].max(li.mitte.1 - r), k[2].min(li.mitte.0 + r), k[3].min(li.mitte.1 + r)];
+    if k[0] >= k[2] || k[1] >= k[3] {
+        return;
+    }
+    // (the wood gives the seed: what stands round it)
+    let b = l.landschaft.boden(li.mitte.0, li.mitte.1);
+    let nadel = l.fluren.wald_um(li) == Decke::Nadelwald;
+    let frei = |x: f32, z: f32, ab: f32| !am_platz(x, z) && l.fluren.lichtung(x, z).is_some_and(|q| q.wurf == li.wurf) && !l.fluren.decke(x, z).wald() && u.frei(x, z, ab) && !nass(l, x, z, 1.0);
+    if li.art == Lichtart::Kultur {
+        // ---- rows of spruces, or of oaks and maples
+        let art = if nadel || li.wurf & 3 == 0 { B::Fichte } else { [B::Eiche, B::Ahorn, B::Buche, B::Laerche][(li.wurf >> 4 & 3) as usize] };
+        let gross = 0.5 + 1.3 * unit(li.wurf, 7);
+        reihen(li.mitte, li.hin, 1.9, 2.6, &k, r, &mut |q, a| {
+            let h = hash2(a, q, li.wurf);
+            let (p, s) = ((a as f32 + 0.22 * (unit(h, 0) - 0.5)) * 1.9, (q as f32 + 0.12 * (unit(h, 1) - 0.5)) * 2.6);
+            let (x, z) = (li.mitte.0 + p * li.hin.0 - s * li.hin.1, li.mitte.1 + p * li.hin.1 + s * li.hin.0);
+            if drin(&k, x, z) && unit(h, 2) > 0.14 && li.tiefe(x, z) > 3.0 && frei(x, z, 0.3) {
+                hin(baum(x, z, gross * (0.75 + 0.5 * unit(h, 3)), art, Wuchs::Jung, h));
+            }
+        });
+    }
+    gitter(&k, 3.0, l.salz ^ 0x5F5 ^ li.wurf, &mut |h, x, z| {
+        let t = li.tiefe(x, z);
+        if t <= 0.0 {
+            return;
+        }
+        let (w, g) = (unit(h, 0), unit(h, 1));
+        // (the wood creeps in from its edge, in tufts)
+        let saum = (1.0 - t / 11.0).max(0.0) * (0.5 + 0.9 * grad(x / 17.0, z / 17.0, li.wurf ^ 0x21)).clamp(0.0, 1.0) * if li.art == Lichtart::Kultur { 0.5 } else { 0.8 };
+        let jung = if nadel { [B::Fichte, B::Birke, B::Kiefer] } else { [B::Buche, B::Birke, B::Hasel] };
+        if w < saum {
+            if frei(x, z, 0.4) {
+                let art = if g < 0.42 { B::Strauch } else { jung[(h >> 6) as usize % 3] };
+                hin(baum(x, z, if art == B::Strauch { 0.8 + 1.4 * unit(h, 2) } else { 1.0 + 4.5 * unit(h, 2) * unit(h, 3) }, art, Wuchs::Jung, h));
+            }
+            return;
+        }
+        let w = w - saum;
+        let steht: Option<(B, f32, Wuchs)> = match li.art {
+            // (an old oak or two in the meadow)
+            Lichtart::Wildwiese if w < 0.0035 && t > 8.0 => Some((if b.guete > 0.35 { B::Eiche } else { B::Birke }, 0.55 + 0.3 * g, Wuchs::Frei)),
+            Lichtart::Kuppe if w < 0.012 => Some((if g < 0.6 { B::Kiefer } else { B::Birke }, 0.24 + 0.3 * unit(h, 2), Wuchs::Frei)),
+            Lichtart::Kuppe if w < 0.055 => Some((B::Wacholder, 0.4 + 0.6 * g, Wuchs::Jung)),
+            // (a tree in a hundred was left for its seed; brambles, birches come first)
+            Lichtart::Kahlschlag if w < 0.010 => Some((if nadel { B::Kiefer } else { B::Buche }, 0.80 + 0.15 * g, Wuchs::Bestand)),
+            Lichtart::Kahlschlag if w < 0.010 + 0.16 * (0.5 + grad(x / 14.0, z / 14.0, li.wurf ^ 0x22)) => Some((if g < 0.6 { B::Strauch } else { B::Birke }, if g < 0.6 { 0.3 + 0.4 * unit(h, 2) } else { 0.04 + 0.08 * unit(h, 2) }, Wuchs::Jung)),
+            // (some stood it, broken or whole)
+            Lichtart::Windwurf if w < 0.022 => Some((if nadel { B::Fichte } else { B::Buche }, 0.35 + 0.5 * g, if g < 0.6 { Wuchs::Tot } else { Wuchs::Bestand })),
+            Lichtart::Windwurf if w < 0.10 => Some((jung[(h >> 6) as usize % 3], 0.05 + 0.12 * unit(h, 2), Wuchs::Jung)),
+            _ => None,
+        };
+        if let Some((art, gr, wuchs)) = steht && frei(x, z, 0.4) {
+            hin(baum(x, z, voll(art) * gr, art, wuchs, h));
+        }
+    });
+}
+
 /// heath, bogs, clearings, the tree line
 fn wildes(l: &Landstrich, k: &[f32; 4], u: &Umfeld, hin: &mut dyn FnMut(Baum)) {
     use Baumart as B;
@@ -1028,21 +1097,8 @@ fn wildes(l: &Landstrich, k: &[f32; 4], u: &Umfeld, hin: &mut dyn FnMut(Baum)) {
             hin(baum(x, z, if art == B::Strauch { 1.0 + unit(h, 2) } else { voll(art) * gr }, art, wuchs, h));
         });
     }
-    if u.schlag {
-        gitter(k, 2.7, l.salz ^ 0x5F5, &mut |h, x, z| {
-            if am_platz(x, z) || l.fluren.decke(x, z) != Decke::Kahlschlag || !u.frei(x, z, 0.2) || nass(l, x, z, 1.0) {
-                return;
-            }
-            let w = unit(h, 0);
-            // (a tree in a hundred was left for its seed)
-            if w < 0.012 {
-                let art = if l.landschaft.boden(x, z).guete > 0.4 { B::Buche } else { B::Kiefer };
-                hin(baum(x, z, voll(art) * (0.8 + 0.15 * unit(h, 2)), art, Wuchs::Bestand, h));
-            } else if w < 0.42 + 0.4 * grad(x / 40.0, z / 40.0, l.salz ^ 0x5F6) {
-                let art = if unit(h, 1) < 0.55 { B::Fichte } else if unit(h, 1) < 0.8 { B::Strauch } else { B::Birke };
-                hin(baum(x, z, 0.5 + 1.5 * unit(h, 2) * unit(h, 3), art, Wuchs::Jung, h));
-            }
-        });
+    for n in l.fluren.lichtungen_im(*k) {
+        lichtung(l, &l.fluren.lichtungen[n as usize], k, u, hin);
     }
     // ---- where the wood gives up: dwarf pines in cushions, a larch or a stone pine bent by the wind
     let oben = [(0.5, 0.5), (0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].iter().any(|t| l.feld.spline(k[0] + t.0 * (k[2] - k[0]), k[1] + t.1 * (k[3] - k[1])) > 1040.0);
@@ -1233,19 +1289,24 @@ pub fn kleines(l: &Landstrich, k: [f32; 4], hin: &mut dyn FnMut(Kleines)) {
             if am_platz(x, z) || !(d.wald() || d == Decke::Kahlschlag) || !u.frei(x, z, 0.8) || nass(l, x, z, 1.0) {
                 return;
             }
-            let b = machen(l, v[naechste(&v, x, z).0], d);
+            let b = machen(l, v[naechste(&v, l.salz, x, z, MITTE)], d);
             let (w, g) = (unit(h, 0), unit(h, 1));
             let (s, c) = sin_cos(6.2832 * unit(h, 2));
             let mut lege = |art: Kleinart, gross: f32, hin_: P| hin(Kleines { x, z, hin: hin_, gross, art, wurf: h });
-            if d == Decke::Kahlschlag {
-                if w < 0.50 { lege(Kleinart::Stumpf, 0.35 + 0.35 * g, (c, s)) } else if w < 0.56 { lege(Kleinart::Reisig, 2.0 + 2.0 * g, (c, s)) } else if w < 0.59 { lege(Kleinart::Stamm, 4.0 + 6.0 * g, (c, s)) }
-            } else if umgeweht(&b, x, z) {
-                if w < 0.34 {
-                    // (all the way the storm blew)
-                    let (s, c) = sin_cos(0.5 * (unit(h, 2) - 0.5));
-                    let r = (b.lang.0 * c - b.lang.1 * s, b.lang.0 * s + b.lang.1 * c);
-                    lege(Kleinart::Windwurf, b.hoch * (0.75 + 0.25 * g), r);
+            if d == Decke::Kahlschlag && let Some(li) = l.fluren.lichtung(x, z).filter(|l| l.art != Lichtart::Kahlschlag) {
+                if li.art == Lichtart::Windwurf {
+                    if w < 0.24 {
+                        // (all the way the storm blew)
+                        let (s, c) = sin_cos(0.6 * (unit(h, 2) - 0.5));
+                        lege(Kleinart::Windwurf, (13.0 + 9.0 * unit(li.wurf, 6)) * (0.75 + 0.25 * g), (li.hin.0 * c - li.hin.1 * s, li.hin.0 * s + li.hin.1 * c));
+                    } else if w < 0.32 {
+                        lege(Kleinart::Stumpf, 0.35 + 0.35 * g, (c, s));
+                    }
+                } else if w < 0.10 {
+                    lege(Kleinart::Stumpf, 0.28 + 0.3 * g, (c, s));
                 }
+            } else if d == Decke::Kahlschlag {
+                if w < 0.50 { lege(Kleinart::Stumpf, 0.35 + 0.35 * g, (c, s)) } else if w < 0.56 { lege(Kleinart::Reisig, 2.0 + 2.0 * g, (c, s)) } else if w < 0.59 { lege(Kleinart::Stamm, 4.0 + 6.0 * g, (c, s)) }
             } else {
                 let stumpf = match b.alter { Alter::Altholz => 0.10, Alter::Baumholz => 0.08, Alter::Stangen => 0.05, _ => 0.06 };
                 let stamm = match b.alter { Alter::Altholz => 0.055, Alter::Baumholz => 0.020, Alter::Stangen => 0.03, _ => 0.0 };

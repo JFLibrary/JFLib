@@ -1,0 +1,6 @@
+#!args --check --teil landkampf
+#!timeout 1200
+#!independent
+# game2 --check, the part "landkampf" (main.rs TEILE), in the console -- the battle for a town of the region made from a seed: guns that drive up, walls that fall by the tile, rubble, ruins.
+# What needs the baked training area (game2-munster beside the program) says SKIP without it.
+# Groups: landstrich (its pieces feuerauftrag zerstoerung schutt splitter wagenschutt truemmerbild innenbild schweben reste abwurf)

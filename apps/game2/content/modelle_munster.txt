@@ -783,7 +783,7 @@ sani_gelaende_wrack2 fahrzeuge/sani_gelaende.jfs teile=1 zustand=ausgebrannt
 sani_dreiachs fahrzeuge/sani_dreiachs.jfs teile=1
 sani_dreiachs_wrack1 fahrzeuge/sani_dreiachs.jfs teile=1 zustand=beschaedigt
 sani_dreiachs_wrack2 fahrzeuge/sani_dreiachs.jfs teile=1 zustand=ausgebrannt
-# (the region) the cars that were left behind: three stages in one file each, bent while one plays (src/bild_land/autos); without them plain ones stand there
+# (the region) the cars that were left behind: their stages (three or five) and the burnt-out ones in one file each, bent while one plays (src/bild_land/autos); without them plain ones stand there
 zivil_kleinwagen fahrzeuge/ziv_kleinwagen.jfs teile=1 tex=64
 zivil_kompakt fahrzeuge/ziv_kompakt.jfs teile=1 tex=64
 zivil_limousine fahrzeuge/ziv_limousine.jfs teile=1 tex=64
@@ -802,3 +802,44 @@ zivil_bagger fahrzeuge/ziv_bagger.jfs teile=1 tex=64
 zivil_motorrad fahrzeuge/ziv_motorrad.jfs teile=1 tex=64
 zivil_wohnwagen fahrzeuge/ziv_wohnwagen.jfs teile=1 tex=64
 zivil_anhaenger fahrzeuge/ziv_anhaenger.jfs teile=1 tex=64
+zivil_sportwagen fahrzeuge/ziv_sportwagen.jfs teile=1 tex=64
+zivil_oldtimer fahrzeuge/ziv_oldtimer.jfs teile=1 tex=64
+zivil_taxi fahrzeuge/ziv_taxi.jfs teile=1 tex=64
+zivil_streifenwagen fahrzeuge/ziv_streifenwagen.jfs teile=1 tex=64
+zivil_hochdach fahrzeuge/ziv_hochdach.jfs teile=1 tex=64
+zivil_stapler fahrzeuge/ziv_stapler.jfs teile=1 tex=64
+zivil_radlader fahrzeuge/ziv_radlader.jfs teile=1 tex=64
+zivil_raupe fahrzeuge/ziv_raupe.jfs teile=1 tex=64
+zivil_walze fahrzeuge/ziv_walze.jfs teile=1 tex=64
+zivil_radbagger fahrzeuge/ziv_radbagger.jfs teile=1 tex=64
+zivil_kipper fahrzeuge/ziv_kipper.jfs teile=1 tex=64
+zivil_muellwagen fahrzeuge/ziv_muellwagen.jfs teile=1 tex=64
+zivil_mischer fahrzeuge/ziv_mischer.jfs teile=1 tex=64
+zivil_tankwagen fahrzeuge/ziv_tankwagen.jfs teile=1 tex=64
+zivil_kuehlwagen fahrzeuge/ziv_kuehlwagen.jfs teile=1 tex=64
+zivil_feuerwehr fahrzeuge/ziv_feuerwehr.jfs teile=1 tex=64
+zivil_rettungswagen fahrzeuge/ziv_rettungswagen.jfs teile=1 tex=64
+zivil_autokran fahrzeuge/ziv_autokran.jfs teile=1 tex=64
+zivil_sattelzug fahrzeuge/ziv_sattelzug.jfs teile=1 tex=64
+zivil_wohnmobil fahrzeuge/ziv_wohnmobil.jfs teile=1 tex=64
+zivil_maehdrescher fahrzeuge/ziv_maehdrescher.jfs teile=1 tex=64
+zivil_ladewagen fahrzeuge/ziv_ladewagen.jfs teile=1 tex=64
+zivil_pflug fahrzeuge/ziv_pflug.jfs teile=1 tex=64
+zivil_egge fahrzeuge/ziv_egge.jfs teile=1 tex=64
+zivil_container fahrzeuge/ziv_container.jfs teile=1 tex=64
+zivil_mulde fahrzeuge/ziv_mulde.jfs teile=1 tex=64
+zivil_fahrraeder fahrzeuge/ziv_fahrraeder.jfs teile=1 tex=64
+zivil_lok fahrzeuge/ziv_lok.jfs teile=1 tex=64
+zivil_gueterwagen fahrzeuge/ziv_gueterwagen.jfs teile=1 tex=64
+zivil_offenwagen fahrzeuge/ziv_offenwagen.jfs teile=1 tex=64
+zivil_kesselwagen fahrzeuge/ziv_kesselwagen.jfs teile=1 tex=64
+zivil_flachwagen fahrzeuge/ziv_flachwagen.jfs teile=1 tex=64
+zivil_ausflugsschiff fahrzeuge/ziv_ausflugsschiff.jfs teile=1 tex=64
+zivil_faehre fahrzeuge/ziv_faehre.jfs teile=1 tex=64
+zivil_fischkutter fahrzeuge/ziv_fischkutter.jfs teile=1 tex=64
+zivil_frachtkahn fahrzeuge/ziv_frachtkahn.jfs teile=1 tex=64
+zivil_hausboot fahrzeuge/ziv_hausboot.jfs teile=1 tex=64
+zivil_kajuetboot fahrzeuge/ziv_kajuetboot.jfs teile=1 tex=64
+zivil_motorboot fahrzeuge/ziv_motorboot.jfs teile=1 tex=64
+zivil_ruderboot fahrzeuge/ziv_ruderboot.jfs teile=1 tex=64
+zivil_segelboot fahrzeuge/ziv_segelboot.jfs teile=1 tex=64

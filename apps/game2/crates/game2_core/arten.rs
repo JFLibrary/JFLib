@@ -7,6 +7,7 @@
 
 use core::f64::consts::PI;
 
+use crate::autos::Wagenart;
 use crate::waffen::*;
 
 const GRAD: f64 = PI / 180.0;
@@ -430,7 +431,7 @@ const SKYRANGER_35: Werte = Werte {
 };
 
 /// a light open car with a machine gun on a post: fast, small, and nothing on it stops a bullet
-const JEEP: Werte = Werte {
+pub(crate) const JEEP: Werte = Werte {
     masse: 2_350.0,
     vor: 31.0,
     zurueck: 8.0,
@@ -1059,10 +1060,25 @@ macro_rules! arten {
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub enum Art {
             $($art,)*
+            /// (a region) a civil car somebody drives (gefahren.rs).  It is none of ALLE: nobody puts one up, no list shows it
+            Zivil(Wagenart),
+        }
+        /// (their places in the table)
+        #[derive(Clone, Copy)]
+        enum Platz {
+            $($art,)*
         }
         impl Art {
             pub const ZAHL: usize = [$($datei,)*].len();
             pub const ALLE: [Art; Art::ZAHL] = [$(Art::$art,)*];
+
+            /// its place among ALLE; the civil cars' come after those
+            pub const fn nr(self) -> usize {
+                match self {
+                    $(Art::$art => Platz::$art as usize,)*
+                    Art::Zivil(a) => Art::ZAHL + a as usize,
+                }
+            }
         }
         const TAFEL: [Eintrag; Art::ZAHL] = [$(
             Eintrag {
@@ -1213,25 +1229,34 @@ arten! {
 }
 
 impl Art {
-    pub fn nr(self) -> usize {
-        self as usize
+    /// how many numbers there are, the civil cars' with them
+    pub const MIT_ZIVILEN: usize = Art::ZAHL + Wagenart::ZAHL;
+
+    /// a civil car: which one
+    pub fn wagen(self) -> Option<Wagenart> {
+        if let Art::Zivil(a) = self { Some(a) } else { None }
+    }
+
+    /// the kind of a number (Art::nr)
+    pub fn von_nr(n: usize) -> Option<Art> {
+        Self::ALLE.get(n).copied().or_else(|| Wagenart::ALLE.get(n.wrapping_sub(Self::ZAHL)).map(|a| Art::Zivil(*a)))
     }
 
     pub fn datei(self) -> &'static str {
-        TAFEL[self.nr()].datei
+        self.wagen().map_or_else(|| TAFEL[self.nr()].datei, |a| a.mass().name)
     }
 
     pub fn name(self) -> &'static str {
-        TAFEL[self.nr()].name
+        self.wagen().map_or_else(|| TAFEL[self.nr()].name, |a| crate::gefahren::worte(a)[0])
     }
 
     pub fn hinweis(self) -> &'static str {
-        TAFEL[self.nr()].hinweis
+        self.wagen().map_or_else(|| TAFEL[self.nr()].hinweis, |a| crate::gefahren::worte(a)[1])
     }
 
     /// on whose side its crew fights where nobody says otherwise
     pub fn seite(self) -> u8 {
-        TAFEL[self.nr()].seite
+        self.wagen().map_or_else(|| TAFEL[self.nr()].seite, |_| 0)
     }
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
@@ -1297,7 +1322,7 @@ impl Art {
 
     /// a helicopter, a jet
     pub fn fliegt(self) -> bool {
-        TAFEL[self.nr()].fliegt
+        self.wagen().is_none() && TAFEL[self.nr()].fliegt
     }
 
     /// an aircraft with fixed wings: what it can do in the air
@@ -1335,11 +1360,11 @@ impl Art {
     }
 
     pub fn werte(self) -> Werte {
-        TAFEL[self.nr()].werte
+        self.wagen().map_or_else(|| TAFEL[self.nr()].werte, crate::gefahren::werte)
     }
 
     /// its files: the dimensions, the armour
     pub fn texte(self) -> [&'static str; 2] {
-        TAFEL[self.nr()].texte
+        self.wagen().map_or_else(|| TAFEL[self.nr()].texte, |a| a.texte().unwrap_or(["", ""]))
     }
 }

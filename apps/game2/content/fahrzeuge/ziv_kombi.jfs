@@ -1,44 +1,56 @@
-// (Landstrich) Ein älterer Kombi, fünf Türen, lang, mit steilem Heck und Dachreling: die kantige Limousine mit einem Kasten hinten.  Nur seine Tabelle, gebaut von ziv_bau.jfs.
-let mat = import("ziv_material.jfs")
-let bau = import("ziv_bau.jfs")
+// (Landstrich) Ein älterer Kombi, fünf Türen, lang, mit steilem Heck und Dachreling: die kantige Limousine mit einem Kasten hinten.  Nur seine Tabelle, gebaut von
+// ziv_wagen.jfs.
+let wagen = import("ziv_wagen.jfs")
 let kantig = import("ziv_kantig.jfs")
-mat.all()
 
 let W = {
-  L: 2.37, B: 0.90, hoch: 1.49, grund: 0.175, rad: 0.318, radb: 0.190, spur: 0.775, achsen: [-1.38, 1.46], bogen: 0.374, felge: 0.66, speichen: 6, doppelt: false,
+  antrieb: "hinten", L: 2.37, B: 0.90, hoch: 1.49, grund: 0.175, rad: 0.318, radb: 0.195, spur: 0.775, achsen: [-1.38, 1.46], bogen: 0.374, felge: 0.68,
   umriss: [[0.0, 2.37], [0.34, 2.365], [0.64, 2.340], [0.800, 2.280], [0.868, 2.160], [0.890, 1.940], [0.90, 1.48], [0.90, 0.30], [0.90, -1.40], [0.892, -1.92], [0.872, -2.170], [0.805, -2.285], [0.64, -2.342], [0.34, -2.366], [0.0, -2.37]],
-  seite: [[0.15, 0.055], [0.24, 0.022], [0.38, 0.008], [0.56, 0.0], [0.70, 0.0], [0.730, 0.010], [0.76, 0.012], [0.86, 0.022], [0.94, 0.036], [1.02, 0.060]],
-  bug: [[0.15, 0.10], [0.24, 0.036], [0.36, 0.010], [0.50, 0.0], [0.64, 0.0], [0.76, 0.012], [0.82, 0.028], [0.88, 0.070]],
+  seite: kantig.SEITE, bug: kantig.BUG,
   heck: [[0.15, 0.10], [0.24, 0.036], [0.36, 0.010], [0.52, 0.0], [0.70, 0.004], [0.84, 0.016], [0.92, 0.030], [1.00, 0.050]],
-  reihen: [0.175, 0.255, 0.300, 0.40, 0.52, 0.64, 0.730, 0.76, 0.84, 0.910],
   schulter: [[-2.37, 0.950], [-1.95, 0.950], [-1.30, 0.942], [-0.60, 0.930], [0.45, 0.912], [1.06, 0.895], [1.64, 0.872], [2.04, 0.850], [2.26, 0.834], [2.37, 0.822]],
-  schwarz: [0.225, 0.23, 0.25],
-  haube: {ecke: 0.80, ende: 1.05, z0: 1.16, mitte: [[0.0, 0.942], [0.30, 0.932], [0.65, 0.904], [0.90, 0.862], [1.0, 0.822]]},
+  haube: {ecke: 0.80, ende: 1.05, z0: 1.16, mitte: [[0.0, 0.942], [0.30, 0.932], [0.65, 0.904], [0.90, 0.862], [1.0, 0.822]], falten: [[0.40, 0.40, 0.010, 0.10], [0.86, 0.86, 0.008, 0.10]]},
   saeulen: [
     {u: ["mitte"], o: [0.0, 1.422, 0.49], bis: "v", n: 5},
-    {u: ["wurzel", 0.92], o: [0.592, 1.402, 0.430], bis: "lack", n: 1},
-    {u: [0.930], o: [0.630, 1.388, 0.350], bis: "l", n: 4},
-    {u: [0.010], o: [0.652, 1.412, -0.040], bis: "schwarz", n: 1},
-    {u: [-0.070], o: [0.652, 1.412, -0.115], bis: "l", n: 4},
-    {u: [-1.020], o: [0.650, 1.410, -0.990], bis: "schwarz", n: 1},
-    {u: [-1.100], o: [0.650, 1.410, -1.065], bis: "l", n: 3},
-    {u: [-2.000], o: [0.634, 1.396, -1.860], bis: "lack", n: 2},
-    {u: ["heck", 0.74], o: [0.590, 1.388, -2.030], bis: "h", n: 4},
+    {u: ["wurzel", 0.92], o: [0.592, 1.402, 0.430], bis: "lack", n: 2},
+    {u: [0.930], o: [0.630, 1.388, 0.350], bis: "l", n: 5, tuer: "v", rahmen: [0.025, 0.035]},
+    {u: [-0.030], o: [0.652, 1.412, -0.080], bis: "l", n: 5, tuer: "h", rahmen: [0.035, 0.035]},
+    {u: [-1.030], o: [0.650, 1.410, -1.000], bis: "l", n: 4, rahmen: [0.045, 0.012]},
+    {u: [-2.000], o: [0.634, 1.396, -1.860], bis: "lack", n: 3},
+    {u: ["heck", 0.74], o: [0.590, 1.388, -2.030], bis: "h", n: 5},
     {u: ["heck", 0.0], o: [0.0, 1.412, -2.080]},
   ],
   hausmitte: -0.7,
   dach: [[0.0, 1.422], [0.25, 1.452], [0.50, 1.460], [0.80, 1.448], [1.0, 1.412]],
-  tueren: [[0.930, -0.030], [-0.030, -1.030]], tuer_u: 0.300, griff: 0.800, griffe: "ziv_schwarz",
-  klappe: {s: 0.86, u: 0.575},
-  spiegel: [0.870, 0.925, 0.770], flosse: false, reling: [0.92, 0.05, 0.95], reling_mat: "ziv_schwarz",
-  front: kantig.VORN,
-  hinten: kantig.STOSS_HINTEN + [
-    {vonhinten: true, s: [0.690, 1.020], u: [0.600, 0.600], o: [0.930, 0.930], mat: "ziv_rot", vor: 0.006, ns: 5, ny: 2, ab: 2},
-    {vonhinten: true, s: [0.705, 1.005], u: [0.612, 0.612], o: [0.690, 0.690], mat: "ziv_licht", vor: 0.012, ns: 4, ny: 1, ab: 1},
-    {vonhinten: true, s: [0.705, 1.005], u: [0.705, 0.705], o: [0.785, 0.785], mat: "ziv_orange", vor: 0.012, ns: 4, ny: 1, ab: 1},
-    {vonhinten: true, s: [0.0, 0.26], u: [0.660, 0.660], o: [0.768, 0.768], mat: "ziv_schild", vor: 0.012, ns: 2, ny: 1, ab: 1},
+  tuer_u: 0.295,
+  zeilen: [
+    [["v", 0.0],  [0, 0.240, 0.330, 0.400, 0.540, 0.622, 0.700, 0.774, 0.786, 0.798, 0.810, 0]],
+    [["v", 1.15], [0, 0.260, 0.345, 0.420, 0.545, 0.626, 0.700, 0.770, 0.784, 0.798, 0.815, 0]],
+    [[1.20],      [0, 0.295, 0.390, 0.480, 0.560, 0.640, 0.695, 0.722, 0.748, 0.790, 0.845, 0]],
+    [[-1.00],     [0, 0.295, 0.390, 0.480, 0.560, 0.640, 0.695, 0.722, 0.748, 0.800, 0.870, 0]],
+    [["h", 1.10], [0, 0.260, 0.345, 0.420, 0.545, 0.610, 0.690, 0.770, 0.850, 0.885, 0.918, 0]],
+    [["h", 0.0],  [0, 0.240, 0.330, 0.400, 0.540, 0.610, 0.690, 0.770, 0.850, 0.885, 0.918, 0]],
   ],
-  innen: {vorn: 1.02, hinten: -2.05, brett: 0.890, sitze: [[0.36, 0.08, 0.38, 0.50, 0.56], [0.0, -0.84, 0.38, 1.24, 0.52]]},
-  auspuff: [0.56, 0.215, -2.34],
+  felder: kantig.VORN + [
+    ["kotfluegel", ["v", 1.18], [0.930], 1, 11], ["schweller", [1.04], [-0.96], 0, 1],
+    ["tuer v", [0.930], [-0.030], 1, 11], ["tuer h", [-0.030], [-1.030], 1, 11],
+    ["stoss h", ["h", 1.16], ["h", 0.0], 0, 4], ["klappe", ["h", 0.700], ["h", 0.0], 4, 11],
+    ["loch leuchte a", ["h", 1.02], ["h", 0.710], 5, 9],
+  ],
+  falze: [{y: [[2.00, 0.730], [-2.00, 0.735]], h: 0.010, oben: 0.030, unten: 0.030}, {y: [[1.0, 0.40], [-1.0, 0.40]], h: 0.008, oben: 0.04, unten: 0.08}],
+  muskel: 0.010, muskel_breit: 0.14, klappe: {s: 0.70, u: 0.54}, stoffe: {stoss: "schwarz"},
+  tueren: [["v", 0.930, -0.030], ["h", -0.030, -1.030]],
+  felgen: "stahl",
+  scheinwerfer: kantig.SCHEINWERFER,
+  leuchten: [kantig.BLINKER, {loch: "leuchte a", felder: [["schluss", 0.03, 0.97, 0.62, 0.98], ["blink", 0.03, 0.97, 0.38, 0.60], ["rueckfahr", 0.03, 0.97, 0.20, 0.36], ["brems", 0.03, 0.97, 0.02, 0.18]]}],
+  grill: kantig.GRILL, stossstangen: kantig.STOSS, schutzleiste: {y: 0.560, h: 0.050, mat: "ziv_schwarz"},
+  schilder: {v: [0.462, 0.040], h: [0.720, 0.004]}, schild_an: "klappe", reling: {von: 0.05, bis: 0.95, u: 0.90, mat: "ziv_schwarz"},
+  griffe: {y: 0.800, art: "klappe", l: 0.19}, aussenspiegel: {ort: [0.862, 0.920, 0.770], b: 0.20, h: 0.125, t: 0.10, mat: "ziv_schwarz", blinker: false}, gurtleiste: "ziv_schwarz",
+  heckwischer: [-0.05, 0.12, 0.62, 0.14, 0.0], tank: [-1.80, 0.820], auspuff: [[0.56, 0.215, -2.31, 0.024]], zeichen: [0.798, 0.880], antenne: "stab", antenne_v: 0.05, antenne_u: 0.5,
+  innen: {
+    vorn: 1.02, scheibe: 1.06, hinten: -2.10, boden: 0.245, brett: 0.895, tief: 0.38, lenkrad: [0.840, 0.505, 24.0], lenkrad_x: 0.36, schirm: false,
+    sitze: [[0.36, 0.525, 0.02, 0.50, 0.57, 20.0]], bank: [[-0.62, 0.62, 0.540, -0.86, 0.54, 20.0, 3, true]],
+    ablage: [0.915, -1.18, -2.05], gurt: [0.680, 1.24, -0.10], arm: 0.655,
+  },
 }
-bau.bauen(W, "Kombi")
+wagen.bauen(W, "Kombi")

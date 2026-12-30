@@ -154,6 +154,15 @@ impl Panzer {
         self.ansicht(sim).or(self.auge)
     }
 
+    /// (a region) a wreck that a house's wall pressed through the ground: below it nothing held it, and it fell for good.  It comes up again, a hand a step
+    pub(crate) fn wrack_heben(&mut self, sim: &mut Simulation, l: &Iso) {
+        let Some(land) = self.land.filter(|_| self.unten.is_none() && self.zerstoert()) else { return };
+        let Some(tief) = crate::land_boden::verschuettet(land, l.transform_point(self.bau.mitte) + Vec3::new(0.0, self.mulde, 0.0)) else { return };
+        let (Some(i), Some((v, om))) = (sim.iso(self.koerper), sim.velocity(self.koerper)) else { return };
+        sim.set_iso(self.koerper, Iso::new(i.pos + Vec3::new(0.0, (tief + 0.1).min(0.3), 0.0), i.rot));
+        sim.set_velocity(self.koerper, Vec3::new(v.x, v.y.max(0.0), v.z), om);
+    }
+
     /// the thrust of the rotor for what the pilot wants.  `b`: None: nobody flies it
     pub(crate) fn fliegen(&mut self, sim: &mut Simulation, b: Option<&Befehl>, l: &Iso) {
         if self.jet().is_some() {

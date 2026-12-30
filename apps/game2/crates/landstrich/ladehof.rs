@@ -116,6 +116,13 @@ fn einer(netz: &Netz, feld: &Feld, platz: &Ort) -> Option<Ort> {
     for (s, a, art) in [(-80.0, 43.0, Dingart::Container), (-73.0, 43.0, Dingart::Container), (20.0, 42.0, Dingart::Palettenstapel), (23.0, 42.5, Dingart::Palettenstapel), (30.0, 42.0, Dingart::Kabeltrommel)] {
         b.dinge.push(ding(s, a, false, art, s as i32 as u16));
     }
+    // (light over the yard, what waits along its back edge: the middle stays free for whoever drives onto the wagons)
+    for s in [-14.0f32, 40.0] {
+        b.dinge.push(ding(s, 45.0, true, Dingart::Lichtmast, 0));
+    }
+    for (s, art, wurf) in [(0.5f32, Dingart::Containerstapel, 1u16), (7.0, Dingart::Containerstapel, 0), (13.5, Dingart::Containerstapel, 0), (46.0, Dingart::Stahllager, 0), (52.6, Dingart::Stahllager, 0), (58.8, Dingart::Betonteile, 1), (81.0, Dingart::Buerocontainer, 0)] {
+        b.dinge.push(ding(s, 43.6, false, art, wurf));
+    }
     // ---- the road: out of the yard's back to the nearest one of the region
     let (a, c) = (auf(70.0, 45.6), auf(70.0, 66.0));
     let q = quer(70.0);

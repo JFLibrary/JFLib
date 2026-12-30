@@ -5,7 +5,7 @@
 //   linien   plane vectors
 //   bruecken the bridges, each kind its own structure; bau: beams, blocks, swept sections
 //   zubehoer what stands beside a road near by, its patches and puddles; zeichen: the signs
-//   schienen the railway; tunnel: portals and tubes
+//   schienen the railway; uebergang: where a way crosses it; tunnel: portals and tubes
 //   stoffe   what they are made of
 
 pub mod bau;
@@ -15,6 +15,7 @@ pub mod linien;
 pub mod schienen;
 pub mod stoffe;
 pub mod tunnel;
+pub mod uebergang;
 pub mod tafeln;
 pub mod zeichen;
 pub mod zubehoer;
@@ -202,6 +203,9 @@ pub fn fein(w: &Welt, b: &mut Bau, z: &Zelle) {
         let p = linien::welt(k.um, k.punkte[q]);
         if !auf_karte(p[0], p[1]) {
             zubehoer::stueck(w, b, k, n, q);
+            for x in k.bahn.iter().filter(|x| x.s >= k.s[q - 1] && x.s < k.s[q]) {
+                uebergang::daneben(w, b, k, x);
+            }
         }
     });
     for &n in &inh.knoten {

@@ -1,0 +1,54 @@
+// (Landstrich) Mähdrescher: die Maße zum Fahren (FAHRZEUG.md, „Zivile Wagen“), geschrieben von tools/ziv_masse.py aus der Tabelle des Modells; nicht von Hand ändern.
+let NAME = "Mähdrescher"
+let ANTRIEB = "rad"
+let ACHSEN_Z = [1.3, -2.34]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.86
+let ROLLE_Y = 0.86
+let AUS = 0.10
+let EIN = 0.08
+let SPUR = 1.16
+let SPUR_JE = [1.16, 1.1]
+let REIFEN = 0.6
+let KETTENBREITE = 0.6
+let LENKEN = [0.0, -1.0]
+let EINSCHLAG = 45
+let ANGETRIEBEN = [1, 0]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+let DACH = 3.8
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let GELENKE = [
+  {name: "tuer vl", an: "wanne", ort: [0.84, 2.0, 2.13], achse: [0.0, -1.0, 0.0], art: "dreh", von: 0.0, bis: 75.0, ruhe: 0.0, tempo: 100, nutzen: "tuer"},
+  {name: "schneidwerk", an: "wanne", ort: [0.0, 1.44, 1.2], achse: [1.0, 0.0, 0.0], art: "dreh", von: -22.0, bis: 0.0, ruhe: 0.0, tempo: 8, nutzen: "arm"},
+  {name: "haspel", an: "schneidwerk", ort: [0.0, 1.06, 3.68], achse: [1.0, 0.0, 0.0], art: "dreh", von: -720.0, bis: 720.0, ruhe: 0.0, tempo: 180, nutzen: "arm"},
+  {name: "rohr", an: "wanne", ort: [1.34, 2.4, 0.36], achse: [0.0, 1.0, 0.0], art: "dreh", von: 0.0, bis: 95.0, ruhe: 0.0, tempo: 12, nutzen: "arm"},
+]
+let INSASSEN = [[0.0, 2.62, 1.12, 0.0]]
+let SEHSCHLITZ = [0.0, 3.28, 1.16]
+let AUSSTIEG = [[2.05, 0.0, 1.95, 90.0], [-2.1, 0.0, 0.0, -90.0]]
+let LENKRAD = {ort: [0.0, 2.78, 1.62], neigung: 32.0, halbmesser: 0.19, uebersetzung: 16}
+let UHREN = {tacho: [0.07, 2.825, 1.765], dreh: [-0.07, 2.825, 1.765], neigung: 60.0, von: -135, bis: 135, kmh: 25, umdrehungen: 3000}
+let LICHTER = {abblend: [[0.52, 3.715, 2.38]], schluss: [[1.13, 1.5, -4.06]], brems: [[0.95, 1.5, -4.06]], rueckfahr: [[0.87, 1.5, -4.06]], blink: [[1.04, 1.5, -4.06]]}
+let WANNE_MITTE = [0.0, 1.76, -1.36]
+let WANNE_HALB = [1.2, 0.9, 2.62]
+let HAUS_MITTE = [0.0, 2.84, 1.35]
+let HAUS_HALB = [0.84, 0.84, 0.75]

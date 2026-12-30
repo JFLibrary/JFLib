@@ -1,0 +1,116 @@
+// (Landstrich) Die Räder der zivilen Wagen: Reifen mit Rillen, Felgen in sieben Bauarten, Bremse.  Die Achse entlang x im Ursprung, außen +x -> {Material: mesh}
+//
+//   W.felgen: "fuenf" (fünf breite Speichen), "doppel" (fünf Doppelspeichen), "zehn" (zehn schmale), "turbine" (schräge), "stern" (sieben, dunkel und geschliffen),
+//             "stahl" (Stahlfelge mit Kunststoffkappe), "kappe" (Stahlfelge in Wagenfarbe, Chromkappe)
+let bau = import("ziv_bau.jfs")
+let dreh = import("ziv_dreh.jfs")
+let um_x = dreh.um_x
+/// ein Band um die x-Achse zwischen zwei Kreisen [Radius, x]: nach außen gewandt, eine Scheibe nach +x
+fn reif(a, b, n) {
+  let r = fn(q) { return [vec(q[1], q[0] * math.cos_deg(360.0 * k / n), q[0] * math.sin_deg(360.0 * k / n)) for k in 0..n] }
+  let m = cage.loft([r(a), r(b)], true).mesh(0).smooth(60)
+  let p = m.closest([[(a[1] + b[1]) / 2.0, (a[0] + b[0]) / 2.0, 0.0]])[0].normal
+  let flach = math.abs(a[0] - b[0]) > math.abs(a[1] - b[1])
+  return (flach ? p.x : p.y) < 0 ? m.flip() : m
+}
+
+fn _speiche(st, tief) {
+  // st: [[Radius, z der Mitte, halbe Breite, x], ...] von innen nach außen; vorn schmaler, die Flanken laufen zurück
+  let ringe = [[vec(q[3] - tief, q[0], q[1] - q[2]), vec(q[3], q[0], q[1] - q[2] * 0.72), vec(q[3], q[0], q[1] + q[2] * 0.72), vec(q[3] - tief, q[0], q[1] + q[2])] for q in st]
+  let m = cage.loft(ringe, false).mesh(0).smooth(28)
+  let q = st[int(len(st) / 2)]
+  return m.closest([[q[3] + 0.01, q[0], q[1]]])[0].normal.x < 0 ? m.flip() : m
+}
+
+fn _felge(art, f, b, x) {
+  let l = []
+  let sp = fn(n, st, tief) { let a = _speiche(st, tief); for k in 0..n { l.push(a.rotate_x(360.0 * k / n)) } }
+  let nabe = um_x([[0.0, x + 0.004], [0.13 * f, x + 0.004], [0.20 * f, x - 0.002], [0.26 * f, x - 0.018]], 15, 35)
+  let a = x + 0.010
+  if art == "fuenf" { sp(5, [[0.16 * f, 0.0, 0.16 * f, x], [0.52 * f, 0.0, 0.125 * f, x + 0.006], [0.97 * f, 0.0, 0.185 * f, a]], 0.030) }
+  if art == "doppel" { for d in [-1.0, 1.0] { sp(5, [[0.18 * f, d * 0.050 * f, 0.062 * f, x], [0.55 * f, d * 0.105 * f, 0.052 * f, x + 0.006], [0.97 * f, d * 0.215 * f, 0.066 * f, a]], 0.026) } }
+  if art == "zehn" { sp(10, [[0.18 * f, 0.0, 0.052 * f, x], [0.55 * f, 0.0, 0.045 * f, x + 0.005], [0.97 * f, 0.0, 0.062 * f, a]], 0.026) }
+  if art == "turbine" { sp(9, [[0.17 * f, 0.0, 0.070 * f, x], [0.50 * f, 0.09 * f, 0.065 * f, x + 0.005], [0.97 * f, 0.30 * f, 0.085 * f, a]], 0.024) }
+  if art == "stern" { sp(7, [[0.16 * f, 0.0, 0.105 * f, x], [0.52 * f, 0.0, 0.070 * f, x + 0.006], [0.97 * f, 0.0, 0.135 * f, a]], 0.030) }
+  l.push(nabe)
+  return geom.merge(l)
+}
+
+/// ein nahes Rad.  o: ohne: true ohne Reifen (verbrannt)
+fn rad(W, o = {}) {
+  let r = W.rad
+  let b = 0.5 * W.radb
+  let f = W.get("felge", 0.66) * r
+  let art = W.get("felgen", "doppel")
+  let out = {}
+  if !o.get("ohne", false) {
+    let n = 24
+    out["ziv_gummi"] = geom.merge(
+      um_x([[f * 0.985, b * 0.80], [f * 1.03, b * 0.97], [0.55 * f + 0.45 * r, b * 1.05], [0.20 * f + 0.80 * r, b * 1.02], [0.966 * r, b * 0.92], [r * 0.998, b * 0.80]], n, 60),
+      um_x([[r * 0.998, -b * 0.80], [0.966 * r, -b * 0.92], [0.20 * f + 0.80 * r, -b * 1.02], [f * 1.0, -b * 0.92]], n, 60),
+      geom.merge([um_x([[r, b * q[0]], [r - 0.008, b * q[1]], [r - 0.008, b * q[2]], [r, b * q[3]]], n, 20).flip() for q in [[0.46, 0.44, 0.34, 0.32], [0.05, 0.045, -0.045, -0.05], [-0.32, -0.34, -0.44, -0.46]]]))
+    // (die Lauffläche in Bändern dazwischen: ihr Muster steht auf der Tafel)
+    out["ziv_profil"] = geom.merge([reif([r * q[0], b * q[1]], [r * q[2], b * q[3]], n) for q in [[0.998, 0.80, 1.0, 0.46], [1.0, 0.32, 1.0, 0.05], [1.0, -0.05, 1.0, -0.32], [1.0, -0.46, 0.998, -0.80]]])
+  }
+  let stahl = art == "stahl" || art == "kappe"
+  let x = b * (stahl ? 0.40 : 0.66)
+  let farbe = art == "stern" || art == "zehn" ? "ziv_felge_dunkel" : (stahl ? "ziv_stahl" : "ziv_felge")
+  farbe = W.get("felgenfarbe", farbe)
+  // Horn und Bett
+  let bett = um_x([[f * 1.03, b * 0.92], [f * 1.015, b * 0.97], [f * 0.965, b * 0.95], [f * 0.93, b * 0.78], [f * 0.90, b * 0.30], [f * 0.90, -b * 0.90]], 22, 32)
+  let teile = {}
+  let dazu = fn(m, mat) { if teile.get(mat, nil) == nil { teile[mat] = [] }; teile[mat].push(m) }
+  dazu(bett, farbe)
+  if stahl {
+    dazu(um_x([[f * 0.92, b * 0.45], [f * 0.80, b * 0.52], [f * 0.62, b * 0.36], [f * 0.44, b * 0.42], [f * 0.30, b * 0.30], [0.0, b * 0.30]], 26, 40), farbe)
+    dazu(geom.merge([reif([0.0005, 0.0], [0.075 * f, 0.0], 8).scale(1, 1, 1.5).move(b * 0.462, f * 0.715, 0).rotate_x(360.0 * k / 12) for k in 0..12]), "ziv_dunkel")
+    if art == "kappe" { dazu(um_x([[f * 0.52, b * 0.40], [f * 0.50, b * 0.52], [f * 0.40, b * 0.64], [f * 0.20, b * 0.70], [0.0, b * 0.71]], 22, 40), "ziv_chrom") } else {
+      // die Kappe aus Kunststoff: ein Ring, zehn Schlitze
+      dazu(um_x([[f * 0.985, b * 0.80], [f * 0.94, b * 0.93], [f * 0.78, b * 0.90], [f * 0.70, b * 0.84]], 26, 40), "ziv_kappe")
+      dazu(um_x([[f * 0.50, b * 0.74], [f * 0.42, b * 0.80], [f * 0.18, b * 0.84], [0.0, b * 0.84]], 20, 40), "ziv_kappe")
+      let s = _speiche([[0.48 * f, 0.0, 0.085 * f, b * 0.76], [0.72 * f, 0.0, 0.120 * f, b * 0.85]], 0.012)
+      dazu(geom.merge([s.rotate_x(360.0 * k / 10) for k in 0..10]), "ziv_kappe")
+    }
+  } else {
+    dazu(_felge(art, f, b, x), farbe)
+    dazu(geom.merge([um_x([[0.0085, x - 0.004], [0.0085, x + 0.007], [0.0, x + 0.009]], 6, 20).move(0, 0.115 * f + 0.012, 0).rotate_x(36.0 + 72.0 * k) for k in 0..5]), "ziv_stahl")
+    dazu(um_x([[0.080 * f + 0.004, x + 0.003], [0.075 * f, x + 0.009], [0.0, x + 0.010]], 12, 30), "ziv_schwarzglanz")
+  }
+  // die Bremse: Scheibe mit Topf, der Sattel
+  let bs = 0.74 * f
+  dazu(um_x([[0.0, b * 0.24], [0.40 * bs, b * 0.24], [0.42 * bs, b * 0.02], [bs, b * 0.02], [bs, -b * 0.16], [0.4 * bs, -b * 0.16]], 22, 30), "ziv_bremse")
+  let sa = geom.region([[[p[0], p[1]] for p in [[-0.080, 0.62 * bs], [-0.070, 1.09 * bs], [0.070, 1.09 * bs], [0.080, 0.62 * bs]]]], 0.075, {bevel: 0.006})
+  dazu(sa.rotate_y(90).move(b * 0.02 - 0.040, 0, 0).rotate_x(W.get("sattel", 75.0)), W.get("sattelfarbe", "ziv_stahl"))
+  for m in teile.keys() { out[m] = geom.merge(teile[m]) }
+  return out
+}
+
+/// von weitem: der Reifen, eine Scheibe mit dem Bild der Felge
+fn rad_fern(W, n) {
+  let r = W.rad
+  let b = 0.5 * W.radb
+  let f = W.get("felge", 0.66) * r
+  let out = {}
+  if n < 5 {
+    let g = [[vec(b, r * 0.62 * p[0], r * 0.62 * p[1]) for p in [[-1, -1], [1, -1]]], [vec(b, r * 0.62 * p[0], r * 0.62 * p[1]) for p in [[-1, 1], [1, 1]]]]
+    let m = cage.loft(g, false).mesh(0)
+    out["ziv_gummi"] = m.closest([[b, 0, 0]])[0].normal.x < 0 ? m.flip() : m
+    return out
+  }
+  if n < 8 { out["ziv_gummi"] = geom.merge(reif([r, b], [r, -b], n), reif([f, b * 0.96], [r, b * 0.96], n)) } else {
+    if n < 12 { out["ziv_gummi"] = um_x([[f, b * 0.98], [r, b * 0.9], [r, -b]], n, 20) } else { out["ziv_gummi"] = um_x([[f, b * 0.94], [0.86 * r, b * 1.03], [r, 0.74 * b], [r, -0.74 * b], [0.86 * r, -b * 1.02], [f, -b * 0.9]], n, 60) }
+  }
+  out["ziv_rad_${W.get("felgen", "doppel")}"] = reif([0.0005, b * (n < 8 ? 0.9 : 0.70)], [f * 1.02, b * 0.93], n)
+  return out
+}
+
+/// ausgebrannt: die Felge, daran die Drähte des Reifens
+fn rad_leer(W, n) {
+  let q = n > 12 ? rad(W, {ohne: true}) : rad_fern(W, n)
+  let r = W.rad
+  let b = 0.5 * W.radb
+  let f = W.get("felge", 0.66) * r
+  let l = []
+  if n > 12 { for k in q.keys() { if k != "ziv_schwarzglanz" && k != "ziv_kappe" { l.push(q[k]) } }; for x in [0.88, -0.86] { l.push(geom.torus(f * 1.045, 0.010, 18, 4).rotate_z(90).move(b * x, 0, 0)) }; if W.get("felgen", "doppel") == "stahl" { l.push(um_x([[f * 0.93, b * 0.6], [f * 0.6, b * 0.45], [0.0, b * 0.45]], 16, 40)) } } else { l.push(reif([0.0005, b * 0.55], [f * 1.02, b * 0.9], n)); l.push(reif([f * 1.02, b * 0.9], [f * 1.02, -b * 0.9], n)) }
+  return geom.merge(l)
+}

@@ -44,8 +44,15 @@ pub enum Art {
     Horste,
     /// what stands on fields and at the woods' edges (wald/kleines.rs)
     Hohes,
+    /// a building that was hit, near by; a square of a place in the middle stage with such ones (haeuser/kaputt.rs)
+    Truemmer,
+    OrtZelle,
+    /// rubble and craters: tiles of it (erde.rs), its meshes (schuttnetz.rs), the holes in a kilometre's streets (krater_land.rs)
+    Erde,
+    Schutt,
+    Loecher,
 }
-const ARTEN: usize = 25;
+const ARTEN: usize = 30;
 
 impl Art {
     /// a level of the map
@@ -69,6 +76,8 @@ struct Fach {
 #[derive(Default)]
 struct Innen {
     faecher: Vec<Fach>,
+    /// what nobody needs any longer (Schlange::frei)
+    alt: Vec<Ware>,
     /// (for the measurements) things made, how long that took together (µs)
     zahl: [u32; ARTEN],
     dauer: [u64; ARTEN],
@@ -94,6 +103,11 @@ pub struct Schlange {
 
 /// makes the most pressing thing; false: there is none
 fn eins(i: &SpinLock<Innen>) -> bool {
+    // (freed outside of the lock)
+    let alt = i.lock().alt.pop();
+    if alt.is_some() {
+        return true;
+    }
     let a = i.lock().nimm();
     let Some((n, nr, f)) = a else { return false };
     let t = plat::time_us();
@@ -153,6 +167,14 @@ impl Schlange {
         None
     }
 
+    /// a worker frees that: to give a kilometre's meshes back to the system takes longer than a picture has
+    pub fn frei(&self, w: impl Send + 'static) {
+        let w: Ware = Box::new(w);
+        if let Some(mut i) = self.kurz() {
+            i.alt.push(w);
+        }
+    }
+
     /// (for the measurements) things of all kinds that wait or are being made
     pub fn wartet(&self) -> usize {
         self.innen.lock().faecher.iter().map(|f| f.offen.len() + f.im_bau.len() + f.fertig.len()).sum()
@@ -161,7 +183,7 @@ impl Schlange {
     /// (for the measurements) for each kind how many were made, how long one took (ms)
     pub fn stand(&self) -> alloc::string::String {
         let i = self.innen.lock();
-        let name = |n: usize| match n { n if n < Art::Quadrat as usize => alloc::format!("Karte {n}"), n => alloc::string::String::from(["Quadrat", "Wege", "Ort", "Ort nah", "Feines", "Bäume", "Dach", "Kleines", "Wasser", "Wasserblatt", "Waldstücke", "Hohes"][n - Art::Quadrat as usize]) };
+        let name = |n: usize| match n { n if n < Art::Quadrat as usize => alloc::format!("Karte {n}"), n => alloc::string::String::from(["Quadrat", "Wege", "Ort", "Ort nah", "Feines", "Bäume", "Dach", "Kleines", "Wasser", "Wasserblatt", "Waldstücke", "Hohes", "Trümmer", "Ortszelle", "Erde", "Schutt", "Löcher"][n - Art::Quadrat as usize]) };
         (0..ARTEN).filter(|n| i.zahl[*n] > 0).map(|n| alloc::format!("{} {} zu {:.1} ms", name(n), i.zahl[n], i.dauer[n] as f64 / 1000.0 / i.zahl[n] as f64)).collect::<Vec<_>>().join(", ")
     }
 }

@@ -54,7 +54,7 @@ fn drei(p: &Panzer) -> [&'static str; 3] {
         return ["Fahrer", "Kranführer", "Von außen"];
     }
     // (who has no gun to lay sees it from outside, and nobody is a commander there)
-    if p.bau.gabel.is_some() || p.bau.sattel {
+    if p.bau.gabel.is_some() || p.bau.sattel || p.zivil.is_some() {
         return ["Fahrer", "", "Von außen"];
     }
     ["Fahrer", "Richtschütze", "Kommandant"]
@@ -270,6 +270,31 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         if z.an.is_none() && matches!(art, " pritsche" | " fahrt") {
             alle.push(Griff::wort(t(if p.tief.is_some() { "Zum Aufsatteln mit der Zugmaschine rückwärts darunterfahren, dann V." } else { "Zum Anhängen mit einem Lkw davor fahren, dann V." })));
         }
+    } else if let Some(f) = &p.zivil {
+        // (a civil car: gefahren.rs)
+        art = if p.arbeitet { " arm" } else { " zivil" };
+        if p.arbeitet {
+            titel = t(arbeit(p)[1]);
+            kurz = alloc::vec![Griff::neu("W S", "RT LT", if p.arme().len() > 1 { "das gewählte Gelenk" } else { arbeit(p)[0] })];
+            if p.arme().len() > 1 {
+                kurz.push(Griff::neu(ziffern(p.arme().len()), "kreuz-h", "Gelenk wählen"));
+            }
+            kurz.extend([Griff::neu("B", "", "fahren"), umsehen]);
+            alle.extend(kurz.iter().cloned());
+        } else {
+            kurz = alloc::vec![Griff::neu("W A S D", "RT LT LS", "fahren"), Griff::neu("X", "RS_drücken", if f.licht { "Licht aus" } else { "Licht an" }), Griff::neu("H", "", "hupen")];
+            alle.extend(kurz.iter().cloned());
+            alle.extend([umsehen, Griff::neu("Leertaste", "B", "bremsen")]);
+            if !p.arme().is_empty() {
+                kurz.push(Griff::neu("B", "", arbeit(p)[0]));
+                alle.push(Griff::neu("B", "", arbeit(p)[0]));
+            }
+        }
+        kurz.push(raus.clone());
+        alle.push(raus);
+        if p.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Auf) {
+            alle.push(Griff::neu("T", "LS_drücken", "Türen und Klappen"));
+        }
     } else if p.arbeitet {
         art = " arm";
         titel = t(if p.bau.gabel.is_some() { "Gabel" } else { "Am Arm" });
@@ -433,6 +458,53 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         alle.push(Griff::neu("Bild_auf Bild_ab", "", "anderes Fahrzeug"));
     }
     Blatt { rolle: format!("{} {}{art}", p.bau.art.nr(), platz.nr()), titel: format!("{}  ·  {titel}", t(p.bau.art.name())), kurz, alle }
+}
+
+/// what moves on a civil car while one works with it: [what its key says, the sheet's title, the title above its joints]; an arm is only what has a boom
+pub fn arbeit(p: &Panzer) -> [&'static str; 3] {
+    let da = |n: &str| p.arme().iter().any(|&k| p.bau.gelenke[k].name == n);
+    // (the first that fits: a crane has its supports, a wheeled excavator its blade besides the boom)
+    for (n, w) in [
+        ("ausleger", ["am Arm arbeiten", "Am Arm", "Arm"]),
+        ("mulde", ["Mulde kippen", "Mulde", "Mulde"]),
+        ("schaufel", ["Schaufel bewegen", "Schaufel", "Schaufel"]),
+        ("schild", ["Schild bewegen", "Schild", "Schild"]),
+        ("gabel", ["Gabel bewegen", "Gabel", "Gabel"]),
+        ("schneidwerk", ["Schneidwerk bewegen", "Schneidwerk", "Schneidwerk"]),
+        ("rahmen", ["Hubwerk bewegen", "Hubwerk", "Hubwerk"]),
+        ("trommel", ["Trommel drehen", "Trommel", "Trommel"]),
+        ("stuetzen", ["Stützen bewegen", "Stützen", "Stützen"]),
+    ] {
+        if da(n) {
+            return w;
+        }
+    }
+    ["", "", ""]
+}
+
+/// a civil car's joint as one reads it
+pub fn arbeitsgelenk(p: &Panzer, k: usize) -> &'static str {
+    match p.bau.gelenke[k].name.as_str() {
+        "oberwagen" => "Oberwagen drehen",
+        "ausleger" => "Ausleger",
+        "stiel" => "Stiel",
+        "loeffel" => "Löffel",
+        "kran" => "Teleskop",
+        "stuetzen" => "Stützen",
+        "mulde" => "Mulde",
+        "hubarm" => "Hubarm",
+        "schaufel" => "Schaufel",
+        "schild" => "Schild",
+        "mast" => "Mast neigen",
+        "gabel" => "Gabel heben",
+        "rahmen" => "Hubwerk",
+        "schneidwerk" => "Schneidwerk",
+        "trommel" => "Trommel",
+        // (a combine's pipe that empties its tank; what a bulldozer drags through the ground)
+        "rohr" if arbeit(p)[2] == "Schild" => "Aufreißer",
+        "rohr" => "Abtankrohr",
+        _ => "",
+    }
 }
 
 /// a plane's stick and throttle

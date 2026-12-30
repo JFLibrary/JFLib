@@ -1,0 +1,25 @@
+// (Landstrich) Wohnmobil: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.96, bis: 0.96, punkte: [[2.0, 0.275], [2.86, 0.235], [2.975, 0.455], [2.93, 0.955], [2.0, 1.25]],
+   platten: ["Unterseite", "Stoßfänger", "Kühlergrill", "Motorhaube", "Spritzwand"], dicke: [1, 1.5, 1, 1, 1.2], seite: 1, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -1.005, bis: 1.005, punkte: [[0.34, 0.275], [2.0, 0.255], [2.0, 1.155], [0.3, 1.255]],
+   platten: ["Boden", "Spritzwand", "offen", "Rückwand"], dicke: [1.2, 1.2, 0.1, 1], seite: 1.2, seitenname: "Tür"},
+  {gruppe: "wanne", art: "zy", von: -0.918, bis: 0.918, punkte: [[0.28, 1.253], [2.03, 1.27], [1.36, 2.18], [0.83, 2.268], [0.3, 2.185]],
+   platten: ["offen", "Frontscheibe", "Dach", "Dach", "Heckscheibe"], dicke: [0.1, 0.5, 1, 1, 0.5], seite: 0.5, seitenname: "Seitenscheibe"},
+  {gruppe: "wanne", art: "zy", von: -1.0, bis: 1.0, punkte: [[-2.94, 0.8], [0.14, 0.8], [0.14, 0.87], [-2.94, 0.87]],
+   platten: ["Ladeboden", "Ladeboden", "Ladeboden", "Ladeboden"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Ladeboden"},
+  {gruppe: "wanne", art: "zy", von: 0.99, bis: 1.02, punkte: [[-2.93, 0.875], [0.13, 0.875], [0.13, 1.275], [-2.93, 1.275]],
+   platten: ["Bordwand", "Bordwand", "Bordwand", "Bordwand"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Bordwand"},
+  {gruppe: "wanne", art: "zy", von: -1.02, bis: -0.99, punkte: [[-2.93, 0.875], [0.13, 0.875], [0.13, 1.275], [-2.93, 1.275]],
+   platten: ["Bordwand", "Bordwand", "Bordwand", "Bordwand"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Bordwand"},
+  {gruppe: "wanne", art: "zy", von: -0.99, bis: 0.99, punkte: [[-2.961, 0.875], [-2.929, 0.875], [-2.929, 1.275], [-2.961, 1.275]],
+   platten: ["Bordwand", "Bordwand", "Bordwand", "Bordwand"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Bordwand"},
+  {gruppe: "wanne", art: "zy", von: 0.375, bis: 0.465, punkte: [[-2.91, 0.56], [0.19, 0.56], [0.19, 0.72], [-2.91, 0.72]],
+   platten: ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Rahmen"},
+  {gruppe: "wanne", art: "zy", von: -0.465, bis: -0.375, punkte: [[-2.91, 0.56], [0.19, 0.56], [0.19, 0.72], [-2.91, 0.72]],
+   platten: ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Rahmen"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.36, 0.315, 1.78], hi: [0.36, 0.905, 2.3]},
+  {name: "tank", gruppe: "wanne", lo: [-0.8, 0.42, -0.6], hi: [-0.5, 0.68, 0.05]},
+]

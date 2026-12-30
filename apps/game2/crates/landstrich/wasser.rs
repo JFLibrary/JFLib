@@ -8,7 +8,7 @@ use crate::form::{Feld, Roh, Strom};
 use crate::landschaft::{Gestein, Plan};
 use crate::math::{cos, powf, sin, sqrt};
 use crate::noise::{grad, rand01, smooth, sqrt_fast};
-use crate::seen::{richten, sichel, ufer_ziehen, See, Seeart, Seekarte};
+use crate::seen::{richten, sichel, ufer_ziehen, See, Seeart, Seekarte, Weiherkarte};
 use crate::stroeme::{Fluss, Muendung};
 use crate::umriss::Korb;
 use crate::{lot, vom_platz, Verzeichnis, Werk};
@@ -162,15 +162,19 @@ pub struct Wasser {
     pub waelle: Vec<Wall>,
     pub schleusen: Vec<Schleuse>,
     seekarte: Seekarte,
+    /// the ponds of the places, the last of `seen` (weiher.rs)
+    weiher: Weiherkarte,
     fein: Korb,
     wallstuecke: Vec<(u32, u32)>,
     wallkorb: Korb,
 }
 
-crate::ablage::ablegbar!(Wasser { stroeme, baeche, seen, laeufe, korb, baender, laufarten, waelle, schleusen, seekarte, fein, wallstuecke, wallkorb });
+crate::ablage::ablegbar!(Wasser { stroeme, baeche, seen, laeufe, korb, baender, laufarten, waelle, schleusen, seekarte, weiher, fein, wallstuecke, wallkorb });
 
 /// so far from the bank the running water is known (m)
 pub const WEIT: f32 = 64.0;
+/// half as wide a river or an arm is at least where boats go (m)
+pub const BOOTSBREIT: f32 = 4.5;
 
 impl Wasser {
     pub fn neu(roh: &mut Roh, plan: &Plan, werk: &Werk) -> Wasser {
@@ -353,7 +357,29 @@ impl Wasser {
     /// how far outside the nearest lake's shore; its number in `seen`
     #[inline]
     pub fn see_nr(&self, x: f32, z: f32) -> Option<(f32, u16)> {
-        self.seekarte.an(x, z).filter(|s| s.0 < 3000.0)
+        let s = self.seekarte.an(x, z).filter(|s| s.0 < 3000.0);
+        match (s, self.weiher.an(x, z)) {
+            (Some(a), Some(b)) => Some(if b.0 < a.0 { b } else { a }),
+            (a, b) => a.or(b),
+        }
+    }
+
+    /// how far outside the shore of the nearest pond of a place (up to seen::WEIHER_AB); its number in `seen`
+    #[inline]
+    pub fn weiher_nr(&self, x: f32, z: f32) -> Option<(f32, u16)> {
+        self.weiher.an(x, z)
+    }
+
+    /// the ponds of the places
+    pub fn weiher(&self) -> &[See] {
+        &self.seen[(self.weiher.erster as usize).min(self.seen.len())..]
+    }
+
+    /// the ponds of the places come in, once
+    pub(crate) fn weiher_ein(&mut self, neu: Vec<See>) {
+        let erster = self.seen.len();
+        self.seen.extend(neu);
+        self.weiher = Weiherkarte::neu(&self.seen, erster);
     }
 
     /// the standing water in a box [x0, z0, x1, z1] as triangles for a picture: points (x, level, z), three numbers a triangle (seen from above they
@@ -426,6 +452,41 @@ impl Wasser {
         self.fluss(x, z).filter(|f| f[0] < 0.0).map(|f| f[1]).or_else(|| self.see(x, z).filter(|s| s.0 < 0.0).map(|s| s.1))
     }
 
+    /// the water at a place without what men built in it: its surface, how deep it is by itself (m)
+    pub fn tiefe(&self, x: f32, z: f32) -> Option<(f32, f32)> {
+        self.zelle(x, z).map(|c| (c.y, c.tief))
+    }
+
+    /// do boats go there: rivers from some 9 m of breadth on, canals, arms as broad, lakes and the sea
+    pub fn schiffbar(&self, x: f32, z: f32) -> bool {
+        match self.nah(x, z) {
+            Some((n, d, _, _)) if d < 0.0 => self.boote(n),
+            _ => self.see_nr(x, z).is_some_and(|s| s.0 < 0.0 && !self.seen[s.1 as usize].art.im_ort()),
+        }
+    }
+
+    /// do boats go on the running water nearest to a place
+    pub(crate) fn boote_bei(&self, x: f32, z: f32) -> bool {
+        self.nah(x, z).is_some_and(|q| self.boote(q.0))
+    }
+
+    /// do boats go on that piece of running water (of `laeufe`)
+    pub fn boote(&self, n: usize) -> bool {
+        match self.baender[self.laufarten[n].band as usize].art {
+            Gewaesser::Strom | Gewaesser::Kanal => true,
+            Gewaesser::Nebenarm | Gewaesser::Fluss => self.laeufe[n].halb[0].max(self.laeufe[n].halb[1]) >= BOOTSBREIT,
+            Gewaesser::Bach | Gewaesser::Graben => false,
+        }
+    }
+
+    /// a piece of running water (of `laeufe`) between houses: no bars of gravel, both its banks steep
+    pub(crate) fn einfassen(&mut self, n: usize) {
+        let a = &mut self.laufarten[n];
+        a.bogen = a.bogen.clamp(-0.10, 0.10);
+        a.hang = a.hang.max(0.75);
+        a.kiesbett = false;
+    }
+
     /// a river's bed over the way across it (-1: left bank .. 1: right bank): deep at the outer bank, a bar of gravel at the inner one
     fn sohle(&self, n: usize, t: f32, s: f32) -> f32 {
         let (l, a) = (&self.laeufe[n], &self.laufarten[n]);
@@ -488,6 +549,17 @@ impl Wasser {
                 }
             }
         }
+        // ---- a place's pond: uphill its bank is cut into the ground, downhill it has a low rim
+        if let Some((d, n)) = self.weiher.an(x, z) && d < 24.0 {
+            let s = &self.seen[n as usize];
+            if d < 0.0 {
+                h = h.min(s.y - s.tiefe(-d));
+            } else {
+                // (a moat's stand steeper)
+                let (rand, eben, steil) = if s.art == Seeart::Zierbecken { (0.06, 1.0, 0.45) } else if s.tief > 2.0 { (0.14, 0.35, 0.72) } else { (0.14, 0.35, 0.45) };
+                h = h.min(s.y + rand + steil * (d - eben).max(0.0)).max(s.y + rand - 0.35 * (d - 1.6).max(0.0));
+            }
+        }
         h
     }
 
@@ -508,7 +580,7 @@ impl Wasser {
                 }
             }
         }
-        let (d, n) = self.seekarte.an(x, z)?;
+        let (d, n) = self.see_nr(x, z)?;
         let s = &self.seen[n as usize];
         (d < 0.0).then(|| Wasserzelle { y: s.y, stroemung: [0.0; 2], schaum: if s.art == Seeart::Meer { 0.35 * smooth(-14.0, -1.0, d) } else { 0.0 }, tief: s.tiefe(-d) })
     }
@@ -519,7 +591,7 @@ impl Wasser {
             let l = &self.laeufe[n];
             (self.laufarten[n].ufer[usize::from(s > 0.0)], d, misch(l.y[0], l.y[1], t))
         });
-        let b = self.seekarte.an(x, z).filter(|s| s.0.abs() < 30.0).map(|(d, n)| {
+        let b = self.see_nr(x, z).filter(|s| s.0.abs() < 30.0).map(|(d, n)| {
             let s = &self.seen[n as usize];
             // (it changes along the shore)
             let w = grad(x / 170.0, z / 170.0, s.salz ^ 0x5D);
@@ -530,6 +602,9 @@ impl Wasser {
                 Seeart::Moorsee | Seeart::Altarm => if w > 0.45 { Ufer::Boeschung } else { Ufer::Schilf },
                 Seeart::Teich => if w > 0.0 { Ufer::Boeschung } else { Ufer::Schilf },
                 Seeart::See => if w > 0.30 { Ufer::Sand } else if w > 0.05 { Ufer::Boeschung } else { Ufer::Schilf },
+                // (a pond has a clump of reeds here and there, a moat fewer)
+                Seeart::Weiher => if grad(x / 19.0, z / 19.0, s.salz ^ 0x5E) > if s.tief > 2.0 { 0.34 } else { 0.10 } { Ufer::Schilf } else { Ufer::Boeschung },
+                Seeart::Zierbecken => Ufer::Mauer,
             };
             (art, d, s.y)
         });

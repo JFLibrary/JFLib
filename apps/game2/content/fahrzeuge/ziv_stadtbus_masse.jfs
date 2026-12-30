@@ -1,0 +1,52 @@
+// (Landstrich) Stadtbus: die Maße zum Fahren (FAHRZEUG.md, „Zivile Wagen“), geschrieben von tools/ziv_masse.py aus der Tabelle des Modells; nicht von Hand ändern.
+let NAME = "Stadtbus"
+let ANTRIEB = "rad"
+let ACHSEN_Z = [3.28, -3.1]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.478
+let ROLLE_Y = 0.478
+let AUS = 0.10
+let EIN = 0.08
+let SPUR = 1.095
+let SPUR_JE = [1.095, 1.095]
+let REIFEN = 0.285
+let KETTENBREITE = 0.285
+let LENKEN = [1.0, 0.0]
+let EINSCHLAG = 45
+let ANGETRIEBEN = [0, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+let DACH = 3.12
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let GELENKE = [
+  {name: "tuer vr", an: "wanne", ort: [-1.27, 0.31, 5.3], achse: [0.0, 1.0, 0.0], art: "dreh", von: 0.0, bis: 80.0, ruhe: 0.0, tempo: 60, nutzen: "tuer"},
+  {name: "tuer hr", an: "wanne", ort: [-1.27, 0.31, 4.1], achse: [0.0, -1.0, 0.0], art: "dreh", von: 0.0, bis: 80.0, ruhe: 0.0, tempo: 60, nutzen: "tuer"},
+]
+let INSASSEN = [[0.66, 1.18, 4.58, 0.0], [0.78, 0.86, 2.35, 0.0], [0.78, 0.86, 1.55, 0.0], [0.78, 0.86, 0.75, 0.0], [0.78, 0.86, -0.05, 0.0]]
+let SEHSCHLITZ = [0.66, 1.88, 4.6]
+let AUSSTIEG = [[-1.92, 0.0, 4.7, -90.0], [1.92, 0.0, 4.58, 90.0]]
+let LENKRAD = {ort: [0.66, 1.52, 5.12], neigung: 30.0, halbmesser: 0.235, uebersetzung: 20}
+let UHREN = {tacho: [0.76, 1.5, 5.354], dreh: [0.56, 1.5, 5.354], neigung: 24.0, von: -135, bis: 135, kmh: 90, umdrehungen: 3000}
+let LICHTER = {abblend: [[0.78, 0.7, 5.98]], schluss: [[1.12, 1.27, -5.98]], brems: [[1.12, 0.94, -5.98]], rueckfahr: [[1.12, 0.775, -5.98]], blink: [[1.12, 1.105, -5.98]]}
+let WANNE_MITTE = [0.0, 0.735, 0.0]
+let WANNE_HALB = [1.27, 0.425, 5.96]
+let HAUS_MITTE = [0.0, 2.04, 0.0]
+let HAUS_HALB = [1.25, 0.88, 5.86]

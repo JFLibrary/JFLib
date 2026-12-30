@@ -6,23 +6,29 @@
 //   farben   the colours of everything from above, for the map and for the trees
 //   malen    a tile from the land's data
 //   heide    the heath
+//   garten   what lies right about a building: no grass under its floors; lawns, beds
 //   ferne    the three coarsest levels, once for the whole region while it is made
 //   stoffe   what the ground is made of near by
+//   truemmer rubble, craters, roofs that are gone
 //   probe    the map as a picture without a GPU: game2 --bodenkarte DIR
 //
 //   Bodenkarte   which tiles there have to be, on their way through the queue (../schlange.rs), up, faded in; those that were left are kept a while
 
+pub mod belaege;
 pub mod farben;
 pub mod ferne;
+pub mod garten;
 pub mod heide;
 pub mod malen;
 pub mod pinsel;
 pub mod probe;
 pub mod stoffe;
+pub mod truemmer;
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
+use core::sync::atomic::Ordering;
 
 use physics::Vec3;
 use render3d::{GroundCrowns, GroundMap, GroundTile, Renderer, Scene, GROUND_TILE};
@@ -47,8 +53,15 @@ struct Stufe {
     anfang: Option<[i64; 2]>,
     /// what is there: since when (µs; 0: long ago)
     da: BTreeMap<Nr, u64>,
-    strom: Strom<Arc<GroundTile>>,
+    strom: Strom<(u32, Arc<GroundTile>)>,
+    /// tiles over ground that changed since they were painted: from which number of Welt::stempel on they are right, when they went up last (µs)
+    anders: BTreeMap<Nr, (u32, u64)>,
 }
+
+/// a tile whose ground still changes is painted no more often than that (µs)
+const PAUSE: u64 = 350_000;
+/// from this level on (2 m a texel) a change waits until a square's houses are at rest (../ferne.rs)
+pub const GROB: usize = 5;
 
 pub struct Bodenkarte {
     stufen: Vec<Stufe>,
@@ -85,7 +98,7 @@ impl Bodenkarte {
         }
         s.set_ground_map(r, Some(&map))?;
         crate::out(&alloc::format!("  die Bodenkarte: {:.1} s für die Ferne ({:.0} MB im Speicher), {:.1} s für den Boden nah; {:.0} MB auf der Karte\n", (t1 - t0) as f64 / 1e6, ferne.bytes as f64 / 1e6, (plat::time_us() - t1) as f64 / 1e6, s.ground_map().map_or(0, |m| m.1) as f64 / 1e6));
-        let stufen = (0..STUFEN).map(|k| Stufe { anfang: None, da: BTreeMap::new(), strom: Strom::neu(Art::Karte, k as u32) }).collect();
+        let stufen = (0..STUFEN).map(|k| Stufe { anfang: None, da: BTreeMap::new(), strom: Strom::neu(Art::Karte, k as u32), anders: BTreeMap::new() }).collect();
         Ok(Bodenkarte { stufen, ferne, toene: Arc::new(toene), bloecke, alt: BTreeMap::new(), bild: 0, auge: Vec3::ZERO, neu: true, hinauf: 0 })
     }
 
@@ -121,6 +134,8 @@ impl Bodenkarte {
                 s.move_ground(k as u32, soll)?;
                 let innen = |n: &Nr| (0..2).all(|i| { let v = [n.0, n.1][i] as i64; v >= soll[i] && v < soll[i] + N });
                 st.da.retain(|n, _| innen(n));
+                let alt = &mut self.alt;
+                st.anders.retain(|n, _| innen(n) || { alt.remove(&(k as u8, *n)); false });
             }
             let Some(a) = st.anfang else { continue };
             // ---- what is missing; what is known already goes up at once
@@ -129,7 +144,8 @@ impl Bodenkarte {
             let mut sofort_da: Vec<(Nr, Arc<GroundTile>)> = Vec::new();
             for q in 0..N * N {
                 let n = ((a[0] + q % N) as i32, (a[1] + q / N) as i32);
-                if st.da.contains_key(&n) {
+                let anders = st.anders.get(&n);
+                if st.da.contains_key(&n) && anders.is_none_or(|a| !sofort && jetzt < a.1 + PAUSE) {
                     continue;
                 }
                 let (x, z) = (n.0 as f64 * seite, n.1 as f64 * seite);
@@ -139,6 +155,8 @@ impl Bodenkarte {
                 let stufe = (k + FERNE).checked_sub(STUFEN);
                 if let Some(t) = stufe.and_then(|f| self.ferne.an(f, n)) {
                     sofort_da.push((n, t));
+                } else if anders.is_some() {
+                    soll.push((n, b.fehlt(x, z, seite, 2.0 * Bodenkarte::je(k)).clamp(1.0, 60.0)));
                 } else if let Some(t) = self.alt.get_mut(&(k as u8, n)) {
                     t.0 = self.bild;
                     sofort_da.push((n, t.1.clone()));
@@ -149,10 +167,21 @@ impl Bodenkarte {
             }
             {
                 let (w, t, bloecke) = (w.clone(), self.toene.clone(), self.bloecke);
-                st.strom.weiter(sch, soll, sofort, move |n| Arc::new(malen::malen(&w, &t, Bodenkarte::je(k), [n.0 as i64, n.1 as i64]).packen(k < ARTEN, bloecke)));
+                st.strom.weiter(sch, soll, sofort, move |n| {
+                    let nr = w.stempel.load(Ordering::Acquire);
+                    (nr, Arc::new(malen::malen(&w, &t, Bodenkarte::je(k), [n.0 as i64, n.1 as i64]).packen(k < ARTEN, bloecke)))
+                });
             }
-            // ---- up with them
-            for (n, t) in st.strom.warten.drain(..) {
+            // ---- up with them (one whose ground changed takes the old one's place, at once: nothing coarser shows through)
+            let mut neu: BTreeSet<Nr> = BTreeSet::new();
+            for (n, (nr, t)) in st.strom.warten.drain(..) {
+                if let Some(a) = st.anders.get_mut(&n) {
+                    a.1 = jetzt;
+                    if a.0 <= nr {
+                        st.anders.remove(&n);
+                    }
+                }
+                neu.insert(n);
                 self.alt.insert((k as u8, n), (self.bild, t.clone()));
                 sofort_da.push((n, t));
             }
@@ -161,17 +190,18 @@ impl Bodenkarte {
                     break;
                 }
                 let at = [n.0 as i64, n.1 as i64];
-                if at[0] < a[0] || at[1] < a[1] || at[0] >= a[0] + N || at[1] >= a[1] + N || st.da.contains_key(&n) {
+                if at[0] < a[0] || at[1] < a[1] || at[0] >= a[0] + N || at[1] >= a[1] + N || st.da.contains_key(&n) && !neu.contains(&n) {
                     continue;
                 }
+                let ersatz = st.da.contains_key(&n);
                 if !s.put_ground_tile(k as u32, at, &t, sofort)? {
                     platz = 0;
                     break;
                 }
                 platz = platz.saturating_sub(1);
                 self.hinauf += 1;
-                st.da.insert(n, if sofort || sprung { 0 } else { jetzt });
-                if sofort || sprung {
+                st.da.insert(n, if sofort || sprung || ersatz { 0 } else { jetzt });
+                if sofort || sprung || ersatz {
                     s.fade_ground_tile(k as u32, at, 1.0)?;
                 }
             }
@@ -192,6 +222,26 @@ impl Bodenkarte {
             self.alt.retain(|_, a| a.0 >= grenze);
         }
         Ok(())
+    }
+
+    /// the ground changed there (metres; `stempel`: Welt::stempel after that): the tiles of levels `von` .. `bis` over it are painted again
+    pub fn anders(&mut self, f: [i32; 4], stempel: u32, von: usize, bis: usize) {
+        for k in von..bis.min(STUFEN - FERNE) {
+            let seite = GROUND_TILE as f64 * Bodenkarte::je(k);
+            let st = &mut self.stufen[k];
+            // (a tile knows two texels of its neighbours)
+            let r = 2.0 * Bodenkarte::je(k);
+            let an = |v: f64| floor(v / seite) as i32;
+            for z in an(f[1] as f64 - r)..=an(f[3] as f64 + r) {
+                for x in an(f[0] as f64 - r)..=an(f[2] as f64 + r) {
+                    self.alt.remove(&(k as u8, (x, z)));
+                    if st.anfang.is_some_and(|a| (0..2).all(|i| { let v = [x, z][i] as i64; v >= a[i] && v < a[i] + N })) {
+                        let a = st.anders.entry((x, z)).or_insert((stempel, 0));
+                        a.0 = stempel;
+                    }
+                }
+            }
+        }
     }
 
     /// (for the measurements) for each distance the tiles that are missing where their texels would be about a pixel's

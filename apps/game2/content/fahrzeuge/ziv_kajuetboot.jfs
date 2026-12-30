@@ -1,0 +1,88 @@
+// (Landstrich) Ein Kajütboot, 8,4 m: Rumpf, Vordeck mit Reling, Aufbau mit Fenstern in Rahmen, Steuerstand, offene Plicht mit Bank unter einer Persenning, Badeplattform,
+// Radarbügel, Fender, Anker.  Gelenk "ruder".
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let B = import("ziv_boot.jfs")
+let F = B.form({
+  L: 3.90, kb: 0.02,
+  breit: [[-1.0, 1.24], [-0.5, 1.36], [0.0, 1.38], [0.4, 1.20], [0.7, 0.76], [0.9, 0.31], [1.0, 0.03]],
+  bord: [[-1.0, 0.92], [-0.3, 0.96], [0.3, 1.10], [1.0, 1.36]],
+  kiel: [[-1.0, -0.52], [0.3, -0.62], [0.7, -0.44], [0.9, -0.10], [1.0, 0.20]],
+  bauch: [[-1.0, 0.88, 1.0, 0.44, 0.14], [0.1, 0.84, 1.0, 0.46, 0.16], [0.7, 0.55, 0.88, 0.50, 0.22], [1.0, 0.35, 0.66, 0.55, 0.28]],
+  vorn: [[-0.6, -0.12], [0.2, 0.0], [1.36, 0.42]], hinten: [[-0.5, -0.05], [0.0, 0.0], [0.95, 0.05]],
+})
+let w = "ziv_lack_weiss"
+let teile = fn(K) {
+  B.haut(K, F, {n: 28, m: 12, knicke: [0.34], glatt: 42})
+  B.spiegel(K, F, {stoff: w, dick: 0.05})
+  B.leiste(K, F, "ziv_planken", 0.94, 0.075, 0.030, {})
+  B.leiste(K, F, "ziv_chrom", 0.94, 0.018, 0.038, {bis: 0})
+  B.leiste(K, F, w, 1.0, 0.060, 0.035, {oben: true, vor: -0.03})
+  if K.nr < 2 { B.leiste(K, F, "ziv_rumpf", 0.34, 0.035, 0.022, {u1: 0.94}) }
+  // Decks: vorn und neben dem Aufbau Teak, hinten die Plicht
+  B.deck(K, F, {u0: 0.10, u1: 1.0, unter: 0.05, wolb: 0.05, stoff: "ziv_planken", n: 12, rand: 0.03})
+  B.seitendeck(K, F, -0.985, 0.12, fn(u) { return 0.96 }, {unter: 0.05, stoff: "ziv_planken", n: 12})
+  let yp = 0.42
+  T.kiste(K, "ziv_planken", -1.0, yp - 0.03, -3.72, 1.0, yp, -0.85)
+  T.kiste(K, w, 0.965, yp, -3.72, 0.995, 0.96, -0.85, {s: true})
+  T.kiste(K, w, -1.0, yp, -3.76, 1.0, 0.94, -3.72, {})
+  // ---- der Aufbau: vorn niedrig über der Schlafkajüte, dahinter das Steuerhaus mit geneigten Scheiben
+  T.aufbau(K, {stoff: w, unten: [[0.94, 0.70], [0.86, 1.35], [0.56, 2.15]], oben: [[0.84, 0.70], [0.76, 1.30], [0.46, 1.95]], y0: fn(z) { return F.bord(z) - 0.04 }, y1: fn(z) { return 1.56 - 0.06 * (z - 0.7) }, dick: 0.03, f: 0.01,
+    seite: [{z: [0.78, 1.24], y: [1.22, 1.42], r: 0.07, rahmen: "ziv_chrom"}, {z: [1.52, 1.86], y: [1.26, 1.42], r: 0.07, rahmen: "ziv_chrom"}], ohne: ["hinten"], dach: {stoff: w, ueber: 0.015, dick: 0.03, wolb: 0.05}})
+  T.aufbau(K, {stoff: w, unten: [[1.06, -0.95], [1.06, 0.55], [0.80, 0.86]], oben: [[0.93, -1.05], [0.93, 0.10], [0.70, 0.34]], y0: 0.92, y1: 2.28, dick: 0.035, f: 0.008,
+    seite: [{z: [-0.82, -0.28], y: [1.46, 2.12], r: 0.06, rahmen: "ziv_chrom"}, {z: [-0.19, 0.30], y: [1.46, 2.12], r: 0.06, rahmen: "ziv_chrom"}, {z: [0.60, 0.82], y: [1.52, 2.14], r: 0.05, rahmen: "ziv_chrom"}],
+    vorn: [{x: [0.05, 0.70], y: [1.60, 2.20], r: 0.05, rahmen: "ziv_chrom", g: "scheibe v"}, {x: [-0.70, -0.05], y: [1.60, 2.20], r: 0.05, rahmen: "ziv_chrom", g: "scheibe v"}],
+    hinten: [{x: [0.10, 0.82], y: [1.40, 2.12], r: 0.05, rahmen: "ziv_chrom"}, {x: [-0.62, -0.05], y: [1.40, 2.12], r: 0.05, rahmen: "ziv_planken"}],
+    dach: {stoff: w, ueber: 0.10, dick: 0.055, wolb: 0.06}})
+  T.kiste(K, "ziv_holz", -0.66, 0.42, -0.985, -0.01, 1.38, -0.960, {bis: 2, f: 0.006})
+  T.kiste(K, "ziv_streifen", 0.0, 1.30, -0.90, 1.066, 1.36, 0.50, {s: true, bis: 2})
+  // im Steuerhaus: Boden, Pult, Rad, Sitz
+  T.kiste(K, "ziv_planken", -1.0, 0.50, -0.92, 1.0, 0.54, 0.70, {bis: 1})
+  T.platte(K, "ziv_holz", [[0.62, 0.54], [0.62, 1.42], [0.50, 1.46], [0.18, 1.30], [0.26, 0.54]], -0.95, -0.05, {f: 0.015, bis: 1, g: "innen"})
+  T.lenkrad(K, [-0.50, 1.38, 0.10], 26.0, 0.21, {art: "alt"})
+  T.stab(K, "ziv_schwarz", [-0.50, 1.32, 0.26], [-0.50, 1.38, 0.11], 0.02, {bis: 0, g: "innen"})
+  T.uhren(K, [-0.50, 1.392, 0.345], 0.30, 0.11, 62.0)
+  T.sitz(K, -0.50, 1.02, -0.45, 0.50, 0.50, 6.0, 0.56, {mat: "ziv_leder", mitte: "ziv_leder", kopf: false})
+  T.kiste(K, "ziv_sitz", 0.30, 0.54, -0.86, 0.95, 0.98, 0.50, {bis: 1, f: 0.03, g: "innen"})
+  // ---- Plicht: Bank, Tisch, Persenning auf Bügeln
+  T.kiste(K, w, -0.96, yp, -3.70, 0.96, 0.78, -3.20, {f: 0.02})
+  for x in [-0.63, 0.0, 0.63] { T.kiste(K, "ziv_beige", x - 0.305, 0.78, -3.70, x + 0.305, 0.88, -3.18, {f: 0.035, fn: 2}); T.kiste(K, "ziv_beige", x - 0.305, 0.88, -3.74, x + 0.305, 1.18, -3.64, {f: 0.03, fn: 2, rx: -6.0}) }
+  T.stab(K, "ziv_chrom", [0.25, yp, -2.35], [0.25, 1.02, -2.35], 0.03, {bis: 1})
+  T.kiste(K, "ziv_holz", -0.12, 1.02, -2.72, 0.62, 1.05, -1.98, {f: 0.012})
+  let bug = [[-1.10, 2.26], [-1.70, 2.36], [-2.60, 2.34], [-3.35, 2.08]]
+  let H = import("ziv_haut.jfs")
+  let ph = T.kurve([[-3.35, 2.10], [-2.60, 2.33], [-1.70, 2.37], [-1.05, 2.32]])
+  let tp = H.netz(fn(u, v) { let c = math.abs(v); let y = ph(u) - (c > 0.72 ? 0.0 : 0.0) - 0.38 * c * c * c * c * c; return [v * 1.10, y, u] }, T.stellen(-3.35, -1.05, [10, 6, 3, 2, 1][K.nr]), [-1.0, -0.94, -0.84, -0.6, -0.25, 0.25, 0.6, 0.84, 0.94, 1.0], [0, 0, -2.2], 50)
+  T.zu(K, "ziv_tuch", tp)
+  T.zu(K, "ziv_tuch", tp.flip().move(0, -0.004, 0))
+  for q in [[-1.70, -2.10], [-2.60, -2.30], [-3.33, -2.60]] { let y = ph(q[0]) - 0.035; T.rohr(K, "ziv_chrom", [[1.10, 0.94, q[1]], [1.07, y - 0.40, q[0]], [0.90, y - 0.08, q[0]], [0.0, y, q[0]], [-0.90, y - 0.08, q[0]], [-1.07, y - 0.40, q[0]], [-1.10, 0.94, q[1]]], 0.012, {rund: 0.12, bis: 1}) }
+  // ---- Radarbügel, Antennen, Leuchten, Horn
+  T.rohr(K, w, [[0.86, 2.26, -0.92], [0.80, 2.62, -1.05], [-0.80, 2.62, -1.05], [-0.86, 2.26, -0.92]], 0.035, {rund: 0.12})
+  T.drehung(K, w, [[0.0, 0.0], [0.19, 0.01], [0.21, 0.06], [0.20, 0.13], [0.14, 0.17], [0.0, 0.18]], "y", [0.0, 2.655, -1.05], {})
+  T.stab(K, w, [0.55, 2.62, -1.05], [0.62, 4.1, -1.35], 0.009, {r2: 0.003, bis: 1, wichtig: 2.0})
+  T.stab(K, w, [-0.55, 2.64, -1.05], [-0.55, 3.05, -1.05], 0.012, {bis: 1})
+  T.drehung(K, "ziv_klarglas", [[0.028, 0.0], [0.028, 0.05], [0.0, 0.06]], "y", [-0.55, 3.05, -1.05], {bis: 0})
+  T.drehung(K, "ziv_chrom", [[0.0, -0.12], [0.02, -0.12], [0.02, 0.05], [0.055, 0.15], [0.05, 0.15], [0.0, 0.05]], "z", [0.35, 2.42, 0.20], {bis: 0})
+  T.leuchte(K, "abblend", -0.35, 2.45, 0.22, 0.16, 0.16, {rund: true})
+  for s in [[1.0, "ziv_rot"], [-1.0, "ziv_gruen"]] { T.kiste(K, s[1], s[0] * 0.965 - 0.02, 2.16, 0.02, s[0] * 0.965 + 0.02, 2.22, 0.10, {f: 0.008, bis: 0}); T.kiste(K, "ziv_schwarz", s[0] * 0.94 - 0.012, 2.14, -0.02, s[0] * 0.94 + 0.012, 2.24, 0.12, {bis: 0}) }
+  for x in [0.36, -0.36] { T.stab(K, "ziv_schwarz", [x, 1.62, 0.79], [x + 0.10, 2.06, 0.53], 0.007, {bis: 0}) }
+  // ---- Reling, Anker, Klampen, Plattform, Leiter
+  let p = [vec(1.06, 0.98, 0.95)] + [vec(math.max(F.P(u, 1.0)[0] - 0.07, 0.0), F.s(u) - 0.01, F.P(u, 1.0)[2] - (u > 0.95 ? 0.10 : 0.0)) for u in [0.42, 0.60, 0.78, 0.92]]
+  for h in [[0.30, 0.008], [0.62, 0.0145]] { T.rohr(K, "ziv_chrom", [vec(q.x, q.y + h[0], q.z) for q in p] + [vec(0, 1.36 + h[0], 4.12)], h[1], {s: true, bis: h[0] > 0.5 ? 2 : 1, wichtig: 1.6}) }
+  for q in p { T.stab(K, "ziv_chrom", q, q + vec(0, 0.62, 0), 0.012, {s: true, bis: 1}) }
+  T.stab(K, "ziv_chrom", [0.0, 1.36, 4.12], [0.0, 1.98, 4.12], 0.012, {bis: 1})
+  B.anker(K, [0.0, 1.38, 4.32], 0.55)
+  T.drehung(K, "ziv_blech", [[0.0, -0.09], [0.07, -0.09], [0.045, -0.05], [0.045, 0.05], [0.07, 0.09], [0.0, 0.09]], "x", [0.0, 1.42, 3.62], {bis: 1})
+  T.kiste(K, "ziv_blech", -0.16, 1.32, 3.50, 0.06, 1.40, 3.76, {f: 0.015, bis: 1})
+  for z in [-3.35, 0.35] { B.klampe(K, F.x(z, F.bord(z) - 0.03) - 0.09, F.bord(z) - 0.05, z, 0.0, 0.11) }
+  B.klampe(K, 0.30, 1.26, 3.05, 10.0, 0.11)
+  T.kiste(K, "ziv_planken", -1.05, 0.10, -4.20, 1.05, 0.15, -3.86, {f: 0.015})
+  for x in [-0.75, 0.75] { T.balken(K, "ziv_blech", [x, 0.12, -4.05], [x, -0.18, -3.86], 0.04, 0.04, {bis: 1}) }
+  for q in [-2.9, -0.4, 1.7] { B.fender(K, F, q, 0.10, 0.55, {tief: 0.06}) }
+  B.rettungsring(K, 0.33, fn(m) { return m.rotate_y(90).move(1.05, 1.24, -1.35) })
+  T.taurolle(K, [0.42, 1.24, 2.55], 0.15, 0.018, 4)
+  K["gruppe"] = "gelenk ruder"
+  T.platte(K, "ziv_rumpf", [[-3.95, 0.0], [-3.72, 0.0], [-3.70, -0.58], [-4.00, -0.60]], -0.02, 0.02, {bis: 1, f: 0.01})
+  K["gruppe"] = "karosse"
+}
+G.bauen({L: 4.25, B: 1.42, H: 2.75, gross: 4.4, teile: teile, masse: B.masse({l: 4.25, b: 1.42, tief: 0.62, deck: 0.95, dach: 2.60, rad: [[-0.50, 1.38, 0.10], 26.0, 0.21], uhr: [-0.50, 1.392, 0.345], uw: 62, sitz: [-0.50, 1.02, -0.45], auge: [-0.50, 1.80, -0.38], mit: [[0.55, 1.02, -0.45]], aus: [0.9, -2.0], kmh: 24, ruder: [-3.80, 0.0], module: [["motor", [-0.5, -0.1, -2.6], [0.5, 0.5, -1.4]], ["tank", [-0.9, 0.0, -3.4], [0.9, 0.4, -2.8]]]})}, "Kajütboot")

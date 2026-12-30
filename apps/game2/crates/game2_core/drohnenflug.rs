@@ -499,7 +499,7 @@ fn grund(k: &Karte, x: f64, z: f64) -> f64 {
 /// so high something stands over the ground there: the crowns of a wood, a region's houses
 fn darueber(k: &Karte, x: f64, z: f64) -> f64 {
     match k.gelaende.land.filter(|_| !crate::land_boden::auf_karte(x, z)) {
-        Some(l) => l.0.kronen(x as f32, z as f32).max(l.0.dach(x as f32, z as f32)) as f64 * 1.2,
+        Some(l) => l.0.kronen(x as f32, z as f32).max(k.land_boden.as_ref().map_or_else(|| l.0.dach(x as f32, z as f32), |b| b.dach(x as f32, z as f32))) as f64 * 1.2,
         None if crate::munster::wald(x, z) > 0.2 => 17.0,
         None => 0.0,
     }
@@ -1017,7 +1017,7 @@ impl Spiel {
     /// the ground or what stands on it in the middle of its picture (a region's land too, where no body is the ground)
     fn drohne_sieht(&self, o: Vec3, d: Vec3) -> Option<Vec3> {
         let h = self.sim.world().ray_cast(o, d, 5000.0, &Filter::mask(crate::welt::EBENE_WELT)).map(|(_, h)| (h.t, h.point));
-        let land = self.karte.as_ref().and_then(|k| k.gelaende.land).and_then(|l| crate::land_boden::strahl(l, o, d, h.map_or(5000.0, |h| 0.99 * h.0)));
+        let land = self.karte.as_ref().and_then(|k| k.land_boden.as_ref()).and_then(|b| b.strahl(o, d, h.map_or(5000.0, |h| 0.99 * h.0)));
         land.map(|x| o + d * x.0).or(h.map(|h| h.1))
     }
 

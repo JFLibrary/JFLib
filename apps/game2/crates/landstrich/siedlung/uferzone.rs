@@ -327,7 +327,9 @@ fn strecke(bau: &mut Bau, l: &[Stelle], art: Art, baum: Baumart, gross: bool) {
         Art::Wiese => {
             baender(bau, l, 0.6, 200.0, Grund::Wiese);
             let b = bau.z(3.5, 6.5).min(0.6 * tief);
-            baender(bau, l, b, b + 2.2, Grund::Kies);
+            // (a way like any other: its ends go on to the next street, wege/fusswege.rs)
+            let weg: Vec<P> = l.iter().map(|s| s.am((b + 1.1).min(s.breit() - 0.3).max(1.4))).collect();
+            super::anlagen::weg_in(bau, &duenn(&weg, 0.15), 1.1, Belag::Kies);
             for (i, (q, n, _)) in reihe(l, b + 3.0, 8.0, 26.0).into_iter().enumerate() {
                 bau.ding(q, n, if i % 4 == 3 { Dingart::Picknicktisch } else { Dingart::Bank });
             }

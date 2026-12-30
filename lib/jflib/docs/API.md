@@ -23686,6 +23686,13 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   not have, one that instances of a scene use (Scene::remove them first; a dropped scene uses nothing) and one that
   another mesh takes as a detail level (set_lods of that one first).  Its own detail levels go with it.  A scene
   prepared before the removal does not record (Invalid): it prepares again
+- **`fn blank_indices(&mut self, mesh: MeshId, first: u32, count: u32) -> Result<()>`**
+  (game 2, the region: a building that was hit leaves the mesh of its hundred metres) `count` of a mesh's indices from its `first` one on
+  name its first vertex from the next frame recorded on: their triangles are gone from every view, colour, depth and shadows, the others
+  and the mesh's bounds stay as they are.  Frames recorded before still draw them.  Nothing brings them back but a new mesh.  A mesh's
+  detail levels (add_mesh_level, set_lods) and whatever stands for it in the distance have indices of their own: each its own call.
+  Whole triangles; of a mesh with 16-bit indices (MeshInfo::wide false) an even place and an even count, but for the last ones of it: a
+  part that is to go one day begins at a multiple of 6.  Invalid for a mesh the renderer does not have, for what lies outside of it
 - **`fn mesh_count(&self) -> u32`**
   (G7f) live meshes
 - **`fn reserve_meshes(&mut self, vertices: u32, indices16: u32, indices32: u32) -> Result<()>`**

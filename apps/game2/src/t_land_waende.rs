@@ -270,7 +270,8 @@ fn strassen(c: &mut Ctx, land: Land, korb: &Korb) {
     b.0.zeigen(c, "Baum im Weg:");
     // (a handful of rays among twenty millions: a bridge's end in a junction beside it, a boulder at a drive; before the net was one there were 85 000)
     c.check(a.0.zahl(|n| n.starts_with("Fahrbahn")) as u64 <= a.1 / 180_000, || format!("an {} Stellen steht ein Körper auf einer Fahrbahn", a.0.zahl(|n| n.starts_with("Fahrbahn"))));
-    c.check(a.0.zahl(|n| n.starts_with("Gehweg")) as u64 <= a.1 / 500_000, || format!("an {} Stellen steht ein Körper auf einem Gehweg", a.0.zahl(|n| n.starts_with("Gehweg"))));
+    // (the loading ramps of storehouses at a quay reach over the pavement, in the picture too)
+    c.check(a.0.zahl(|n| n.starts_with("Gehweg") && !n.ends_with(", Hafenspeicher")) as u64 <= a.1 / 500_000, || format!("an {} Stellen steht ein Körper auf einem Gehweg", a.0.zahl(|n| n.starts_with("Gehweg"))));
     c.check(a.0.zahl(|n| n.starts_with("der Boden")) as u64 <= a.1 / 300_000, || format!("an {} Stellen kommt der Boden durch eine Straße", a.0.zahl(|n| n.starts_with("der Boden"))));
     c.check(a.0.zahl(|n| n.starts_with("eine Stufe")) as u64 <= a.1 / 800_000, || format!("an {} Stellen hat eine Straße eine Stufe", a.0.zahl(|n| n.starts_with("eine Stufe"))));
     c.check(b.0 .0.is_empty(), || format!("{} Bäume stehen auf Wegen", b.0.zahl(|_| true)));
@@ -394,8 +395,12 @@ fn bilder(c: &mut Ctx, land: Land, korb: &Korb) {
     a.1.zeigen(c, "Bild ohne Wand:");
     // (cars and other things are no part of these meshes: t_land_haus.rs holds their models against their bodies; a bridge's rail is bars, its body a
     // wall as high: most rays pass between them)
-    let dinge: Vec<String> = haeuser::modelle::DINGE.iter().map(|d| format!("{d:?}")).collect();
-    let teil = a.0.zahl(|n| !dinge.iter().any(|d| d == n) && !n.starts_with("Brücke")) as f64 / (a.2 as f64).max(1.0);
+    // (lorries and buses are cars as well: ../autos, not in that list)
+    let dinge: Vec<String> = haeuser::modelle::DINGE.iter().chain(&[landstrich::typen::Dingart::Lastwagen, landstrich::typen::Dingart::Bus]).map(|d| format!("{d:?}")).collect();
+    let teil = a.0.zahl(|n| !dinge.iter().any(|d| d == n) && !n.starts_with("Brücke") && !n.ends_with("(Ruine)")) as f64 / (a.2 as f64).max(1.0);
+    // (a ruin's walls are whole to its body, the holes of its windows too: counted by themselves)
+    let ruinen = a.0.zahl(|n| n.ends_with("(Ruine)")) as f64 / (a.2 as f64).max(1.0);
+    c.check(ruinen < 0.001, || format!("{:.2} % der Strahlen treffen eine Ruine, wo man keine Wand sieht", 100.0 * ruinen));
     c.check(teil < 0.001, || format!("{:.2} % der Strahlen treffen eine Wand, die man nicht sieht", 100.0 * teil));
 }
 

@@ -37,16 +37,22 @@ use physics::{Quat, Vec3};
 use crate::Ctx;
 
 pub fn run(c: &mut Ctx) {
-    // ---- the parts of --check: every group in exactly one, or some of its pieces in one and all but these in another; every part with its script
+    // ---- the parts of --check: every group in exactly one, or some of its pieces in each of several and all but these in one more; every part with its script
     for g in crate::ALL {
         let mut da: Vec<&str> = crate::TEILE.iter().flat_map(|t| t.2).filter_map(|x| if x == g { Some("") } else { x.strip_prefix(g)?.strip_prefix(':') }).collect();
         da.sort();
         let ganz = match da[..] {
             [alles] => alles.is_empty(),
-            [ohne, nur] => ohne.strip_prefix('-').is_some_and(|o| !o.is_empty() && o == nur),
-            _ => false,
+            [] => false,
+            // ("-" sorts before every name)
+            [ohne, ref nur @ ..] => ohne.strip_prefix('-').is_some_and(|o| {
+                let (mut a, mut b): (Vec<&str>, Vec<&str>) = (o.split(',').collect(), nur.iter().flat_map(|n| n.split(',')).collect());
+                a.sort_unstable();
+                b.sort_unstable();
+                !o.is_empty() && a == b
+            }),
         };
-        c.check(ganz, || format!("die Testgruppe {g} steht in TEILE (main.rs) als {da:?}: sie gehört ganz in einen Teil, oder :A,B in einen und :-A,B in einen anderen"));
+        c.check(ganz, || format!("die Testgruppe {g} steht in TEILE (main.rs) als {da:?}: sie gehört ganz in einen Teil, oder :A,B in einen, :C in einen zweiten ... und :-A,B,C in einen letzten"));
     }
     for (name, skript, gruppen) in crate::TEILE {
         c.check(skript.starts_with(&format!("#!args --check --teil {name}\n")) || skript.starts_with(&format!("#!args --check --teil {name}\r\n")), || format!("das Skript des Teils {name} ruft ihn nicht auf"));

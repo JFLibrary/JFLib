@@ -13,26 +13,33 @@ use render3d::{Instance, InstanceId, Lod, MaterialId, MeshId, Renderer, Scene, T
 use crate::fuhrpark::transform;
 use rt::sync::SpinLock;
 
-use super::{baeume, dinge};
+use super::{baeume, dinge, wrack};
 use crate::bild_land::autos;
 use crate::bild_land::baeume::{Baeume, Tafel, Wahl};
 use crate::bild_land::{netz_hin, Stoff};
+use crate::bild_weite::Netz;
 
 pub const DINGE: [Dingart; ARTEN] = {
     use Dingart::*;
     [Laterne, Bank, Brunnen, Denkmal, Schild, Ortsschild, Haltestelle, Litfasssaeule, Telefonzelle, Muelleimer, Container, Fahnenmast, Auto, Lieferwagen, Traktor, Anhaenger, Bagger, Gabelstapler, Boot, Strohballen, Holzstapel, Palettenstapel, Fass, Rohre, Kabeltrommel, Muellcontainer, Strommast, Leitungsmast, Oberleitungsmast, Signal, Prellbock,
         Schranke, Gueterwagen, Kesselwagen, Flachwagen, Lokomotive, Marktstand, Sonnenschirm, Grabstein, Wegkreuz, Bildstock, Hochsitz, Futterkrippe, Picknicktisch, Wegweiser, Felsblock, Panzersperre, Sandsaecke, Wachhaus, Zielscheibe,
         Muelltonnen, Waescheleine, Waeschespinne, Gartenmoebel, Schaukel, Rutsche, Sandkasten, Klettergeruest, Trampolin, Tischtennis, Kompost, Gewaechshaus, Hochbeet, Teppichstange, Misthaufen, Schuettgut, Fahrraeder, Stromkasten, Briefkasten,
-        Hydrant, Poller, Kiosk, Blumenkuebel, Zapfsaeule, Einkaufswagen, Schuttmulde, Baukran, Baustoffe, Wohnwagen, Zelt, Steg]
+        Hydrant, Poller, Kiosk, Blumenkuebel, Zapfsaeule, Einkaufswagen, Schuttmulde, Baukran, Baustoffe, Wohnwagen, Zelt, Steg,
+        Bauwagen, Toilettenhaus, Steinpalette, Baustahl, Schalholz, Sandhaufen, Erdhaufen, Bauschild,
+        Rundbecken, Belebung, Absetzbecken, Sandfang, Faulturm, Gasblase, Rohrleitung, Umspanner, Schaltfeld, Schwimmbecken, Planschbecken, Sprungturm, Wasserrutsche, Fussbecken, Liegen, Haufen, Schuettbox, Schrotthaufen,
+        Wagenbox, Parkschranke, Parkautomat, Tafel, Ladesaeule, Gitterboxen, Reifenstapel, Wrackstapel, Stahllager, Betonteile, Ballen, Kleintank, Buerocontainer, Foerderband, Siebanlage, Lichtmast, Containerstapel, Schiffspoller,
+        Zapfinsel, Preistafel, Trainerbank, Spielstand, Bandbruecke, Pflanztisch, Folientunnel, Grab, Kuehlaggregat, Loeschteich, Uebungsturm, Auslauf]
 };
-const ARTEN: usize = 81;
-/// the cars' kinds (../autos) come after the things'
-pub const AUTO: u8 = 81;
+const ARTEN: usize = 137;
+/// the things' numbers come first, then the trees' kinds, then the cars' (../autos)
+pub const BAUM: u8 = 160;
+pub const AUTO: u8 = 190;
+const _: () = assert!(ARTEN <= BAUM as usize && BAUM as usize + baeume::ARTEN.len() <= AUTO as usize && AUTO as usize + Wagenart::ZAHL <= 256, "things, trees and cars share one byte");
 
 /// where one stands
 #[derive(Clone, Copy, Debug)]
 pub struct Stelle {
-    /// a thing (its kind, its variant), a car (AUTO + its kind, its colour) or a tree (100 + its kind, 0)
+    /// a thing (its kind, its variant), a car (AUTO + its kind, its colour) or a tree (BAUM + its kind, 0)
     pub was: (u8, u8),
     /// about its square's middle
     pub ort: [f32; 3],
@@ -45,18 +52,31 @@ pub struct Stelle {
     pub nr: (i32, i32),
 }
 
+impl Stelle {
+    pub fn ist_baum(&self) -> bool {
+        (BAUM..AUTO).contains(&self.was.0)
+    }
+}
+
 /// what happened to one: it stands; a tree lies this way, since when (s); a thing was run over
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Zustand {
     Steht,
     Gefallen([f64; 2], f64),
     Platt,
+    /// not there: something else stands for it (a tree without its crown: ../stuempfe.rs)
+    Fort,
 }
 
 type Teile = Vec<(MeshId, Stoff)>;
+/// a model's parts broken, what stands for each from afar
+type Wrack = Vec<(Netz, Option<Netz>)>;
 
 pub struct Modelle {
     dinge: Vec<Vec<Teile>>,
+    /// what is left of them, part by part (wrack.rs; empty: nothing breaks it); how far they reach from their foot: across, along, up
+    wracks: Vec<Vec<Vec<MeshId>>>,
+    weit: Vec<Vec<[f32; 3]>>,
     pub autos: autos::Netze,
     /// (a kind of car that is not baked: the plain one of dinge.rs)
     ersatz: Vec<Teile>,
@@ -82,7 +102,11 @@ impl Modelle {
         // ---- all of them worked out beside each other
         let ding = SpinLock::new(Vec::new());
         let _ = plat::parallel_for(ARTEN, &|n, _| {
-            let v: Vec<dinge::Modell> = (0..dinge::zahl(DINGE[n])).map(|v| dinge::modell(DINGE[n], v)).collect();
+            let v: Vec<(dinge::Modell, Wrack)> = (0..dinge::zahl(DINGE[n])).map(|v| {
+                let m = dinge::modell(DINGE[n], v);
+                let w = if game2_core::land_boden::zerbricht(DINGE[n]) { wrack::brechen(&m.nah, (n as u32) << 8 ^ v as u32).into_iter().map(|w| { let g = (m.wechsel > 0.0).then(|| wrack::grob(&w.1)); (w.1, g) }).collect() } else { Vec::new() };
+                (m, w)
+            }).collect();
             ding.lock().push((n, v));
         });
         let mut ding = core::mem::take(&mut *ding.lock());
@@ -90,10 +114,25 @@ impl Modelle {
         let ordner = crate::arg("--zivil").or_else(crate::welt::munster);
         let autos = autos::Netze::neu(r, ordner.as_deref())?;
         crate::out(&alloc::format!("  Autos: {}\n", autos.stand()));
-        let mut out = Modelle { dinge: Vec::new(), autos, ersatz: Vec::new(), stufen: Vec::new(), baeume: waldbaeume, dreiecke: 0 };
+        let mut out = Modelle { dinge: Vec::new(), wracks: Vec::new(), weit: Vec::new(), autos, ersatz: Vec::new(), stufen: Vec::new(), baeume: waldbaeume, dreiecke: 0 };
         for (_, varianten) in ding {
-            let mut v = Vec::new();
-            for m in varianten {
+            let (mut v, mut wracks, mut weit) = (Vec::new(), Vec::new(), Vec::new());
+            for (m, w) in varianten {
+                let mut rest = Vec::new();
+                for (netz, grob) in &w {
+                    out.dreiecke += netz.3.len() / 3;
+                    let mesh = netz_hin(r, netz)?;
+                    let k = (radius(&netz.0) / w.iter().map(|w| radius(&w.0.0)).fold(1e-3, f32::max)).min(1.0);
+                    let mut l = Vec::new();
+                    if let Some(g) = grob.as_ref().filter(|g| !g.3.is_empty() && g.3.len() < netz.3.len()) {
+                        l.push((Some(netz_hin(r, g)?), m.wechsel * k));
+                    }
+                    l.push((None, m.weg * k));
+                    stufen(r, mesh, &l)?;
+                    rest.push(mesh);
+                }
+                wracks.push(rest);
+                weit.push(m.nah.iter().flat_map(|n| &n.1.0).fold([0.0f32; 3], |a, p| [a[0].max(p[0].abs()), a[1].max(p[2].abs()), a[2].max(p[1])]));
                 let mut t = Teile::new();
                 // (a coarse one has fewer parts: each belongs to one of the same material, the rest ends where it begins)
                 let mut fern: Vec<(Stoff, Option<MeshId>)> = Vec::new();
@@ -123,18 +162,34 @@ impl Modelle {
                 v.push(t);
             }
             out.dinge.push(v);
+            out.wracks.push(wracks);
+            out.weit.push(weit);
         }
         for a in Wagenart::ALLE {
             use Wagenart::*;
             let (ding, v) = match a {
-                Kleinwagen | Kompakt | Motorrad => (Dingart::Auto, 1),
-                Limousine => (Dingart::Auto, 0),
-                Kombi | Gelaendewagen | Van | Pickup => (Dingart::Auto, 2),
+                Kleinwagen | Kompakt | Motorrad | Sportwagen | Oldtimer => (Dingart::Auto, 1),
+                Limousine | Taxi => (Dingart::Auto, 0),
+                Kombi | Gelaendewagen | Van | Pickup | Streifenwagen | Hochdach => (Dingart::Auto, 2),
                 Lieferwagen | Kastenwagen | Koffer | Pritsche | Stadtbus | Reisebus => (Dingart::Lieferwagen, 0),
                 Traktor => (Dingart::Traktor, 0),
                 Bagger => (Dingart::Bagger, 0),
                 Wohnwagen => (Dingart::Wohnwagen, 0),
-                Anhaenger => (Dingart::Anhaenger, 0),
+                Anhaenger | Ladewagen | Pflug | Egge => (Dingart::Anhaenger, 0),
+                Gabelstapler => (Dingart::Gabelstapler, 0),
+                Radlader | Raupe | Walze | Radbagger | Maehdrescher => (Dingart::Bagger, 0),
+                Kipper | Muellwagen | Fahrmischer | Tankwagen | Kuehlwagen | Feuerwehr | Rettungswagen | Autokran | Sattelzug | Wohnmobil => (Dingart::Lieferwagen, 0),
+                Container => (Dingart::Container, 0),
+                Mulde => (Dingart::Schuttmulde, 0),
+                Fahrraeder => (Dingart::Fahrraeder, 0),
+                Lok => (Dingart::Lokomotive, 0),
+                Gueterwagen => (Dingart::Gueterwagen, 0),
+                Offenwagen => (Dingart::Gueterwagen, 2),
+                Kesselwagen => (Dingart::Kesselwagen, 0),
+                Flachwagen => (Dingart::Flachwagen, 0),
+                Ruderboot => (Dingart::Boot, 1),
+                Motorboot | Segelboot | Kajuetboot => (Dingart::Boot, 0),
+                Ausflugsschiff | Fischkutter | Hausboot | Frachtkahn | Faehre => (Dingart::Boot, 2),
             };
             let t = out.dinge[dingnummer(ding) as usize][v].clone();
             out.ersatz.push(t);
@@ -161,7 +216,7 @@ impl Modelle {
 
     /// a tree: which of the woods' models stands for it
     fn baum(&self, st: &Stelle) -> Option<Wahl> {
-        let art = *baeume::ARTEN.get((st.was.0 as usize).checked_sub(100)?)?;
+        let art = *baeume::ARTEN.get((st.was.0 as usize).checked_sub(BAUM as usize)?)?;
         let hoch = st.gross * baeume::gestalt(art).hoch;
         Some(baumwahl(&self.baeume.tafel, art, hoch, st.nr))
     }
@@ -180,7 +235,55 @@ impl Modelle {
         if let Some(w) = self.baum(&st) {
             st.gross = w.gross;
         }
+        if let Some(w) = self.weit.get(st.was.0 as usize).and_then(|w| w.get(st.was.1 as usize)).filter(|_| st.dreh.is_none() && !st.ist_baum()) {
+            match z {
+                // (what is broad does not fall into the ground: it lies on its side.  A mast's arm bends)
+                Zustand::Gefallen(hin, t) if w[2] < 3.4 => {
+                    let (a, b) = ((hin[0] * st.hin.1 as f64 - hin[1] * st.hin.0 as f64).abs() as f32, (hin[0] * st.hin.0 as f64 + hin[1] * st.hin.1 as f64).abs() as f32);
+                    st.ort[1] += st.gross * (a * w[0] + b * w[1]) * physics::math::clamp(t / 1.5, 0.0, 1.0) as f32;
+                }
+                // (its pieces lie another way each time)
+                Zustand::Platt if self.wrack(&st).is_some() => {
+                    let d = core::f32::consts::TAU * super::form::wuerfel(st.nr.0 as u32, st.nr.1 as u32 ^ 0x3A7) * if w[0].max(w[1]) > 1.6 { 0.06 } else { 1.0 };
+                    let (s, c) = (landstrich::math::sin(d), landstrich::math::cos(d));
+                    st.hin = (st.hin.0 * c - st.hin.1 * s, st.hin.0 * s + st.hin.1 * c);
+                    return lage(um, &st, Zustand::Steht);
+                }
+                _ => {}
+            }
+        }
         lage(um, &st, z)
+    }
+
+    fn wrack(&self, st: &Stelle) -> Option<&Vec<MeshId>> {
+        self.wracks.get(st.was.0 as usize)?.get(st.was.1 as usize).filter(|w| !w.is_empty())
+    }
+
+    /// which mesh its part `k` has then (None: always the same one)
+    pub fn netz(&self, st: &Stelle, k: usize, z: Zustand) -> Option<MeshId> {
+        let w = self.wrack(st)?;
+        if z == Zustand::Platt { w.get(k).copied() } else { self.teile(st).get(k).map(|t| t.0) }
+    }
+
+    /// which of them are boats, the first instance of each
+    pub fn boote(&self, st: &[Stelle]) -> Vec<(usize, usize)> {
+        let mut out = Vec::new();
+        let mut vor = 0;
+        for (n, t) in st.iter().enumerate() {
+            if auto(t).is_some_and(|a| game2_core::autos::Wagenart::ALLE[a].mass().tief > 0.0) {
+                out.push((n, vor));
+            }
+            vor += self.zahl(t);
+        }
+        out
+    }
+
+    /// where a boat is just now
+    pub fn schaukeln(&self, um: [f64; 2], st: &Stelle, t: f64) -> Transform {
+        let ort = Vec3::new(um[0] + st.ort[0] as f64, st.ort[1] as f64, um[1] + st.ort[2] as f64);
+        let lang = auto(st).map_or(4.0, |a| game2_core::autos::Wagenart::ALLE[a].mass().halb[2]);
+        let (p, q) = autos::taue::schaukeln(ort, Quat::from_f32(st.dreh.unwrap_or([0.0, 0.0, 0.0, 1.0])), lang, t);
+        transform(&Iso::new(p, q), [st.gross; 3])
     }
 
     pub fn setzen(&self, s: &mut Scene, stoffe: &[Vec<MaterialId>], um: [f64; 2], st: &Stelle, z: Zustand, ids: &mut Vec<InstanceId>) -> gpu::Result<()> {
@@ -200,7 +303,8 @@ impl Modelle {
         if let Some(w) = self.baum(st) {
             return self.baeume.nah(s, &w, true, &transform, ids);
         }
-        for &(mesh, stoff) in self.teile(st) {
+        for (k, &(mesh, stoff)) in self.teile(st).iter().enumerate() {
+            let mesh = self.netz(st, k, z).unwrap_or(mesh);
             ids.push(s.add(Instance { mesh, material: stoffe[stoff.0 as usize][stoff.1 as usize], transform })?);
         }
         Ok(())
@@ -209,10 +313,13 @@ impl Modelle {
 
 /// which kind of car one is
 fn auto(st: &Stelle) -> Option<usize> {
-    (AUTO..100).contains(&st.was.0).then(|| (st.was.0 - AUTO) as usize)
+    st.was.0.checked_sub(AUTO).map(|n| n as usize)
 }
 
 pub fn lage(um: [f64; 2], st: &Stelle, z: Zustand) -> Transform {
+    if z == Zustand::Fort {
+        return autos::FORT;
+    }
     let ort = Vec3::new(um[0] + st.ort[0] as f64, st.ort[1] as f64, um[1] + st.ort[2] as f64);
     if let Some(q) = st.dreh {
         // (one that was touched is no longer here: ../autos has it)
@@ -231,6 +338,7 @@ pub fn lage(um: [f64; 2], st: &Stelle, z: Zustand) -> Transform {
         }
         // (pressed flat, a little broader)
         Zustand::Platt => transform(&Iso::new(ort, steht), [1.08 * st.gross, 0.24 * st.gross, 1.04 * st.gross]),
+        Zustand::Fort => autos::FORT,
     }
 }
 

@@ -16,7 +16,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use game::View;
-use game2_core::bauart::{Antrieb, Bewegung, Gruppe, Teil};
+use game2_core::bauart::{Antrieb, Art, Bewegung, Gruppe, Teil};
 use game2_core::beschuss::Ausgang;
 use game2_core::jet::{NACHBRENNER, VOLL};
 use game2_core::munster::{BAHN_X, BAHN_Z};
@@ -206,8 +206,17 @@ impl Ecken {
             let l: Vec<Griff> = blatt.kurz.iter().filter(|g| !u.pad || !g.pad.is_empty()).cloned().collect();
             (jetzt - *seit < ERKLAERT && oft <= OFT && !l.is_empty()).then_some(l)
         };
+        // (in a civil vehicle's seat its gauges stand at the bottom in the middle: the keys go to the corner on the right, where such a one has nothing)
+        let rechts = heil.is_some_and(|(p, platz)| platz == Platz::Fahrer && p.zivil.is_some() && !p.arbeitet);
         let hoch = match benutzen.or_else(|| hier().or(rat).or_else(neu).map(|g| (g, None))) {
-            Some((g, name)) => hinweis(h, &g, name.as_deref()),
+            Some((g, name)) => hinweis(h, &g, name.as_deref(), rechts),
+            None if rechts => {
+                let g = [Griff::neu("Tab", "", "Tasten")];
+                let f = Schrift::neu(16.0, HELL).rand();
+                let b = h.griffe_breit(&g, f);
+                h.griffe(m.w - m.rand() - b, m.h - m.rand() - 4.0, &g, f, None);
+                34.0
+            }
             None => {
                 let g = [Griff::neu("Tab", "", "Tasten")];
                 let f = Schrift::neu(16.0, HELL).rand();
@@ -224,16 +233,23 @@ impl Ecken {
         let eigen = p.map(|p| t(p.bau.art.name()));
         if let Some(z) = u.meldung.as_ref().filter(|z| eigen.as_ref() != Some(*z)) {
             let f = Schrift::neu(19.0, HELL);
-            let zeilen = h.umbruch(z, unten_breit(&m), f);
-            let b = zeilen.iter().map(|z| h.breit(z, f)).fold(0.0, f64::max) + 40.0;
+            // (each line of the message is a text of its own, for a reader too: which of them, the line itself)
+            let mut zeilen: Vec<(usize, String)> = Vec::new();
+            for (n, s) in z.split('\n').enumerate() {
+                zeilen.extend(h.umbruch(s, unten_breit(&m, rechts), f).into_iter().map(|x| (n, x)));
+            }
+            let b = zeilen.iter().map(|z| h.breit(&z.1, f)).fold(0.0, f64::max) + 40.0;
             let hoch_m = 16.0 + 25.0 * zeilen.len() as f64;
-            let (x, y) = (0.5 * (m.w - b), m.h - m.rand() - hoch - 8.0 - hoch_m);
+            let (x, y) = (unten_ab(&m, b, rechts), m.h - m.rand() - hoch - 8.0 - hoch_m);
             h.platte(x, y, b, hoch_m, OL | UR, 0.8);
             for (i, z) in zeilen.iter().enumerate() {
-                h.stumm(0.5 * m.w, y + 27.0 + 25.0 * i as f64, z, f.mitte());
+                h.stumm(x + 0.5 * b, y + 27.0 + 25.0 * i as f64, &z.1, f.mitte());
             }
-            let feld = [h.px(x), h.px(y), h.px(b), h.px(hoch_m)];
-            h.sage(feld, z);
+            for (n, s) in z.split('\n').enumerate() {
+                let (ab, zahl) = (zeilen.iter().filter(|z| z.0 < n).count(), zeilen.iter().filter(|z| z.0 == n).count());
+                let feld = [h.px(x), h.px(y + 8.0 + 25.0 * ab as f64), h.px(b), h.px(25.0 * zahl as f64)];
+                h.sage(feld, s);
+            }
         }
     }
 
@@ -291,9 +307,14 @@ impl Ecken {
     }
 }
 
-/// how wide something at the bottom may be between the two corners
-fn unten_breit(m: &Masz) -> f64 {
-    m.w - 2.0 * (m.rand() + if m.klein { 336.0 } else { 372.0 }) - 80.0
+/// how wide something at the bottom may be between the two corners; `rechts`: in the one on the right, beside a car's gauges
+fn unten_breit(m: &Masz, rechts: bool) -> f64 {
+    if rechts { 0.5 * m.w - 0.25 * m.h - m.rand() - 40.0 } else { m.w - 2.0 * (m.rand() + if m.klein { 336.0 } else { 372.0 }) - 80.0 }
+}
+
+/// ... where that begins
+fn unten_ab(m: &Masz, b: f64, rechts: bool) -> f64 {
+    if rechts { m.w - m.rand() - b } else { 0.5 * (m.w - b) }
 }
 
 // ---- the middle
@@ -333,14 +354,13 @@ fn alarm(h: &mut Hud, text: &str, y: f64) {
 }
 
 /// one hint at the bottom, in one line or two -> how high it is
-fn hinweis(h: &mut Hud, g: &[Griff], name: Option<&str>) -> f64 {
-    let (m, platz) = (h.m, unten_breit(&h.m));
-    let mitte = 0.5 * m.w;
+fn hinweis(h: &mut Hud, g: &[Griff], name: Option<&str>, rechts: bool) -> f64 {
+    let (m, platz) = (h.m, unten_breit(&h.m, rechts));
     for gross in [20.0, 18.0, 17.0] {
         let f = Schrift::neu(gross, HELL).fett();
         let b = h.griffe_breit(g, f);
         if b <= platz {
-            let (x, y) = (mitte - 0.5 * b - 20.0, m.h - m.rand() - 44.0);
+            let (x, y) = (unten_ab(&m, b + 40.0, rechts), m.h - m.rand() - 44.0);
             h.platte(x, y, b + 40.0, 44.0, OL | UR, 0.8);
             h.griffe(x + 20.0, y + 29.0, g, f, name);
             return 44.0;
@@ -366,15 +386,15 @@ fn hinweis(h: &mut Hud, g: &[Griff], name: Option<&str>) -> f64 {
     }
     let b = zeilen.iter().map(|z| h.griffe_breit(z, f)).fold(0.0, f64::max) + 40.0;
     let hoch = 16.0 + 28.0 * zeilen.len() as f64;
-    let y = m.h - m.rand() - hoch;
-    h.platte(mitte - 0.5 * b, y, b, hoch, OL | UR, 0.8);
+    let (x, y) = (unten_ab(&m, b, rechts), m.h - m.rand() - hoch);
+    h.platte(x, y, b, hoch, OL | UR, 0.8);
     // (one record for all of it: what a reader hears is the whole sentence)
     let ganz = name.map_or_else(|| crate::hud::satz(g, h.pad), String::from);
     for (i, z) in zeilen.iter().enumerate() {
         let gb = h.griffe_breit(z, f);
-        h.griffe_stumm(mitte - 0.5 * gb, y + 26.0 + 28.0 * i as f64, z, f);
+        h.griffe_stumm(x + 0.5 * (b - gb), y + 26.0 + 28.0 * i as f64, z, f);
     }
-    let feld = [h.px(mitte - 0.5 * b), h.px(y), h.px(b), h.px(hoch)];
+    let feld = [h.px(x), h.px(y), h.px(b), h.px(hoch)];
     h.sage(feld, &ganz);
     hoch
 }
@@ -449,7 +469,7 @@ fn karte_ecke(h: &mut Hud, karte: &mut Spielerkarte, s: &Spiel, sicht: &View, wa
         Some(l) => {
             let hoch = s.modus == Modus::ImPanzer && s.panzer().is_some_and(|p| p.flug.as_ref().is_some_and(|f| f.luft));
             let mpp = if jet { 16.0 } else if hoch { 9.0 } else if s.modus == Modus::ImPanzer { 5.0 } else { 2.6 } / m.s;
-            karte.landecke.zeichnen(h.ui, f, [hier.x, hier.z], mpp, l, warten);
+            karte.landecke.zeichnen(h.ui, f, [hier.x, hier.z], mpp, l, s, warten);
             mpp
         }
         None => karte.ecke(h.ui, f, [hier.x - ost, hier.z], if ost > 0.0 { if jet { 8.0 } else { 2.9 } } else { soll } / m.s, &k.gelaende, warten),
@@ -651,7 +671,7 @@ pub fn schaden(p: &Panzer) -> Vec<Zeile> {
         }
     }
     if z.reifen != 0 {
-        leicht.push(Zeile::wund(fuell(&t("{} Reifen platt"), &[format!("{}", z.reifen.count_ones())]), false));
+        leicht.push(Zeile::wund(fuell(&t("{} Reifen platt"), &[format!("{}", platte_reifen(p).count_ones())]), false));
     }
     if z.abgeblasen {
         leicht.push(Zeile::wund(t("lädt langsamer"), false));
@@ -687,12 +707,24 @@ pub fn zonen(p: &Panzer) -> Vec<Zone> {
         }
     }
     if b.antrieb == Antrieb::Rad {
-        for k in (0..2 * b.n()).filter(|k| z.reifen & 1 << k != 0) {
-            let x = if k % 2 == 0 { b.spur_je[k / 2] } else { -b.spur_je[k / 2] };
+        let reifen = platte_reifen(p);
+        for k in (0..2 * b.n()).filter(|k| reifen & 1 << k != 0) {
+            let x = if einspurig(p) { 0.0 } else if k % 2 == 0 { b.spur_je[k / 2] } else { -b.spur_je[k / 2] };
             v.push(Zone { am_turm: false, ring: false, von: [x - 0.6 * b.breite, b.achsen[k / 2] - b.rolle_r], bis: [x + 0.6 * b.breite, b.achsen[k / 2] + b.rolle_r], aus: true });
         }
     }
     v
+}
+
+/// a motorcycle: its two wheels are one behind the other, the game has them in pairs
+fn einspurig(p: &Panzer) -> bool {
+    p.bau.art == Art::Zivil(game2_core::autos::Wagenart::Motorrad)
+}
+
+/// which tyres are flat, a motorcycle's each once
+fn platte_reifen(p: &Panzer) -> u32 {
+    let r = p.schaden.reifen as u32;
+    if einspurig(p) { (r | r >> 1) & 0x5555 } else { r }
 }
 
 /// where he sits (x to the left, z ahead; in the turret's frame or the hull's)
@@ -704,7 +736,7 @@ pub fn sitzplatz(p: &Panzer, platz: Platz) -> Option<([f64; 2], bool)> {
     match platz {
         Platz::Fahrer => Some(([b.sehschlitz.x, b.sehschlitz.z], false)),
         Platz::Richtschuetze => Some(b.luft.as_ref().map_or(([b.optik.x, b.zapfen[1]], true), |l| ([l.schuetze.x, l.schuetze.z], false))),
-        Platz::Kommandant if p.flug.is_some() || b.gabel.is_some() => None,
+        Platz::Kommandant if p.flug.is_some() || b.gabel.is_some() || b.zivil.is_some() => None,
         Platz::Kommandant => Some((b.kuppel, !b.luke_fest)),
         // (at the screen of a head on a mast he sits inside, the last of the crew)
         Platz::Beobachter if b.mast.is_some() => b.insassen.last().map(|o| ([o.0.x, o.0.z], false)),
@@ -760,6 +792,15 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
         let steigt = (v.y.abs() + 0.5) as i64;
         let text = if !f.luft { t("am Boden") } else if steigt == 0 { t("hält die Höhe") } else { fuell(&t(if v.y > 0.0 { "steigt {} m/s" } else { "sinkt {} m/s" }), &[format!("{steigt}")]) };
         zeilen.push(Zeile::sagt(text, LEISE));
+    }
+    if let Some(f) = &p.zivil {
+        // (a civil car: its gear where it has any to change, its lamps)
+        if p.bau.zivil.as_ref().is_some_and(|z| z.fahrart.gaenge.len() > 1) {
+            zeilen.push(Zeile::sagt(if f.gang < 0 { t("Rückwärtsgang") } else { fuell(&t("{}. Gang"), &[format!("{}", f.gang.max(1))]) }, LEISE));
+        }
+        if f.licht {
+            zeilen.push(Zeile::sagt(t("Licht an"), GRUEN));
+        }
     }
     if let Some((text, anteil)) = crate::mast_hud::stand(p) {
         zeilen.push(Zeile { text, marke: None, farbe: GELB, anteil: Some(anteil), kurz: None });
@@ -1231,7 +1272,7 @@ fn gelenke(h: &mut Hud, p: &Panzer) {
     let (x, y) = (m.w - m.rand() - b, m.h - m.rand() - hoch);
     h.platte(x, y, b, hoch, OL, 0.8);
     h.rechteck(x + b - 5.0, y, 5.0, hoch, GELB);
-    h.text(x + 22.0, y + 32.0, &t(if p.bau.gabel.is_some() { "Gabel" } else { "Arm" }), Schrift::neu(19.0, HELL).fett());
+    h.text(x + 22.0, y + 32.0, &t(if p.zivil.is_some() { crate::tasten::arbeit(p)[2] } else if p.bau.gabel.is_some() { "Gabel" } else { "Arm" }), Schrift::neu(19.0, HELL).fett());
     h.leiste(x + 14.0, y + 44.0, b - 32.0);
     for (n, k) in arme.into_iter().enumerate() {
         let (g, v) = (&p.bau.gelenke[k], p.gelenke[k]);
@@ -1246,7 +1287,7 @@ fn gelenke(h: &mut Hud, p: &Panzer) {
         }
         let zf = Schrift::neu(18.0, HELL).fett().rechts();
         let zb = h.text(x + b - 24.0, oben + 21.0, &wert, zf);
-        let name = gelenkname(&g.name);
+        let name = if p.zivil.is_some() { t(crate::tasten::arbeitsgelenk(p, k)) } else { gelenkname(&g.name) };
         let nf = h.passend(&name, b - 56.0 - 34.0 - zb, Schrift { fett: an, ..Schrift::neu(17.0, if an { HELL } else { LEISE }) });
         h.stumm(x + 56.0, oben + 21.0, &name, nf);
         let feld = [h.px(x + 12.0), h.px(oben), h.px(b - 40.0 - zb), h.px(je - 3.0)];

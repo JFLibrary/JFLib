@@ -1,0 +1,69 @@
+// (Landstrich) Ein Mobilbagger: derselbe Oberwagen wie der Kettenbagger, darunter ein Fahrgestell mit Zwillingsreifen, Schild hinten und zwei Pratzen vorn.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+
+let ZM = -0.52
+let Y0 = 1.22
+let W = {rad: 0.50, radb: 0.27, felge: 0.55, felgen: "stahl"}
+let AV = 0.95
+let AH = -1.70
+
+let teile = fn(K) {
+  T.raeder(K, W, [["v", AV, 1.045, true], ["h", AH, 1.045, true]])
+  // ---- das Fahrgestell: Kastenrahmen, Achsen, Trittkästen, Kotflügel
+  T.platte(K, "ziv_dunkel", [[1.55, 0.52], [1.55, 0.78], [0.95, 0.92], [-1.70, 0.92], [-2.30, 0.78], [-2.30, 0.52], [-1.50, 0.42], [0.80, 0.42]], -0.36, 0.36, {f: 0.015, wichtig: 1.5})
+  T.drehung(K, "ziv_dunkel", [[0.0, 0.88], [0.56, 0.88], [0.56, 1.04], [0.0, 1.04]], "y", [0, 0, ZM], {bis: 1})
+  for z in [AV, AH] {
+    T.stab(K, "ziv_dunkel", [-0.72, 0.50, z], [0.72, 0.50, z], 0.12, {bis: 1})
+    T.drehung(K, "ziv_dunkel", [[0.0, -0.20], [0.14, -0.20], [0.24, -0.06], [0.24, 0.06], [0.14, 0.20], [0.0, 0.20]], "x", [0, 0.50, z], {bis: 1})
+  }
+  T.kiste(K, "ziv_lack", 0.36, 0.46, -1.02, 1.14, 0.90, 0.30, {s: true, f: 0.02, bis: 2})
+  if K.nr == 0 {
+    for z in [-0.70, -0.02] { T.kiste(K, "ziv_fuge", 1.136, 0.50, z - 0.004, 1.1415, 0.86, z + 0.004, {s: true}) }
+    T.kiste(K, "ziv_schwarz", 1.136, 0.72, -0.42, 1.156, 0.78, -0.28, {s: true, f: 0.006})
+  }
+  for q in [[0.30, 0.0], [0.62, 0.0]] { N.tritt(K, 1.24, q[0], -0.36, 0.46, {s: true, tief: 0.10}) }
+  for s in [1.0, -1.0] { for z in [-0.58, -0.14] { T.balken(K, "ziv_schwarz", [s * 1.19, 0.30, z], [s * 1.19, 0.72, z], 0.02, 0.03, {bis: 0}) } }
+  // ---- das Schild hinten, die Pratzen vorn
+  K["gruppe"] = "gelenk schild"
+  T.platte(K, "ziv_lack", [[-2.62, 0.30], [-2.70, 0.40], [-2.72, 0.70], [-2.66, 0.86], [-2.63, 0.86], [-2.68, 0.70], [-2.66, 0.42], [-2.58, 0.32]], -1.22, 1.22, {wichtig: 1.6})
+  T.kiste(K, "ziv_stahl", -1.22, 0.24, -2.64, 1.22, 0.36, -2.60, {f: 0.004})
+  for x in [0.42] { T.platte(K, "ziv_dunkel", [[-2.24, 0.54], [-2.24, 0.70], [-2.67, 0.72], [-2.66, 0.44]], x, x + 0.05, {s: true, bis: 1}) }
+  T.zylinder(K, [0.20, 0.86, -2.16], [0.20, 0.60, -2.62], 0.045, {s: true, bis: 1, g: "karosse"})
+  K["gruppe"] = "gelenk stuetzen"
+  for s in [1.0, -1.0] {
+    T.balken(K, "ziv_lack", [s * 0.30, 0.70, 1.62], [s * 1.02, 0.52, 1.72], 0.17, 0.15, {f: 0.01, bis: 2})
+    T.zylinder(K, [s * 0.34, 0.90, 1.62], [s * 0.86, 0.66, 1.70], 0.045, {bis: 1})
+    T.drehung(K, "ziv_rohstahl", [[0.0, 0.24], [0.17, 0.24], [0.17, 0.275], [0.07, 0.31], [0.05, 0.50], [0.0, 0.50]], "y", [s * 1.02, 0.0, 1.74], {bis: 1})
+  }
+  K["gruppe"] = "karosse"
+  T.kiste(K, "ziv_dunkel", -0.36, 0.56, 1.50, 0.36, 0.84, 1.68, {f: 0.01, bis: 1})
+  for s in [1.0, -1.0] { T.leuchte(K, "abblend", s * 0.52, 0.80, 1.60, 0.16, 0.12, {vorn: true}); T.leuchte(K, s > 0 ? "blink_l" : "blink_r", s * 0.66, 0.80, 1.60, 0.07, 0.10, {vorn: true}) }
+  T.kennzeichen(K, 0.0, 0.70, -2.735)
+  N.versetzt(K, fn(m) { return m.move(0, 0, ZM) }, fn() { N.oberwagen(K, {y0: Y0, loeffel: 0.98, lenkrad: [Y0 + 0.92, 0.78, 34.0]}) })
+}
+
+let g = fn(z) { return z + ZM }
+let M = {
+  antrieb: "rad", achsen: [AV, AH], rad: 0.50, spuren: [0.93, 0.93], reifen: 0.56, lenken: [1.0, 0.0], einschlag: 32, angetrieben: [1, 1], dach: Y0 + 1.98, kmh: 30,
+  gelenke: N.tueren(N.baggerkabine(Y0), 0.79, ZM) + [
+    ["oberwagen", [0.0, Y0, ZM], [0, 1, 0], "dreh", -180, 180, 0, 60, "turm"],
+    ["ausleger", [-0.06, Y0 + 0.42, g(0.55)], [1, 0, 0], "dreh", -35, 40, 0, 22, "arm"],
+    ["stiel", [-0.06, Y0 + 2.26, g(3.50)], [1, 0, 0], "dreh", -80, 50, 0, 30, "arm"],
+    ["loeffel", [-0.06, Y0 + 0.14, g(3.56)], [1, 0, 0], "dreh", -110, 40, 0, 45, "arm"],
+    ["schild", [0.0, 0.62, -2.24], [1, 0, 0], "dreh", -25, 30, 0, 20, "schild"],
+  ],
+  insassen: [[0.79, Y0 + 0.69, g(0.46), 0]], auge: [0.79, Y0 + 1.36, g(0.48)], ausstieg: [[1.90, 0, g(0.4), 90]],
+  lenkrad: [[0.79, Y0 + 0.92, g(0.78)], 34.0, 0.19, 14], uhren: [[0.86, Y0 + 0.965, g(0.93)], [0.72, Y0 + 0.965, g(0.93)], 60],
+  lichter: {abblend: [[0.52, 0.80, 1.62]], schluss: [[0.93, Y0 + 0.66, g(-1.81)]], brems: [[0.80, Y0 + 0.66, g(-1.81)]], rueckfahr: [[0.0, Y0 + 1.04, g(-1.72)]], blink: [[0.66, 0.80, 1.62]]},
+  wanne: [[0.0, 0.70, -0.40], [1.20, 0.36, 2.10]], haus: [[0.0, Y0 + 0.95, g(-0.30)], [1.24, 0.98, 1.66]],
+  koerper: [
+    [-1.24, 1.24, [[g(-1.90), Y0], [g(-1.90), Y0 + 0.96], [g(-1.38), Y0 + 0.98], [g(-1.38), Y0]], ["Gegengewicht", "Gegengewicht", "Gegengewicht", "Gegengewicht"], [250, 250, 250, 250], 250, "Gegengewicht"],
+    [-1.24, 1.24, [[g(-1.38), Y0], [g(-1.38), Y0 + 0.98], [g(-0.30), Y0 + 0.98], [g(-0.30), Y0]], ["Rahmen", "Haube", "Haube", "Rahmen"], [20, 2, 2, 20], 2, "Haube"],
+    [0.32, 1.25, [[g(-0.27), Y0 + 0.13], [g(-0.24), Y0 + 1.95], [g(1.16), Y0 + 1.95], [g(1.40), Y0 + 0.13]], ["Kabine", "Kabine", "Scheibe", "Rahmen"], [3, 3, 0.1, 12], 3, "Kabine"],
+    [-0.36, 0.36, [[-2.30, 0.45], [-2.30, 0.90], [1.55, 0.90], [1.55, 0.45]], ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], [16, 16, 16, 16], 16, "Rahmen"],
+  ],
+  module: [["motor", [-0.75, Y0 + 0.18, g(-1.32)], [0.75, Y0 + 0.86, g(-0.45)]], ["tank", [-1.20, Y0 + 0.18, g(-0.24)], [-0.42, Y0 + 0.80, g(0.58)]]],
+}
+G.bauen({L: 3.55, B: 1.27, H: 3.26, felge: 0.22, gross: 3.1, teile: teile, masse: M}, "Mobilbagger")

@@ -1,0 +1,130 @@
+// (Landstrich) Ein ganzer ziviler Wagen aus seiner Tabelle.
+let mat = import("ziv_material.jfs")
+let bau = import("ziv_bau.jfs")
+let H = import("ziv_haut.jfs")
+let spiegeln = bau.spiegeln
+let ka = import("ziv_karosse.jfs")
+let li = import("ziv_licht.jfs")
+let rd = import("ziv_rad.jfs")
+let kl = import("ziv_klein.jfs")
+let inn = import("ziv_innen.jfs")
+let un = import("ziv_unten.jfs")
+let ma = import("ziv_masse.jfs")
+
+let RADZAHL = [0, 18, 10, 7, 4]
+
+fn _raeder(add, W, nr) {
+  let q = nr == 0 ? rd.rad(W) : rd.rad_fern(W, RADZAHL[nr])
+  for a in [["h", W.achsen[0]], ["v", W.achsen[1]]] {
+    for k in q.keys() {
+      add(q[k].move(W.spur, W.rad, a[1]), k, nr > 1 ? "karosse" : "rad ${a[0]}l")
+      add(q[k].mirror("x").move(-W.spur, W.rad, a[1]), k, nr > 1 ? "karosse" : "rad ${a[0]}r")
+    }
+  }
+}
+
+/// eine Stufe: 0 nah .. 4 ganz fern
+fn stufe(W, add, nr, zaehl) {
+  let E = nil
+  zaehl("haut", fn(a) { return ka.bauen(W, a, nr) })
+  E = zaehl("", nil)
+  if nr == 0 {
+    zaehl("licht", fn(a) { li.alle(a, W, E) })
+    zaehl("klein", fn(a) { kl.alle(a, W, E) })
+    if W.get("innen", nil) != nil { zaehl("innen", fn(a) { inn.alle(a, W, E) }) }
+    zaehl("unten", fn(a) { un.alle(a, W, E) })
+  } else {
+    zaehl("licht", fn(a) { li.fern(a, W, E, nr) })
+    zaehl("klein", fn(a) { kl.fern(a, W, E, nr) })
+    if nr == 1 && W.get("innen", nil) != nil { zaehl("innen", fn(a) { inn.grob(a, W, E) }) }
+  }
+  zaehl("anbau", fn(a) { kl.anbau(a, W, E, nr) })
+  zaehl("raeder", fn(a) { _raeder(a, W, nr) })
+  if W.get("dazu", nil) != nil { zaehl("dazu", fn(a) { W.dazu(a, E, nr) }) }
+  return E
+}
+
+/// ausgebrannt: ohne Glas, Gummi, Kunststoff; auf den Felgen
+fn wrack(W0, add, nr, zaehl) {
+  let W = {}
+  for k in W0.keys() { W[k] = W0[k] }
+  W["fehlt"] = ["stoss"]
+  let ab = -(W.rad * (1.0 - W.get("felge", 0.66) * 1.04))
+  let weg = ["ziv_glas", "ziv_dichtung", "ziv_gummi", "ziv_behaelter", "ziv_schwarzglanz", "ziv_teppich"]
+  let auf = fn(a) { return fn(m, s, g) { if !weg.contains(s) { a(m.move(0, ab, 0), s == "ziv_lack" ? "ziv_lack" : "ziv_stahl", g) } } }
+  zaehl("haut", fn(a) { return ka.bauen(W, auf(a), nr) })
+  let E = zaehl("", nil)
+  for n in H.namen(E.B) { if n.starts_with("loch lampe") || n.starts_with("loch leuchte") { zaehl("licht", fn(a) { let q = H.grund(E.B, n, 0.004, 0.06); auf(a)(spiegeln(q), "ziv_stahl", "karosse") }) } }
+  if W.get("innen", nil) != nil { zaehl("innen", fn(a) { inn.leer(auf(a), W, E, nr == 0) }) }
+  if nr == 0 { zaehl("unten", fn(a) { un.alle(auf(a), W, E); un.traeger(auf(a), W, E); kl.radhaeuser(auf(a), W, E) }) } else { zaehl("klein", fn(a) { kl.fern(auf(a), {grund: W.grund, achsen: W.achsen, umriss: W.umriss, spur: W.spur, radb: W.radb, bogen: W.bogen, rad: W.rad, B: W.B, lauf: W.get("lauf", W.achsen), saeulen: W.saeulen, griffe: {y: 0.8}}, E, nr) }) }
+  zaehl("raeder", fn(a) {
+    let q = rd.rad_leer(W, nr == 0 ? 20 : 10)
+    for z in [["h", W.achsen[0]], ["v", W.achsen[1]]] { a(q.move(W.spur, W.rad + ab, z[1]), "ziv_stahl", "rad ${z[0]}l"); a(q.mirror("x").move(-W.spur, W.rad + ab, z[1]), "ziv_stahl", "rad ${z[0]}r") }
+  })
+  if W.get("dazu", nil) != nil { zaehl("dazu", fn(a) { W.dazu(auf(a), E, nr) }) }
+  return E
+}
+
+/// params: teile=1 alle Stufen in eine Datei (das Backen); stufe=s0|s1|..|s4|w0|w1 nur diese (Bilder; Vorgabe s0); nur=NAME nur Teile, die so heißen; zahl=1 zählt vor;
+///         suche=1 sagt, welches Stück Dreiecke ohne Fläche hat
+fn bauen(W, name) {
+  mat.all()
+  model.name(name)
+  model.budget(200000)
+  // (masse=1: kein Modell, nur seine Maße, tools/ziv_masse.py)
+  if params.get("masse", 0) > 0 {
+    let q = ma.zeilen(W, name)
+    for z in q.masse { print("M|${z}") }
+    for z in q.panzerung { print("P|${z}") }
+    model.add(geom.box(1, 1, 1), "ziv_lack", "masse")
+    return nil
+  }
+  let nur = params.get("nur", "")
+  let welche = params.get("teile", 0) > 0 ? ["s0", "s1", "s2", "s3", "s4", "w0", "w1"] : params.get("stufe", "s0").split("+")
+  for st in welche {
+    let sammel = {}
+    let folge = []
+    let zahl = {}
+    let summe = [0]
+    let kasten = [nil]
+    let add = fn(m, stoff, gruppe) { let k = "${gruppe}|${stoff}"; if sammel.get(k, nil) == nil { sammel[k] = []; folge.push(k) }; sammel[k].push(m) }
+    let zaehl = fn(n, f) {
+      if f == nil { return kasten[0] }
+      let z = [0]
+      let e = f(fn(m, s, g) {
+        z[0] += m.tris
+        if params.get("suche", 0) > 0 { let q = m.check(); if q.degenerate > 0 || q.flipped_edges > 0 { print(st, n, s, g, m.tris, q) } }
+        add(m, s, g)
+      })
+      zahl[n] = zahl.get(n, 0) + z[0]
+      summe[0] += z[0]
+      if n == "haut" { kasten[0] = e }
+    }
+    let nr = int(st.slice(1))
+    if st.starts_with("w") { wrack(W, add, nr, zaehl) } else { stufe(W, add, nr, zaehl) }
+    if params.get("zahl", 0) > 0 { print(st, summe[0], zahl) }
+    for k in folge { let q = k.split("|"); if nur == "" || q[0].contains(nur) || q[1].contains(nur) { model.add(geom.merge(sammel[k]), q[1], "${st} ${q[0]}") } }
+  }
+  model.sheet(["*"])
+  model.exempt(["*"], ["open"])
+  // (blick=x,y,z,tx,ty,tz,winkel;... statt der festen Kameras)
+  let b = params.get("blick", "")
+  if b != "" {
+    let n = 0
+    for k in b.split(";") { let v = [float(q) for q in k.split(",")]; model.camera("f${n}", [v[0], v[1], v[2]], [v[3], v[4], v[5]], v[6], 1400, 800); n += 1 }
+    return nil
+  }
+  bau.kameras(W)
+  if W.get("innen", nil) != nil {
+    let I = W.innen
+    let s = I.sitze[0]
+    let au = [s[0], s[1] + 0.665, s[2] + 0.02]
+    model.camera("fahrer", au, [au[0] * 0.72, au[1] - 0.16, au[2] + 1.0], 72, 1400, 800)
+    model.camera("rueck", [0.0, au[1] + 0.02, au[2] + 0.75], [0.0, au[1] - 0.28, au[2] - 0.8], 80, 1400, 800)
+    model.camera("tuer", [W.B + 1.1, 1.35, s[2] + 0.15], [0.0, 0.75, s[2] + 0.15], 55, 1400, 800)
+  }
+  model.camera("unten", [1.9, 0.10, 2.2], [0.0, 0.32, 0.2], 60, 1400, 800)
+  model.camera("nahv", [1.35, 1.05, W.L + 1.15], [0.45, 0.62, W.L - 0.45], 44, 1400, 800)
+  model.camera("nahh", [1.45, 1.15, -W.L - 1.25], [0.45, 0.72, -W.L + 0.45], 44, 1400, 800)
+  model.camera("nahs", [2.3, 0.95, 0.9], [0.85, 0.72, 0.35], 46, 1400, 800)
+}

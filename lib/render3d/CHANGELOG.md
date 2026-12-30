@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- (game 2, the region) `Renderer::blank_indices(mesh, first, count)`: some of a mesh's triangles are gone from the next frame on, from every view and shadow, while the frames before still show them; for a building that is hit and leaves the one mesh of its neighbourhood
+
 ## [0.2.3] - 2026-12-30
 
 ### Added

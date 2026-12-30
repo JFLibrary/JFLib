@@ -127,6 +127,8 @@ impl Bauart {
         match self.antrieb {
             Antrieb::Luft => Fahrersicht::Kanzel,
             _ if self.gezogen.is_some() => Fahrersicht::Freien,
+            // (a civil one's cab has windows, on tracks too)
+            _ if self.zivil.is_some() => Fahrersicht::Kabine,
             _ if self.art == Art::Tiger => Fahrersicht::Schlitz,
             Antrieb::Kette => Fahrersicht::Winkelspiegel,
             // (one looks into a car with seats; what is armoured all round has none in its measures)

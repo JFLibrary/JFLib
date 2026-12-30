@@ -105,7 +105,7 @@ fn befestigt(l: &'static landstrich::Landstrich, x: f64, z: f64) -> bool {
             let o = &l.orte[n as usize];
             let q = (px - o.x, pz - o.z);
             // (later ones lie over earlier ones)
-            o.bestand.flaechen.iter().rev().find(|f| landstrich::siedlung::geo::drin(&f.ecken, q)).map(|f| matches!(f.art, Grund::Pflaster | Grund::Asphalt | Grund::Parkplatz | Grund::Beton | Grund::Landeplatz | Grund::Startbahn))
+            o.bestand.flaechen.iter().rev().find(|f| landstrich::siedlung::geo::drin(&f.ecken, q)).map(|f| matches!(f.art, Grund::Pflaster | Grund::Asphalt | Grund::Parkplatz | Grund::Beton | Grund::Vorfeld | Grund::Verbund | Grund::Platten | Grund::Ladezone | Grund::Landeplatz | Grund::Startbahn))
         }).any(|b| b),
     };
     let mut v = ZULETZT.lock();

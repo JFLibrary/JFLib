@@ -1,0 +1,11 @@
+// (Landstrich) Reisebus: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -1.27, bis: 1.27, punkte: [[-6.08, 0.34], [-6.08, 1.86], [6.08, 1.86], [6.08, 0.34]],
+   platten: ["Heck", "offen", "Bug", "Boden"], dicke: [1.5, 0.1, 1.5, 3], seite: 1.5, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.25, bis: 1.25, punkte: [[-6.03, 1.86], [-5.93, 3.42], [5.73, 3.42], [5.98, 1.86]],
+   platten: ["Heckscheibe", "Dach", "Frontscheibe", "offen"], dicke: [1, 1.2, 0.1, 0.1], seite: 1, seitenname: "Fenster"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.62, 0.39, -5.98], hi: [0.62, 1.76, -4.88]},
+  {name: "tank", gruppe: "wanne", lo: [-1.1, 0.39, 1.8], hi: [-0.4, 0.79, 2.6]},
+]

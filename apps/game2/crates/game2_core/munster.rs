@@ -291,6 +291,8 @@ pub struct Gelaende {
     /// the region round it (flugplatz.rs Land), in its east the same ground again; what stands where in it (land_boden.rs; Gelaende::mit_land)
     pub land: Option<flugplatz::Land>,
     pub land_korb: Option<Arc<land_boden::Korb>>,
+    /// ... what the war did there before any game begins (None: nothing)
+    pub vorher: Option<Arc<land_boden::Vorher>>,
 }
 
 fn stelle(i: usize) -> f64 {
@@ -460,7 +462,7 @@ impl Gelaende {
 
     /// the ground of its N rows, and what stands on it
     pub fn aus(v: Vorarbeit, reihen: Vec<Reihe>) -> Gelaende {
-        let mut m = Gelaende { h: Vec::with_capacity(N * N), g: Vec::with_capacity(N * N), platte: Vec::with_capacity(N * N), beton: v.beton, sand: v.sand, bauten: Vec::new(), baeume: Vec::new(), ferne: Vec::new(), land: None, land_korb: None };
+        let mut m = Gelaende { h: Vec::with_capacity(N * N), g: Vec::with_capacity(N * N), platte: Vec::with_capacity(N * N), beton: v.beton, sand: v.sand, bauten: Vec::new(), baeume: Vec::new(), ferne: Vec::new(), land: None, land_korb: None, vorher: None };
         for r in reihen {
             m.h.extend(r.h);
             m.g.extend(r.g);
@@ -832,18 +834,27 @@ pub fn hoehe_fern(x: f64, z: f64) -> f64 {
 /// beyond the edge: the same land without what men did to it
 pub fn fern(land: Option<flugplatz::Land>, x: f64, z: f64) -> f64 {
     let nah = |x: f64| fluss::hoehe(x, z, gross(x, z) + 1.3 * (rausch(x, z, 44.0, 15) - 0.5) + 0.62 * (rausch(x, z, 15.0, 16) - 0.5));
-    let Some(l) = land else { return fluss::tal(x, z, flugplatz::uebergang(x, z, nah(x))) };
+    match land {
+        Some(l) => fern_in(l.0, x, z),
+        None => fluss::tal(x, z, flugplatz::uebergang(x, z, nah(x))),
+    }
+}
+
+/// the same over a region that need not be kept for good yet
+pub fn fern_in(l: &landstrich::Landstrich, x: f64, z: f64) -> f64 {
+    let nah = |x: f64| fluss::hoehe(x, z, gross(x, z) + 1.3 * (rausch(x, z, 44.0, 15) - 0.5) + 0.62 * (rausch(x, z, 15.0, 16) - 0.5));
     // (a region: from its own ground to that of the airfield that is near)
     let u = x - flugplatz::platz(x);
     let r = u.abs().max(z.abs());
     let k = stufe(1450.0, 2500.0, r);
     if k >= 1.0 {
-        return l.0.hoehe(x as f32, z as f32) as f64;
+        return l.hoehe(x as f32, z as f32) as f64;
     }
     let n = nah(u);
-    let h = if k <= 0.0 { n } else { n + (l.0.roh(x as f32, z as f32) as f64 - n) * k };
+    let h = if k <= 0.0 { n } else { n + (l.roh(x as f32, z as f32) as f64 - n) * k };
     // (the region's roads have their banks and cuttings here too: the one out of the barracks begins at the map's edge)
-    if r > HALB { l.0.netz.damm(x as f32, z as f32, h as f32, &|| f32::MAX) as f64 } else { h }
+    // (and nowhere does the ground come up through one: Landstrich::hoehe)
+    if r > HALB { l.netz.damm(x as f32, z as f32, h as f32, &|| f32::MAX).min(l.wege.deckel(x as f32, z as f32)) as f64 } else { h }
 }
 
 fn boden_fern(x: f64, z: f64) -> [u8; 4] {
@@ -1185,7 +1196,7 @@ impl Karte {
             }
         }
         let liegt_ost = alloc::vec![false; stamm_ost.len()];
-        let land_boden = gelaende.land.zip(gelaende.land_korb.clone()).map(|(l, k)| land_boden::LandBoden::neu(l, k));
+        let land_boden = gelaende.land.zip(gelaende.land_korb.clone()).map(|(l, k)| land_boden::LandBoden::neu(l, k)).map(|b| match &gelaende.vorher { Some(v) => b.mit_vorher(v), None => b });
         let kasernen = gelaende.land.map(crate::land_kaserne::Kasernen::neu);
         let bahn = gelaende.land.zip(kasernen.as_ref()).map(|(l, k)| crate::land_bahn::Bahn::neu(l, k));
         let scheiben = scheiben(&gelaende).into_iter().map(|(art, ort, fahrt)| Scheibe { art, ort, klappt: 0.0, steht: true, uhr: 0.0, fahrt, hin: 1.0 }).collect();
@@ -1381,6 +1392,10 @@ impl Karte {
     pub fn hoehe(&self, x: f64, z: f64) -> f64 {
         let h = self.gelaende.hoehe(x, z);
         // (the earth is moved in the west alone)
+        if let Some(b) = self.land_boden.as_ref().filter(|b| !b.zerstoerung.auflage.leer() && Gelaende::index(x, z).is_none()) {
+            // (the region: rubble, craters)
+            return b.hoehe(x, z);
+        }
         if self.erde.leer() || flugplatz::platz(x) > 0.0 {
             return h;
         }

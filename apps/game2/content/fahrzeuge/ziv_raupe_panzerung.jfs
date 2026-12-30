@@ -1,0 +1,17 @@
+// (Landstrich) Planierraupe: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.48, bis: 0.48, punkte: [[-0.01, 1.02], [-0.01, 1.98], [1.27, 1.74], [1.29, 1.02]],
+   platten: ["Spritzwand", "Haube", "Kühler", "Rahmen"], dicke: [6, 3, 3, 20], seite: 3, seitenname: "Haube"},
+  {gruppe: "wanne", art: "zy", von: -0.62, bis: 0.62, punkte: [[-1.25, 1.1], [-1.22, 2.95], [-0.11, 2.95], [0.01, 1.1]],
+   platten: ["Kabine", "Überrollschutz", "Scheibe", "Boden"], dicke: [4, 8, 0.1, 10], seite: 4, seitenname: "Kabine"},
+  {gruppe: "wanne", art: "zy", von: -1.1, bis: 1.1, punkte: [[-2.07, 1.02], [-2.07, 1.86], [-1.27, 1.86], [-1.27, 1.02]],
+   platten: ["Tank", "Tank", "Tank", "Tank"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Tank"},
+  {gruppe: "wanne", art: "zy", von: -1.5, bis: 1.5, punkte: [[1.77, 0.06], [1.77, 1.2], [1.99, 1.2], [1.99, 0.06]],
+   platten: ["Schild", "Schild", "Schild", "Schild"], dicke: [16, 16, 16, 16], seite: 20, seitenname: "Schild"},
+  {gruppe: "wanne", art: "zy", von: -1.21, bis: 1.21, punkte: [[-2.05, 0.1], [-2.05, 0.95], [1.35, 0.95], [1.35, 0.1]],
+   platten: ["Kette", "Kette", "Kette", "Kette"], dicke: [22, 22, 22, 22], seite: 22, seitenname: "Kette"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.36, 1.05, 0.07], hi: [0.36, 1.72, 1.1]},
+  {name: "tank", gruppe: "wanne", lo: [-1.0, 1.08, -2.01], hi: [1.0, 1.8, -1.33]},
+]

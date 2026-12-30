@@ -1,0 +1,66 @@
+// (Landstrich) Ein Betonmischer: die schräge Trommel mit ihren Wendeln, Lagerbock, Einfülltrichter, Rutsche, Wassertank, Leiter.  Gelenk "trommel" dreht sich.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+let L = import("ziv_lkw.jfs")
+
+let HAUS = {b: 1.20, z0: 2.14, z1: 3.96, av: 2.60, rad: 0.51, y0: 1.00, yb: 1.82, y1: 2.76}
+let UNTEN = {z0: -3.30, z1: 3.10, achsen: [["v", 2.60, false], ["m", -0.95, true], ["h", -2.32, true]], rad: 0.51, radb: 0.29, y: 1.00, b: 1.20, tank: [1.15, 0.80]}
+let A = [0.0, 1.72, 1.55]
+let W = 11.5
+
+/// Halbmesser der Trommel an der Stelle s längs ihrer Achse (0 vorn .. 4.5 hinten)
+let R = T.kurve([[0.0, 0.40], [0.16, 0.66], [0.75, 0.98], [1.45, 1.17], [2.10, 1.17], [2.90, 0.95], [3.75, 0.62], [4.15, 0.52]])
+
+let teile = fn(K) {
+  L.fahrerhaus(K, HAUS)
+  L.fahrgestell(K, UNTEN)
+  for z in [-0.95, -2.32] { L.kotfluegel(K, z, 0.51, 0.625, 0.64, 1.21, z < -2 ? 40.0 : 8.0, z < -2 ? 172.0 : 140.0, {lappen: z < -2}) }
+  T.kiste(K, "ziv_dunkel", 0.36, 1.00, -3.20, 0.48, 1.14, 1.90, {s: true, bis: 2})
+  // ---- der vordere Bock mit dem Getriebe, der hintere mit den Laufrollen
+  T.platte(K, "ziv_lack", [[1.40, 1.12], [2.02, 1.12], [1.86, 1.96], [1.62, 1.96]], 0.44, 0.52, {s: true, bis: 2, f: 0.008})
+  T.kiste(K, "ziv_lack", -0.46, 1.30, 1.58, 0.46, 1.86, 1.94, {f: 0.03, bis: 2})
+  T.drehung(K, "ziv_dunkel", [[0.0, -0.10], [0.30, -0.10], [0.30, 0.14], [0.20, 0.24], [0.0, 0.24]], "z", [0, 1.70, 1.44], {bis: 1})
+  T.platte(K, "ziv_lack", [[-2.10, 1.12], [-3.10, 1.12], [-2.62, 2.18], [-2.40, 2.18]], 0.62, 0.70, {s: true, bis: 2, f: 0.008})
+  T.balken(K, "ziv_lack", [-0.66, 1.62, -2.56], [0.66, 1.62, -2.56], 0.14, 0.12, {bis: 1, f: 0.01})
+  for s in [1.0, -1.0] { T.drehung(K, "ziv_rohstahl", [[0.0, -0.07], [0.13, -0.07], [0.13, 0.07], [0.0, 0.07]], "z", [s * 0.44, 1.76, -2.30], {bis: 1}) }
+
+  // ==== die Trommel, längs -z gebaut, dann um die vordere Lagerung geneigt (hinten höher)
+  K["gruppe"] = "gelenk trommel"
+  N.versetzt(K, fn(m) { return m.rotate_x(W).move(vec(A)) }, fn() {
+    let n = [30, 18, 12, 8, 6][K.nr]
+    let st = T.stellen(0.0, 4.15, [18, 10, 6, 5, 3][K.nr])
+    let p = [[0.0, -st[len(st) - 1 - i]] for i in 0..1] + [[0.44, -4.02], [0.46, -4.15]] + [[R(st[len(st) - 1 - i]), -st[len(st) - 1 - i]] for i in 0..len(st)] + [[0.0, -0.0]]
+    let prof = [[0.0, -3.60], [0.40, -3.62], [0.46, -4.13]] + [[R(st[len(st) - 1 - i]) , -st[len(st) - 1 - i]] for i in 0..len(st)] + [[0.0, 0.0]]
+    T.zu(K, "ziv_lack_weiss", import("ziv_dreh.jfs").um_z(prof, n, 40))
+    // der Laufring, ein Farbband, die Wendeln (von außen als Bänder zu sehen)
+    T.drehung(K, "ziv_rohstahl", [[0.74, -3.52], [0.80, -3.52], [0.80, -3.38], [0.76, -3.38]], "z", [0, 0, 0], {bis: 1})
+    let win = fn(q) { return 2.0 * math.pi * (1.35 * q / 4.1) }
+    for w0 in [0.0, math.pi] {
+      let m = [44, 20, 9, 5, 3][K.nr]
+      let P = fn(u, v) { let s = 0.42 + 3.05 * v; let w = win(s) + w0 + u * 0.16 / math.max(R(s), 0.3); let r = R(s) + 0.012; return [r * math.cos(w), r * math.sin(w), -s] }
+      T.zu(K, w0 > 1 ? "ziv_lack" : "ziv_lack", T.gitter(P, [-1.0, 0.0, 1.0], T.stellen(0.0, 1.0, m), [0.0, 0.0, -1.8]), {bis: 2})
+    }
+    for w in [40.0, 220.0] { T.kiste(K, "ziv_schwarz", 1.155 * math.cos_deg(w) - 0.16, 1.155 * math.sin_deg(w) - 0.16, -1.94, 1.155 * math.cos_deg(w) + 0.16, 1.155 * math.sin_deg(w) + 0.16, -1.62, {rz: w, bis: 0}) }
+  })
+  K["gruppe"] = "karosse"
+  // ---- der Trichter, die Rutsche, das Podest mit der Leiter
+  let e = fn(y, bx, z0, z1) { return [[-bx, y, z0], [bx, y, z0], [bx, y, z1], [-bx, y, z1]] }
+  T.koerper(K, "ziv_lack", [e(2.86, 0.30, -3.44, -2.98), e(3.42, 0.52, -3.62, -2.84), e(3.44, 0.52, -3.62, -2.84), e(3.44, 0.49, -3.59, -2.87), e(3.05, 0.34, -3.46, -3.00)], {glatt: 20, bis: 2, wichtig: 1.5})
+  for s in [1.0, -1.0] { T.balken(K, "ziv_lack", [s * 0.62, 2.10, -2.70], [s * 0.40, 3.10, -3.20], 0.07, 0.07, {bis: 1}) }
+  let ru = fn(z, y, r) { return [[0.40 * math.cos_deg(w) * r, y + 0.26 * math.sin_deg(w) * r, z] for w in T.stellen(180.0, 360.0, K.nr == 0 ? 8 : 4)] }
+  let schal = fn(z, y) { let a = ru(z, y, 1.0); let b = ru(z, y + 0.012, 0.93); return a + [b[len(b) - 1 - i] for i in 0..len(b)] }
+  T.koerper(K, "ziv_rohstahl", [schal(-3.86, 1.38), schal(-3.42, 1.88), schal(-3.02, 2.32)], {glatt: 40, bis: 2})
+  T.balken(K, "ziv_schwarz", [0.0, 1.10, -3.20], [0.0, 1.64, -3.50], 0.07, 0.07, {bis: 1})
+  T.koerper(K, "ziv_rohstahl", [[[p[0] - 0.98, p[1], p[2]] for p in schal(-2.6, 1.50)], [[p[0] - 0.98, p[1], p[2]] for p in schal(-1.5, 1.50)]], {glatt: 40, bis: 1})
+  for x in [0.80, 1.14] { T.rohr(K, "ziv_schwarz", [[x, 0.62, -3.32], [x, 2.30, -3.10], [x, 3.10, -3.04]], 0.016, {rund: 0.1, bis: 1}) }
+  for i in 0..7 { let y = 0.72 + 0.27 * i; let z = y < 2.30 ? -3.32 + 0.22 * (y - 0.62) / 1.68 : -3.10; T.stab(K, "ziv_schwarz", [0.80, y, z], [1.14, y, z], 0.013, {bis: 0}) }
+  T.kiste(K, "ziv_schwarz", 0.60, 2.28, -3.20, 1.18, 2.31, -2.72, {bis: 1})
+  T.gelaender(K, "ziv_schwarz", [[1.16, 2.31, -2.74], [0.66, 2.31, -2.74]], 0.80, {r: 0.014, bis: 0})
+  // Wassertank, Schlauchtrommel
+  T.stab(K, "ziv_blech", [-0.86, 1.42, 1.20], [-0.86, 1.42, 1.96], 0.21, {bis: 1})
+  T.stab(K, "ziv_schwarz", [0.72, 1.36, 1.28], [1.0, 1.36, 1.28], 0.19, {bis: 0})
+}
+let M = L.masse(HAUS, UNTEN, {dach: 3.50, kmh: 90, gelenke: [["trommel", [0.0, 1.72, 1.55], [0, 0.199, -0.980], "dreh", -3600, 3600, 0, 24, "trommel"]],
+  koerper: [[-1.0, 1.0, [[1.55, 1.30], [1.40, 2.10], [0.10, 3.10], [-0.60, 3.20], [-2.60, 2.95], [-2.60, 1.75], [-0.40, 0.98], [0.60, 1.0]], ["Trommel", "Trommel", "Trommel", "Trommel", "Trommel", "Trommel", "Trommel", "Trommel"], [6, 6, 6, 6, 6, 6, 6, 6], 6, "Trommel"]]})
+G.bauen({L: 3.98, B: 1.25, H: 3.50, felge: 0.22, gross: 3.6, teile: teile, masse: M}, "Betonmischer")

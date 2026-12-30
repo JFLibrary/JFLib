@@ -27,6 +27,8 @@ pub enum Was {
     Mauer(u32, u32),
     /// in Bestand::dinge
     Ding(u32),
+    /// in Bestand::baeume
+    Baum(u32),
 }
 
 /// a box: its middle, which way `a` goes (half as long that way), half as broad across
@@ -47,6 +49,11 @@ pub struct Kloetze {
 
 impl Kloetze {
     pub fn neu(l: &Landstrich) -> Kloetze {
+        Kloetze::sammeln(l, false)
+    }
+
+    /// (`alles`: garden walls, trees, small things too: what a lorry in a bend must not brush)
+    pub fn sammeln(l: &Landstrich, alles: bool) -> Kloetze {
         let mut v = Vec::new();
         // (a road that is closed is closed)
         for (n, o) in l.orte.iter().enumerate().filter(|o| !crate::sperren::ist(o.1)) {
@@ -62,7 +69,7 @@ impl Kloetze {
             for (q, z) in b.zaeune.iter().enumerate() {
                 let dick = match z.art {
                     Zaunart::Stadtmauer => 0.7,
-                    Zaunart::Mauer | Zaunart::Bruchsteinmauer if z.hoch >= 2.6 => 0.15,
+                    Zaunart::Mauer | Zaunart::Bruchsteinmauer if alles || z.hoch >= 2.6 => 0.15,
                     _ => continue,
                 };
                 for (i, w) in z.punkte.windows(2).enumerate() {
@@ -72,8 +79,15 @@ impl Kloetze {
                     }
                 }
             }
+            if alles {
+                v.extend(b.baeume.iter().enumerate().map(|(q, t)| Klotz { ort: n, was: Was::Baum(q as u32), m: (o.x + t.x, o.z + t.z), u: (1.0, 0.0), a: 0.2, b: 0.2 }));
+            }
             for (q, d) in b.dinge.iter().enumerate() {
                 use Dingart as D;
+                if alles && matches!(d.art, D::Kiosk | D::Litfasssaeule | D::Telefonzelle | D::Stromkasten | D::Schuettgut | D::Misthaufen | D::Wohnwagen | D::Baustoffe | D::Gewaechshaus | D::Steinpalette | D::Bauwagen) {
+                    let (b, a) = ding_halb(d.art);
+                    v.push(Klotz { ort: n, was: Was::Ding(q as u32), m: (o.x + d.x, o.z + d.z), u: d.hin, a, b });
+                }
                 if matches!(d.art, D::Container | D::Gueterwagen | D::Kesselwagen | D::Flachwagen | D::Lokomotive | D::Denkmal | D::Brunnen | D::Panzersperre | D::Schuttmulde | D::Baukran | D::Felsblock) {
                     // (freight cars: game2_core ding_halb)
                     let (b, a) = match d.art { D::Gueterwagen | D::Kesselwagen | D::Flachwagen => (1.4, 6.2), D::Lokomotive => (1.5, 7.0), D::Baukran => (0.7, 0.7), D::Felsblock => { let g = 0.6 + (d.wurf & 255) as f32 / 160.0; (1.15 * g, g) } a => ding_halb(a) };
@@ -87,10 +101,14 @@ impl Kloetze {
 
     /// what a vehicle touches that stands there and looks along `r`
     fn trifft(&self, p: P, r: P, hin: &mut Vec<u32>) {
-        let e = HALB[0] + HALB[1];
+        self.trifft_mit(HALB, p, r, hin);
+    }
+
+    pub(super) fn trifft_mit(&self, halb: [f32; 2], p: P, r: P, hin: &mut Vec<u32>) {
+        let e = halb[0] + halb[1];
         for i in self.korb.kasten([p.0 - e, p.1 - e, p.0 + e, p.1 + e]) {
             let k = &self.v[i as usize];
-            if kisten(p, r, HALB[1], HALB[0], k.m, k.u, k.a, k.b, 0.05) && !hin.contains(&i) {
+            if kisten(p, r, halb[1], halb[0], k.m, k.u, k.a, k.b, 0.05) && !hin.contains(&i) {
                 hin.push(i);
             }
         }
@@ -98,7 +116,7 @@ impl Kloetze {
 }
 
 /// one drives there: a street from a lane on, a road of the region but the motorway's
-fn faehrt(k: &Kante) -> bool {
+pub(super) fn faehrt(k: &Kante) -> bool {
     k.strasse() && !matches!(k.art, Art::Autobahn | Art::Rampe | Art::Waldweg | Art::Feldweg) && !k.gesperrt
 }
 
@@ -345,6 +363,7 @@ pub(crate) fn freimachen(l: &mut Landstrich, werk: &Werk) -> u32 {
                     }
                     Was::Mauer(..) => offen.push(q),
                     Was::Ding(i) => ohne.push(i),
+                    Was::Baum(_) => {}
                 }
             }
             if !ohne.is_empty() {

@@ -361,7 +361,7 @@ fn werkbank(bank: &Arc<Bank>) -> Szene {
 /// the lasting sources as files: name, what, the numbers over time (seconds)
 type Verlauf = (&'static str, &'static str, fn(f64) -> Art);
 
-pub const DAUER: [Verlauf; 18] = [
+pub const DAUER: [Verlauf; 20] = [
     ("dauer_motor", "der Motor des Wagens: im Leerlauf, dann Gas bis 1700 Umdrehungen, schalten, wieder hinauf, Leerlauf", |t| {
         let (n, g) = if t < 2.5 { (560.0, 0.05) } else if t < 5.0 { (700.0 + 400.0 * (t - 2.5), 0.9) } else if t < 7.5 { (1050.0 + 220.0 * (t - 5.0), 0.8) } else { (600.0, 0.05) };
         Art::Motor { drehzahl: n, gas: g }
@@ -385,6 +385,15 @@ pub const DAUER: [Verlauf; 18] = [
     ("dauer_strahl", "ein Jet: Leerlauf, voller Schub, der Nachbrenner, zurück", |t| Art::Strahl { dreht: 1.0, schub: if t < 2.0 { 0.0 } else if t < 8.0 { (0.4 * (t - 2.0)).min(1.0) } else { 0.2 }, nb: if t > 5.0 && t < 8.0 { 1.0 } else { 0.0 } }),
     // (new ones at the end: each has its noise by its number)
     ("dauer_drohne", "eine kleine Drohne: sie läuft an, schwebt, gibt Gas", |t| Art::Drohne { ton: 300.0 * (0.4 * t).min(1.0) * if t > 6.0 { 1.35 } else { 1.0 }, last: if t > 6.0 { 1.0 } else { 0.4 } }),
+    // (the region: cars of today; at the end, a source's chance goes by its place)
+    ("dauer_auto", "ein Wagen von heute: Leerlauf, zweimal hochschalten, Rollen mit 25 m/s", |t| {
+        let (n, g, v) = if t < 2.0 { (850.0, 0.05, 0.0) } else if t < 4.5 { (1200.0 + 1300.0 * (t - 2.0), 0.9, 4.5 * (t - 2.0)) } else if t < 7.0 { (2400.0 + 800.0 * (t - 4.5), 0.8, 11.0 + 4.0 * (t - 4.5)) } else { (2500.0, 0.3, 25.0) };
+        Art::Auto { drehzahl: n, gas: g, tempo: v, schwer: 0.05 }
+    }),
+    ("dauer_laster", "ein schwerer Lastwagen: Leerlauf, Anfahren, Rollen mit 20 m/s", |t| {
+        let (n, g, v) = if t < 3.0 { (560.0, 0.05, 0.0) } else if t < 7.0 { (800.0 + 260.0 * (t - 3.0), 0.95, 2.0 * (t - 3.0)) } else { (1250.0, 0.5, 20.0) };
+        Art::Auto { drehzahl: n, gas: g, tempo: v, schwer: 1.0 }
+    }),
 ];
 
 /// a lasting source alone for some seconds

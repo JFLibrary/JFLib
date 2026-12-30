@@ -244,6 +244,10 @@ pub enum LautArt {
     /// (the region) a car's metal gives way, its panes break
     Blech,
     Glas,
+    /// (the region) a civil car's horn: 0 a small one's .. 3 a lorry's
+    Autohupe(u8),
+    /// (the region) a building's door, its gate: it opens, it shuts
+    Haustuer { auf: bool, tor: bool },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -257,6 +261,8 @@ pub struct Laut {
 pub enum DauerArt {
     /// a car's motor: its revolutions a minute, the throttle 0 .. 1
     Motor { drehzahl: f64, gas: f64 },
+    /// (the region) a civil car of today: the motor's turns a minute, the throttle, how fast its tyres roll (m/s), 0 a small car .. 1 a heavy lorry
+    Auto { drehzahl: f64, gas: f64, tempo: f64, schwer: f64 },
     /// the tram on its rails: its speed (m/s), its motors' load 0 .. 1
     Bahn { tempo: f64, last: f64 },
     /// (Munster) the Tiger: its motor, its tracks

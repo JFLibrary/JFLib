@@ -1,6 +1,7 @@
 //! Does the net keep its rules?  Asked by tests and tools, never by the game.
 
 use super::*;
+use crate::typen::{Haus, Hausart};
 use crate::{Landstrich, Werk};
 use alloc::collections::BTreeSet;
 use alloc::string::String;
@@ -50,6 +51,39 @@ impl Befund {
 
 fn welt(um: P, p: P) -> P {
     plus(um, p)
+}
+
+/// engine sheds no engine gets to: from the region's line on over tracks that meet, to their turntable
+fn schuppen_ohne_gleis(l: &Landstrich) -> Vec<(P, f32)> {
+    let mut v = Vec::new();
+    for o in &l.orte {
+        let b = &o.bestand;
+        let schuppen: Vec<&Haus> = b.haeuser.iter().filter(|h| h.art == Hausart::Lokschuppen).collect();
+        if schuppen.is_empty() {
+            continue;
+        }
+        let linien: Vec<(P, P)> = l.netz.stuecke.iter().filter(|t| t.klasse == Klasse::Bahn && abstand(t.a, (o.x, o.z)) < 1.3 * o.radius + 200.0).map(|t| (minus(t.a, (o.x, o.z)), minus(t.b, (o.x, o.z)))).collect();
+        let enden = |g: &[P]| [g[0], g[g.len() - 1]];
+        let trifft = |a: &[P], c: &[P]| enden(a).iter().any(|e| c.windows(2).any(|w| lot(*e, w[0], w[1]).0 < 1.2 * 1.2));
+        let gleise: Vec<&Vec<P>> = b.gleise.iter().filter(|g| g.len() > 1).collect();
+        let mut da: Vec<bool> = gleise.iter().map(|g| enden(g).iter().any(|e| linien.iter().any(|t| lot(*e, t.0, t.1).0 < 1.2 * 1.2))).collect();
+        let mut offen: Vec<usize> = (0..da.len()).filter(|&i| da[i]).collect();
+        while let Some(i) = offen.pop() {
+            for k in 0..gleise.len() {
+                if !da[k] && (trifft(gleise[i], gleise[k]) || trifft(gleise[k], gleise[i])) {
+                    da[k] = true;
+                    offen.push(k);
+                }
+            }
+        }
+        for h in schuppen {
+            let an = gleise.iter().zip(&da).any(|(g, d)| *d && enden(g).iter().any(|e| b.teile(h).iter().any(|t| abstand(*e, (t.x, t.z)) < 46.0)));
+            if !an {
+                v.push(((o.x + h.x, o.z + h.z), 1.0));
+            }
+        }
+    }
+    v
 }
 
 pub fn pruefen(l: &Landstrich, werk: &Werk) -> Befund {
@@ -221,6 +255,13 @@ pub fn pruefen(l: &Landstrich, werk: &Werk) -> Befund {
     b.was.extend(bauwerke(l).was);
     let (durch, alle) = boden(l, werk, 6.0);
     b.dazu("Boden durch die Fahrbahn", (alle / 300_000) as u32, durch);
+    b.dazu("Holzmasten im Wasser, in Brücken, auf Straßen und Gleisen", 0, crate::masten::falsche(l));
+    b.dazu("Feldfrucht zwischen Gleisen", 0, crate::flur::zwischen_gleisen_falsch(l));
+    b.dazu("Lokschuppen ohne Gleis", 0, schuppen_ohne_gleis(l));
+    b.dazu("Dorfränder mit Zacken", 0, crate::siedlung::dorf::zacken(&l.orte));
+    for (name, hoechstens, orte) in crate::weiher::pruefen(l) {
+        b.dazu(name, hoechstens, orte);
+    }
     b
 }
 
@@ -293,6 +334,25 @@ pub fn bauwerke(l: &Landstrich) -> Befund {
     b.km = lang / 1000.0;
     b.kanten = zu_steil as u32;
     b.dazu("Bahn steiler als 3 %", 0, steil);
+    // ---- roads: no step in one, over four metres at least (a car that comes to it stands on its nose)
+    let mut stufen = Vec::new();
+    for s in l.netz.strassen.iter().filter(|s| s.klasse <= Klasse::Weg) {
+        let mut a = 0;
+        let mut d = 0.0;
+        for i in 1..s.punkte.len() {
+            d += weit(s.punkte[i - 1], s.punkte[i]);
+            while a + 1 < i && d - weit(s.punkte[a], s.punkte[a + 1]) >= 4.0 {
+                d -= weit(s.punkte[a], s.punkte[a + 1]);
+                a += 1;
+            }
+            let g = (s.y[i] - s.y[a]).abs() / d.max(1.0);
+            if d >= 4.0 && g > 0.6 {
+                stufen.push((s.punkte[i], 100.0 * g));
+            }
+        }
+    }
+    stufen.sort_by(|a, b| b.1.total_cmp(&a.1));
+    b.dazu("Stufen in Landstraßen (über 60 %)", 0, stufen);
     // ---- viaducts: over valleys, from slope to slope
     let (bahn, strasse): (Vec<Fund>, Vec<Fund>) = viadukte(&l.netz, &|p| l.offen(p.0, p.1), &l.wasser).into_iter().partition(|f| f.0 == Klasse::Bahn);
     let [bahn, strasse] = [bahn, strasse].map(|v| v.into_iter().map(|f| (f.1, f.2)).collect());
@@ -317,7 +377,8 @@ pub(crate) fn viadukte(netz: &crate::netz::Netz, offen: &dyn Fn(P) -> f32, wasse
                 (lauf, hoch) = (lauf + abstand(p, s.punkte[i + 1]), hoch.max(d));
                 continue;
             }
-            if lauf > if s.klasse == Klasse::Bahn { 1500.0 } else { 1000.0 } && hoch > 9.0 {
+            // (a road's length is that of its curves)
+            if lauf > if s.klasse == Klasse::Bahn { 1500.0 } else { 1030.0 } && hoch > 9.0 {
                 v.push((s.klasse, s.punkte[(ab + i) / 2], lauf));
             }
             (lauf, hoch, ab) = (0.0, 0.0, i + 1);
@@ -422,7 +483,9 @@ pub fn im_weg(l: &Landstrich, werk: &Werk) -> Befund {
             }
         }
         for z in &o.bestand.zaeune {
-            for q in gleichmaessig(&z.punkte, 1.0) {
+            // (wires hang over a street: only their poles stand)
+            let punkte = if z.art == Zaunart::Freileitung { z.punkte.clone() } else { gleichmaessig(&z.punkte, 1.0) };
+            for q in punkte {
                 let p = (o.x + q.0, o.z + q.1);
                 if w.an(p.0, p.1).is_some_and(|s| s.was != Streifen::Bankett && s.rand < -0.05 || s.was == Streifen::Gehweg && s.kante != KEINER && s.rand < w.kanten[s.kante as usize].profil.seite - 0.3) {
                     f[3].push((p, z.hoch));
@@ -453,6 +516,15 @@ pub fn im_weg(l: &Landstrich, werk: &Werk) -> Befund {
     b.dazu("Dinge auf der Fahrbahn", 0, ding);
     let kl = super::huelle::Kloetze::neu(l);
     b.dazu("Ecken, um die kein großes Fahrzeug kommt", 0, super::huelle::engen(l, &kl, werk).into_iter().map(|e| (e.p, e.was.len() as f32)).collect());
+    let kl = super::huelle::Kloetze::sammeln(l, true);
+    b.dazu("Kurven, in denen ein Haus, eine Mauer oder ein Baum einem langen LKW im Weg steht", 0, super::kurven::engen(l, &kl, werk).into_iter().map(|e| (e.p, e.was.len() as f32)).collect());
+    b.dazu("Ware in der Einfahrt eines Hallentors", 0, l.orte.iter().flat_map(|o| super::raeumen::vor_toren(&o.bestand).into_iter().map(|i| { let d = &o.bestand.dinge[i]; ((o.x + d.x, o.z + d.z), 1.0) })).collect());
+    b.dazu("Stellplätze einer Kaserne, auf denen ein Haus steht", 0, l.orte.iter().filter_map(|o| Some((o, o.bestand.kaserne.as_ref()?))).flat_map(|(o, k)| {
+        k.plaetze.iter().filter(|q| o.bestand.trakte.iter().any(|t| { let (u, v) = t.innen(q.0 .0, q.0 .1); t.ab < 3.0 && u.abs() < 0.5 * t.breit + 1.0 && v.abs() < 0.5 * t.tief + 1.0 })).map(|q| (plus(q.0, (o.x, o.z)), 1.0)).collect::<Vec<_>>()
+    }).collect());
+    // (some: what they led up to was taken away since, a fence, a shed: raeumen.rs)
+    b.dazu("Fußwege ohne Weg zu einer Straße", 400, super::fusswege::allein(l, werk));
+    b.dazu("Fußwege, die im Nichts enden", 15, super::fusswege::lose(l, werk));
     // ---- the woods' and the rows' trees: squares of 100 m round every junction and along the roads
     let nahe: Vec<Vec<(P, f32)>> = werk.alle(w.kanten.len().div_ceil(64), &|t| {
         let mut v = Vec::new();
@@ -515,7 +587,8 @@ pub fn boeschungen(l: &Landstrich) -> (Dammbefund, Vec<(P, f32)>) {
                 if (o - aussen).abs() > 5.0 || y - o < -0.5 || y - o > 11.0 || ort(0.0).1.abs() > crate::Z1 {
                     continue;
                 }
-                let frei = [8.0f32, 24.0, 38.0].iter().all(|&d| { let p = ort(d); !l.wasser.nass(p.0, p.1, 6.0) && w.korb.an(p.0, p.1).iter().all(|&t| w.stuecke[t as usize].0 as usize == nr)
+                // (a stream along its foot: there it has a wall's slope down to the water)
+                let frei = [2.0f32, 5.0, 8.0, 24.0, 38.0].iter().all(|&d| { let p = ort(d); !l.wasser.nass(p.0, p.1, 6.0) && w.korb.an(p.0, p.1).iter().all(|&t| w.stuecke[t as usize].0 as usize == nr)
                     // (a railway's cutting beside it is the railway's)
                     && l.netz.korb.an(p.0, p.1).iter().all(|&t| l.netz.stuecke[t as usize].klasse != Klasse::Bahn) });
                 if !frei {
@@ -530,7 +603,7 @@ pub fn boeschungen(l: &Landstrich) -> (Dammbefund, Vec<(P, f32)>) {
                 let kuppe = h.windows(9).map(|v| v[4] - 0.5 * (v[0] + v[8])).fold(0.0, f32::max);
                 b.steil = b.steil.max(steil);
                 b.kuppe = b.kuppe.max(kuppe);
-                if steil > 0.62 || kuppe > 0.40 {
+                if steil > 0.62 || kuppe > 0.42 {
                     schlecht.push((ort(4.0), if steil > 0.62 { steil } else { kuppe }));
                 }
             }

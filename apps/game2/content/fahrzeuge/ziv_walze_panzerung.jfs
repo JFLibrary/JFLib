@@ -1,0 +1,15 @@
+// (Landstrich) Tandemwalze: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.67, bis: 0.67, punkte: [[0.16, 0.9], [0.16, 1.74], [1.86, 1.6], [2.06, 1.44], [0.9, 0.9]],
+   platten: ["Spritzwand", "Haube", "Haube", "Haube", "Rahmen"], dicke: [3, 2, 2, 2, 12], seite: 2, seitenname: "Haube"},
+  {gruppe: "wanne", art: "zy", von: -0.8, bis: 0.8, punkte: [[-2.1, 1.4], [-2.1, 1.76], [-0.9, 1.76], [-0.9, 1.4]],
+   platten: ["Wassertank", "Wassertank", "Wassertank", "Wassertank"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Wassertank"},
+  {gruppe: "wanne", art: "zy", von: -0.84, bis: 0.84, punkte: [[1.07, 0.05], [1.07, 1.15], [2.17, 1.15], [2.17, 0.05]],
+   platten: ["Bandage", "Bandage", "Bandage", "Bandage"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Bandage"},
+  {gruppe: "wanne", art: "zy", von: -0.84, bis: 0.84, punkte: [[-2.17, 0.05], [-2.17, 1.15], [-1.07, 1.15], [-1.07, 0.05]],
+   platten: ["Bandage", "Bandage", "Bandage", "Bandage"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Bandage"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.45, 0.95, 0.24], hi: [0.45, 1.55, 1.1]},
+  {name: "tank", gruppe: "wanne", lo: [-0.75, 1.0, -0.88], hi: [0.75, 1.4, -0.57]},
+]

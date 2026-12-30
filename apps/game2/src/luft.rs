@@ -181,6 +181,12 @@ fn richtung(hoch: f64, azimut: f64) -> [f64; 3] {
     [ch * ca, sh, ch * sa]
 }
 
+/// which way over the land the sun or the moon stands (x, z; the higher the shorter; below the horizon: nothing)
+pub fn sonnenseite(zeit: Tageszeit, wetter: Wetter) -> [f64; 2] {
+    let s = licht(Ort::Land, zeit, wetter).sonne;
+    if s[1] > 0.0 { [s[0], s[2]] } else { [0.0; 2] }
+}
+
 pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
     let mut luft = Air::new(SONNE.map(|v| v * HELL));
     // (twice as large and much weaker than the real disc: the bloom makes the rest)
@@ -306,8 +312,9 @@ fn land(mut l: Licht, zeit: Tageszeit, wetter: Wetter) -> Licht {
     l.kraft = [1.0 / HELL_LAND; 3];
     (l.belichtung, l.farbe, l.stufe) = (None, 1.12, 0.74);
     // (what falls into the shade: of a sky with white clouds, not of a blue one alone, and what the sunlit fields throw back.  In the model's light every shade was
-    // blue: heath and meadows violet, woods against the sun black)
-    (l.himmel, l.boden, l.glanz) = ([3.6, 2.4, 1.48], [1.9, 1.8, 1.5], [2.1, 1.75, 1.25]);
+    // blue: heath and meadows violet, woods against the sun black.  The fields' own green is taken out of what they throw back: it lay olive on the lower
+    // half of every white or black car, on mirrors and white walls)
+    (l.himmel, l.boden, l.glanz) = ([3.6, 2.4, 1.48], [2.0, 1.72, 2.2], [2.1, 1.75, 1.25]);
     let mut w = Clouds::new(0.25);
     let mut k = CloudBody::new();
     // heaped clouds in groups and rows, 1350 m over the land, the highest reach 2700 m
@@ -339,7 +346,7 @@ fn land(mut l: Licht, zeit: Tageszeit, wetter: Wetter) -> Licht {
             let mut f = Fog::new(420.0, 18.0, 17.0);
             (f.banks, f.size, f.light) = (0.8, 260.0, 0.66 / HELL_LAND);
             // (szene.rs lays it into this land's own valleys.  The fog's light is white already; the sun has just come up)
-            (l.himmel, l.boden, l.glanz, l.stufe) = ([1.7, 1.5, 1.2], [1.3; 3], [1.4, 1.3, 1.1], 0.62);
+            (l.himmel, l.boden, l.glanz, l.stufe) = ([1.7, 1.5, 1.2], [1.35, 1.28, 1.62], [1.4, 1.3, 1.1], 0.62);
             if zeit == Tageszeit::Morgen {
                 (l.sonne, l.stufe) = (richtung(16.0, 34.0), 0.46);
             }
@@ -352,7 +359,7 @@ fn land(mut l: Licht, zeit: Tageszeit, wetter: Wetter) -> Licht {
             (k.towers, k.groups, k.rows, k.heaps, k.veil, k.breath) = (0.12, 0.0, 0.15, 1.5, 0.0, 0.0);
             k.far = 190_000.0;
             // (all the light comes from above, white, and only a little less of it than there is shade under a blue sky)
-            (l.himmel, l.boden, l.glanz) = ([5.2, 3.4, 2.1], [1.1, 1.05, 0.95], [0.5, 0.5, 0.5]);
+            (l.himmel, l.boden, l.glanz) = ([5.2, 3.4, 2.1], [1.16, 1.0, 1.39], [0.5, 0.5, 0.5]);
             (l.farbe, l.stufe, w.light) = (1.05, 0.86, 0.66 / HELL_LAND);
         }
         // towers with rain under them, clear lanes between
@@ -384,7 +391,7 @@ fn land(mut l: Licht, zeit: Tageszeit, wetter: Wetter) -> Licht {
             a.sun = [0.80, 1.0, 1.30].map(|v| 0.17 * v);
             (a.disc, a.disc_light, a.stars, a.moon) = (0.020, 14.0, 0.05, 1.0);
             (w.light, w.shadow) = (0.70 * w.light, 0.5);
-            (l.himmel, l.boden, l.glanz) = ([3.0, 2.5, 1.9], [1.7, 1.7, 1.7], [1.7, 1.7, 1.7]);
+            (l.himmel, l.boden, l.glanz) = ([3.0, 2.5, 1.9], [1.79, 1.62, 2.49], [1.7, 1.7, 1.7]);
             (l.waerme, l.farbe, l.stufe) = (-0.03, 0.72, 0.40);
         }
     }

@@ -1,0 +1,13 @@
+// (Landstrich) Oldtimer: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.73, bis: 0.73, punkte: [[0.86, 0.25], [1.92, 0.21], [2.035, 0.43], [1.99, 0.78], [0.86, 0.965]],
+   platten: ["Unterseite", "Stoßfänger", "Kühlergrill", "Motorhaube", "Spritzwand"], dicke: [1, 1.5, 1, 1, 1.2], seite: 1, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -0.775, bis: 0.775, punkte: [[-1.935, 0.25], [0.86, 0.23], [0.86, 0.92], [-1.975, 0.79]],
+   platten: ["Boden", "Spritzwand", "offen", "Heck"], dicke: [1.2, 1.2, 0.1, 1], seite: 1.2, seitenname: "Tür"},
+  {gruppe: "wanne", art: "zy", von: -0.648, bis: 0.648, punkte: [[-1.02, 0.924], [0.91, 0.985], [0.5, 1.42], [-0.23, 1.486], [-0.96, 1.385]],
+   platten: ["offen", "Frontscheibe", "Dach", "Dach", "Heckscheibe"], dicke: [0.1, 0.5, 1, 1, 0.5], seite: 0.5, seitenname: "Seitenscheibe"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.36, 0.29, 1.1], hi: [0.36, 0.73, 1.62]},
+  {name: "tank", gruppe: "wanne", lo: [-0.5, 0.2, -0.82], hi: [0.1, 0.32, -0.38]},
+]

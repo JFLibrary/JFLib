@@ -1,39 +1,71 @@
-// (Landstrich) Ein Ackerwagen: zwei Achsen, eine vorn mit der Deichsel gelenkt, Bordwände aus Stahl über einem Boden aus Bohlen.
-let mat = import("ziv_material.jfs")
-let bau = import("ziv_bau.jfs")
-mat.all()
-
-let W = {L: 2.70, B: 1.10, hoch: 1.52}
-W["eigen"] = fn(add, nr) {
-  let sp = bau.spiegeln
-  let n = [22, 12, 8][nr]
-  let K = fn(b, h, d, f) { return nr == 0 ? geom.box(b, h, d).bevel(f, 1) : geom.box(b, h, d) }
-  let z0 = -0.52
-  add(K(2.14, 0.07, 4.30, 0.008).move(0, 0.94, z0), "ziv_holz", "karosse boden")
-  add(sp(K(0.035, 0.52, 4.28, 0.006).move(1.07, 1.00, z0)), "ziv_lack", "karosse bordwand")
-  add(geom.merge(K(2.14, 0.52, 0.035, 0.006).move(0, 1.00, z0 - 2.13), K(2.14, 0.52, 0.035, 0.006).move(0, 1.00, z0 + 2.13)), "ziv_lack", "karosse bordwand")
-  add(geom.merge(sp(geom.box(0.10, 0.16, 4.20).move(0.40, 0.77, z0)), geom.box(1.60, 0.09, 0.09).move(0, 0.38, -1.60), geom.box(1.60, 0.09, 0.09).move(0, 0.38, 1.00), geom.box(0.90, 0.10, 0.70).move(0, 0.62, 1.00)), "ziv_dunkel", "karosse rahmen")
-  add(sp(geom.sweep([[-0.03, -0.035], [0.03, -0.035], [0.03, 0.035], [-0.03, 0.035]], [[0.30, 0.46, 1.10], [0.03, 0.30, 2.62]])), "ziv_dunkel", "karosse deichsel")
-  for q in [["h", -1.60], ["v", 1.00]] {
-    for s in [["l", 1], ["r", -1]] {
-      let g = bau.um_x([[0.0, -0.13], [0.22, -0.13], [0.34, -0.14], [0.40, -0.10], [0.40, 0.10], [0.34, 0.14], [0.22, 0.12]], n, 40)
-      let f = bau.um_x([[0.0, 0.10], [0.07, 0.10], [0.09, 0.03], [0.17, 0.02], [0.22, 0.125]], n, 40)
-      let hin = fn(m) { return (s[1] > 0 ? m : m.mirror("x")).move(s[1] * 0.86, 0.40, q[1]) }
-      add(hin(g), "ziv_gummi", "rad ${q[0]}${s[0]}")
-      add(hin(f), "ziv_gelb", "rad ${q[0]}${s[0]}")
-    }
+// (Landstrich) Ein Ackerwagen (Dreiseitenkipper): zwei Achsen, vorn ein Drehschemel mit Deichsel, Bordwände aus Stahl mit Sicken, Rungen und Verschlüssen, ein Rest Ballen.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let A = import("ziv_acker.jfs")
+let teile = fn(K) {
+  let z0 = -2.68
+  let z1 = 1.62
+  A.rad(K, "h", 0.86, -1.72, 0.42, 0.26, {stollen: 0, felge: 0.54})
+  A.rad(K, "v", 0.86, 0.86, 0.42, 0.26, {stollen: 0, felge: 0.54})
+  // ---- Fahrgestell: Längsträger, Achsen, Blattfedern
+  T.balken(K, "ziv_dunkel", [0.42, 0.86, z0 + 0.10], [0.42, 0.86, z1 - 0.10], 0.09, 0.16, {s: true, bis: 2, wichtig: 2.0})
+  for z in [-1.72, 0.86] {
+    T.balken(K, "ziv_dunkel", [-0.80, 0.42, z], [0.80, 0.42, z], 0.09, 0.09, {bis: 2, wichtig: 1.5})
+    if K.nr == 0 { for i in 0..5 { let h = 0.42 - 0.07 * i; T.balken(K, "ziv_dunkel", [0.60, 0.50 + 0.016 * i, z - h], [0.60, 0.50 + 0.016 * i, z + h], 0.06, 0.013, {s: true}) }; for s in [-0.42, 0.42] { T.stab(K, "ziv_stahl", [0.55, 0.56, z + s], [0.65, 0.56, z + s], 0.018, {s: true}); T.balken(K, "ziv_dunkel", [0.60, 0.55, z + s], [0.44, 0.78, z + s], 0.05, 0.05, {s: true}) } } else { T.kiste(K, "ziv_dunkel", 0.56, 0.48, z - 0.42, 0.64, 0.58, z + 0.42, {s: true, bis: 1}) }
+    T.stab(K, "ziv_dunkel", [0.70, 0.42, z], [0.76, 0.42, z], 0.14, {s: true, bis: 1})
   }
-  add(sp(geom.box(0.16, 0.10, 0.04).move(0.86, 0.76, z0 - 2.17)), "ziv_rot", "karosse licht h")
-  if nr > 0 { return nil }
-  let r = [geom.box(0.045, 0.58, 0.06).move(1.10, 0.95, z0 + z) for z in [-2.10, -1.05, 0.0, 1.05, 2.10]]
-  for y in [1.14, 1.30, 1.44] { r.push(geom.box(0.018, 0.020, 4.26).move(1.092, y, z0)) }
-  add(sp(geom.merge(r)), "ziv_lack", "karosse rungen")
-  add(sp(geom.merge([geom.box(0.03, 0.13, 0.04).move(1.115, 1.42, z0 + z) for z in [-1.10, 0.0, 1.10]])), "ziv_stahl", "karosse verschluesse")
-  add(geom.torus(0.055, 0.016, 14, 6).move(0, 0.30, 2.66), "ziv_stahl", "karosse oese")
-  add(sp(geom.merge([geom.box(0.07, 0.03, 0.80).move(0.62, 0.46 + 0.032 * k, z) for z in [-1.60] for k in 0..4])), "ziv_dunkel", "karosse federn")
-  add(geom.box(0.52, 0.11, 0.012).move(-0.30, 0.77, z0 - 2.165), "ziv_schild", "karosse schild")
-  // (ein Rest Stroh auf dem Boden)
-  add(geom.merge([geom.box(0.80, 0.36, 0.44).bevel(0.02, 1).rotate_y(8.0 * k - 6.0).move(-0.45 + 0.9 * (k % 2), 1.01, -2.0 + 0.62 * k) for k in 0..3]), "ziv_holz", "karosse ballen")
-  return nil
+  // der Drehschemel, die Deichsel mit Zugöse
+  T.drehung(K, "ziv_dunkel", [[0.42, 0.0], [0.42, 0.06], [0.36, 0.06], [0.36, 0.0]], "y", [0, 0.72, 0.86], {bis: 1})
+  T.kiste(K, "ziv_dunkel", -0.52, 0.60, 0.50, 0.52, 0.70, 1.22, {bis: 1, f: 0.01})
+  T.balken(K, "ziv_dunkel", [0.34, 0.52, 1.10], [0.04, 0.44, 2.72], 0.07, 0.09, {s: true, bis: 3, wichtig: 1.8, f: 0.006})
+  if K.nr < 2 { T.zu(K, "ziv_rohstahl", geom.torus(0.055, 0.018, 16, 6).move(0, 0.44, 2.80)); T.balken(K, "ziv_dunkel", [-0.22, 0.48, 1.76], [0.22, 0.48, 1.76], 0.05, 0.06, {bis: 1}) }
+  T.stab(K, "ziv_rohstahl", [0.0, 0.40, 2.10], [0.0, 0.02, 2.10], 0.022, {bis: 0})
+  if K.nr == 0 { for x in [0.06, -0.06] { T.rohr(K, x > 0 ? "ziv_rot" : "ziv_schwarz", [[x, 0.60, 1.60], [x, 0.62, 2.20], [x * 1.4, 0.50, 2.70]], 0.010, {rund: 0.2}) } }
+  // ---- die Ladefläche: Boden aus Bohlen auf Querträgern
+  K["gruppe"] = "gelenk mulde"
+  for z in T.stellen(z0 + 0.25, z1 - 0.25, K.nr == 0 ? 6 : 3) { T.balken(K, "ziv_dunkel", [-1.08, 0.98, z], [1.08, 0.98, z], 0.06, 0.08, {bis: 1}) }
+  T.kiste(K, "ziv_dunkel", -1.12, 1.02, z0, 1.12, 1.10, z1, {f: 0.006, wichtig: 2.0})
+  if K.nr == 0 { for i in 0..9 { T.kiste(K, "ziv_holz", -1.075 + 0.24 * i, 1.10, z0 + 0.04, -1.075 + 0.24 * i + 0.232, 1.112, z1 - 0.04) } } else { T.kiste(K, "ziv_holz", -1.08, 1.10, z0 + 0.04, 1.08, 1.112, z1 - 0.04, {bis: 3}) }
+  // Bordwände: Blech mit drei Sicken, oben ein Wulst; Rungen, Scharniere, Verschlüsse
+  let h0 = 1.09
+  let h1 = 1.66
+  let zm = 0.5 * (z0 + z1)
+  let sicke = fn(q) { return K.nr == 0 ? [[q, h0], [q, h0 + 0.10], [q + 0.018, h0 + 0.13], [q + 0.018, h0 + 0.19], [q, h0 + 0.22], [q, h0 + 0.34], [q + 0.018, h0 + 0.37], [q + 0.018, h0 + 0.43], [q, h0 + 0.46], [q, h1 - 0.05], [q + 0.022, h1 - 0.04], [q + 0.022, h1], [q - 0.026, h1], [q - 0.026, h0]] : [[q, h0], [q, h1], [q - 0.026, h1], [q - 0.026, h0]] }
+  for f in [[z0 + 0.05, zm - 0.03], [zm + 0.03, z1 - 0.05]] {
+    // (quer gesehen: ein Umriss [x, y], nach hinten gezogen)
+    let m = geom.region([sicke(1.10)], f[1] - f[0], {}).move(0, 0, f[0])
+    T.zu(K, "ziv_lack", m, {s: true})
+  }
+  for q in [[z0, -1.0], [z1, 1.0]] { let m = geom.region([[[p[0] - 1.10, p[1]] for p in sicke(1.10)]], 2.16, {}).move(0, 0, -1.08).rotate_y(q[1] > 0 ? -90 : 90).move(0, 0, q[0]); T.zu(K, "ziv_lack", m) }
+  for z in [z0, zm, z1] { T.balken(K, "ziv_lack", [1.10, h0 - 0.06, z], [1.10, h1 + 0.03, z], 0.075, 0.060, {s: true, bis: 3, wichtig: 1.8, f: 0.006}) }
+  if K.nr == 0 {
+    for z in [z0 + 0.6, z0 + 1.5, z1 - 1.5, z1 - 0.6] { T.kiste(K, "ziv_stahl", 1.096, h0 - 0.05, z - 0.035, 1.130, h0 + 0.09, z + 0.035, {s: true, f: 0.004}) }
+    for z in [z0 + 0.09, zm - 0.09, zm + 0.09, z1 - 0.09] { T.balken(K, "ziv_stahl", [1.128, h1 - 0.16, z], [1.140, h1 - 0.02, z], 0.026, 0.018, {s: true}); T.kiste(K, "ziv_stahl", 1.105, h1 - 0.10, z - 0.030, 1.128, h1 - 0.05, z + 0.030, {s: true}) }
+    T.stab(K, "ziv_rohstahl", [0.0, h1 - 0.02, z0 + 0.03], [0.0, h1 - 0.02, z1 - 0.03], 0.010)
+  }
+  // ein Rest: Strohballen, lose Halme als flache Matte
+  let j = 0
+  for b in [[-0.46, -2.20, 6.0], [0.50, -2.16, -4.0], [-0.44, -1.58, -3.0], [0.02, -1.94, 84.0]] {
+    let y = j < 3 ? 1.112 : 1.48
+    let m = K.nr == 0 ? geom.box(0.86, 0.37, 0.48).bevel(0.035, 2) : geom.box(0.86, 0.37, 0.48)
+    T.zu(K, "ziv_stroh", m.rotate_y(b[2]).move(b[0], y, b[1]), {bis: 3})
+    if K.nr == 0 { for x in [-0.20, 0.20] { T.zu(K, "ziv_orange", geom.box(0.012, 0.378, 0.488).move(x, -0.004, 0).rotate_y(b[2]).move(b[0], y, b[1])) } }
+    j += 1
+  }
+  T.kiste(K, "ziv_stroh", -0.92, 1.113, -1.32, 0.86, 1.124, -0.30, {bis: 1, ry: 5.0})
+  K["gruppe"] = "karosse"
+  T.zylinder(K, [0.0, 0.62, -0.70], [0.0, 0.98, -0.42], 0.055, {bis: 1})
+  // ---- hinten: Leuchten auf dem Träger, Kennzeichen, Rückstrahler; Seitenstrahler
+  T.balken(K, "ziv_dunkel", [-1.02, 0.80, z0 + 0.02], [1.02, 0.80, z0 + 0.02], 0.05, 0.12, {bis: 2})
+  T.heckleuchten(K, 1.02, 0.80, z0 - 0.020, 0.34, 0.095)
+  T.kennzeichen(K, 0.0, 0.80, z0 - 0.018)
+  if K.nr == 0 { for z in [-2.0, -0.4, 1.2] { T.kiste(K, "ziv_orange", 1.118, 1.03, z - 0.04, 1.128, 1.07, z + 0.04, {s: true}) }; for x in [0.9, -0.9] { T.kiste(K, "ziv_weiss", x - 0.03, 1.03, z1 - 0.002, x + 0.03, 1.07, z1 + 0.006) } }
 }
-bau.bauen(W, "Ackerwagen")
+let M = {
+  antrieb: "keiner", achsen: [0.86, -1.72], rad: 0.42, spuren: [0.86, 0.86], reifen: 0.26, lenken: [1.0, 0.0], einschlag: 60, angetrieben: [0, 0], dach: 1.7, kmh: 40,
+  gelenke: [["mulde", [0.0, 0.98, -2.60], [1, 0, 0], "dreh", 0, 45, 0, 8, "kippen"]], insassen: [], auge: [0, 1.9, 0], ausstieg: [],
+  lichter: {schluss: [[0.97, 0.80, -2.72]], blink: [[0.88, 0.80, -2.72]], brems: [[0.79, 0.80, -2.72]], rueckfahr: [[0.71, 0.80, -2.72]]},
+  wanne: [[0.0, 1.06, -0.53], [1.12, 0.06, 2.15]], haus: [[0.0, 1.38, -0.53], [1.12, 0.28, 2.15]],
+  koerper: [[-1.12, 1.12, [[-2.68, 1.02], [-2.68, 1.66], [1.62, 1.66], [1.62, 1.02]], ["Bordwand hinten", "offen", "Bordwand vorn", "Boden"], [2, 0.1, 2, 5], 2, "Bordwand"]], module: [],
+}
+G.bauen({L: 2.80, B: 1.14, H: 1.84, felge: 0.18, gross: 2.6, teile: teile, masse: M}, "Ackerwagen")

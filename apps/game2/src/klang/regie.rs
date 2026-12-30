@@ -155,6 +155,7 @@ pub fn angaben(t: Ton) -> Angaben {
         Ton::Aufschlag => (0.85, inv(14.0, 900.0), K::Eigen, G),
         Ton::Blech => (0.62, inv(9.0, 450.0), K::Eigen, G),
         Ton::Glas => (0.46, inv(8.0, 260.0), K::Eigen, G),
+        Ton::Autohupe(n) => (0.42, inv(if n == 3 { 14.0 } else { 9.0 }, if n == 3 { 900.0 } else { 420.0 }), K::Eigen, G),
         Ton::Maschinenkanone => (0.62, inv(18.0, 2000.0), K::Eigen, G),
         Ton::Raketenstart => (0.75, inv(18.0, 1500.0), K::Eigen, G),
     };
@@ -795,6 +796,14 @@ impl Regie {
                 LautArt::Lokpfiff => Ton::Lokpfiff,
                 LautArt::Blech => Ton::Blech,
                 LautArt::Glas => Ton::Glas,
+                LautArt::Autohupe(n) => Ton::Autohupe(n.min(3)),
+                LautArt::Haustuer { auf, tor } => {
+                    // (as the workshop's: the blow comes when the leaf meets its frame; a gate is heavier and takes longer)
+                    let w = Wurf::neu(if auf { Ton::TuerAuf } else { Ton::TuerZu }, l.ort);
+                    let w = if tor { w.g(1.6).hoehe(0.62) } else { w };
+                    self.spiel(h, post, if auf { w } else { w.nach(if tor { 1.5 } else { 0.32 }) });
+                    continue;
+                }
             };
             self.spiel(h, post, Wurf::neu(t, l.ort + Vec3::new(0.0, 1.2, 0.0)));
         }
@@ -1076,6 +1085,7 @@ impl Regie {
                         dazu(id | RAEDER, Art::Rollen { tempo, grund: me.karte.grund(ort.x, ort.z) }, ort, 0.13, inv(5.0, 70.0), false, U, OFFEN);
                     }
                 }
+                DauerArt::Auto { drehzahl, gas, tempo, schwer } => dazu(id, Art::Auto { drehzahl, gas, tempo, schwer }, ort, 0.24 + 0.12 * gas + 0.08 * schwer, inv(6.0 + 3.0 * schwer, 260.0), false, G, OFFEN),
                 DauerArt::Bahn { tempo, last } => dazu(id, Art::Bahn { tempo, last }, ort, 0.32, inv(7.0, 220.0), false, U, OFFEN),
                 // (Munster) the Tiger: a big motor, and 57 t on steel tracks: the tram's rumble and wheels on stone
                 DauerArt::Panzer { drehzahl, gas, tempo } => {

@@ -708,7 +708,7 @@ impl Panzer {
         // (a region: broken and down on a slope or among trunks it lies as it fell, no air turns it over)
         // (its zero may well lie under the ground when it leans on a house's wall: a ray down from there finds nothing, and it fell through the land for good)
         if let Some(land) = j.raum.and_then(|r| r.land).filter(|_| tot && v.length() < 26.0 && self.unten.is_none())
-            && (l.pos.y < crate::land_boden::fest(land, l.pos.x, l.pos.z) + 8.0 || sim.world().ray_cast(l.pos + Vec3::new(0.0, 1.0, 0.0), -Vec3::Y, 9.0, &Filter::mask(EBENE_WELT)).is_some()) {
+            && (l.pos.y < crate::land_boden::fest(land, l.pos.x, l.pos.z) - self.mulde + 8.0 || sim.world().ray_cast(l.pos + Vec3::new(0.0, 1.0, 0.0), -Vec3::Y, 9.0, &Filter::mask(EBENE_WELT)).is_some()) {
             (j.boden, j.haelt, j.gas, j.nb, j.schirm, j.tempo) = (true, true, [0.0; 2], [0.0; 2], 0.0, v.length());
             f.dreht = hin(f.dreht, 0.0, DT / 2.0);
             (f.vorher, f.ueber, f.luft) = (v - Vec3::new(0.0, G * DT, 0.0), 0.0, false);

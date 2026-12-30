@@ -1,55 +1,93 @@
-// (Landstrich) Ein Motorrad ohne viel Verkleidung, auf dem Seitenständer.
-let mat = import("ziv_material.jfs")
-let bau = import("ziv_bau.jfs")
-mat.all()
-
-let W = {L: 1.06, B: 0.38, hoch: 1.16}
-W["eigen"] = fn(add, nr) {
-  let r = 0.31
-  let n = [26, 12, 8][nr]
-  let e = [8, 5, 4][nr]
-  // (auf dem Ständer steht es links geneigt)
-  let neig = fn(m) { return m.rotate_z(-9) }
-  let A = fn(m, mat, name) { add(neig(m), mat, name) }
-  let rohr = fn(p, d) { return geom.sweep(profile.circle(d, e), p) }
-  let sp = bau.spiegeln
-  for q in [["h", -0.72, 0.075], ["v", 0.72, 0.058]] {
-    let b = q[2]
-    let g = bau.um_x([[0.70 * r, -b * 0.8], [0.85 * r, -b], [0.96 * r, -b * 0.62], [r, 0.0], [0.96 * r, b * 0.62], [0.85 * r, b], [0.70 * r, b * 0.8]], n, 50)
-    A(g.move(0, r, q[1]), "ziv_gummi", "rad ${q[0]}l")
-    let f = [bau.um_x([[0.72 * r, -b * 0.8], [0.68 * r, -b * 0.5], [0.68 * r, b * 0.5], [0.72 * r, b * 0.8]], n, 40), bau.um_x([[0.0, -0.05], [0.045, -0.05], [0.045, 0.05], [0.0, 0.05]], 10, 40)]
-    if nr < 2 { for k in 0..(nr == 0 ? 10 : 5) { f.push(geom.box(0.018, 0.68 * r, 0.022).move(0, 0.0, 0).rotate_x((nr == 0 ? 36.0 : 72.0) * k)) } }
-    A(geom.merge(f).move(0, r, q[1]), "ziv_schwarzglanz", "rad ${q[0]}l")
-    if nr == 0 { A(sp(bau.um_x([[0.085, 0.066], [0.145, 0.066], [0.145, 0.071], [0.085, 0.071]], 20, 30)).move(0, r, q[1]), "ziv_stahl", "rad ${q[0]}l") }
+// (Landstrich) Ein Motorrad: Zweizylinder mit Kühlrippen, Doppelschleifenrahmen, Speichenräder, zwei Auspuffrohre, Tank mit Streifen, Sitzbank; es lehnt auf dem Seitenständer.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let Z = import("ziv_zweirad.jfs")
+let R = 0.315
+let H = [0.0, R, -0.72]
+let V = [0.0, R, 0.74]
+let teile = fn(K) {
+  // (sechs Grad nach links, um die Linie der Räder; der Lenker ist eingeschlagen)
+  K["lage"] = fn(m) { return m.rotate_z(-6.0) }
+  Z.setzen(K, Z.rad(K, R, 0.055, 32, {profil: true, speiche: 0.0022, nabe: [0.055, 0.075], scheibe: 0.0}), H, {g: "rad hl"})
+  // ---- der Rahmen: Oberrohr, Unterzüge, Heck
+  let rr = 0.017
+  for s in [1.0, -1.0] {
+    T.rohr(K, "ziv_schwarzglanz", [[s * 0.02, 0.86, 0.43], [s * 0.10, 0.62, 0.36], [s * 0.13, 0.24, 0.20], [s * 0.13, 0.20, 0.06], [s * 0.13, 0.22, -0.26], [s * 0.11, 0.46, -0.36], [s * 0.12, 0.74, -0.44], [s * 0.12, 0.76, -0.92]], rr, {rund: 0.07, bis: 2, wichtig: 1.5})
+    T.rohr(K, "ziv_schwarzglanz", [[s * 0.10, 0.44, -0.34], [s * 0.12, 0.70, -0.72]], rr * 0.8, {bis: 1})
+    // Schwinge, Federbeine
+    T.balken(K, "ziv_schwarzglanz", [s * 0.10, 0.36, -0.30], [s * 0.095, R, -0.74], 0.028, 0.045, {bis: 2, f: 0.006})
+    T.stab(K, "ziv_schwarz", [s * 0.125, R + 0.05, -0.70], [s * 0.125, 0.70, -0.60], 0.014, {bis: 1})
+    if K.nr == 0 { for i in 0..9 { let t = 0.18 + 0.075 * i; T.zu(K, "ziv_chrom", geom.torus(0.028, 0.0055, 12, 4).rotate_x(15).move(s * 0.125, R + 0.05 + (0.65 - R) * t, -0.70 + 0.10 * t)) } } else { T.stab(K, "ziv_chrom", [s * 0.125, R + 0.12, -0.683], [s * 0.125, 0.62, -0.62], 0.028, {bis: 1}) }
   }
-  // Gabel, Lenker, Schwinge, Rahmen
-  A(sp(geom.merge(rohr([[0.095, r, 0.72], [0.095, 0.92, 0.46]], 0.024))), "ziv_chrom", "karosse gabel")
-  A(geom.merge(rohr([[-0.36, 1.02, 0.30], [-0.20, 1.03, 0.36], [0.0, 1.00, 0.42], [0.20, 1.03, 0.36], [0.36, 1.02, 0.30]], 0.013), geom.box(0.22, 0.04, 0.08).move(0, 0.90, 0.46)), "ziv_schwarz", "karosse lenker")
-  A(sp(rohr([[0.075, r, -0.72], [0.085, 0.42, -0.22]], 0.026)), "ziv_schwarz", "karosse schwinge")
-  A(geom.merge(rohr([[0.0, 0.90, 0.40], [0.0, 0.72, -0.05], [0.0, 0.74, -0.45], [0.0, 0.86, -0.82]], 0.030), sp(rohr([[0.05, 0.88, 0.40], [0.10, 0.40, 0.26], [0.12, 0.30, -0.10], [0.10, 0.45, -0.26]], 0.018))), "ziv_schwarz", "karosse rahmen")
-  // Tank, Sitz, Heck
-  let tank = nr == 2 ? geom.box(0.26, 0.20, 0.50).move(0, 0.74, 0.12) : cage.loft([[vec(p[0], p[1], q[0]) for p in [[0.0, q[1]], [q[3], q[1] + 0.02], [q[3], (q[1] + q[2]) / 2 + 0.03], [q[3] * 0.65, q[2]], [0.0, q[2] + 0.012], [-q[3] * 0.65, q[2]], [-q[3], (q[1] + q[2]) / 2 + 0.03], [-q[3], q[1] + 0.02]]] for q in [[0.40, 0.80, 0.90, 0.06], [0.34, 0.76, 0.98, 0.13], [0.16, 0.74, 1.00, 0.155], [-0.04, 0.72, 0.94, 0.13], [-0.16, 0.72, 0.86, 0.09]]], true, "ngon", "ngon").mesh(nr == 0 ? 1 : 0)
-  A(tank, "ziv_lack", "karosse tank")
-  A(nr == 2 ? geom.box(0.22, 0.08, 0.62).move(0, 0.78, -0.42) : cage.loft([[vec(p[0], p[1], q[0]) for p in [[-q[3], q[1]], [q[3], q[1]], [q[3], q[2] - 0.02], [q[3] * 0.6, q[2]], [-q[3] * 0.6, q[2]], [-q[3], q[2] - 0.02]]] for q in [[-0.12, 0.74, 0.84, 0.08], [-0.34, 0.74, 0.82, 0.14], [-0.52, 0.77, 0.87, 0.13], [-0.80, 0.84, 0.92, 0.09]]], true, "ngon", "ngon").mesh(nr == 0 ? 1 : 0), "ziv_sitz", "karosse sitz")
-  A(geom.box(0.17, 0.09, 0.30).rotate_x(-14).move(0, 0.74, -0.80), "ziv_lack", "karosse heck")
-  A(geom.box(0.15, 0.05, 0.03).move(0, 0.80, -0.96), "ziv_rot", "karosse licht h")
-  // Motor, Auspuff
-  let mo = [geom.box(0.30, 0.24, 0.40).move(0, 0.30, 0.02), geom.box(0.24, 0.22, 0.20).rotate_x(14).move(0, 0.50, 0.12)]
-  if nr == 0 { mo = [mo[0].bevel(0.04, 1), mo[1].bevel(0.02, 1)] + [geom.box(0.27, 0.010, 0.23).rotate_x(14).move(0, 0.52 + 0.030 * k, 0.12 - 0.007 * k) for k in 0..6] + [sp(bau.um_x([[0.0, 0.15], [0.10, 0.15], [0.10, 0.175], [0.085, 0.19], [0.0, 0.19]], 16, 30)).move(0, 0.42, -0.02)] }
-  A(geom.merge(mo), "ziv_stahl", "karosse motor")
-  A(geom.merge(rohr([[0.06, 0.60, 0.24], [0.08, 0.40, 0.36], [0.11, 0.24, 0.20], [0.13, 0.24, -0.20]], 0.020), geom.lathe([[0.0, 0.0], [0.042, 0.0], [0.050, 0.06], [0.050, 0.46], [0.036, 0.50], [0.0, 0.50]], [14, 7, 5][nr], 30).rotate_x(-78).move(0.15, 0.27, -0.24)), "ziv_chrom", "karosse auspuff")
-  // Scheinwerfer, Schutzbleche, Ständer
-  A(geom.lathe([[0.0, 0.0], [0.055, 0.02], [0.085, 0.10], [0.085, 0.13], [0.0, 0.13]], [16, 9, 6][nr], 40).rotate_x(90).move(0, 0.86, 0.50), "ziv_schwarzglanz", "karosse lampe")
-  A(geom.lathe([[0.0, 0.0], [0.076, 0.0], [0.0, 0.016]], [16, 9, 6][nr], 40).rotate_x(90).move(0, 0.86, 0.631), "ziv_licht", "karosse licht v")
-  let bl = fn(z0, von, bis, b, rr) { let m = nr == 0 ? 8 : 4; return bau.blatt([[vec(-b, r + rr * math.sin_deg(von + (bis - von) * k / m) - 0.012, z0 + rr * math.cos_deg(von + (bis - von) * k / m)), vec(0, r + rr * math.sin_deg(von + (bis - von) * k / m), z0 + rr * math.cos_deg(von + (bis - von) * k / m)), vec(b, r + rr * math.sin_deg(von + (bis - von) * k / m) - 0.012, z0 + rr * math.cos_deg(von + (bis - von) * k / m))] for k in 0..m + 1], [0, r, z0]) }
-  A(bl(0.72, 45.0, 150.0, 0.065, 0.335), "ziv_lack", "karosse schutzblech")
-  add(geom.sweep(profile.circle(0.011, e), [[0.09, 0.26, -0.12], [0.27, 0.010, -0.16]]), "ziv_stahl", "karosse staender")
-  if nr > 0 { return nil }
-  A(sp(geom.merge(rohr([[0.22, 1.03, 0.35], [0.30, 1.13, 0.36]], 0.006), cage.box(0.11, 0.075, 0.025, 2, 2, 1).mesh(1).move(0.33, 1.12, 0.36))), "ziv_schwarz", "karosse spiegel")
-  A(sp(geom.cylinder(0.018, 0.12, 8).rotate_z(-90).move(0.25, 1.025, 0.325)), "ziv_gummi", "karosse griffe")
-  A(geom.box(0.18, 0.13, 0.008).rotate_x(12).move(0, 0.58, -0.99), "ziv_schild", "karosse schild")
-  A(sp(geom.box(0.10, 0.018, 0.035).move(0.17, 0.33, -0.18)), "ziv_gummi", "karosse rasten")
-  A(sp(geom.merge(rohr([[0.10, 0.36, -0.66], [0.07, 0.76, -0.46]], 0.022))), "ziv_gelb", "karosse federbein")
-  return nil
+  T.rohr(K, "ziv_schwarzglanz", [[0.0, 0.86, 0.42], [0.0, 0.78, 0.0], [0.0, 0.74, -0.44]], 0.022, {bis: 1})
+  // ---- der Motor: Gehäuse, zwei Zylinder mit Rippen, Kopf, Deckel, Vergaser
+  T.kiste(K, "ziv_blech", -0.13, 0.22, -0.24, 0.13, 0.44, 0.16, {f: 0.04, bis: 3, wichtig: 1.6})
+  for s in [1.0, -1.0] {
+    T.drehung(K, "ziv_blech", [[0.0, -0.04], [0.105, -0.04], [0.100, 0.0], [0.075, 0.020], [0.0, 0.024]], "x", [s > 0 ? 0.145 : -0.165, 0.33, 0.05], {bis: 1})
+    T.drehung(K, "ziv_chrom", [[0.0, -0.04], [0.080, -0.04], [0.076, 0.0], [0.0, 0.012]], "x", [s > 0 ? 0.145 : -0.157, 0.34, -0.15], {bis: 1})
+    if K.nr == 0 { for i in 0..8 { T.kiste(K, "ziv_blech", s * 0.075 - 0.067, 0.445 + 0.022 * i, -0.075, s * 0.075 + 0.067, 0.455 + 0.022 * i, 0.105, {rx: 0.0}) }; T.stab(K, "ziv_dunkel", [s * 0.075, 0.42, 0.015], [s * 0.075, 0.63, 0.015], 0.055); T.kiste(K, "ziv_blech", s * 0.075 - 0.060, 0.622, -0.075, s * 0.075 + 0.060, 0.690, 0.105, {f: 0.018}); T.drehung(K, "ziv_schwarz", [[0.0, 0.0], [0.028, 0.0], [0.028, 0.10], [0.036, 0.11], [0.036, 0.16], [0.0, 0.16]], "z", [s * 0.075, 0.57, -0.23], {}) } else { T.kiste(K, "ziv_blech", s * 0.075 - 0.062, 0.44, -0.075, s * 0.075 + 0.062, 0.69, 0.105, {bis: 2}) }
+    // Auspuff: Krümmer nach vorn, unten durch, Topf nach hinten
+    T.rohr(K, "ziv_chrom", [[s * 0.075, 0.58, 0.10], [s * 0.085, 0.57, 0.23], [s * 0.14, 0.40, 0.27], [s * 0.175, 0.225, 0.16], [s * 0.185, 0.225, -0.20], [s * 0.195, 0.27, -0.42]], 0.021, {rund: 0.08, bis: 2, wichtig: 1.5})
+    T.rohr(K, "ziv_chrom", [[s * 0.195, 0.262, -0.38], [s * 0.20, 0.30, -0.56], [s * 0.20, 0.355, -0.98]], 0.041, {rund: 0.1, bis: 3, wichtig: 1.6})
+    if K.nr == 0 { T.kiste(K, "ziv_schwarz", s * 0.215 - 0.030, 0.245, 0.02, s * 0.215 + 0.055, 0.268, 0.055, {f: 0.008}); T.kiste(K, "ziv_schwarz", s * 0.19 - 0.02, 0.395, -0.36, s * 0.19 + 0.07, 0.415, -0.33, {f: 0.006}) }
+  }
+  T.kiste(K, "ziv_schwarz", -0.115, 0.50, -0.40, 0.115, 0.70, -0.24, {f: 0.02, bis: 2})
+  // die Kette rechts... links ihr Schutz
+  T.kiste(K, "ziv_schwarzglanz", 0.088, 0.36, -0.72, 0.104, 0.44, -0.22, {f: 0.006, rx: 6.0, bis: 1})
+  if K.nr == 0 { T.kette(K, [0.096, 0.375, -0.20], [0.096, 0.360, -0.74], 0.012); T.kette(K, [0.096, 0.270, -0.74], [0.096, 0.290, -0.20], 0.012); T.zu(K, "ziv_stahl", geom.torus(0.085, 0.007, 24, 4).rotate_z(90).move(0.096, R, -0.72)) }
+  // ---- Tank, Sitzbank, Seitendeckel, Höcker
+  let n = [14, 8, 6, 4, 4][K.nr]
+  let ei = fn(z, b, y0, y1) { return [[b * math.cos_deg(w) * (math.sin_deg(w) < 0 ? 0.86 : 1.0), 0.5 * (y0 + y1) + 0.5 * (y1 - y0) * math.sin_deg(w), z] for w in [360.0 * i / n for i in 0..n]] }
+  T.koerper(K, "ziv_lack", [ei(0.455, 0.045, 0.80, 0.875), ei(0.42, 0.115, 0.755, 0.930), ei(0.28, 0.155, 0.735, 0.965), ei(0.08, 0.145, 0.735, 0.950), ei(-0.10, 0.100, 0.745, 0.890), ei(-0.17, 0.060, 0.755, 0.845)], {glatt: 60, wichtig: 2.0})
+  T.drehung(K, "ziv_chrom", [[0.0, 0.0], [0.038, 0.0], [0.036, 0.012], [0.0, 0.016]], "y", [0.0, 0.962, 0.24], {bis: 0})
+  if K.nr == 0 { for s in [1.0, -1.0] { T.zu(K, "ziv_schwarz", T.gitter(fn(u, v) { let b = u > 0.28 ? 0.155 : 0.145 + 0.01 * (u - 0.08) / 0.2; return [s * (b * math.cos_deg(-14.0 + 24.0 * v) + 0.004), 0.846 + 0.112 * math.sin_deg(-14.0 + 24.0 * v), u] }, [0.04, 0.14, 0.24, 0.34], [0.0, 0.5, 1.0], [0, 0.85, 0.2], 60)) } }
+  let bank = fn(z, b, y0, y1) { return [[-b, y0, z], [b, y0, z], [b * 1.06, y0 + 0.6 * (y1 - y0), z], [b * 0.72, y1, z], [-b * 0.72, y1, z], [-b * 1.06, y0 + 0.6 * (y1 - y0), z]] }
+  T.koerper(K, "ziv_leder", [bank(-0.12, 0.075, 0.775, 0.835), bank(-0.24, 0.110, 0.760, 0.842), bank(-0.46, 0.125, 0.762, 0.838), bank(-0.56, 0.115, 0.765, 0.868), bank(-0.86, 0.105, 0.775, 0.872), bank(-0.93, 0.080, 0.785, 0.850)], {glatt: 50, wichtig: 2.0})
+  T.koerper(K, "ziv_lack", [bank(-0.60, 0.120, 0.700, 0.770), bank(-0.92, 0.105, 0.715, 0.785), bank(-1.04, 0.070, 0.745, 0.800)], {glatt: 50, bis: 3, wichtig: 1.5})
+  T.platte(K, "ziv_lack", [[-0.42, 0.50], [-0.20, 0.52], [-0.20, 0.70], [-0.46, 0.72]], 0.118, 0.136, {s: true, f: 0.006, bis: 2})
+  // ---- Schutzbleche, hinten Leuchte und Kennzeichen
+  Z.blech(K, "ziv_lack", [H[0], H[1], H[2]], 0.355, 0.075, 60.0, 190.0, {bis: 3})
+  T.leuchte(K, "schluss", 0.0, 0.735, -1.062, 0.12, 0.055, {vorn: false, rund: false})
+  T.leuchte(K, "brems", 0.0, 0.690, -1.062, 0.12, 0.030, {vorn: false})
+  T.kiste(K, "ziv_schild", -0.10, 0.50, -1.115, 0.10, 0.64, -1.108, {bis: 2, rx: 8.0})
+  T.kiste(K, "ziv_schwarz", -0.105, 0.495, -1.108, 0.105, 0.70, -1.100, {bis: 1, rx: 8.0})
+  for s in [1.0, -1.0] { T.stab(K, "ziv_schwarz", [s * 0.06, 0.745, -0.98], [s * 0.20, 0.745, -0.98], 0.007, {bis: 0}); T.leuchte(K, s > 0 ? "blink_l" : "blink_r", s * 0.225, 0.745, -0.995, 0.065, 0.050, {vorn: false, rund: true}) }
+  // der Ständer links
+  T.rohr(K, "ziv_stahl", [[0.12, 0.23, -0.06], [0.27, 0.03, -0.02], [0.31, 0.03, 0.0]], 0.012, {rund: 0.03, bis: 1})
+  // ==== vorn: Gabel, Rad, Lenker, Lampe; um den Lenkkopf eingeschlagen
+  let alt = K.lage
+  let L0 = vec(0.0, 0.0, 0.52)
+  K["lage"] = fn(m) { return alt(m.move(0, 0, -0.52).rotate_y(20.0).move(0, 0, 0.52)) }
+  Z.setzen(K, Z.rad(K, R, 0.050, 32, {profil: true, speiche: 0.0022, nabe: [0.045, 0.060], scheibe: 0.145}), V, {g: "rad vl"})
+  for s in [1.0, -1.0] {
+    T.stab(K, "ziv_chrom", [s * 0.092, 0.58, 0.628], [s * 0.092, 0.94, 0.455], 0.0185, {bis: 2, wichtig: 2.0})
+    T.stab(K, "ziv_blech", [s * 0.092, R - 0.02, 0.755], [s * 0.092, 0.60, 0.618], 0.026, {bis: 2, wichtig: 2.0})
+    if K.nr == 0 { for i in 0..7 { T.zu(K, "ziv_gummi", geom.torus(0.024, 0.008, 12, 4).rotate_x(26).move(s * 0.092, 0.605 + 0.016 * i, 0.616 - 0.0077 * i)) } }
+    T.rohr(K, "ziv_chrom", [[0.0, 1.00, 0.44], [s * 0.10, 1.01, 0.43], [s * 0.20, 1.08, 0.36], [s * 0.37, 1.06, 0.26]], 0.012, {rund: 0.05, bis: 2, wichtig: 2.0})
+    T.stab(K, "ziv_gummi", [s * 0.27, 1.072, 0.318], [s * 0.385, 1.058, 0.252], 0.018, {bis: 1})
+    if K.nr == 0 { T.stab(K, "ziv_stahl", [s * 0.23, 1.08, 0.36], [s * 0.38, 1.05, 0.31], 0.006); T.kiste(K, "ziv_schwarz", s * 0.235 - 0.022, 1.055, 0.315, s * 0.235 + 0.022, 1.100, 0.365, {f: 0.008}) }
+    T.rohr(K, "ziv_chrom", [[s * 0.22, 1.09, 0.35], [s * 0.26, 1.19, 0.36], [s * 0.30, 1.23, 0.35]], 0.006, {bis: 1})
+    T.drehung(K, "ziv_schwarz", [[0.0, 0.0], [0.050, 0.0], [0.054, 0.012], [0.035, 0.030], [0.0, 0.034]], "z", [s * 0.32, 1.245, 0.34], {bis: 1})
+    T.drehung(K, "ziv_spiegel", [[0.0, -0.002], [0.046, -0.002], [0.046, 0.002]], "z", [s * 0.32, 1.245, 0.3385], {bis: 0})
+    T.leuchte(K, s > 0 ? "blink_l" : "blink_r", s * 0.19, 0.86, 0.545, 0.065, 0.050, {vorn: true, rund: true})
+    if K.nr == 0 { T.stab(K, "ziv_schwarz", [s * 0.09, 0.86, 0.50], [s * 0.17, 0.86, 0.525], 0.007) }
+  }
+  for y in [0.72, 0.93] { T.kiste(K, "ziv_blech", -0.115, y, 0.54 - (y - 0.72) * 0.48 - 0.04, 0.115, y + 0.035, 0.54 - (y - 0.72) * 0.48 + 0.035, {f: 0.010, bis: 1}) }
+  Z.blech(K, "ziv_lack", V, 0.350, 0.068, 24.0, 142.0, {bis: 3})
+  // Lampe, zwei Uhren
+  T.drehung(K, "ziv_schwarzglanz", [[0.0, -0.09], [0.050, -0.08], [0.082, -0.02], [0.088, 0.03], [0.084, 0.045]], "z", [0.0, 0.865, 0.60], {bis: 2, wichtig: 1.5})
+  T.leuchte(K, "abblend", 0.0, 0.865, 0.640, 0.155, 0.155, {vorn: true, rund: true})
+  for s in [0.050, -0.050] { T.drehung(K, "ziv_schwarz", [[0.0, -0.04], [0.036, -0.03], [0.043, 0.0], [0.0, 0.0]], "y", [s, 1.015, 0.50], {bis: 0}) }
+  if K.nr == 0 && !K.leer { for q in [["tacho", 0.050], ["dreh", -0.050]] { T.zu(K, "ziv_zeiger", geom.box(0.003, 0.0015, 0.030).move(0, 1.0160, 0).rotate_y(30).move(q[1], 0, 0.50), {g: "zeiger ${q[0]}"}) } }
+  K["lage"] = nil
 }
-bau.bauen(W, "Motorrad")
+let M = {
+  antrieb: "rad", achsen: [0.74, -0.72], rad: R, spuren: [0.02, 0.02], reifen: 0.11, lenken: [1.0, 0.0], einschlag: 35, angetrieben: [0, 1], dach: 1.28, kmh: 180,
+  gelenke: [], insassen: [[0.0, 0.84, -0.30, 0], [0.0, 0.87, -0.68, 0]], auge: [0.0, 1.52, -0.16], ausstieg: [[0.75, 0, -0.2, 90], [-0.75, 0, -0.2, -90]],
+  lenkrad: [[0.0, 1.05, 0.40], 70.0, 0.35, 1], uhren: [[0.05, 1.016, 0.50], [-0.05, 1.016, 0.50], 80],
+  lichter: {abblend: [[0.02, 0.865, 0.66]], schluss: [[0.02, 0.735, -1.08]], blink: [[0.225, 0.745, -1.02]], brems: [[0.02, 0.69, -1.08]]},
+  wanne: [[0.0, 0.52, -0.10], [0.16, 0.30, 0.50]], haus: [[0.0, 0.86, 0.10], [0.15, 0.12, 0.40]],
+  koerper: [[-0.13, 0.13, [[-0.30, 0.22], [-0.20, 0.90], [0.40, 0.92], [0.24, 0.22]], ["Rahmen", "Tank", "Gabel", "Motor"], [4, 1, 4, 8], 6, "Motor"]],
+  module: [["motor", [-0.13, 0.22, -0.24], [0.13, 0.68, 0.16]], ["tank", [-0.14, 0.75, -0.10], [0.14, 0.94, 0.40]]],
+}
+G.bauen({L: 1.10, B: 0.40, H: 1.28, felge: 0.09, gross: 1.3, teile: teile, masse: M}, "Motorrad")

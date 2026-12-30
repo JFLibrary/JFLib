@@ -182,7 +182,7 @@ impl Charakter {
         let z = |rng: &mut Rng, a: f32, b: f32| rng.range_f32(a, b);
         let stadt = matches!(a.art, OrtArt::Grossstadt | OrtArt::Stadt);
         let g = stadt.then(|| gesicht::gesicht(typ, gross, a.nte, (a.seed >> 23) as u8, rng));
-        let kern = if gross { (z(rng, 0.155, 0.18) * a.radius * g.map_or(1.0, |g| g.kern)).clamp(150.0, 640.0) } else { (z(rng, 0.25, 0.32) * a.radius * g.map_or(1.0, |g| g.kern)).clamp(95.0, 400.0) };
+        let kern = if gross { (z(rng, 0.155, 0.18) * a.radius / crate::orte::AUSLAUF * g.map_or(1.0, |g| g.kern)).clamp(150.0, 640.0) } else { (z(rng, 0.25, 0.32) * a.radius / crate::orte::AUSLAUF * g.map_or(1.0, |g| g.kern)).clamp(95.0, 400.0) };
         let quote = |v: super::viertel::Viertel| g.map_or(0.0, |g| g.quoten.iter().filter(|q| q.0 == v).map(|q| q.1).sum::<f32>());
         let werke = quote(super::viertel::Viertel::Industrie);
         let mut c = Charakter {

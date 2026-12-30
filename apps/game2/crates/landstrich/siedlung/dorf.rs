@@ -42,6 +42,8 @@ enum Fleck {
     /// a new estate
     Neubau,
     Gut,
+    /// the railway's strip
+    Gleis,
 }
 
 struct Dorf<'a> {
@@ -591,8 +593,28 @@ pub fn planen(a: &Auftrag) -> Bestand {
         if d.flecken.iter().any(|f| !matches!(f.1, Fleck::Kern | Fleck::Neubau) && (1..n).any(|i| drin(&f.0, mi(p, q, i as f32 / n as f32)))) { f32::MAX } else { l + 8.0 * nass as f32 }
     }, &ein);
     ordner.maschen(&|_| false);
+    // ---- the railway was there first
+    let strecken: Vec<super::bahnstreifen::Strecke> = a.bahn.iter().map(|l| gleichmaessig(l, 18.0)).filter(|l| l.len() > 3).map(|l| { let h = vec![super::bahnstreifen::HALB; l.len()]; super::bahnstreifen::Strecke::neu(l, [h.clone(), h]) }).collect();
+    let streifen: Vec<Vec<P>> = strecken.iter().map(|s| s.l.clone()).collect();
+    if !strecken.is_empty() {
+        for s in &strecken {
+            for l in super::bahnstreifen::raender(&s.l, &s.halb) {
+                ordner.fest(&l, GLEIS);
+            }
+        }
+        let frei = |p: P| boden.frei(p) && boden.wasser(p) > 6.0 && !d.flecken.iter().any(|f| !matches!(f.1, Fleck::Kern | Fleck::Neubau) && drin(&f.0, p));
+        super::bahnstreifen::Bahn { strecken, tore: Vec::new(), gross: false, halt: None, frei: &frei }.ordnen(&mut ordner, &ein);
+        ordner.netz.stutzen(&ein);
+    }
     let mut netz = ordner.netz;
     kappen(&mut netz, &ein, if weiler { 24.0 } else { 40.0 }, 12.0);
+    let boegen = |netz: &mut Netz, erst: bool| {
+        let ein = |p: P| e.iter().find(|q| abstand(q.0, p) < 1.5).map(|q| (q.2, super::bogen::der_strasse(q.1)));
+        // (a green's corner is cut off, no more)
+        let frei = |p: P| boden.wasser(p) > 5.0 && !d.flecken.iter().any(|f| !matches!(f.1, Fleck::Kern | Fleck::Neubau) && drin(&f.0, p) && rand_abstand(&f.0, p) > 9.0);
+        super::bogen::Bogen { ein: &ein, frei: &frei, wasser: a.wasser, bahn: a.bahn, weit: if erst { 24.0 } else { 8.0 }, platz: erst }.runden(netz);
+    };
+    boegen(&mut netz, true);
     netz.verbinden(GRENZE, 2.2 * a.radius, d.achse);
     let (faces, _) = netz.flaechen(true);
     let mut teiler = Teiler { boden: &boden, enden: Enden::neu(1.05 * a.radius), zuege: Vec::new(), salz: c.salz ^ 0x5EED };
@@ -601,6 +623,10 @@ pub fn planen(a: &Auftrag) -> Bestand {
     for mut f in faces {
         f.putzen();
         let m = innenpunkt(&f.p);
+        if f.k.contains(&GLEIS) && streifen.iter().any(|l| an_linie(l, m).0 < super::bahnstreifen::HALB + 0.5) {
+            bloecke.push((f, Fleck::Gleis, d.achse));
+            continue;
+        }
         let was = d.flecken.iter().find(|x| x.1 != Fleck::Kern && drin(&x.0, m)).or_else(|| d.flecken.iter().find(|x| drin(&x.0, m))).map_or((Fleck::Offen, d.achse), |x| (x.1, x.2));
         if !drin(&d.rand, m) && was.0 != Fleck::Neubau {
             continue;
@@ -628,7 +654,8 @@ pub fn planen(a: &Auftrag) -> Bestand {
     }
     kappen(&mut netz, &ein, if weiler { 24.0 } else { 36.0 }, 12.0);
     stichwege(&mut netz, 40.0);
-    let land = landwege(&mut netz, &d.rand, a.einfahrten, a.einwaerts);
+    boegen(&mut netz, false);
+    let land = landwege(&mut netz, &d.rand, a.einfahrten, a.einwaerts, a.wasser);
     let rng = Rng::new(d.rng.next_u64());
     let mut bau = Bau::neu(a, &boden, c, rng);
     bau.strassen_ein(&netz);
@@ -645,16 +672,17 @@ pub fn planen(a: &Auftrag) -> Bestand {
 fn kreuzungen(bau: &mut Bau, d: &Dorf) {
     for g in 0..bau.b.gassen.len() {
         let l = bau.b.gassen[g].punkte.clone();
-        let halb = bau.b.gassen[g].halb + bau.b.gassen[g].gehweg.max(0.42);
+        let halb = { let g = &bau.b.gassen[g]; g.halb + g.gehweg.max(if g.halb < 2.0 { 0.62 } else { 0.42 }) };
         for t in teile_wo(&l, 1.5, &|q| (bau.a.wasser)(q.0, q.1) < 0.5) {
             let lang = bogenmass(&t);
             if lang < 0.6 {
                 continue;
             }
             let s0 = an_linie(&l, t[0]).1;
-            let v = stueck(&l, (s0 - 2.0).max(0.0), (s0 + lang + 2.0).min(bogenmass(&l)));
+            let v = super::strassenbild::hinter_das_ufer(bau, &l, halb, s0 - 2.4, s0 + lang + 2.4);
             let art = if lang < 6.0 { if bau.ja(0.3) { Brueckenart::Holz } else { Brueckenart::Platte } } else if lang < 40.0 && bau.ja(0.5) { Brueckenart::Steinbogen } else { Brueckenart::Balken };
-            bau.b.bruecken.push(Ortsbruecke { gasse: g as u32, linie: v, halb, art });
+            let halb = super::strassenbild::breiter_im_bogen(&l, &v, halb);
+            super::strassenbild::neue_bruecke(bau, &l, Ortsbruecke { gasse: g as u32, linie: v, halb, art });
         }
     }
     let _ = d;
@@ -706,20 +734,52 @@ fn bebauen(bau: &mut Bau, d: &Dorf, bloecke: &[(Block, Fleck, P)], weiler: bool)
     let mut kirche_da = false;
     // ---- first what the plan has fixed
     for (b, f, u) in bloecke {
+        if *f == Fleck::Gleis {
+            let (bahn, unten) = (bau.a.bahn.to_vec(), bau.b.flaechen.len());
+            super::werke::gleisfeld(bau, &bahn, b, unten);
+            bau.gleiszaun(b, &|_| false);
+            continue;
+        }
         let Some(feld) = baufeld(b) else { continue };
         match f {
             Fleck::Anger => kirche_da |= anger(bau, &feld.p, *u, weiler || typ == Ortstyp::Rundling && bau.zelle_ja(1, 0.5)),
             Fleck::Kirche => {
                 bau.grund(feld.p.clone(), Grund::Friedhof);
                 kirche_da |= dorfkirche(bau, &feld.p, innenpunkt(&feld.p), 1.0);
-                bau.zaun(zu(&feld.p), Zaunart::Bruchsteinmauer, 1.5);
-                graeber(bau, &feld.p, 30);
+                kirchhof(bau, &feld.p, 1.5);
+                graeber(bau, &feld.p, 64);
                 bau.baeume_in(&feld.p, 60.0, 1);
             }
             Fleck::Platz => {
-                let g = bau.einer(&[Grund::Pflaster, Grund::Kies, Grund::Rasen]);
-                bau.grund(feld.p.clone(), g);
+                // (a green with a paved round about its well, a path across, lindens; where there is little of it all of it paved)
                 let m = innenpunkt(&feld.p);
+                let r = rand_abstand(&feld.p, m);
+                let gross = r > 9.0;
+                bau.grund(feld.p.clone(), if gross { Grund::Rasen } else { Grund::Pflaster });
+                if gross {
+                    let k = kasten(&feld.p);
+                    let l = [hin(m, k.u, -0.5 * k.lang), m, hin(m, k.u, 0.5 * k.lang)];
+                    for t in super::plan::teile_wo(&l, 1.5, &|q| drin(&feld.p, q)) {
+                        super::anlagen::weg_in(bau, &t, 1.2, Belag::Kies);
+                    }
+                    bau.rund(m, 6.4, Grund::Pflaster);
+                    let art = bau.einer(&[Baumart::Linde, Baumart::Kastanie, Baumart::Eiche]);
+                    let n = (r * 0.42) as i32 + 3;
+                    for i in 0..n {
+                        let d = richtung((i as f32 + 0.5) * TAU / n as f32);
+                        let q = hin(m, d, 0.72 * r);
+                        let h = bau.z(9.0, 15.0);
+                        bau.baum(q, h, art);
+                        if i % 2 == 0 {
+                            bau.ding(hin(m, d, 7.4), mal(d, -1.0), Dingart::Bank);
+                        }
+                    }
+                    if r > 17.0 {
+                        let q = hin(m, innen(k.u), 0.5 * r);
+                        bau.ding(q, *u, Dingart::Klettergeruest);
+                        bau.ding(hin(m, innen(k.u), -0.5 * r), k.u, Dingart::Picknicktisch);
+                    }
+                }
                 let a = bau.einer(&[Dingart::Brunnen, Dingart::Denkmal, Dingart::Brunnen]);
                 bau.ding(m, *u, a);
                 let q = hin(m, *u, 5.5);
@@ -758,7 +818,7 @@ fn bebauen(bau: &mut Bau, d: &Dorf, bloecke: &[(Block, Fleck, P)], weiler: bool)
         if *f == Fleck::Kern {
             // (yards where it is built up closely, else what grows there)
             let voll = z.iter().map(|q| q.breit * q.tief).sum::<f32>() / inhalt(&feld.p).max(1.0);
-            bau.grund(feld.p.clone(), if d.geschlossen && voll > 0.45 { Grund::Hof } else { Grund::Wiese });
+            bau.grund(feld.p.clone(), if d.geschlossen && voll > 0.45 { Grund::Garten } else { Grund::Wiese });
         }
         for z in z {
             // (as deep as it is dry)
@@ -785,8 +845,8 @@ fn bebauen(bau: &mut Bau, d: &Dorf, bloecke: &[(Block, Fleck, P)], weiler: bool)
                     let n = bau.b.flaechen.len();
                     bau.grund(q.clone(), Grund::Friedhof);
                     bau.b.flaechen.swap(n.saturating_sub(1), n);
-                    graeber(bau, &q, 26);
-                    bau.zaun(zu(&q), Zaunart::Bruchsteinmauer, 1.4);
+                    graeber(bau, &q, 56);
+                    kirchhof(bau, &q, 1.4);
                     bau.baeume_in(&q, 50.0, 1);
                     frei[i] = false;
                     break;
@@ -920,11 +980,11 @@ fn bebauen(bau: &mut Bau, d: &Dorf, bloecke: &[(Block, Fleck, P)], weiler: bool)
         let h = aussen(u);
         match was {
             0 => { spielwiese(bau, &e, h, u) }
-            1 => { bau.grund(e.clone(), Grund::Friedhof); graeber(bau, &e, 60); bau.zaun(zu(&e), Zaunart::Hecke, 1.5); bau.baeume_in(&e, 50.0, 1); let mut x = kirche(&c, &mut bau.rng, m, h, 0.5, 0); x.t.truncate(1); anlagen::mittig(&mut x, m); bau.stelle(&e, Hausart::Kapelle, &x, 0, 0.5, 0.5); }
+            1 => { bau.grund(e.clone(), Grund::Friedhof); graeber(bau, &e, 150); bau.zaun(zu(&e), Zaunart::Hecke, 1.5); bau.baeume_in(&e, 50.0, 1); let mut x = kirche(&c, &mut bau.rng, m, h, 0.5, 0); x.t.truncate(1); anlagen::mittig(&mut x, m); bau.stelle(&e, Hausart::Kapelle, &x, 0, 0.5, 0.5); }
             2 => aussiedlerhof(bau, &e, hin(m, h, 0.5 * ti), h, la, ti),
             4 => anlagen::gaertnerei(bau, &e, m, h, la, ti),
             5 => anlagen::campingplatz(bau, &e, m, h, la, ti),
-            _ => { bau.grund(e.clone(), Grund::Kies); let x = gewerbehalle(&mut bau.rng, hin(m, h, 0.5 * ti - 7.0), h, 0.7 * la, 0.6 * ti); bau.stelle(&e, Hausart::Werkstatt, &x, 0, 1.0, 1.0); for i in 0..5 { let q = hin(hin(m, h, 0.5 * ti - 3.5), u, (i as f32 - 2.0) * 7.0); let a = bau.einer(&[Dingart::Traktor, Dingart::Anhaenger, Dingart::Auto]); bau.ding(q, h, a); } }
+            _ => { bau.grund(e.clone(), Grund::Wiese); let hof = eckig(m, u, 0.86 * la, 0.84 * ti).to_vec(); bau.grund(hof.clone(), Grund::Kies); let x = gewerbehalle(&mut bau.rng, hin(m, h, 0.5 * ti - 7.0), h, 0.7 * la, 0.6 * ti); bau.stelle(&e, Hausart::Werkstatt, &x, 0, 1.0, 1.0); let g = bau.einer(&[super::betrieb::Gewerk::Landwirt, super::betrieb::Gewerk::Handwerk, super::betrieb::Gewerk::Bauhof]); super::betrieb::hof(bau, &hof, u, g); }
         }
     }
     // (name boards where the roads come in)
@@ -968,6 +1028,27 @@ fn dorfkirche(bau: &mut Bau, p: &[P], m: P, gross: f32) -> bool {
     false
 }
 
+/// the wall round a churchyard, a gate in it before the church's door, a path from one to the other (the church: the last house that was set)
+fn kirchhof(bau: &mut Bau, p: &[P], hoch: f32) {
+    let ring = zu(p);
+    let tuer = bau.b.haeuser.last().filter(|h| h.art == Hausart::Kirche).and_then(|h| bau.b.teile(h).iter().rfind(|t| t.hat(merkmal::TUER)).copied()).map(|t| (t.ecke(0.0, 1.0), t.hin));
+    let Some((t, h)) = tuer else {
+        bau.zaun(ring, Zaunart::Bruchsteinmauer, hoch);
+        return;
+    };
+    let ganz = bogenmass(&ring);
+    let (tor, _) = an_stelle(&ring, an_linie(&ring, hin(t, h, 10.0)).1.clamp(2.0, (ganz - 2.0).max(2.0)));
+    for l in teile_wo(&ring, 1.0, &|q| abstand(q, tor) > 1.35) {
+        bau.zaun(duenn(&l, 0.1), Zaunart::Bruchsteinmauer, hoch);
+    }
+    if abstand(t, tor) > 3.0 {
+        let d = einheit(minus(tor, t));
+        // (out of the door first, then to the gate)
+        let vor = hin(t, h, 2.2);
+        anlagen::weg_in(bau, &if skalar(d, h) > 0.93 { vec![t, tor] } else { vec![t, vor, tor] }, 1.3, Belag::Kies);
+    }
+}
+
 fn graeber(bau: &mut Bau, p: &[P], zahl: usize) {
     let k = kasten(p);
     let v = innen(k.u);
@@ -977,12 +1058,12 @@ fn graeber(bau: &mut Bau, p: &[P], zahl: usize) {
         let mut x = -0.5 * k.lang + 3.0;
         while x < 0.5 * k.lang && n < zahl {
             let q = hin(hin(k.m, k.u, x), v, y);
-            if drin(p, q) && rand_abstand(p, q) > 2.4 && bau.ja(0.55) && !bau.im_haus(q, 1.5) && bau.ding(q, v, Dingart::Grabstein) {
+            if drin(p, q) && rand_abstand(p, q) > 2.4 && bau.ja(0.8) && !bau.im_haus(q, 1.5) && bau.ding(q, v, Dingart::Grabstein) {
                 n += 1;
             }
-            x += 2.6;
+            x += 2.5;
         }
-        y += 4.4;
+        y += 3.6;
     }
 }
 
@@ -1173,5 +1254,35 @@ fn umriss(bau: &mut Bau, d: &Dorf) {
             r[i] = 0.5 * (r[(i + 1) % N] + r[(i + N - 1) % N]).max(24.0);
         }
     }
+    // (a field's edge runs past the plots, not into every gap between two: no ray much shorter than its neighbours, then round)
+    let steil = 0.55 * TAU / N as f32;
+    for _ in 0..2 {
+        for i in (0..2 * N).chain((0..2 * N).rev()) {
+            let (a, b) = (r[(i + N - 1) % N], r[(i + 1) % N]);
+            r[i % N] = r[i % N].max(a * (1.0 - steil)).max(b * (1.0 - steil));
+        }
+    }
+    let da = r;
+    for _ in 0..3 {
+        let alt = r;
+        for i in 0..N {
+            r[i] = (0.25 * alt[(i + N - 1) % N] + 0.5 * alt[i] + 0.25 * alt[(i + 1) % N]).max(da[i]);
+        }
+    }
     bau.b.umriss = richtig((0..N).map(|i| mal(richtung(i as f32 * TAU / N as f32), (r[i] + 3.0).min(0.96 * d.a.radius))).collect());
+}
+
+/// the villages whose outline runs in teeth: a corner of more than 50 degrees to one side, one as sharp to the other right behind it (wege::pruefen)
+pub fn zacken(orte: &[crate::orte::Ort]) -> Vec<(P, f32)> {
+    let mut v = Vec::new();
+    for o in orte.iter().filter(|o| matches!(o.art, OrtArt::Dorf | OrtArt::Weiler) && o.bestand.umriss.len() > 4) {
+        let p = &o.bestand.umriss;
+        let n = p.len();
+        let knick = |i: usize| { let (a, b) = (einheit(minus(p[i % n], p[(i + n - 1) % n])), einheit(minus(p[(i + 1) % n], p[i % n]))); crate::math::atan2(kreuz(a, b), skalar(a, b)) };
+        let zahl = (0..n).filter(|&i| { let (a, b) = (knick(i), knick(i + 1)); a * b < 0.0 && a.abs().min(b.abs()) > 0.87 }).count();
+        if zahl > 0 {
+            v.push(((o.x, o.z), zahl as f32));
+        }
+    }
+    v
 }

@@ -107,6 +107,15 @@ pub(super) fn haeuser_weg(o: &mut Ort) {
         })
     });
     let fort: Vec<bool> = b.haeuser.iter().map(|h| b.trakte[h.erster as usize..h.erster as usize + h.zahl as usize].iter().any(trifft)).collect();
+    // (nor is a loading ramp)
+    let rampen: Vec<crate::typen::Rampe> = b.rampen.iter().filter(|t| !b.landwege.iter().any(|(l, k)| {
+        let halb = k.halb() + 1.0;
+        an_linie(l, (t.x, t.z)).0 < 0.5 * (t.lang + t.breit) + halb && gleichmaessig(l, 1.5).into_iter().any(|q| {
+            let d = minus(q, (t.x, t.z));
+            skalar(d, t.hin).abs() < 0.5 * t.lang + halb && kreuz(d, t.hin).abs() < 0.5 * t.breit + halb
+        })
+    })).copied().collect();
+    o.bestand.rampen = rampen;
     ohne_haeuser(o, &fort);
 }
 
@@ -116,8 +125,12 @@ pub(super) fn ohne_haeuser(o: &mut Ort, fort: &[bool]) {
         return;
     }
     let (alt, trakte) = (core::mem::take(&mut o.bestand.haeuser), core::mem::take(&mut o.bestand.trakte));
-    for (mut h, _) in alt.into_iter().zip(fort).filter(|h| !*h.1) {
+    let gebrannt = core::mem::take(&mut o.bestand.gebrannt);
+    for (n, (mut h, _)) in alt.into_iter().zip(fort).enumerate().filter(|h| !*h.1.1) {
         let von = h.erster as usize;
+        if gebrannt.binary_search(&(n as u32)).is_ok() {
+            o.bestand.gebrannt.push(o.bestand.haeuser.len() as u32);
+        }
         h.erster = o.bestand.trakte.len() as u32;
         o.bestand.trakte.extend_from_slice(&trakte[von..von + h.zahl as usize]);
         o.bestand.haeuser.push(h);
@@ -444,7 +457,109 @@ pub(super) fn ergaenzen(netz: &crate::netz::Netz, orte: &mut [Ort], an: &Anschlu
             }
             o.bestand.landwege.push((bogen, klasse));
         }
+        boegen(o, netz.ein.get(nr).map_or(&[], |v| v), &an[nr], w);
     }
+}
+
+/// a place's roads out bend as widely as such a road should (siedlung/bogen.rs): from the way the region's road comes in to the way the street runs in which
+/// they go on; where two of them go over into each other they are one
+fn boegen(o: &mut Ort, ein: &[(P, u32)], an: &[(P, u32)], w: &crate::wasser::Wasser) {
+    use crate::siedlung::bogen::{der_strasse, engster, weiten};
+    const NAH: f32 = 1.2;
+    let l = core::mem::take(&mut o.bestand.landwege);
+    let strasse = |g: &&crate::typen::Gasse| g.art <= Gassenart::Gasse && g.punkte.len() > 1;
+    let ende = |i: usize, hinten: bool| -> P { let l = &l[i].0; if hinten { l[l.len() - 1] } else { l[0] } };
+    // (which way the region's road comes in there; which way the one street runs that begins there)
+    let rein = |p: P| an.iter().find(|a| abstand2(a.0, p) < NAH * NAH).and_then(|a| ein.iter().find(|e| e.1 == a.1)).map(|e| e.0);
+    let ecken = |p: P| o.bestand.gassen.iter().filter(strasse).flat_map(|g| g.punkte.iter().enumerate().map(move |(i, q)| (g, i, *q))).filter(|q| abstand2(q.2, p) < NAH * NAH).map(|q| (q.0, q.1)).collect::<Vec<_>>();
+    let hinein = |p: P| match ecken(p)[..] {
+        [(g, 0)] => Some(einheit(minus(an_stelle(&g.punkte, 6.0).0, g.punkte[0]))),
+        [(g, i)] if i + 1 == g.punkte.len() => Some(einheit(minus(an_stelle(&g.punkte, bogenmass(&g.punkte) - 6.0).0, g.punkte[i]))),
+        _ => None,
+    };
+    let weiter = |i: usize, hinten: bool| -> Option<(usize, bool)> {
+        let p = ende(i, hinten);
+        if rein(p).is_some() || !ecken(p).is_empty() || l.iter().any(|m| m.0[1..m.0.len() - 1].iter().any(|q| abstand2(*q, p) < 1.0)) {
+            return None;
+        }
+        let mut da = (0..l.len()).flat_map(|j| [(j, false), (j, true)]).filter(|&(j, h)| (j, h) != (i, hinten) && abstand2(ende(j, h), p) < 1.0);
+        let erster = da.next().filter(|e| e.0 != i)?;
+        da.next().is_none().then_some(erster)
+    };
+    let haus = |q: P, halb: f32| o.bestand.trakte.iter().any(|t| {
+        let d = minus(q, (t.x, t.z));
+        skalar(d, t.hin).abs() < 0.5 * t.tief + halb && kreuz(d, t.hin).abs() < 0.5 * t.breit + halb
+    // (nor over a loading ramp: that one lies along where it looks)
+    }) || o.bestand.rampen.iter().any(|t| {
+        let d = minus(q, (t.x, t.z));
+        skalar(d, t.hin).abs() < 0.5 * t.lang + halb && kreuz(d, t.hin).abs() < 0.5 * t.breit + halb
+    });
+    let mut neu = l.clone();
+    let mut getan = vec![false; l.len()];
+    for anfang in 0..l.len() {
+        if getan[anfang] {
+            continue;
+        }
+        let (mut nr, mut hinten) = (anfang, false);
+        for _ in 0..l.len() {
+            let Some((n, h)) = weiter(nr, hinten).filter(|n| n.0 != anfang) else { break };
+            (nr, hinten) = (n, !h);
+        }
+        let mut kette = vec![(nr, hinten)];
+        getan[nr] = true;
+        while let Some((n, h)) = { let (nr, r) = kette[kette.len() - 1]; weiter(nr, !r) } {
+            if core::mem::replace(&mut getan[n], true) {
+                break;
+            }
+            kette.push((n, h));
+        }
+        // ---- its points, three metres apart; where each of its lines ends
+        let (mut p, mut soll, mut bis): (Vec<P>, Vec<f32>, Vec<usize>) = Default::default();
+        for &(nr, rueck) in &kette {
+            let mut q = gleichmaessig(&l[nr].0, 3.0);
+            if rueck {
+                q.reverse();
+            }
+            p.extend_from_slice(&q[usize::from(!p.is_empty())..]);
+            soll.resize(p.len(), der_strasse(l[nr].1));
+            bis.push(p.len() - 1);
+        }
+        let n = p.len();
+        if n < 4 {
+            continue;
+        }
+        let (a, e) = (p[0], p[n - 1]);
+        let enden = [rein(a).or_else(|| hinein(a).map(|d| mal(d, -1.0))), rein(e).map(|d| mal(d, -1.0)).or_else(|| hinein(e))];
+        if engster(&p, enden) > 0.8 * soll[0] {
+            continue;
+        }
+        // (what else ends on it holds it there)
+        let fest: Vec<bool> = (0..n).map(|i| i == 0 || i + 1 == n || !bis.contains(&i) && (0..l.len()).filter(|j| kette.iter().all(|k| k.0 != *j)).any(|j| [false, true].iter().any(|h| abstand2(ende(j, *h), p[i]) < 4.0)) || ecken(p[i]).len() > 1).collect();
+        let halb = l[kette[0].0].1.halb() + 1.5;
+        let nass = |q: P| w.nass(q.0 + o.x, q.1 + o.z, 2.0);
+        let alt = p.clone();
+        let darf = |i: usize, von: P, q: P| abstand2(q, alt[i]) < 18.0 * 18.0 && (!haus(q, halb) || haus(von, halb)) && (!nass(q) || nass(von));
+        for r in [1.0f32, 0.7, 0.5] {
+            p.copy_from_slice(&alt);
+            weiten(&mut p, &fest, &soll.iter().map(|s| s * r).collect::<Vec<_>>(), enden, &darf);
+            if engster(&p, enden) > 0.7 * r * soll[0] {
+                break;
+            }
+        }
+        if engster(&p, enden) < engster(&alt, enden) {
+            continue;
+        }
+        let mut von = 0;
+        for (&(nr, rueck), &b) in kette.iter().zip(&bis) {
+            let mut q = duenn(&p[von..=b], 0.09);
+            if rueck {
+                q.reverse();
+            }
+            neu[nr].0 = q;
+            von = b;
+        }
+    }
+    o.bestand.landwege = neu;
 }
 
 /// where a road of the region from side road upwards ends in nothing (region's coordinates, its length); which villages, towns, bases no road reaches (where,

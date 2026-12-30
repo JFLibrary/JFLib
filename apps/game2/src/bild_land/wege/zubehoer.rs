@@ -250,7 +250,7 @@ fn decke(w: &Welt, b: &mut Bau, l: &Kante, li: u32, q: usize) {
     let g = Leger { w };
     // (`bild`: which part of the picture: from where to where across, along)
     let stueck = |b: &mut Bau, stoff: Stoff, s: f32, ab: f64, lang: f64, breit: f64, hub: f64, dreh: bool, bild: [f64; 4]| {
-        if (s as f64 - 0.5 * lang) < l.ab[0] as f64 + 0.5 || s as f64 + 0.5 * lang > (l.lang() - l.ab[1]) as f64 - 0.5 || l.oben(s) || l.zebra.iter().any(|z| s as f64 + 0.5 * lang > z[0] as f64 && (s as f64 - 0.5 * lang) < z[1] as f64) {
+        if (s as f64 - 0.5 * lang) < l.ab[0] as f64 + 0.5 || s as f64 + 0.5 * lang > (l.lang() - l.ab[1]) as f64 - 0.5 || l.oben(s) || l.bahn.iter().any(|x| s as f64 + 0.5 * lang > x.von as f64 && (s as f64 - 0.5 * lang) < x.bis as f64) || l.zebra.iter().any(|z| s as f64 + 0.5 * lang > z[0] as f64 && (s as f64 - 0.5 * lang) < z[1] as f64) {
             return;
         }
         let p = |t: f64, a: f64| punkt(l, (s as f64 + t * lang) as f32, -(ab + a * breit) as f32);

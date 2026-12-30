@@ -427,6 +427,8 @@ pub struct Panzer {
     /// (a region: land_boden.rs) the land round it; no body is the ground under it now: how high one would touch something there
     pub land: Option<crate::flugplatz::Land>,
     pub unten: Option<f64>,
+    /// (the region) how deep a crater the ground under it is, below 0: how high rubble lies there (m; land_spiel.rs)
+    pub mulde: f64,
     /// (a region) it waits at the other airfield: no crew of its own takes it, it counts for no side in a fight
     pub ruht: bool,
     pub(crate) handbremse: f64,
@@ -503,6 +505,8 @@ pub struct Panzer {
     pub steht_an: bool,
     pub(crate) auflast: f64,
     pub(crate) gleitet: f64,
+    /// (spiel.rs, the region) it hardly moves although it may want to: where its hull lies on something the tracks round it pull (`raupen`)
+    pub(crate) umlauf: bool,
     pub leuchtet: bool,
     /// the turret's turn in the hull (0 ahead, + to the left) and the gun's height, how fast the turret turns
     pub turm: f64,
@@ -541,6 +545,9 @@ pub struct Panzer {
     /// it ran against something that gives way, a car, a wall, a lamp: how long ago (s), how hard (1: a wall at speed); the view nods once
     pub anstoss: Option<(f64, f64)>,
     pub schwimmen: crate::schwimmen::Schwimmwerk,
+    /// (gefahren.rs) a civil car's own state; where it stands (its ground is asked for there)
+    pub zivil: Option<alloc::boxed::Box<crate::gefahren::Fahrt>>,
+    pub(crate) unter_mir: Vec3,
 }
 
 /// the hull's placement in the model's frame for a parking place: the ground point under its middle, the yaw (-Z at 0, as everywhere)
@@ -569,6 +576,10 @@ pub(crate) fn traegheit_wanne(b: &Bauart) -> Mat3 {
     // (a low-loader with its neck and ramps: its frame alone is its box, what stands on it has bodies of its own)
     if b.tiefbett.is_some() {
         return quader(b, 1.6, 2.0 * b.halb.x, 12.0);
+    }
+    // (gefahren.rs) a civil one turns as all of it does, its boom and its bumpers too
+    if let Some(m) = b.zivil.as_ref().map(|z| z.art.mass().halb) {
+        return traegheit(b, 1.8 * m[0], 1.8 * if b.zivil.as_ref().is_some_and(|z| z.sattel.is_some()) { b.halb.z } else { m[2] });
     }
     // (a trailer is as long as from its eye to its axle)
     traegheit(b, 2.0 * b.halb.x - 0.2, b.gezogen.as_ref().filter(|g| !g.glied && b.ponton.is_none()).map_or(2.0 * b.halb.z, |g| 1.1 * g.oese.z.abs()))
@@ -639,6 +650,7 @@ impl Panzer {
             steht_an: false,
             auflast: 0.0,
             gleitet: 1.0,
+            umlauf: false,
             leuchtet: false,
             ding: dinge.spawn_with((Pose::new(Transform::new(l.transform_point(bau.mitte), l.rot)), Usable::boxed(Vec3::new(0.0, 0.25 - 0.5 * tiefer, -0.5 * tuer), kasten, bau.art.hinweis(), &format!("panzer:{nr}")).with_reach(REICHWEITE).with_body(koerper))),
             platz: Platz::default(),
@@ -678,6 +690,7 @@ impl Panzer {
             griff_boden: 1.0,
             land: None,
             unten: None,
+            mulde: 0.0,
             ruht: false,
             handbremse: 0.0,
             fussbremse: false,
@@ -742,6 +755,8 @@ impl Panzer {
             anstoss: None,
             unter: Vec3::ZERO,
             schwimmen: crate::schwimmen::Schwimmwerk::neu(bau),
+            zivil: None,
+            unter_mir: ort,
             flug: bau.luft.as_ref().map(|f| {
                 let mut x = Flug::neu();
                 x.jet = bau.art.jet().filter(|_| f.jet.is_some()).map(|w| alloc::boxed::Box::new(crate::jet::Jet::neu(w)));
@@ -794,8 +809,10 @@ impl Panzer {
             offen: self.ponton.as_ref().is_some_and(|q| q.offen),
             wrack: e.is_some(),
             // (nobody aims at an ambulance: sanitaet.rs)
-            geparkt: self.steht_leer() || self.wasser.verloren() || self.bau.sanitaet.is_some() || self.ruht,
+            // (nor at a civil car, whoever drives it)
+            geparkt: self.zivil.is_some() || self.steht_leer() || self.wasser.verloren() || self.bau.sanitaet.is_some() || self.ruht,
             land: self.land,
+            reste: None,
             stoert: self.jet().is_some() && self.nebel_laedt > 0.0,
             last: None,
         }
@@ -943,7 +960,10 @@ impl Panzer {
                 let s = bug_iso(&self.bau, &l, self.bug);
                 (s.transform_point(Vec3::new(-0.06, 0.05, 0.10)), s.rot)
             }
-            Platz::Fahrer => (l.transform_point(self.fahrerauge(self.kopf[0])), l.rot.mul(dreh(self.kopf))),
+            Platz::Fahrer => {
+                let l = self.zivil_kabine(&l);
+                (l.transform_point(self.fahrerauge(self.kopf[0])), l.rot.mul(dreh(self.kopf)))
+            }
             Platz::Beobachter if self.mast.is_some() => return self.ansicht_mast(&l),
             Platz::Beobachter => return self.ansicht_beobachter(&l),
         };
@@ -1002,6 +1022,8 @@ impl Panzer {
         // (steep: it comes down behind the hills, and one can see it fly)
         // (as steep as the gun goes where the hull leans)
         let ganz = self.bau.w.rohr[1] - 0.02;
+        // (nor steeper than what stands on its own roof before the gun lets it: there it would never be laid)
+        let oben = |q: [f64; 2]| if self.schussfeld_gilt() { self.bau.frei(q[0]).map_or(ganz, |f| (f[1] - 0.02).min(ganz)) } else { ganz };
         let hin = |hoch: f64| {
             let (s, c) = sincos(hoch);
             Vec3::new(d.x / weit * c, s, d.z / weit * c)
@@ -1009,7 +1031,8 @@ impl Panzer {
         // (a mortar steeper still)
         let mut hoch = if self.bau.w.rohr[0] > 0.6 { 66.0 * GRAD } else { 54.0 * GRAD }.min(ganz);
         for _ in 0..3 {
-            let zu_hoch = im_rumpf(l, hin(hoch))[1] - ganz;
+            let q = im_rumpf(l, hin(hoch));
+            let zu_hoch = q[1] - oben(q);
             if zu_hoch <= 0.0 {
                 break;
             }
@@ -1105,7 +1128,14 @@ impl Panzer {
             Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: if self.flug.is_some() { a.hoch > 0 } else { a.bremse }, sinken: a.hoch < 0, ..Befehl::default() }),
         };
         self.handbremse = b.filter(|_| self.platz != Platz::Richtschuetze).map_or(0.0, |b| if b.bremse { b.seite.abs().min(1.0) } else { 0.0 });
-        self.lenken(faehrt.as_ref(), v_vor);
+        if self.zivil.is_some() {
+            self.zivil_tasten(b, v_vor);
+        }
+        if crate::gefahren::rollt(self) {
+            self.zivil_fahren(faehrt.as_ref(), v_vor);
+        } else {
+            self.lenken(faehrt.as_ref(), v_vor);
+        }
         crate::schwimmen::antreiben(self, sim, faehrt.as_ref(), &l);
         self.auge = b.and_then(|b| b.auge).filter(|_| self.flug.is_some() && self.platz == Platz::Kommandant);
         if self.flug.is_some() {
@@ -1192,7 +1222,8 @@ impl Panzer {
         }
         // (a parked tank that has come to rest is held there: its springs and tracks would creep on a slope)
         if self.steht_gehalten() && !self.am_haken {
-            if !bemannt {
+            // (one with a semi-trailer on its pin stands on its springs as that does: held, it would be lifted by it)
+            if !bemannt && self.zivil.as_ref().is_none_or(|f| f.auflieger.is_none()) {
                 sim.hold(self.koerper);
                 return;
             }
@@ -1202,6 +1233,7 @@ impl Panzer {
         if self.flug.is_some() {
             let _zeit = messe(Uhr::Rotor);
             self.jet_zielt(sim, ziele, druck || halten);
+            self.wrack_heben(sim, &l);
             self.fliegen(sim, faehrt.as_ref(), &l);
         }
         // (an aircraft in the air, its legs away)
@@ -1330,6 +1362,9 @@ impl Panzer {
                 }
             }
         }
+        if self.umlauf && !bremst && !self.geschleppt {
+            self.raupen(sim, &l, kraefte.iter().map(|k| k.0.dot(up)).sum::<f64>() / DT, &mut kraefte);
+        }
         for (j, p, traeger) in kraefte {
             sim.apply_impulse(self.koerper, j, p);
             if let Some(t) = traeger {
@@ -1338,6 +1373,36 @@ impl Panzer {
         }
         (self.drueckt, self.unter) = (drueckt, schwankt);
         (self.autos, self.tritte) = (autos, tritte);
+    }
+
+    /// its rollers hang in the air, or most of them (`getragen`: what they carry, N): the tracks still run round its nose, its tail, along its sides.  Where the hull lies
+    /// on something there they pull it on, over a ridge between its rollers, up a heap before its nose
+    fn raupen(&self, sim: &Simulation, l: &Iso, getragen: f64, kraefte: &mut Vec<(Vec3, Vec3, Option<BodyId>)>) {
+        let bau = &self.bau;
+        let fehlt = bau.w.masse * 9.81 - getragen;
+        if fehlt < 0.3 * bau.w.masse * 9.81 {
+            return;
+        }
+        let Some(k) = sim.world().body(self.koerper) else { return };
+        let mut an = Vec::new();
+        sim.world().contacts(&k.shape, &k.iso, 0.03, &Filter { exclude: Some(self.koerper), ..Filter::mask(EBENE_WELT) }, &mut an);
+        // (between the tracks it lies on bare metal; what is over it holds nobody up)
+        let innen = bau.spur - 0.5 * bau.breite - 0.05;
+        let up = l.rot.rotate(Vec3::Y);
+        let ahead = l.rot.rotate(VORN);
+        an.retain(|(_, c)| {
+            let o = l.inverse_transform_point(c.point);
+            o.x.abs() > innen && c.normal.dot(up) > -0.1 && (c.normal.dot(up) > 0.25 || c.normal.dot(ahead).abs() > 0.5)
+        });
+        let n = an.len() as f64;
+        for (_, c) in &an {
+            let seite = usize::from(l.inverse_transform_point(c.point).x < 0.0);
+            let f = (ahead - c.normal * ahead.dot(c.normal)).normalize_or_zero();
+            let v = sim.velocity_at(self.koerper, c.point).unwrap_or(Vec3::ZERO);
+            let grenze = GRIFF * fehlt / n * DT;
+            let j = clamp((self.ketten[seite].tempo - v.dot(f)) * bau.w.masse * 0.5 / n, -grenze, grenze);
+            kraefte.push((f * j, c.point, None));
+        }
     }
 
     /// the hatch is open while the commander stands in it, or who aims over an open machine gun's sights
@@ -1450,12 +1515,15 @@ impl Panzer {
     pub(crate) fn setzen(&mut self, b: Option<&Befehl>) {
         let Some(b) = b else { return };
         // (an aircraft has one seat but for the desks of the Pegasus, a forklift too; beside a trailer one stands)
-        let einer = self.jet().is_some_and(|j| j.kabine.is_none()) || self.bau.gabel.is_some() || self.bau.sattel;
-        let platz = b.platz.filter(|p| self.hat_platz(*p)).map(|p| if self.bau.lastanhaenger() { Platz::Kommandant } else if p == Platz::Richtschuetze && einer { Platz::Fahrer } else { p });
+        let einer = self.jet().is_some_and(|j| j.kabine.is_none()) || self.bau.gabel.is_some() || self.bau.sattel || self.bau.zivil.is_some();
+        let platz = b.platz.filter(|p| self.hat_platz(*p)).map(|p| if self.bau.lastanhaenger() { Platz::Kommandant } else if p == Platz::Richtschuetze && einer {
+            // (a civil car: the pad's button that takes the next seat goes on to the view from outside)
+            if self.bau.zivil.is_some() && self.platz == Platz::Fahrer { Platz::Kommandant } else { Platz::Fahrer }
+        } else { p });
         if let Some(p) = platz.filter(|p| *p != self.platz) {
             self.platz = p;
             // (the driver looks ahead, out of his visor)
-            (self.kopf, self.kzf) = ([0.0; 2], false);
+            (self.kopf, self.kzf) = ([0.0, crate::gefahren::blick(&self.bau)], false);
         }
         let zoom = self.bau.w.zoom;
         match self.platz {
@@ -1659,7 +1727,9 @@ impl Panzer {
 
     /// the joints one works with, in their order (their numbers in Bauart::gelenke)
     pub fn arme(&self) -> Vec<usize> {
-        self.bau.gelenke.iter().enumerate().filter(|(_, g)| g.nutzen == Nutzen::Arm).map(|(k, _)| k).collect()
+        // (what goes with the steering, with the motor, with another one nobody moves by hand)
+        let von_selbst = |k: usize| self.bau.zivil.as_ref().is_some_and(|z| z.knick == Some(k) || z.dreht.contains(&k) && self.bau.gelenke[k].name != "trommel" || z.halb_mit.is_some_and(|h| h.0 == k));
+        self.bau.gelenke.iter().enumerate().filter(|(k, g)| g.nutzen == Nutzen::Arm && !von_selbst(*k)).map(|(k, _)| k).collect()
     }
 
     /// the working place: one key takes and leaves it, the numbers choose a joint, ahead and back move it, left and right the one that turns
@@ -1670,7 +1740,7 @@ impl Panzer {
         };
         let arme = self.arme();
         // (a forklift's driver works from his seat too; a howitzer's loading aid is no crane, its key is the map's)
-        if arme.is_empty() || self.bau.w.haubitze || self.platz != Platz::Kommandant && !(self.bau.gabel.is_some() && self.platz == Platz::Fahrer) {
+        if arme.is_empty() || self.bau.w.haubitze || self.platz != Platz::Kommandant && !((self.bau.gabel.is_some() || self.bau.zivil.is_some()) && self.platz == Platz::Fahrer) {
             self.arbeitet = false;
             return;
         }
@@ -1994,6 +2064,10 @@ impl Panzer {
         // (of a pair of doors the one with the strip over the gap waits for the other, as with all doors open)
         let erste = tore.iter().flatten().all(|&k| self.bau.gelenke[k].folgt || self.gelenke[k] == self.bau.gelenke[k].bis);
         for (k, (g, w)) in self.bau.gelenke.iter().zip(self.gelenke.iter_mut()).enumerate() {
+            // (a civil car's doors: gefahren.rs)
+            if self.zivil.is_some() {
+                break;
+            }
             if g.nutzen == Nutzen::Auf && (if g.folgt { auf && !frei || !auf && tore.contains(&Some(k)) && !erste } else { !auf && !zu }) {
                 continue;
             }
@@ -2192,6 +2266,7 @@ impl Panzer {
             reifen: self.schaden.reifen,
             bruecke_weg: self.bruecke_weg,
             leuchtet: self.leuchtet && e.is_none(),
+            kabine: self.zivil_kabine(&Iso::IDENTITY),
             ponton: self.ponton.as_ref().map(|q| crate::schwimmbruecke::Bild { teile: q.teile, schub: q.schub, schwimmt: q.schwimmt, rampen: q.rampen.map(|r| r.liegt().then_some(r.neigung)) }),
             wasserschub: self.schwimmen.schub,
             pumpt: self.schwimmen.pumpt,
@@ -2334,6 +2409,8 @@ pub struct Stand {
     pub bruecke_weg: bool,
     /// its beacons are on
     pub leuchtet: bool,
+    /// where its cabin stands on it (gefahren.rs: an excavator's turns, a motorcyclist leans)
+    pub kabine: Iso,
     /// a link of a floating bridge: the pieces of its ramps that hang on its crane or lie, its jets
     pub ponton: Option<crate::schwimmbruecke::Bild>,
     pub jet: Option<Jetstand>,

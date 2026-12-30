@@ -1,0 +1,15 @@
+// (Landstrich) Radlader: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.66, bis: 0.66, punkte: [[-3.02, 1.1], [-2.9, 1.98], [-0.82, 2.08], [-0.82, 1.1]],
+   platten: ["Kühler", "Haube", "Kabine", "Rahmen"], dicke: [2, 2, 3, 16], seite: 2, seitenname: "Haube"},
+  {gruppe: "wanne", art: "zy", von: -1.12, bis: 1.12, punkte: [[-3.24, 0.66], [-3.24, 1.1], [-2.3, 1.1], [-2.3, 0.66]],
+   platten: ["Gegengewicht", "Gegengewicht", "Gegengewicht", "Gegengewicht"], dicke: [200, 200, 200, 200], seite: 200, seitenname: "Gegengewicht"},
+  {gruppe: "wanne", art: "zy", von: -0.42, bis: 0.42, punkte: [[-2.9, 0.56], [-2.9, 1.1], [2.04, 1.1], [2.1, 0.52]],
+   platten: ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Rahmen"},
+  {gruppe: "wanne", art: "zy", von: -0.7, bis: 0.7, punkte: [[-0.96, 1.25], [-0.93, 3.0], [0.34, 3.0], [0.44, 1.25]],
+   platten: ["Kabine", "Dach", "Scheibe", "Boden"], dicke: [3, 3, 0.1, 6], seite: 3, seitenname: "Kabine"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.45, 1.14, -2.8], hi: [0.45, 1.88, -1.4]},
+  {name: "tank", gruppe: "wanne", lo: [0.46, 0.64, -0.56], hi: [1.0, 1.02, -0.14]},
+]

@@ -1,0 +1,47 @@
+// (Landstrich) Ein Kesselwagen: der Kessel mit gewölbten Böden auf zwei Sätteln, Spannbänder, Dom mit Deckel, Laufsteg mit Geländer, zwei Leitern, das Ablaufventil.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let B = import("ziv_bahn.jfs")
+let L = 5.60
+let R = 1.24
+let YM = 2.56
+let teile = fn(K) {
+  B.untergestell(K, {l: L, gest: 3.65, y: 1.20, breit: 1.24})
+  let e = 5.16
+  // ---- der Kessel: ein Drehkörper, die Böden als Korbbogen, Nähte
+  let p = [[0.0, -e - 0.34], [0.42, -e - 0.32], [0.80, -e - 0.24], [1.06, -e - 0.12], [1.19, -e], [R, -e + 0.14]]
+  T.drehung(K, "ziv_lack", p + [[p[5 - i][0], -p[5 - i][1]] for i in 0..6], "z", [0, YM, 0], {wichtig: 3.0, glatt: 60})
+  if K.nr < 2 { for z in [-3.46, -1.16, 1.16, 3.46] { T.drehung(K, "ziv_lack", [[R - 0.01, -0.012], [R + 0.004, -0.008], [R + 0.004, 0.008], [R - 0.01, 0.012]], "z", [0, YM, z], {bis: 1, wichtig: 9.0}) } }
+  // ---- Sättel und Spannbänder
+  for z in [-3.65, 3.65] {
+    T.schild(K, "ziv_dunkel", [[-1.10, 1.19], [1.10, 1.19], [1.06, 1.94], [0.86, 1.70], [0.58, 1.48], [0.30, 1.35], [0.0, 1.31], [-0.30, 1.35], [-0.58, 1.48], [-0.86, 1.70], [-1.06, 1.94]], 0.18, fn(m) { return m.move(0, 0, z - 0.09) }, {bis: 3, wichtig: 1.6, f: 0.01})
+    for d in [-0.34, 0.34] { T.schild(K, "ziv_dunkel", [[-0.90, 1.19], [0.90, 1.19], [0.86, 1.70], [0.58, 1.48], [0.0, 1.31], [-0.58, 1.48], [-0.86, 1.70]], 0.014, fn(m) { return m.move(0, 0, z + d) }, {bis: 1}) }
+    if K.nr < 3 { let w = [vec((R + 0.012) * math.cos_deg(a), YM + (R + 0.012) * math.sin_deg(a), z) for a in [-28.0 + 236.0 * i / 20.0 for i in 0..21]]; T.zu(K, "ziv_stahl", geom.sweep(profile.rect(0.012, 0.09), w, false, 50), {bis: 2}); if K.nr == 0 { for s in [1.0, -1.0] { T.stab(K, "ziv_stahl", [s * 1.12, 1.90, z], [s * 1.12, 1.36, z], 0.018, {}) } } }
+  }
+  // ---- der Dom, der Laufsteg oben mit Geländer, Entlüftungen
+  T.drehung(K, "ziv_lack", [[0.0, 0.0], [0.36, 0.0], [0.36, 0.30], [0.41, 0.30], [0.41, 0.35], [0.36, 0.37], [0.20, 0.43], [0.0, 0.45]], "y", [0, YM + R - 0.06, 0], {bis: 3, wichtig: 1.8})
+  if K.nr == 0 {
+    T.schrauben(K, [[0.385 * math.cos_deg(30.0 * i), YM + R + 0.29, 0.385 * math.sin_deg(30.0 * i)] for i in 0..12], 0.016, [0, 1.0, 0], {})
+    T.rohr(K, "ziv_stahl", [[-0.12, YM + R + 0.35, 0.0], [-0.12, YM + R + 0.46, 0.0], [0.12, YM + R + 0.46, 0.0], [0.12, YM + R + 0.35, 0.0]], 0.012, {rund: 0.03})
+    for z in [-0.95, 0.95] { T.drehung(K, "ziv_stahl", [[0.0, 0.0], [0.06, 0.0], [0.06, 0.14], [0.10, 0.15], [0.10, 0.19], [0.0, 0.22]], "y", [0, YM + R - 0.01, z], {}) }
+  }
+  for x in [0.44, -0.92] { T.kiste(K, "ziv_blech", x, YM + R + 0.02, -2.10, x + 0.48, YM + R + 0.05, 2.10, {bis: 2, f: 0.004}) }
+  if K.nr < 2 { for z in [-2.0, -0.7, 0.7, 2.0] { T.balken(K, "ziv_dunkel", [0.90, YM + R + 0.01, z], [0.72, YM + 0.98, z], 0.03, 0.05, {s: true, bis: 1}) } }
+  T.gelaender(K, "ziv_gelb", [[0.92, YM + R + 0.05, -2.08], [0.92, YM + R + 0.05, 2.08]], 0.62, {s: true, holme: [0.5, 1.0], je: 1.05, r: 0.017})
+  // ---- zwei Leitern in der Mitte, die Bühnen an den Enden, das Ventil unten mit Handrad
+  for s in [1.0, -1.0] {
+    if K.nr < 3 { for d in [-0.19, 0.19] { T.rohr(K, "ziv_dunkel", [[s * 1.30, 0.60, d], [s * 1.34, YM, d], [s * 1.20, YM + 0.80, d], [s * 0.94, YM + R + 0.05, d]], 0.017, {bis: 2, rund: 0.2, wichtig: 1.5}) }; if K.nr < 2 { for i in 0..10 { let y = 0.74 + 0.30 * i; let x = y < YM ? 1.30 + 0.04 * (y - 0.6) / 1.96 : 1.34 - 0.40 * math.pow((y - YM) / 1.29, 1.7); T.stab(K, "ziv_dunkel", [s * x, y, -0.19], [s * x, y, 0.19], 0.012, {bis: 1}) } } }
+    T.kiste(K, "ziv_blech", s * 1.02 - 0.20, 0.74, 0.42, s * 1.02 + 0.20, 0.77, 0.90, {bis: 1})
+    T.stab(K, "ziv_stahl", [s * 0.20, 0.92, -1.30], [s * 1.14, 0.86, -1.30], 0.055, {bis: 1})
+    if K.nr == 0 { T.drehung(K, "ziv_stahl", s > 0 ? [[0.0, 0.0], [0.10, 0.0], [0.10, 0.03], [0.07, 0.04], [0.07, 0.10], [0.0, 0.10]] : [[0.0, -0.10], [0.07, -0.10], [0.07, -0.04], [0.10, -0.03], [0.10, 0.0], [0.0, 0.0]], "x", [s * 1.14, 0.86, -1.30], {}); T.rohr(K, "ziv_rot", [[s * 0.96 + 0.0, 1.02 + 0.09 * math.cos_deg(30.0 * i), -1.30 + 0.09 * math.sin_deg(30.0 * i)] for i in 0..12], 0.010, {zu: true}); T.stab(K, "ziv_stahl", [s * 0.96, 0.88, -1.30], [s * 0.96, 1.02, -1.30], 0.012) }
+    // (eine leere orange Tafel, ein Zettelhalter: ohne Zeichen)
+    T.kiste(K, "ziv_orange", s * 1.262 - 0.006, 1.42, 1.60, s * 1.262 + 0.006, 1.72, 2.00, {bis: 2, f: 0.003})
+    if K.nr == 0 { for z in [1.62, 1.98] { T.balken(K, "ziv_dunkel", [s * 1.255, 1.18, z], [s * 1.255, 1.70, z], 0.02, 0.02) } }
+  }
+  // (Streifen Ruß und Öl unter dem Dom: ein dunkler Gurt um den Kessel)
+  if K.nr < 2 { T.drehung(K, "ziv_dunkel", [[R - 0.01, -0.05], [R + 0.006, -0.045], [R + 0.006, 0.045], [R - 0.01, 0.05]], "z", [0, YM, 0], {bis: 1, wichtig: 9.0}) }
+  B.bremsrad(K, -0.40, 1.70, L + 0.12)
+  if K.nr < 2 { T.balken(K, "ziv_dunkel", [-0.40, 1.20, L + 0.02], [-0.40, 1.74, L + 0.02], 0.05, 0.05, {bis: 1}) }
+  T.gelaender(K, "ziv_gelb", [[-1.16, 1.20, L - 0.03], [-0.62, 1.20, L - 0.03]], 1.0, {holme: [0.5, 1.0], je: 0.6, r: 0.015})
+}
+G.bauen({L: 6.10, B: 1.36, H: 4.45, felge: 0.0, gross: 3.4, teile: teile, masse: B.masse({l: L, gest: 3.65, breit: 1.24, hoch: 3.80})}, "Kesselwagen")

@@ -195,6 +195,15 @@ impl Gasse {
     }
 }
 
+/// a drive that was laid last of all (siedlung::zufahrt): its line up to where a car goes on by itself; its ground lies among Bestand::flaechen
+#[derive(Clone, Debug)]
+pub struct Fahrt {
+    pub punkte: Vec<P>,
+    pub halb: f32,
+    /// it ends at a street: there the kerb is low
+    pub strasse: bool,
+}
+
 /// what the ground is between the houses
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
@@ -205,6 +214,19 @@ pub enum Grund {
     Startbahn, Landeplatz,
     /// slabs of light stone on a square; what a mine has heaped up
     Platten, Abraum,
+    /// under a sewage works' basins: what is seen of them from afar; blocks of concrete in a bond, as yards and car parks have them; a bath's slabs
+    Klaerbecken, Verbund, Badplatten,
+    /// concrete before a hall's gates: bays to load in, hatched at the edge
+    Ladezone,
+    /// (of an airfield) concrete where aircraft stand or taxi: broader than 30 m with stands (its first side by the taxiway), else a taxiway
+    Vorfeld,
+}
+
+impl Grund {
+    /// a works' tracks lie flush in it, in grooves
+    pub fn rille(self) -> bool {
+        matches!(self, Grund::Pflaster | Grund::Asphalt | Grund::Hof | Grund::Beton | Grund::Lagerplatz)
+    }
 }
 
 /// a simple polygon (no holes, any turn), not overlapping its neighbours where it can be helped; later ones lie over earlier ones
@@ -220,6 +242,15 @@ pub enum Zaunart {
     Latten, Maschen, Mauer, Bruchsteinmauer, Hecke, Stadtmauer, Stacheldraht, Gelaender, Weidezaun, Kaimauer,
     /// wires on wooden poles, one every so many metres: nobody drives against them
     Freileitung,
+    /// the panels round where something is built
+    Bauzaun,
+}
+
+impl Zaunart {
+    /// what one puts up round a garden, a yard: none of it stands in the water
+    pub fn im_garten(self) -> bool {
+        matches!(self, Zaunart::Latten | Zaunart::Maschen | Zaunart::Mauer | Zaunart::Bruchsteinmauer | Zaunart::Hecke | Zaunart::Weidezaun)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -256,6 +287,29 @@ pub enum Dingart {
     // ---- what was left behind and needs more room than a car (abgestellt.rs)
     /// a lorry with its box; a bus (Ding::wurf odd: a town's, even: a coach)
     Lastwagen, Bus,
+    // ---- where a house is built (siedlung/baustelle.rs)
+    /// the builders' wagon; a cabin; hollow bricks on a pallet; mats and rods of iron; planks; heaps of sand, of earth; the sign at the gate
+    Bauwagen, Toilettenhaus, Steinpalette, Baustahl, Schalholz, Sandhaufen, Erdhaufen, Bauschild,
+    // ---- works, yards, baths, car parks: their sizes, their variants (Ding::wurf) stand in siedlung/technik.rs
+    /// a sewage works: basins with their bridges, the grit channel, digesters, the gas, pipes
+    Rundbecken, Belebung, Absetzbecken, Sandfang, Faulturm, Gasblase, Rohrleitung,
+    /// a switchyard's transformer, one of its bays
+    Umspanner, Schaltfeld,
+    /// a bath: pools, the tower, the slide, where one washes one's feet, loungers
+    Schwimmbecken, Planschbecken, Sprungturm, Wasserrutsche, Fussbecken, Liegen,
+    /// what is poured: a heap, a box with it, scrap and rubble
+    Haufen, Schuettbox, Schrotthaufen,
+    /// a car park: the trolleys' shelter, a barrier, a machine for tickets, signs, a post that charges
+    Wagenbox, Parkschranke, Parkautomat, Tafel, Ladesaeule,
+    /// a yard: boxes of wire, tyres, wrecks, steel, parts of concrete, packs of boards and bricks, tanks, boxes to work in, conveyors, a screen, masts of
+    /// lamps, containers one on the other, a bollard for ships
+    Gitterboxen, Reifenstapel, Wrackstapel, Stahllager, Betonteile, Ballen, Kleintank, Buerocontainer, Foerderband, Siebanlage, Lichtmast, Containerstapel,
+    Schiffspoller,
+    /// a filling station's island with its pumps, the pole with its prices; a pitch's shelter for the teams, its board; a mine's covered conveyor; a
+    /// gardener's tables, a tunnel of film; a grave; a machine that cools; a works' pond for fire water; a fire brigade's tower
+    Zapfinsel, Preistafel, Trainerbank, Spielstand, Bandbruecke, Pflanztisch, Folientunnel, Grab, Kuehlaggregat, Loeschteich, Uebungsturm,
+    /// a head of concrete in a bank with the pipe from which a sewage works' water runs out
+    Auslauf,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -325,6 +379,8 @@ pub struct Bestand {
     pub zaeune: Vec<Zaun>,
     pub dinge: Vec<Ding>,
     pub baeume: Vec<Baum>,
+    /// drives to gates, car parks, yards
+    pub fahrten: Vec<Fahrt>,
     pub kaserne: Option<Kaserne>,
     /// how far it is built up (one ring, positive): outside of it lie fields; its main streets go on to where the region's roads end
     pub umriss: Vec<P>,
@@ -338,6 +394,34 @@ pub struct Bestand {
     pub rampen: Vec<Rampe>,
     /// what kind of place it became
     pub typ: Option<Ortstyp>,
+    /// which ground is what: for checks, tools, pictures
+    pub anlagen: Vec<Anlagenort>,
+    /// how its buildings stand on their ground (game2_core land_boden.rs works it out when the land is there; empty: on level ground)
+    pub lage: crate::aufbau::lage::Lagen,
+    /// the numbers of its buildings the war has already been at (ruinen::merken): the plan has them whole, a game finds them hit and burnt
+    /// (game2_core zerstoerung/vorher.rs)
+    pub gebrannt: Vec<u32>,
+}
+
+/// a ground with one purpose: a block of a town, a site of its own
+#[derive(Clone, Debug)]
+pub struct Anlagenort {
+    pub art: Anlagenart,
+    pub ecken: Vec<P>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[repr(u8)]
+pub enum Anlagenart {
+    // ---- blocks of dwellings and what is mixed with them
+    Wohnblock, Zeilen, Hochhaus, City, Hotels, Speicher, Gewerbe,
+    // ---- a block of its own
+    Kirchplatz, Kloster, Schule, Kindergarten, Friedhof, Sport, Stadion, Freibad, Park, Supermarkt, Kleingarten, Theater, Museum, Feuerwehr, Klaerwerk, Umspannwerk, Kraftwerk,
+    Markthalle, Polizei, Klinik, Kaufhaus, Parkhaus, Gaertnerei, Fabrik, Hafen, Einkauf, Campus, Kasernenblock, Gruen,
+    // ---- what the town's plan has fixed
+    Markt, Bahnhofsplatz, Bahnhof, Gleisfeld, Wallgruen, Dom, Burg, Schloss, Schlossgarten, Kurpark, Werk, Zeche, Kaserne, Halde,
+    // ---- plots
+    Tankstelle, Autohaus, Campingplatz, Parkplatz, Bauhof, Schrottplatz, Baustoffhof, Spedition, Hallenbad, Wasserwerk, Kieswerk, Saegewerk, Steinbruch,
 }
 
 /// a platform of concrete, level with a wagon's floor: its middle, which way it runs, how long and broad its level part is, how high over the ground
@@ -471,7 +555,28 @@ impl Ortstyp {
 impl Bestand {
     /// a building of these wings
     pub fn haus(&mut self, art: Hausart, wurf: u32, trakte: &[Trakt]) {
-        let Some(t0) = trakte.first() else { return };
+        let Some((x, z, r)) = Bestand::kreis(trakte) else { return };
+        self.haeuser.push(Haus { art, erster: self.trakte.len() as u32, zahl: trakte.len() as u16, x, z, r, wurf });
+        self.trakte.extend_from_slice(trakte);
+    }
+
+    /// one more wing for a building: the wings of all that came after it move up by one
+    pub fn anbauen(&mut self, haus: usize, t: &Trakt) {
+        let Some(h) = self.haeuser.get_mut(haus) else { return };
+        self.trakte.insert(h.erster as usize + h.zahl as usize, *t);
+        h.zahl += 1;
+        let (von, bis) = (h.erster as usize, h.erster as usize + h.zahl as usize);
+        if let Some(k) = Bestand::kreis(&self.trakte[von..bis]) {
+            (h.x, h.z, h.r) = k;
+        }
+        for h in &mut self.haeuser[haus + 1..] {
+            h.erster += 1;
+        }
+    }
+
+    /// a circle round some wings
+    fn kreis(trakte: &[Trakt]) -> Option<(f32, f32, f32)> {
+        let t0 = trakte.first()?;
         let (mut x0, mut z0, mut x1, mut z1) = (t0.x, t0.z, t0.x, t0.z);
         for t in trakte {
             for (a, b) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
@@ -479,9 +584,7 @@ impl Bestand {
                 (x0, z0, x1, z1) = (x0.min(e.0), z0.min(e.1), x1.max(e.0), z1.max(e.1));
             }
         }
-        let r = 0.5 * crate::math::sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0));
-        self.haeuser.push(Haus { art, erster: self.trakte.len() as u32, zahl: trakte.len() as u16, x: 0.5 * (x0 + x1), z: 0.5 * (z0 + z1), r, wurf });
-        self.trakte.extend_from_slice(trakte);
+        Some((0.5 * (x0 + x1), 0.5 * (z0 + z1), 0.5 * crate::math::sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0))))
     }
 
     pub fn teile(&self, h: &Haus) -> &[Trakt] {
@@ -593,8 +696,12 @@ pub struct Bruecke {
     pub halb: f32,
     /// where its piers stand, along it (m from the first point)
     pub pfeiler: Vec<f32>,
+    /// which way the river runs under it, its piers stand along that ((0, 0): square to the way)
+    pub strom: P,
     /// blown up: the deck is gone from here to there (m along it); it lies in the water below
     pub luecke: Option<[f32; 2]>,
+    /// so far below the way its girders, its floor reach (m; of an arch: at its crown)
+    pub tief: f32,
     /// what it bears (t)
     pub traegt: f32,
     /// where another way joins or leaves on it there is no parapet: from here to there (m along it), on its right, on its left
@@ -624,7 +731,7 @@ pub enum Frucht {
 
 pub const FRUECHTE: usize = Frucht::Moor as usize + 1;
 
-/// a field: a convex piece of land with one crop, its corners in Fluren::punkte
+/// a field: a piece of land with one crop, its corners in Fluren::punkte (its sides bend with the roads: umriss::innen says what lies in it)
 #[derive(Clone, Copy, Debug)]
 pub struct Feldstueck {
     pub erster: u32,

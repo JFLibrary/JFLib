@@ -19,7 +19,7 @@ pub const ZWISCHEN: u32 = 2;
 /// neither a junction nor a bridge nor another way at that side
 pub fn frei(k: &Kante, s: f32, rechts: bool) -> bool {
     let nicht = |v: &[[f32; 2]], r: f32| v.iter().all(|x| s < x[0] - r || s > x[1] + r);
-    s > k.ab[0] + 1.0 && s < k.lang() - k.ab[1] - 1.0 && nicht(&k.hoch, 0.5) && nicht(&k.offen[usize::from(!rechts)], 2.0) && nicht(&k.zebra, 1.0) && k.quert.iter().all(|x| x.rechts != rechts || (x.s - s).abs() > x.halb + 1.5)
+    s > k.ab[0] + 1.0 && s < k.lang() - k.ab[1] - 1.0 && nicht(&k.hoch, 0.5) && nicht(&k.offen[usize::from(!rechts)], 2.0) && nicht(&k.zebra, 1.0) && k.bahn.iter().all(|b| s < b.von - 1.0 || s > b.bis + 1.0) && k.quert.iter().all(|x| x.rechts != rechts || (x.s - s).abs() > x.halb + 1.5)
 }
 
 /// how far the land falls away beside a road there (`z`: 1 to the right, -1 to the left)

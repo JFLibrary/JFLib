@@ -7,7 +7,6 @@ use alloc::collections::BTreeMap;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use landstrich::typen::Gassenart;
 use landstrich::wege::{Art, Kante, Knotenart, BORD, HUB};
 use physics::Vec3;
 
@@ -18,9 +17,11 @@ use crate::bild_land::{boden, Bau, Stoff, Wann, Welt};
 
 /// a kerb stone is so broad
 const STEIN: f64 = 0.16;
-const BANKETT_TIEF: f64 = 0.03;
 /// paint over whatever lies there
 const LACKHUB: f64 = 0.018;
+/// a row of long stones flush in the way, where one surface ends at another: how broad, how high over them
+const LAEUFER: f32 = 0.18;
+const REIHENHUB: f64 = 0.008;
 /// a pavement's surface hangs so far over its street's edge outside: down into the ground
 const SCHUERZE: f64 = 0.26;
 
@@ -299,7 +300,13 @@ pub fn stueck(g: &Leger, b: &mut Bau, k: &Kante, q: usize) {
     let hub = if matches!(k.art, Art::Feldweg | Art::Waldweg) { -0.055 } else { 0.0 };
     // (a bridge of the region has a surface of its own, a street's goes on over its bridge)
     let mut frei: Vec<[f32; 2]> = Vec::new();
-    schneiden(a, e, if stadt { &[] } else { &k.hoch }, false, &mut |u, o| frei.push([u, o]));
+    let mut ohne: Vec<[f32; 2]> = if stadt { Vec::new() } else { k.hoch.clone() };
+    ohne.extend(k.bahn.iter().map(|x| [x.von, x.bis]));
+    ohne.sort_unstable_by(|a, b| a[0].total_cmp(&b[0]));
+    schneiden(a, e, &ohne, false, &mut |u, o| frei.push([u, o]));
+    for x in k.bahn.iter().filter(|x| x.s >= k.s[q - 1] && x.s < k.s[q]) {
+        super::uebergang::flaeche(g, b, k, x);
+    }
     let um = b.um;
     let land = |p: V2, w: f64| [(p[0] - um[0]) / w, (p[1] - um[1]) / w];
     for r in &frei {
@@ -315,27 +322,56 @@ pub fn stueck(g: &Leger, b: &mut Bau, k: &Kante, q: usize) {
             g.gitter(b, stoff, &reihen);
         } else {
             let stoff = platz(k.art);
-            let mut streifen: Vec<(Stoff, Vec<f32>)> = Vec::new();
             let h = k.profil.halb;
             let [pr, pl] = k.profil.parken;
-            // (parked cars stand on stones where the street is asphalt)
-            let park = if stoff == st::ASPHALT { st::PFLASTER } else { stoff };
-            if park != stoff && pr + pl > 0.1 {
-                if pr > 0.1 { streifen.push((park, vec![h, h - pr])); }
-                streifen.push((stoff, vec![h - pr, 0.0, -h + pl]));
-                if pl > 0.1 { streifen.push((park, vec![-h + pl, -h])); }
-            } else {
-                streifen.push((stoff, if h > 2.9 { vec![h, 0.0, -h] } else { vec![h, -h] }));
-            }
-            for (stoff, quer) in streifen {
-                let w = weite(stoff);
-                let reihen: Vec<Reihe> = v.iter().map(|&s| {
+            // (parked cars stand on stones where the street is asphalt; right before a junction nobody parks: asphalt from kerb to kerb)
+            let parkt = if stoff == st::ASPHALT { k.parkstreifen() } else { Vec::new() };
+            let mut teile: Vec<([f32; 2], bool)> = Vec::new();
+            schneiden(r[0], r[1], &parkt, false, &mut |u, o| teile.push(([u, o], false)));
+            schneiden(r[0], r[1], &parkt, true, &mut |u, o| teile.push(([u, o], true)));
+            let laengs = |v: &[f32], quer: &[f32], stoff: Stoff, hub: f64, uv: &dyn Fn(V2, usize, f32) -> [f64; 2]| -> (Stoff, Vec<Reihe>) {
+                (stoff, v.iter().map(|&s| {
                     let mass = k.breite(s)[0] / h;
-                    quer.iter().map(|x| { let p = punkt(k, s, x * mass); (p.p, g.hoehe(p.p, p.y, hub), land(p.p, w)) }).collect()
-                }).collect();
-                g.gitter(b, stoff, &reihen);
+                    quer.iter().enumerate().map(|(i, x)| { let p = punkt(k, s, x * mass); (p.p, g.hoehe(p.p, p.y, hub), uv(p.p, i, s)) }).collect()
+                }).collect())
+            };
+            for (t, da) in teile {
+                let v = schritte(t[0], t[1], je, &[]);
+                let mut quer = if h > 2.9 { vec![h, 0.0, -h] } else { vec![h, -h] };
+                let mut lagen: Vec<(Stoff, Vec<f32>)> = Vec::new();
+                if !parkt.is_empty() {
+                    if pl > 0.1 { quer.insert(2, -h + pl); }
+                    if pr > 0.1 { quer.insert(1, h - pr); }
+                }
+                if da {
+                    if pr > 0.1 { lagen.push((st::PFLASTER, vec![h, h - pr])); }
+                    if pl > 0.1 { lagen.push((st::PFLASTER, vec![-h + pl, -h])); }
+                    quer.retain(|x| *x < h - pr + 0.01 && *x > -h + pl - 0.01);
+                }
+                lagen.push((stoff, quer));
+                for (stoff, quer) in lagen {
+                    let w = weite(stoff);
+                    let (stoff, reihen) = laengs(&v, &quer, stoff, hub, &|p, _, _| land(p, w));
+                    g.gitter(b, stoff, &reihen);
+                }
+                // (a row of long stones between both, at the lane's ends one across)
+                for (breit, z) in [(pr, 1.0f32), (pl, -1.0)] {
+                    if !da || breit < 0.1 {
+                        continue;
+                    }
+                    let m = z * (h - breit);
+                    let (stoff, reihen) = laengs(&v, &[m + 0.5 * LAEUFER, m - 0.5 * LAEUFER], st::BORD, REIHENHUB, &|_, i, s| [i as f64, s as f64 / 4.0]);
+                    g.gitter(b, stoff, &reihen);
+                    for e in parkt.iter().flatten().filter(|e| **e >= t[0] - 1e-3 && **e <= t[1] + 1e-3) {
+                        // (a piece may be shorter than a stone is long: no clamp)
+                        let s = e.max(t[0] + 0.5 * LAEUFER).min(t[1] - 0.5 * LAEUFER);
+                        let (a, c) = (h.min(m.max(z * h)), m.min(z * h));
+                        let (stoff, reihen) = laengs(&[s - 0.5 * LAEUFER, s + 0.5 * LAEUFER], &[a, c], st::BORD, REIHENHUB, &|_, i, q| [f64::from(u8::from(q > s)), i as f64 * breit as f64 / 4.0]);
+                        g.gitter(b, stoff, &reihen);
+                    }
+                }
             }
-            if k.art == Art::Strich || pr + pl > 0.1 {
+            if k.art == Art::Strich {
                 streifen_malen(g, b, k, &v);
             }
         }
@@ -360,14 +396,16 @@ pub fn stueck(g: &Leger, b: &mut Bau, k: &Kante, q: usize) {
                     for x in &k.zebra {
                         mehr.extend([x[0] - 0.9, x[0], x[1], x[1] + 0.9]);
                     }
+                    for x in &k.bahn {
+                        mehr.extend([x.von - 0.9, x.bis + 0.9]);
+                    }
                 }
                 let v: Vec<Saum> = schritte(t[0], t[1], je, &mehr).into_iter().map(|s| { let w = k.breite(s); Saum { s, innen: punkt(k, s, z * w[0]), aussen: punkt(k, s, z * (w[0] + w[1])), hoch: k.bord_hoch(s, rechts) as f64 } }).collect();
-                if k.profil.seite < 0.05 {
-                    if stadt {
-                        kante(g, b, k.art, &v, rechts, hub);
-                    }
-                } else {
-                    seite(g, b, k.profil.bord, stadt, k.profil.gruen as f64, &v, rechts, hub);
+                if k.profil.seite >= 0.05 && k.profil.bord {
+                    seite(g, b, k.profil.gruen as f64, &v, rechts);
+                } else if k.profil.seite >= 0.05 || stadt {
+                    // (a verge is the ground itself: gravel, earth, grass on the land's map, as sharp as the meadow beside it)
+                    kante(g, b, k.art, &v, rechts, hub);
                 }
             }
         }
@@ -381,7 +419,7 @@ pub fn stueck(g: &Leger, b: &mut Bau, k: &Kante, q: usize) {
     }
 }
 
-/// a lane without any side: its edge goes down into what lies beside it, so that nobody looks under it
+/// a lane without a kerb: its edge goes down into what lies beside it, so that nobody looks under it
 fn kante(g: &Leger, b: &mut Bau, art: Art, v: &[Saum], rechts: bool, hub: f64) {
     let stoff = platz(art);
     let (w, um) = (weite(stoff), b.um);
@@ -401,21 +439,10 @@ fn kante(g: &Leger, b: &mut Bau, art: Art, v: &[Saum], rechts: bool, hub: f64) {
     g.gitter(b, stoff, &r);
 }
 
-/// a way's side: a kerb with a strip of green and a pavement behind it, or a verge (`hub`: so high over its place the way itself is laid)
-#[allow(clippy::too_many_arguments)]
-fn seite(g: &Leger, b: &mut Bau, bord: bool, am_boden: bool, gruen: f64, v: &[Saum], rechts: bool, hub: f64) {
+/// a way's side: a kerb with a strip of green and a pavement behind it
+fn seite(g: &Leger, b: &mut Bau, gruen: f64, v: &[Saum], rechts: bool) {
     // (a sheet's points lie from right to left)
     let dreh = |r: Reihe| if rechts { let mut r = r; r.reverse(); r } else { r };
-    if !bord {
-        // ---- a verge: down to where the land begins
-        let r: Vec<Reihe> = v.iter().map(|x| {
-            let (i, a, t) = (x.innen, x.aussen, x.s as f64 / 24.0);
-            let r = vec![(i.p, g.hoehe(i.p, i.y, 0.002 + hub), [0.0, t]), (a.p, g.hoehe(a.p, a.y, if am_boden { 0.02 - HUB as f64 } else { BANKETT_TIEF - HUB as f64 }), [1.0, t])];
-            dreh(r)
-        }).collect();
-        g.gitter(b, st::BANKETT, &r);
-        return;
-    }
     let um = b.um;
     let land = |p: V2, w: f64| [(p[0] - um[0]) / w, (p[1] - um[1]) / w];
     // (a place on the pavement: m from the kerb's face)
@@ -462,7 +489,21 @@ fn ruecken(g: &Leger, b: &mut Bau, v: &[Saum], rechts: bool) {
     let dreh = |r: Reihe| if rechts { let mut r = r; r.reverse(); r } else { r };
     let um = b.um;
     let hoch = BORD as f64;
-    g.wand(b, st::BORD, &v.iter().map(|x| (x.aussen, hoch - SCHUERZE - 0.10, hoch)).collect::<Vec<_>>(), !rechts, 4.0);
+    // (where a bridge's own wall stands at its edge there is no stone of its own)
+    let mut teil: Vec<(Punkt, f64, f64)> = Vec::new();
+    for x in v {
+        if boden(g.w.l, x.aussen.p[0], x.aussen.p[1]) < g.hoehe(x.aussen.p, x.aussen.y, 0.0) - 1.6 {
+            if teil.len() > 1 {
+                g.wand(b, st::BORD, &teil, !rechts, 4.0);
+            }
+            teil.clear();
+        } else {
+            teil.push((x.aussen, hoch - SCHUERZE - 0.10, hoch));
+        }
+    }
+    if teil.len() > 1 {
+        g.wand(b, st::BORD, &teil, !rechts, 4.0);
+    }
     for t in v.windows(2) {
         let hinter = |x: &Saum, m: f64| plus(x.aussen.p, [x.aussen.p[0] - x.innen.p[0], x.aussen.p[1] - x.innen.p[1]], m / weit(x.aussen.p, x.innen.p).max(0.1));
         if weit(t[0].aussen.p, t[1].aussen.p) < 0.05 {
@@ -473,8 +514,12 @@ fn ruecken(g: &Leger, b: &mut Bau, v: &[Saum], rechts: bool) {
         if !matches!(g.w.grund(0.5 * (q[0] + r[0]), 0.5 * (q[1] + r[1])), None | Some(G::Rasen | G::Wiese | G::Park | G::Garten | G::Brache | G::Obst | G::Friedhof | G::Spielplatz)) {
             continue;
         }
+        // (not where the land falls away: on a bridge, on a wall it would hang down as a curtain of grass)
+        if t.iter().any(|x| { let k = hinter(x, 1.5); boden(g.w.l, k[0], k[1]) < g.hoehe(x.aussen.p, x.aussen.y, 0.0) - 0.85 }) {
+            continue;
+        }
         let r: Vec<Reihe> = t.iter().map(|x| {
-            let (a, k) = (x.aussen, hinter(x, 1.5));
+            let (a, k) = (x.aussen, hinter(x, 0.9));
             let y = g.hoehe(a.p, a.y, hoch - 0.02);
             let uv = |p: V2| [(p[0] - um[0]) / 50.0, (p[1] - um[1]) / 50.0];
             dreh(vec![(a.p, y, uv(a.p)), (k, boden(g.w.l, k[0], k[1]).min(y) + 0.03, uv(k))])
@@ -516,7 +561,7 @@ fn mittelstreifen(g: &Leger, b: &mut Bau, k: &Kante, von: f32, bis: f32, je: f32
     }
 }
 
-/// a street's lines: between its lanes, along parked cars, at the green in its middle
+/// a street's lines: between its lanes, at the green in its middle (along parked cars lies a row of stones: stueck)
 fn streifen_malen(g: &Leger, b: &mut Bau, k: &Kante, v: &[f32]) {
     let p = &k.profil;
     let ab = (k.anfang + v[0]) as f64;
@@ -530,13 +575,6 @@ fn streifen_malen(g: &Leger, b: &mut Bau, k: &Kante, v: &[f32]) {
             }
         } else {
             linie(0.5 * (p.parken[1] - p.parken[0]), 0.12, Some([3.0, 6.0]));
-        }
-    }
-    if k.art == Art::Strich || k.art == Art::Asphalt && k.gasse == Some(Gassenart::Strasse) && p.halb > 4.5 {
-        for (i, z) in [(0usize, 1.0f32), (1, -1.0)] {
-            if p.parken[i] > 0.1 {
-                linie(z * (p.halb - p.parken[i]), 0.10, None);
-            }
         }
     }
 }
@@ -565,8 +603,20 @@ pub fn knoten(g: &Leger, b: &mut Bau, n: usize) {
     }
     let um = welt(kn.um, kn.p);
     let hier = |p: &[f32; 3]| Punkt { p: [um[0] + p[0] as f64, um[1] + p[1] as f64], y: p[2] };
-    // (the best way's surface: asphalt before stones, stones before earth)
-    let art = kn.arme.iter().filter(|a| a.mit).map(|a| &w.kanten[a.kante as usize]).min_by_key(|k| (k.rang, k.art)).map_or(Art::Asphalt, |k| k.art);
+    // (as the street that goes through; whoever comes in with stones, or to stones with asphalt, ends at a row of long ones square across his way)
+    let art = w.belag(n);
+    for a in kn.arme.iter().filter(|a| a.mit) {
+        let x = w.arm(a);
+        let t = x.k.ab[usize::from(a.hinten)];
+        if x.k.art.gepflastert() == art.gepflastert() || x.k.art.lose() || art.lose() || x.k.lang() < t + 1.0 {
+            continue;
+        }
+        let r: Vec<Reihe> = [0.0f32, 0.30].iter().map(|q| {
+            let h = x.breite(t + q)[0];
+            [h, 0.0, -h].iter().map(|c| { let p = Punkt { p: welt(x.k.um, x.ort(t + q, *c)), y: x.y(t + q) }; (p.p, g.hoehe(p.p, p.y, REIHENHUB), [(*q / 0.30) as f64, *c as f64 / 4.0]) }).collect()
+        }).collect();
+        g.gitter(b, st::BORD, &r);
+    }
     let (p, d) = f.dreiecke();
     let hub = if matches!(art, Art::Feldweg | Art::Waldweg) { -0.055 } else { 0.0 };
     g.dreiecke(b, platz(art), &p.iter().map(hier).collect::<Vec<_>>(), d.iter().map(|t| t.map(|i| i as u32)).collect(), hub);
@@ -582,10 +632,8 @@ pub fn knoten(g: &Leger, b: &mut Bau, n: usize) {
         }).collect();
         // (out along an arm its corner is on the right, seen from here inwards then outwards: the pavement lies to the left of the way of its points)
         if e.bord {
-            seite(g, b, true, true, 0.0, &v, false, 0.0);
-        } else if v.iter().any(|x| weit(x.innen.p, x.aussen.p) > 0.1) {
-            seite(g, b, false, stadt, 0.0, &v, false, hub);
-        } else if stadt {
+            seite(g, b, 0.0, &v, false);
+        } else if stadt || v.iter().any(|x| weit(x.innen.p, x.aussen.p) > 0.1) {
             kante(g, b, art, &v, false, hub);
         }
     }

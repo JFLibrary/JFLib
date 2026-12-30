@@ -60,6 +60,23 @@ fn frei(l: &Landstrich, x: f32, z: f32, r: f32) -> bool {
     l.netz.nah(x, z, 0.0) > r && l.fluren.pfad(x, z) > r && !l.wasser.nass(x, z, r) && l.fluren.decke(x, z) != Decke::Ort
 }
 
+/// the side of a pasture its gate is in: where a way or a road runs along it
+fn tor(l: &Landstrich, e: &[P]) -> usize {
+    let mut best = (f32::MAX, 0);
+    for j in 0..e.len() {
+        let (a, b) = (e[j], e[(j + 1) % e.len()]);
+        if (a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1) < 18.0 * 18.0 {
+            continue;
+        }
+        let m = (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
+        let d = l.fluren.pfad(m.0, m.1).min(l.netz.nah(m.0, m.1, 0.0));
+        if d < best.0 {
+            best = (d, j);
+        }
+    }
+    best.1
+}
+
 /// what stands high enough on fields, pastures and at the wood's edge to be seen from afar, in a square of `seite` m (`nr`: its number, for the high seats)
 pub fn hohe(l: &Landstrich, ecke: P, seite: f32, nr: (i32, i32), f: &mut dyn FnMut(Flurding)) {
     let (x0, z0) = ecke;
@@ -99,16 +116,22 @@ pub fn hohe(l: &Landstrich, ecke: P, seite: f32, nr: (i32, i32), f: &mut dyn FnM
             continue;
         }
         let wurf = hash2(n as i32, 17, 0x6D1);
-        let m = geo::mitte(e);
+        let m = geo::schwerpunkt(e);
         // ---- bales on stubble, where the press let them go: along its ways
         if f.frucht == Frucht::Stoppel && unit(wurf, 0) < 0.65 {
             let (r, q) = (f.reihe, (-f.reihe.1, f.reihe.0));
-            for a in -40..40 {
-                for b in -40..40 {
+            // (a dozen a hectare)
+            let (je, breit) = (38.0f32, 21.0f32);
+            let (u, v) = ((0.5 * (kasten[0] + kasten[2]) - m.0, 0.5 * (kasten[1] + kasten[3]) - m.1), 0.75 * seite);
+            let (u, v) = ((u.0 * r.0 + u.1 * r.1, v), (u.0 * q.0 + u.1 * q.1, v));
+            let von = |t: (f32, f32), je: f32| (((t.0 - t.1) / je) as i32 - 2, ((t.0 + t.1) / je) as i32 + 2);
+            let ((a0, a1), (b0, b1)) = (von(u, je), von(v, breit));
+            for a in a0..a1 {
+                for b in b0..b1 {
                     let h = hash2(a, b, wurf);
-                    let (p, s) = (a as f32 * 27.0 + 16.0 * unit(h, 0), b as f32 * 13.0 + 1.5 * unit(h, 1));
+                    let (p, s) = (a as f32 * je + 22.0 * unit(h, 0), b as f32 * breit + 1.5 * unit(h, 1));
                     let (x, z) = (m.0 + p * r.0 + s * q.0, m.1 + p * r.1 + s * q.1);
-                    if innen(x, z) && geo::drin(e, x, z) && unit(h, 2) > 0.25 && frei(x, z, 2.5) {
+                    if innen(x, z) && crate::umriss::innen(e, x, z) && unit(h, 2) > 0.25 && frei(x, z, 2.5) {
                         let w = 6.28 * unit(h, 3);
                         hin(Flurart::Rundballen, x, z, (cos(w), sin(w)), 1.0);
                     }
@@ -119,7 +142,8 @@ pub fn hohe(l: &Landstrich, ecke: P, seite: f32, nr: (i32, i32), f: &mut dyn FnM
         let an_ecke = |j: usize, weit: f32| { let p = e[j % e.len()]; let (dx, dz) = (m.0 - p.0, m.1 - p.1); let l = sqrt(dx * dx + dz * dz).max(1.0); (p.0 + dx / l * weit, p.1 + dz / l * weit) };
         if f.frucht == Frucht::Weide {
             // ---- the pasture's gate, a trough by it, a rack with hay
-            let (a, b) = (e[0], e[1 % e.len()]);
+            let j = tor(l, e);
+            let (a, b) = (e[j], e[(j + 1) % e.len()]);
             let lang = sqrt((a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1));
             let zahl = (lang / 3.0 + 0.5) as i32;
             if zahl > 5 {
@@ -130,7 +154,7 @@ pub fn hohe(l: &Landstrich, ecke: P, seite: f32, nr: (i32, i32), f: &mut dyn FnM
                     hin(Flurart::Tor, x, z, r, lang / zahl as f32 / 3.0);
                 }
             }
-            let da = |x: f32, z: f32| innen(x, z) && geo::drin(e, x, z) && frei(x, z, 2.5);
+            let da = |x: f32, z: f32| innen(x, z) && crate::umriss::innen(e, x, z) && frei(x, z, 2.5);
             let p = an_ecke(1, 9.0);
             if unit(wurf, 2) < 0.55 && da(p.0, p.1) {
                 hin(Flurart::Traenke, p.0, p.1, f.reihe, 1.0);
@@ -160,7 +184,7 @@ pub fn niedrige(l: &Landstrich, ecke: P, seite: f32, f: &mut dyn FnMut(Flurding)
         let wurf = hash2(n as i32, 17, 0x6D1);
         // (stones lie in poor, steep fields)
         if !matches!(f.frucht, Frucht::Wiese | Frucht::Weide | Frucht::Heide | Frucht::Moor) && !e.is_empty() && unit(wurf, 5) < 0.30 * (1.2 - l.landschaft.boden(e[0].0, e[0].1).guete).clamp(0.0, 1.0) {
-            let (p, m) = (e[(wurf >> 9) as usize % e.len()], geo::mitte(e));
+            let (p, m) = (e[(wurf >> 9) as usize % e.len()], geo::schwerpunkt(e));
             let (dx, dz) = (m.0 - p.0, m.1 - p.1);
             let weit = 1.6 / sqrt(dx * dx + dz * dz).max(1.0);
             let (x, z) = (p.0 + dx * weit, p.1 + dz * weit);
@@ -171,11 +195,11 @@ pub fn niedrige(l: &Landstrich, ecke: P, seite: f32, f: &mut dyn FnMut(Flurding)
         if matches!(f.frucht, Frucht::Raps | Frucht::Sonnenblumen | Frucht::Lavendel | Frucht::Obstwiese | Frucht::Klee) && e.len() > 2 && unit(wurf, 7) < 0.22 {
             // (beside the field, their fronts to it)
             let j = (wurf >> 5) as usize % e.len();
-            let (a, b, m) = (e[j], e[(j + 1) % e.len()], geo::mitte(e));
+            let (a, b) = (e[j], e[(j + 1) % e.len()]);
             let (dx, dz) = (b.0 - a.0, b.1 - a.1);
             let lang = sqrt(dx * dx + dz * dz).max(1.0);
             let (mut nx, mut nz) = (-dz / lang, dx / lang);
-            if (m.0 - a.0) * nx + (m.1 - a.1) * nz > 0.0 {
+            if geo::flaeche(e) > 0.0 {
                 (nx, nz) = (-nx, -nz);
             }
             let (x, z) = (a.0 + 0.3 * dx + 0.9 * nx, a.1 + 0.3 * dz + 0.9 * nz);
@@ -187,12 +211,13 @@ pub fn niedrige(l: &Landstrich, ecke: P, seite: f32, f: &mut dyn FnMut(Flurding)
             }
         }
         if matches!(f.frucht, Frucht::Weizen | Frucht::Mais | Frucht::Kohl | Frucht::Kartoffeln | Frucht::Gerste) && unit(wurf, 1) < 0.05 {
-            let m = geo::mitte(e);
+            let m = geo::schwerpunkt(e);
             if innen(m.0, m.1) && frei(l, m.0, m.1, 4.0) {
                 hin(Flurart::Scheuche, m.0, m.1, f.reihe, 1.12);
             }
         }
         if f.frucht == Frucht::Weide {
+            let vorn = tor(l, e);
             for j in 0..e.len() {
                 let (a, b) = (e[j], e[(j + 1) % e.len()]);
                 let lang = sqrt((a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1));
@@ -202,7 +227,7 @@ pub fn niedrige(l: &Landstrich, ecke: P, seite: f32, f: &mut dyn FnMut(Flurding)
                     let t = (q as f32 + 0.5) / zahl as f32;
                     let (x, z) = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
                     // (a gap for the gate)
-                    if innen(x, z) && !(j == 0 && (q - zahl / 2).abs() < 2) && frei(l, x, z, 0.6) {
+                    if innen(x, z) && !(j == vorn && (q - zahl / 2).abs() < 2) && frei(l, x, z, 0.6) {
                         hin(Flurart::Zaun, x, z, r, lang / zahl as f32 / 3.0);
                     }
                 }

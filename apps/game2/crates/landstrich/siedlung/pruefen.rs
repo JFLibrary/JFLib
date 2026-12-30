@@ -173,3 +173,20 @@ pub fn pruefen(a: &Auftrag, b: &Bestand) -> Befund {
     }
     f
 }
+
+/// how far a place's built-up edge is from a circle: the spread of its distance from the middle over all directions, as a share of the mean (a circle 0, one
+/// with arms along its roads 0.3 and more)
+pub fn rand_streuung(o: &crate::orte::Ort) -> f32 {
+    use crate::math::{atan2, sqrt};
+    const RICHTUNGEN: usize = 144;
+    let zahl = o.bestand.trakte.len().max(1) as f32;
+    let m = o.bestand.trakte.iter().fold((0.0f32, 0.0f32), |a, t| (a.0 + t.x / zahl, a.1 + t.z / zahl));
+    let mut r = [0.0f32; RICHTUNGEN];
+    for t in &o.bestand.trakte {
+        let d = (t.x - m.0, t.z - m.1);
+        let k = ((atan2(d.1, d.0) / core::f32::consts::TAU + 1.0) * RICHTUNGEN as f32) as usize % RICHTUNGEN;
+        r[k] = r[k].max(sqrt(d.0 * d.0 + d.1 * d.1));
+    }
+    let mittel = r.iter().sum::<f32>() / RICHTUNGEN as f32;
+    sqrt(r.iter().map(|x| (x - mittel) * (x - mittel)).sum::<f32>() / RICHTUNGEN as f32) / mittel.max(1.0)
+}

@@ -1,0 +1,66 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (the region) the battle for a town: chosen on the home screen with days of fire before it, begun in the middle of the town; what one is told then; fire asked for on the
+# land's map: N takes the nearest town, a click any place, a right click takes it away, 1 and 2 or the buttons say how much
+click "Militär"
+wait 600
+click "Landstrich"
+wait 100
+size 1600 900
+wait 100
+expect "Gefecht um eine Stadt" exists
+click "Gefecht um eine Stadt"
+wait 100
+expect "Die Stadt: Noch unversehrt" exists
+click "Die Stadt: Noch unversehrt"
+wait 100
+expect "Die Stadt: Seit Tagen umkämpft" exists
+expect "Startplatz: Mitten in der Stadt" exists
+click "Startplatz: Mitten in der Stadt"
+wait 100
+expect "Startplatz: Am Stadtrand" exists
+click "Startplatz: Am Stadtrand"
+wait 100
+expect "Startplatz: Bei den Geschützen" exists
+key right
+wait 100
+expect "Startplatz: Mitten in der Stadt" exists
+key up
+wait 100
+key down
+wait 100
+shot build/gefecht_wahl.png
+size 1280 720
+wait 100
+shot build/gefecht_wahl_1280.png
+size 1600 900
+wait 100
+click "Starten"
+wait 4000
+shot build/gefecht_start_1.png
+wait 4000
+shot build/gefecht_start_2.png
+expect "Mit M öffnen Sie die Karte und fordern dort selbst Feuer an." exists
+wait 9000
+shot build/gefecht_start_3.png
+key m
+wait 800
+shot build/gefecht_karte.png
+key n
+wait 200
+expect "1   Wenig: 2 Geschütze, 12 Schuss" exists
+shot build/gefecht_karte_stadt.png
+click 600,300
+wait 200
+expect "2   Viel: bis 6 Geschütze, 72 Schuss" exists
+shot build/gefecht_karte_klick.png
+click "2   Viel: bis 6 Geschütze, 72 Schuss"
+wait 300
+expect "2   Viel: bis 6 Geschütze, 72 Schuss" missing
+shot build/gefecht_karte_auftrag.png
+key plus
+wait 4000
+shot build/gefecht_karte_nah.png
+key m
+wait 3000
+shot build/gefecht_danach.png

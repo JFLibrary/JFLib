@@ -1,5 +1,5 @@
 // t_rundgang -- a walk through the region's places, many views at once: game2 --landstrich-bilder DIR --landstrich SEED --rundgang [--je N] [--wurf W]
-// [--art strasse,front,hof,block,luft,senk,ufer,dorf,dorfluft,rand,basis,NAME of a Hausart or a Grund (small letters) ..] [--messen]
+// [--art strasse,front,hof,block,luft,senk,ufer,dorf,dorfluft,rand,basis,NAME of an Anlagenart, a Hausart or a Grund (small letters) ..] [--messen]
 //
 // Each kind N times by chance (W: other ones): a street as its driver sees it, the front of a house across the street, a yard from within and from
 // above, a town from 160 m aslant and from 420 m straight down, its bank, its edge, the bases.  The places are said in `--blicke`'s form.
@@ -181,6 +181,32 @@ pub fn ansichten(l: &'static landstrich::Landstrich) -> Vec<(String, Vec3, Vec3,
                     let o = b[(i / 3) % b.len()];
                     let q = |u: f32, n: f32, h: f32| { let p = o.lager_ort((u, n)); auf(p.0, p.1, h) };
                     bild = Some(match i % 3 { 0 => (q(620.0, 420.0, 260.0), q(60.0, -20.0, 0.0), 60.0), 1 => (q(230.0, 10.0, 2.4), q(100.0, 160.0, 5.0), 66.0), _ => (q(330.0, 10.0, 60.0), q(120.0, 180.0, 0.0), 60.0) });
+                }
+                // ---- a ground with one purpose (Anlagenart): from 120 m, from 30 m, from a man's height at its edge; one after the other
+                was if l.orte.iter().any(|o| o.bestand.anlagen.iter().any(|a| format!("{:?}", a.art).to_lowercase() == was)) => {
+                    let mut alle: Vec<(P, Vec<P>)> = l.orte.iter().flat_map(|o| o.bestand.anlagen.iter().filter(|a| format!("{:?}", a.art).to_lowercase() == was).map(move |a| ((o.x, o.z), a.ecken.clone()))).collect();
+                    // (three views of each)
+                    let nr = (landstrich::noise::hash2(wurf as i32, (i / 3) as i32, 0xA17A) as usize) % alle.len();
+                    let (o, e) = alle.swap_remove(nr);
+                    let m = landstrich::siedlung::anlagen::mitte(&e);
+                    let p = (o.0 + m.0, o.1 + m.1);
+                    let k = landstrich::siedlung::geo::kasten(&e);
+                    let r = 0.5 * k.lang;
+                    let w0 = landstrich::noise::hash2(wurf as i32, (i / 3) as i32, 0xA17B) as f32 / 4_294_967_296.0 * 6.283;
+                    match i % 3 {
+                        0 => { let weit = (0.75 * r + 40.0).min(170.0); bild = Some((auf(p.0 + weit * cos(w0), p.1 + weit * sin(w0), 120.0), auf(p.0, p.1, 0.0), if r > 110.0 { 74.0 } else { 58.0 })); }
+                        1 => { let weit = (0.55 * k.kurz + 14.0).min(80.0); bild = Some((auf(p.0 + weit * cos(w0), p.1 + weit * sin(w0), 30.0), auf(p.0 - 0.2 * weit * cos(w0), p.1 - 0.2 * weit * sin(w0), 0.0), 64.0)); }
+                        _ => for n in 0..36 {
+                            let w = w0 + n as f32 * 2.4;
+                            let weit = k.kurz * (0.18 + 0.32 * (n % 7) as f32 / 6.0);
+                            let e = (p.0 + weit * cos(w), p.1 + weit * sin(w));
+                            let y = if n < 18 { 1.9 } else { 5.0 };
+                            if l.dach(e.0, e.1) == 0.0 && !l.wasser.nass(e.0, e.1, 0.5) && frei(e, (p.0 + 0.45 * (e.0 - p.0), p.1 + 0.45 * (e.1 - p.1)), [y - 0.5, y - 0.5]) {
+                                bild = Some((auf(e.0, e.1, y), auf(p.0 - 0.3 * (e.0 - p.0), p.1 - 0.3 * (e.1 - p.1), 1.0), 68.0));
+                                break;
+                            }
+                        },
+                    }
                 }
                 // ---- a kind of house, a kind of ground
                 was => {

@@ -1,0 +1,7 @@
+// (Landstrich) Segelboot: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -1.22, bis: 1.22, punkte: [[-3.7, -0.18], [-3.7, 0.9], [3.7, 0.9], [2.22, -0.45]],
+   platten: ["Heck", "Deck", "Bug", "Boden"], dicke: [3, 3, 4, 4], seite: 3, seitenname: "Bordwand"},
+]
+let MODULE = [
+]

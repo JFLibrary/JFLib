@@ -29,14 +29,16 @@ pub enum Kronen {
 }
 pub const KRONEN: [Kronen; 6] = [Kronen::Fichten, Kronen::Kiefern, Kronen::Buchen, Kronen::Eichen, Kronen::Misch, Kronen::Jung];
 /// tones of each (linear, times the picture)
-pub const TOENE: [[f32; 3]; 4] = [[1.0, 1.0, 1.0], [0.84, 0.89, 0.92], [1.15, 1.10, 0.90], [1.30, 1.24, 0.96]];
+pub const TOENE: [[f32; 3]; 5] = [[1.0, 1.0, 1.0], [0.84, 0.89, 0.92], [1.15, 1.10, 0.90], [1.30, 1.24, 0.96], [0.62, 0.45, 0.60]];
+/// the last one: half of its trees have no leaves any more
+pub const ZERSCHOSSEN: usize = 4;
 /// different ones of each
 pub const VARIANTEN: usize = 3;
 pub const ZAHL: usize = KRONEN.len() * VARIANTEN;
 /// they are gone so far away (m, as large as they are made)
 pub const BIS: f32 = 5400.0;
 /// trees along a side of one
-const N: i32 = 6;
+pub const N: i32 = 6;
 const BILDER: [u32; 2] = [8, 64];
 
 /// a tree's model as `backen` needs it: its mesh, its leaves' sheet, how light the picture has them, its wood's colour, its height
@@ -63,6 +65,12 @@ pub fn mass(k: Kronen) -> (f32, f32) {
         Kronen::Misch => (26.0, 5.3),
         Kronen::Jung => (4.4, 2.1),
     }
+}
+
+/// so far away one as large as it is made has come in whole (m): where the single trees of its stand go (../wald/dach.rs `abloesung`).  Young pines and
+/// birches are small ones of a large model: they go much sooner than a young spruce
+pub fn ab(k: Kronen) -> f32 {
+    if k == Kronen::Jung { 360.0 } else { FERN_BIS[0] }
 }
 
 /// a side of the ground one stands for (m)
@@ -160,19 +168,24 @@ pub struct Horste {
 impl Horste {
     pub fn neu(r: &mut Renderer, v: Vec<Gebacken>, stoffe: [MaterialId; TOENE.len()], bytes: &mut u64) -> gpu::Result<Horste> {
         let mut netze = Vec::new();
-        for g in v {
+        for (n, g) in v.into_iter().enumerate() {
             let (b, breit, f, q) = &g.bild;
             *bytes += f.bytes() + q.bytes();
             let bild = f.mit(|f| q.mit(|q| r.add_impostor_deep(b, *breit, f, q)))?;
             r.set_mesh_views(bild, MeshViews { camera: true, cascades: [false; 4] })?;
             // (they come in where the single trees go: over the same way)
-            let m = stellvertreter(r, b.center, &[Lod { mesh: Some(bild), below: b.radius * FY / FERN_BIS[0] }, Lod { mesh: None, below: b.radius * FY / BIS }])?;
+            let m = stellvertreter(r, b.center, &[Lod { mesh: Some(bild), below: b.radius * FY / ab(KRONEN[n / VARIANTEN]) }, Lod { mesh: None, below: b.radius * FY / BIS }])?;
             netze.push(m);
         }
         Ok(Horste { netze, stoffe })
     }
 
     /// one of a kind: `gross` against its model, a number for which, a tone
+    /// one of them in another tone
+    pub fn faerben(&self, s: &mut Scene, id: InstanceId, ton: usize) -> gpu::Result<()> {
+        s.set_material(id, self.stoffe[ton % TOENE.len()])
+    }
+
     pub fn setzen(&self, s: &mut Scene, k: Kronen, ton: usize, wurf: u32, t: &Transform, ids: &mut Vec<InstanceId>) -> gpu::Result<()> {
         if let Some(mesh) = self.netze.get(k as usize * VARIANTEN + wurf as usize % VARIANTEN) {
             ids.push(s.add(Instance { mesh: *mesh, material: self.stoffe[ton % TOENE.len()], transform: *t })?);

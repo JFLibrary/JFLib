@@ -1,16 +1,18 @@
 // bild_land/wald/dach -- the woods' roof, as high as their crowns are, stand by stand (landstrich's baeume.rs says how high): a mesh nobody sees, it throws
 // the woods' far shadows (waldung.rs)
 //
-//   art          what a stand's crowns look like from afar (../baeume/horste.rs)
+//   art          what a stand's crowns look like from afar (../baeume/horste.rs), gross how large a piece of it is
+//   abloesung    whether its trees are still there when its pieces come
 //   Dachbau      a square of SEITE m
 
 use alloc::vec::Vec;
 
-use landstrich::baeume::{bestand, Alter, Bestand};
+use landstrich::baeume::{bestand, Alter, Bestand, Wuchs};
 use landstrich::typen::{Baumart, Decke, Klasse};
 use physics::Vec3;
 
-use super::super::baeume::horste::Kronen;
+use super::super::baeume::geht;
+use super::super::baeume::horste::{self, Kronen};
 use super::super::haeuser::form::wurzel;
 use super::super::{am_platz, boden, offen, Welt};
 use crate::bild_weite::{self as weite, Netz};
@@ -28,13 +30,28 @@ pub fn art(b: &Bestand) -> (Kronen, usize) {
         _ if b.alter <= Alter::Dickung => (Kronen::Jung, ton),
         _ if a.nadel() != c.0.nadel() && c.1 > 0.22 => (Kronen::Misch, ton),
         B::Fichte | B::Tanne => (Kronen::Fichten, if a == B::Tanne { 1 } else { ton }),
-        B::Laerche => (Kronen::Kiefern, 3),
+        // (as pointed and as high as a spruce, only lighter)
+        B::Laerche => (Kronen::Fichten, 3),
         B::Kiefer => (Kronen::Kiefern, ton),
         B::Buche | B::Linde => (Kronen::Buchen, ton),
         B::Birke => (Kronen::Eichen, 3),
         B::Erle => (Kronen::Eichen, 1),
         _ => (Kronen::Eichen, ton),
     }
+}
+
+/// how large a piece of it stands there against the one that was made
+pub fn gross(b: &Bestand) -> f32 {
+    (b.hoch / horste::mass(art(b).0).0).clamp(0.33, 2.6)
+}
+
+/// where a stand's pieces have come in whole, and which share of its trees is still there then: were it small, the stand would be a dark hole in the wood
+/// from there until they come (`ALLE` and `WEIT`: ./waldung.rs)
+pub fn abloesung(b: &Bestand) -> (f32, f32) {
+    let ab = horste::ab(art(b).0) * gross(b);
+    let wuchs = if b.alter <= Alter::Dickung { Wuchs::Jung } else { Wuchs::Bestand };
+    let bis = |a: Baumart| geht(a, wuchs, b.hoch).min(if b.hoch < super::waldung::HOCH { super::waldung::ALLE } else { super::waldung::WEIT } as f32);
+    (ab, b.arten.iter().filter(|a| bis(a.0) > 0.93 * ab).map(|a| a.1).sum())
 }
 
 pub struct Dachbau {

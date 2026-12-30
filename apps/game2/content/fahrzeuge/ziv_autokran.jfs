@@ -1,0 +1,124 @@
+// (Landstrich) Ein Autokran: vier Achsen, breites Fahrerhaus, Abstützungen, der Oberwagen mit Krankabine, Winde, Gegengewicht und Teleskopausleger, abgelegt nach vorn.
+// Gelenke: "oberwagen" dreht, "ausleger" hebt, "kran" schiebt aus, "stuetzen" gehen nach unten.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+let L = import("ziv_lkw.jfs")
+
+let R = 0.62
+let ACHSEN = [["v", 3.10], ["m", 1.55], ["n", -1.75], ["h", -3.25]]
+let HAUS = {b: 1.24, z0: 3.48, z1: 5.02, av: 3.10, rad: 0.62, y0: 0.92, yb: 1.64, y1: 2.54}
+let teile = fn(K) {
+  let la = "ziv_lack_gelb"
+  T.raeder(K, {rad: R, radb: 0.42, felge: 0.54, felgen: "stahl"}, [[a[0], a[1], 1.03] for a in ACHSEN])
+  for a in ACHSEN {
+    T.stab(K, "ziv_dunkel", [-0.80, R, a[1]], [0.80, R, a[1]], 0.13, {bis: 1})
+    L.kotfluegel(K, a[1], R, 0.72, 0.74, 1.27, 15.0, 165.0, {})
+    if K.nr == 0 { T.zylinder(K, [0.56, 0.62, a[1] + 0.2], [0.60, 1.14, a[1] + 0.2], 0.045, {s: true}) }
+  }
+  // ---- der Rahmen, das Deck aus Riffelblech, Kästen dazwischen, Motor
+  T.kiste(K, "ziv_dunkel", -0.56, 0.62, -4.70, 0.56, 1.26, 3.60, {f: 0.02, bis: 3, wichtig: 1.5})
+  T.kiste(K, la, -1.27, 1.34, -4.62, 1.27, 1.46, 3.44, {f: 0.012, wichtig: 1.8})
+  T.kiste(K, "ziv_blech", -1.22, 1.46, -4.58, 1.22, 1.468, 3.40, {bis: 2})
+  for q in [[0.38, -0.94], [-4.06, -4.60]] { T.kiste(K, la, 0.60, 0.66, q[1], 1.27, 1.34, q[0], {s: true, f: 0.02, bis: 3}) }
+  if K.nr == 0 {
+    for z in [-0.30] { T.kiste(K, "ziv_fuge", 1.268, 0.70, z - 0.004, 1.2725, 1.30, z + 0.004, {s: true}) }
+    for z in [0.04, -0.62] { T.kiste(K, "ziv_schwarz", 1.268, 0.96, z - 0.05, 1.284, 1.01, z + 0.05, {s: true, f: 0.005}) }
+  }
+  // ---- das Fahrerhaus: flach und breit wie bei den Lastwagen, gelb; der Ausleger liegt darüber
+  let kf = {}
+  for k in K.keys() { kf[k] = K[k] }
+  kf["add"] = fn(m, stoff, g) { K.add(m, stoff == "ziv_lack" ? la : stoff, g) }
+  L.fahrerhaus(kf, HAUS)
+  for s in [1.0, -1.0] { T.rundum(K, s * 1.02, 2.62, 3.80) }
+  T.kiste(K, "ziv_dunkel", -1.10, 0.62, 3.86, 1.10, 0.92, 4.86, {f: 0.02, bis: 3})
+  T.warnstreifen(K, -0.66, 0.66, 0.47, 0.54, 5.075, {vorn: true})
+
+  // ---- die Abstützungen: Träger quer, Stempel mit Tellern
+  for z in [0.62, -4.32] {
+    T.kiste(K, "ziv_dunkel", -1.26, 0.70, z - 0.14, 1.26, 1.02, z + 0.14, {f: 0.012, bis: 2})
+    K["gruppe"] = "gelenk stuetzen"
+    T.stab(K, la, [1.14, 0.66, z], [1.14, 1.22, z], 0.085, {s: true, bis: 2})
+    T.stab(K, "ziv_chrom", [1.14, 0.44, z], [1.14, 0.68, z], 0.060, {s: true, bis: 1})
+    T.drehung(K, "ziv_dunkel", [[0.0, 0.0], [0.20, 0.0], [0.20, 0.04], [0.08, 0.10], [0.0, 0.10]], "y", [1.14, 0.38, z], {s: true, bis: 2})
+    K["gruppe"] = "karosse"
+  }
+
+  // ==== der Oberwagen
+  K["gruppe"] = "gelenk oberwagen"
+  let OZ = -1.40
+  T.drehung(K, "ziv_dunkel", [[0.0, 0.0], [0.72, 0.0], [0.72, 0.14], [0.66, 0.14], [0.66, 0.20], [0.0, 0.20]], "y", [0, 1.46, OZ], {bis: 2})
+  T.platte(K, la, [[OZ + 0.80, 1.66], [OZ + 0.80, 1.90], [OZ + 0.10, 2.20], [OZ - 1.00, 2.86], [OZ - 1.52, 2.86], [OZ - 1.90, 2.10], [OZ - 1.90, 1.66]], 0.42, 0.50, {s: true, f: 0.012, wichtig: 1.8})
+  T.kiste(K, la, -0.90, 1.66, OZ - 1.90, 0.90, 1.80, OZ + 0.86, {f: 0.015, bis: 3})
+  // Gegengewicht in Platten
+  for i in 0..3 { T.kiste(K, i % 2 == 0 ? la : "ziv_lack_grau", -1.24, 1.72 + 0.27 * i, OZ - 2.72, 1.24, 1.72 + 0.27 * i + 0.255, OZ - 1.94, {f: 0.03, wichtig: 1.5}) }
+  T.warnstreifen(K, -1.10, 1.10, 1.78, 1.92, OZ - 2.722, {vorn: false})
+  // die Winde: Trommel mit Seil zwischen Scheiben
+  T.stab(K, "ziv_rohstahl", [-0.34, 2.28, OZ - 1.48], [0.34, 2.28, OZ - 1.48], 0.20, {bis: 2})
+  if K.nr == 0 { for i in 0..13 { T.zu(K, "ziv_stahl", geom.torus(0.205, 0.022, 20, 4).rotate_z(90).move(-0.30 + 0.05 * i, 2.28, OZ - 1.48)) } }
+  T.drehung(K, "ziv_dunkel", [[0.0, -0.015], [0.30, -0.015], [0.30, 0.015], [0.0, 0.015]], "x", [0.37, 2.28, OZ - 1.48], {s: true, bis: 1})
+  // die Krankabine links
+  N.versetzt(K, fn(m) { return m.move(0.90, 0, OZ + 0.20) }, fn() { N.kabine(K, {b: 0.37, z0: -0.86, z1: 0.72, y0: 1.68, y1: 3.10, front: 0.22, bruestung: 0.36, sitz: [2.22, -0.24], hebel: false, tuer: "l", tuer_g: "tuer hl", spiegel: [], lack: la, dach: la, licht: false, rundum: false, holm: -0.24}) })
+  T.kiste(K, "ziv_schwarz", 0.52, 1.72, OZ - 1.70, 1.22, 2.30, OZ - 0.80, {f: 0.03, bis: 2})
+  T.kiste(K, la, -1.22, 1.80, OZ - 1.70, -0.54, 2.50, OZ + 0.40, {f: 0.04, bis: 3})
+  T.lamellen(K, 1.222, OZ - 1.60, 1.80, OZ - 0.90, 2.20, 6, {})
+  // ---- der Ausleger: Grundkasten und drei Schüsse, vorn der Kopf mit Rollen, das Seil, die Hakenflasche an der Stoßstange
+  K["gruppe"] = "gelenk ausleger"
+  let a = [0.0, 2.72, OZ - 1.26]
+  let e = [0.0, 2.98, 4.72]
+  let d = vec(e) - vec(a)
+  let l = d.length()
+  let kasten = fn(stoff, z0, z1, b, h, o) {
+    // (unten rund: ein Ei aus acht Ecken)
+    let q = K.nr < 2 ? [[-b, h * 0.5], [-b * 0.9, h * 0.56], [b * 0.9, h * 0.56], [b, h * 0.5], [b, -h * 0.18], [b * 0.78, -h * 0.40], [b * 0.32, -h * 0.5], [-b * 0.32, -h * 0.5], [-b * 0.78, -h * 0.40], [-b, -h * 0.18]] : [[-b, h * 0.55], [b, h * 0.55], [b, -h * 0.35], [-b, -h * 0.35]]
+    T.koerper(K, stoff, [[T.punkt(a, e, [p[0], p[1], z]) for p in q] for z in [z0, z1]], {glatt: 30, bis: o.get("bis", 9), wichtig: 2.0})
+  }
+  kasten(la, -0.42, l - 0.62, 0.34, 0.78, {})
+  kasten("ziv_lack_schwarz", l - 0.70, l - 0.60, 0.352, 0.80, {bis: 1})
+  K["gruppe"] = "gelenk kran"
+  kasten(la, l - 0.62, l - 0.40, 0.295, 0.68, {bis: 3})
+  kasten(la, l - 0.42, l - 0.20, 0.250, 0.58, {bis: 3})
+  kasten(la, l - 0.22, l + 0.16, 0.205, 0.48, {bis: 3})
+  let kopf = fn(p) { return T.punkt(a, e, p) }
+  for s in [1.0, -1.0] { T.balken(K, la, kopf([s * 0.19, 0.16, l]), kopf([s * 0.19, -0.42, l + 0.36]), 0.03, 0.26, {bis: 2}) }
+  for q in [[0.22, l + 0.24], [-0.36, l + 0.36]] { for x in [-0.10, 0.0, 0.10] { let p = kopf([x, q[0], q[1]]); T.drehung(K, "ziv_rohstahl", [[0.0, -0.022], [0.15, -0.022], [0.13, 0.0], [0.15, 0.022], [0.0, 0.022]], "x", [p.x, p.y, p.z], {bis: 1}) } }
+  for x in [-0.10, 0.10] { let p = kopf([x, -0.36, l + 0.50]); T.stab(K, "ziv_stahl", [p.x, p.y, p.z], [x, 1.72, p.z + 0.02], 0.010, {bis: 1}) }
+  let hz = kopf([0, -0.36, l + 0.50]).z + 0.02
+  T.kiste(K, la, -0.17, 1.36, hz - 0.13, 0.17, 1.74, hz + 0.13, {f: 0.03, bis: 2})
+  if K.nr < 2 { T.warnstreifen(K, -0.15, 0.15, 1.48, 1.62, hz + 0.132, {vorn: true}); T.rohr(K, "ziv_rohstahl", [[0.0, 1.36, hz], [0.0, 1.24, hz], [0.07, 1.14, hz], [0.03, 1.04, hz], [-0.06, 1.06, hz], [-0.08, 1.14, hz]], 0.030, {rund: 0.04, bis: 1}) }
+  K["gruppe"] = "gelenk ausleger"
+  T.stab(K, "ziv_stahl", [0.0, 2.50, OZ - 1.44], kopf([0.0, 0.40, l + 0.20]), 0.010, {bis: 0})
+  if K.nr == 0 { for s in [1.0, -1.0] { for q in [0.8, 2.4, 4.0] { let p = kopf([s * 0.342, 0.12, q]); T.zu(K, "ziv_schwarz", geom.box(0.006, 0.05, 0.9).move(p.x, p.y, p.z)) } } }
+  K["gruppe"] = "gelenk oberwagen"
+  T.zylinder(K, [0.0, 1.98, OZ + 0.62], [0.0, 2.52, OZ + 2.05], 0.115, {bis: 2, mat: la, teil: 0.72})
+  T.stab(K, "ziv_rohstahl", [-0.52, a[1], a[2]], [0.52, a[1], a[2]], 0.075, {bis: 1})
+  K["gruppe"] = "karosse"
+  // die Auflage des Auslegers hinter dem Fahrerhaus
+  T.balken(K, "ziv_dunkel", [0.40, 1.46, 3.20], [0.16, 2.50, 3.20], 0.07, 0.07, {s: true, bis: 1})
+  T.kiste(K, "ziv_gummi", -0.30, 2.46, 3.12, 0.30, 2.54, 3.28, {bis: 1})
+  // ---- hinten: Leuchten, Unterfahrschutz, Leiter, Warntafeln, Ersatzrad
+  T.kiste(K, "ziv_schwarz", -1.24, 0.70, -4.80, 1.24, 0.92, -4.68, {f: 0.02, bis: 2})
+  T.heckleuchten(K, 1.20, 0.81, -4.81, 0.44, 0.12)
+  T.kennzeichen(K, 0.0, 0.82, -4.808)
+  for s in [1.0, -1.0] { T.warnstreifen(K, s * 1.06 - 0.17, s * 1.06 + 0.17, 0.98, 1.32, -4.63, {vorn: false}) }
+  T.gelaender(K, "ziv_schwarz", [[1.22, 1.46, 0.10], [1.22, 1.46, 3.20]], 0.70, {holme: [0.5, 1.0], je: 0.8, r: 0.013, bis: 1, s: true})
+}
+let M = {
+  antrieb: "rad", achsen: [3.10, 1.55, -1.75, -3.25], rad: R, spuren: [1.03, 1.03, 1.03, 1.03], reifen: 0.42, lenken: [1.0, 0.7, 0.0, -0.3], einschlag: 38, angetrieben: [0, 1, 1, 0], dach: 3.40, kmh: 80,
+  gelenke: [["oberwagen", [0.0, 1.46, -1.40], [0, 1, 0], "dreh", -180, 180, 0, 12, "turm"], ["ausleger", [0.0, 2.72, -2.66], [1, 0, 0], "dreh", -80, 0, 0, 6, "arm"], ["kran", [0.0, 2.98, 4.72], [0, 0.044, 0.999], "schub", 0, 16.0, 0, 0.6, "arm"], ["stuetzen", [1.14, 0.5, 0.62], [0, 1, 0], "schub", -0.38, 0, 0, 0.1, "stuetzen"]],
+  lichter: {abblend: [[0.94, 0.61, 5.10]], schluss: [[1.14, 0.81, -4.84]], blink: [[1.02, 0.81, -4.84]], brems: [[0.90, 0.81, -4.84]], rueckfahr: [[0.80, 0.81, -4.84]]},
+  wanne: [[0.0, 1.04, 0.0], [1.27, 0.42, 4.70]], haus: [[0.0, 1.70, 4.26], [1.26, 0.90, 0.76]],
+  koerper: [
+    [-0.56, 0.56, [[-4.70, 0.62], [-4.70, 1.46], [3.60, 1.46], [3.60, 0.62]], ["Rahmen", "Deck", "Rahmen", "Rahmen"], [12, 6, 12, 12], 12, "Rahmen"],
+    [-1.24, 1.24, [[-4.12, 1.72], [-4.12, 2.52], [-3.34, 2.52], [-3.34, 1.72]], ["Gegengewicht", "Gegengewicht", "Gegengewicht", "Gegengewicht"], [400, 400, 400, 400], 400, "Gegengewicht"],
+    [-0.34, 0.34, [[-3.00, 2.30], [-3.00, 3.10], [4.60, 3.40], [4.60, 2.70]], ["Ausleger", "Ausleger", "Ausleger", "Ausleger"], [8, 8, 8, 8], 8, "Ausleger"],
+  ],
+  module: [["motor", [-0.50, 0.70, -4.60], [0.50, 1.30, -3.40]], ["tank", [0.64, 0.70, -0.90], [1.24, 1.30, 0.30]]],
+}
+// (Türen, Sitze, Lenkrad, Uhren wie bei den Lastwagen; der Kranführer als Dritter)
+let H = L.masse(HAUS, {z0: -4.7, z1: 3.6, rad: R, achsen: [["v", 3.10], ["h", -3.25]]})
+for k in ["auge", "ausstieg", "lenkrad", "uhren"] { M[k] = H[k] }
+M["gelenke"] = H.gelenke + N.tueren({b: 0.37, y0: 1.68, z1: 0.72}, 0.90, -1.20, "tuer h") + M.gelenke
+M["insassen"] = H.insassen + [[0.90, 2.22, -1.44, 0]]
+M["koerper"] = [M.koerper[0], H.koerper[0], M.koerper[1], M.koerper[2]]
+G.bauen({L: 5.10, B: 1.30, H: 3.55, felge: 0.30, gross: 4.4, teile: teile, masse: M}, "Autokran")

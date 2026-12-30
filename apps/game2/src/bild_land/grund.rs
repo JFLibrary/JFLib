@@ -34,6 +34,8 @@ pub const W_FRUCHT: u8 = 18;
 /// heather that is not in bloom; dry grass on the heath
 pub const W_HEIDEGRUEN: u8 = 19;
 pub const W_HEIDEGRAS: u8 = 20;
+/// low shrubs with flowers over them: a garden's bed
+pub const W_BEET: u8 = 21;
 
 // ---- what grows by itself
 
@@ -125,7 +127,7 @@ pub fn kraut_arten(r: &mut Renderer, blaetter: MaterialId) -> gpu::Result<Vec<Pl
     (a.layers, a.from, a.to) = ([1.0; 4], -1.0, 0.0);
     (a.size, a.sway, a.foot, a.soft, a.patch, a.patches, a.seed) = ([0.6, 1.2], 0.20, 0.3, 0.7, 9.0, 0.62, 421);
     (a.tints, a.through, a.ground) = ([[0.78, 0.76, 0.66], [0.80, 0.52, 0.05]], 0.4, 0.75);
-    a.on = auf(&[W_WIESE, W_ALM, W_BRACHE, W_RAIN, W_WOLLGRAS]);
+    a.on = auf(&[W_WIESE, W_ALM, W_BRACHE, W_RAIN, W_WOLLGRAS, W_BEET]);
     out.push(a);
     // ---- ferns: a funnel of fronds
     let (nah, weit) = (faecher(r, blatt::F_FARN, 9, 0.85, 0.34, [0.55, 1.05], 4, 331)?, faecher(r, blatt::F_FARN, 5, 0.90, 0.46, [0.5, 0.95], 2, 332)?);
@@ -145,7 +147,7 @@ pub fn kraut_arten(r: &mut Renderer, blaetter: MaterialId) -> gpu::Result<Vec<Pl
     (a.size, a.sway, a.foot, a.soft) = ([0.55, 1.15], 0.03, 0.35, 0.75);
     (a.tints, a.through, a.ground, a.seed) = ([[0.66, 0.74, 0.62], [0.95, 0.95, 0.80]], 0.3, 0.85, 441);
     (a.patch, a.patches) = (9.0, 0.85);
-    a.on = auf(&[W_BEEREN]);
+    a.on = auf(&[W_BEEREN, W_BEET]);
     out.push(a);
     // ---- last year's leaves under beeches and oaks, right before the eye
     let (nah, weit) = (streu(r, 26, 0.36, 0.040, 351)?, streu(r, 9, 0.36, 0.062, 352)?);

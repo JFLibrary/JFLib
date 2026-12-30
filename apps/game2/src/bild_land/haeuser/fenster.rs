@@ -2,7 +2,7 @@
 // pictures of whole storeys (for the middle distance) and the large ones of single windows (near by), so that nothing changes when one takes
 // the other's place.
 //
-//   Art        what kind of window a wall has; `masse` its measures as shares of a storey's bay
+//   Art        what kind of window a wall has; `masse` its measures as shares of a storey's bay (landstrich::aufbau::fassade)
 //   malen      a texel of a window: its colour (sRGB), how rough it is, whether it can be lit in the evening
 //   TAFELN     the other pictures of the second atlas: doors, gates, shop fronts, shutters, awnings, a clock
 
@@ -11,66 +11,7 @@ use game2_core::munster::wurf;
 
 pub type Texel = ([f64; 3], f64, f64);
 
-/// what kind of windows a storey has
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-#[repr(u8)]
-pub enum Art {
-    /// small casements with bars: villages, old streets
-    Klein,
-    /// tall ones with a light at the top: 1870 .. 1914
-    Hoch,
-    /// broad ones of two wings: 1920 .. 1970
-    Zwei,
-    /// one large pane and a narrow wing, grey frames
-    Modern,
-    /// one band from end to end
-    Band,
-    /// a slab's: between joints
-    Platte,
-    /// the same with a loggia every other bay
-    Loggia,
-    /// glass all over
-    Glas,
-    /// tall windows of many small panes under a flat arch
-    Werk,
-    /// a high strip of clear sheet
-    Blech,
-    /// tall, round at the top
-    Kirche,
-    /// small and high up: stables, barns
-    Stall,
-    /// a tower's: slits, on top openings for the bells
-    Turm,
-    Ohne,
-}
-
-/// as shares of a bay and a storey: half its breadth, its lower and its upper edge; a bay's breadth (m)
-#[derive(Clone, Copy, Debug)]
-pub struct Masse {
-    pub feld: f32,
-    pub halb: f32,
-    pub unten: f32,
-    pub oben: f32,
-}
-
-pub fn masse(a: Art) -> Masse {
-    let m = |feld, halb, unten, oben| Masse { feld, halb, unten, oben };
-    match a {
-        Art::Klein => m(2.2, 0.215, 0.31, 0.71),
-        Art::Hoch => m(2.35, 0.235, 0.235, 0.79),
-        Art::Zwei => m(2.9, 0.25, 0.33, 0.79),
-        Art::Modern => m(3.0, 0.235, 0.30, 0.81),
-        Art::Band => m(3.0, 0.485, 0.30, 0.77),
-        Art::Platte => m(3.3, 0.27, 0.33, 0.82),
-        Art::Loggia => m(3.3, 0.44, 0.05, 0.86),
-        Art::Glas => m(3.0, 0.485, 0.25, 0.96),
-        Art::Werk => m(4.2, 0.33, 0.24, 0.80),
-        Art::Blech => m(6.0, 0.40, 0.72, 0.88),
-        Art::Kirche => m(4.4, 0.17, 0.22, 0.82),
-        Art::Stall => m(3.0, 0.15, 0.50, 0.70),
-        Art::Turm | Art::Ohne => m(3.0, 0.0, 0.5, 0.5),
-    }
-}
+pub use landstrich::aufbau::fassade::{masse, Art, Masse};
 
 const RAHMEN: [f64; 3] = [0.87, 0.87, 0.84];
 

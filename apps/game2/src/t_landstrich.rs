@@ -22,7 +22,7 @@ use crate::out;
 use crate::t_jet_bilder::{setzen, zeit, Foto};
 
 pub fn bilder(dir: &str) -> i32 {
-    match if crate::arg("--messen").as_deref() == Some("laden") { crate::t_laden::lauf } else if crate::flag("--baumfilm") { crate::t_baumfilm::lauf } else if crate::flag("--film") { crate::t_laden::film } else if crate::flag("--flug") { flug } else if crate::flag("--kreuzungen") { crate::t_strassen::bilder } else if crate::flag("--rundgang") { crate::t_rundgang::bilder } else if crate::flag("--wege") { crate::t_wege_bilder::lauf } else if crate::flag("--himmel") { crate::t_himmel_bilder::lauf } else if crate::flag("--wald") { crate::t_wald_bilder::lauf } else if crate::flag("--felder") { crate::t_feld_bilder::lauf } else { lauf }(dir.trim_end_matches(['/', '\\'])) {
+    match if crate::flag("--truemmer") { crate::t_truemmer::stadt } else if crate::arg("--messen").as_deref() == Some("laden") { crate::t_laden::lauf } else if crate::flag("--baumfilm") { crate::t_baumfilm::lauf } else if crate::flag("--film") { crate::t_laden::film } else if crate::flag("--flug") { flug } else if crate::flag("--kreuzungen") { crate::t_strassen::bilder } else if crate::flag("--rundgang") { crate::t_rundgang::bilder } else if crate::arg("--umschau").is_some() { crate::t_umschau::lauf } else if crate::flag("--wege") { crate::t_wege_bilder::lauf } else if crate::flag("--himmel") { crate::t_himmel_bilder::lauf } else if crate::flag("--wald") { crate::t_wald_bilder::lauf } else if crate::flag("--felder") { crate::t_feld_bilder::lauf } else { lauf }(dir.trim_end_matches(['/', '\\'])) {
         Ok(n) => i32::from(n > 0),
         Err(e) => {
             out(&format!("game2 --landstrich-bilder: {e}\n"));
@@ -63,6 +63,9 @@ fn lauf(dir: &str) -> Result<u32, String> {
     }
     orte(&mut st, &mut f, &g, l)?;
     crate::t_autoland::lauf(&mut st, &mut f, &g, g.land.ok_or("kein Land")?)?;
+    crate::t_fahrzeugbilder::lauf(&mut st, &mut f, &g, g.land.ok_or("kein Land")?)?;
+    crate::t_fahrbilder::lauf(&mut st, &mut f, &g, g.land.ok_or("kein Land")?)?;
+    crate::t_gefecht_bilder::lauf(&mut st, &mut f, &g, g.land.ok_or("kein Land")?)?;
     // ---- the great river, a bridge over it
     let s = &l.wasser.stroeme[0];
     let p = s.punkte[s.punkte.len() / 2];
@@ -215,6 +218,7 @@ fn orte(st: &mut Studio, f: &mut Foto, g: &game2_core::munster::Gelaende, l: &'s
             let z: Vec<f64> = z.split(',').filter_map(|z| z.parse().ok()).collect();
             if let [x, z, h, u, v, w] = z[..] {
                 f.von(st, name, hoch(x, z, h), hoch(u, v, w), 60.0)?;
+                messen(st, name)?;
             }
         }
     }
@@ -307,7 +311,7 @@ fn orte(st: &mut Studio, f: &mut Foto, g: &game2_core::munster::Gelaende, l: &'s
     }
     // ---- a house the war has burnt out
     if will(f, "ort_zerstoert") {
-        let wo = l.orte.iter().find_map(|o| o.bestand.haeuser.iter().filter(|h| h.art != Hausart::Ruine && o.bestand.teile(h)[0].hat(merkmal::ZERSTOERT) && o.bestand.teile(h)[0].geschosse > 1).find_map(|h| davor(o, h, 24.0, 1.8)));
+        let wo = l.orte.iter().find_map(|o| o.bestand.gebrannt.iter().map(|n| &o.bestand.haeuser[*n as usize]).filter(|h| o.bestand.teile(h)[0].geschosse > 1).find_map(|h| davor(o, h, 24.0, 1.8)));
         nimm(st, f, "ort_zerstoert", wo, 60.0)?;
     }
     // ---- a town: its market, a street; its barracks
@@ -392,6 +396,46 @@ fn umgefahren(st: &mut Studio, f: &mut Foto, g: &game2_core::munster::Gelaende, 
 
 /// game2 --test landstrich: a region is what it was (every machine makes the same land), its places can be reached, nothing stands in the water,
 /// both airfields lie even and alike, the air ends at its edge
+/// a stand's single trees go one by one with the distance and the pieces of its wood come: were the ones gone before the others are there, it would be a dark
+/// hole among the stands about it.  (`alle` is never 0: every land has woods)
+fn abloesung(c: &mut crate::Ctx, l: &landstrich::Landstrich) {
+    use crate::bild_land::wald::dach;
+    let (mut alle, mut loch) = (0u32, 0u32);
+    let mut hell: Vec<(f32, u32)> = Vec::new();
+    let mut arg: Option<(f32, String)> = None;
+    for i in 0..400_000u32 {
+        let (x, z) = (400.0 + 87_000.0 * (i % 800) as f32 / 800.0, -29_000.0 + 58_000.0 * (i / 800) as f32 / 500.0);
+        let d = l.fluren.decke(x, z);
+        if !d.wald() {
+            continue;
+        }
+        let b = landstrich::baeume::bestand(l, x, z, d);
+        let (ab, da) = dach::abloesung(&b);
+        alle += 1;
+        let f = crate::bild_land::karte::farben::bestandsfarbe(&b).0;
+        hell.push((0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2], (b.arten[0].0 as u32) << 8 | b.alter as u32));
+        if da < 0.60 {
+            loch += 1;
+            if arg.as_ref().is_none_or(|a| da < a.0) {
+                arg = Some((da, format!("{x:.0}, {z:.0}: {:?} {:?} {:.1} m hoch, die Stücke kommen bei {ab:.0} m, da stehen noch {:.0} % der Bäume", b.arten[0].0, b.alter, b.hoch, 100.0 * da)));
+            }
+        }
+    }
+    c.note(&format!("{alle} Stellen im Wald: an {:.2} % sind die Bäume fort, ehe die Waldstücke da sind", 100.0 * loch as f32 / alle.max(1) as f32));
+    // ---- nor is a stand much darker than the woods are on the mean: from the air it would look like a hole
+    hell.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    let mitte = hell.get(hell.len() / 2).map_or(0.0, |h| h.0);
+    let dunkel = hell.partition_point(|h| h.0 < 0.55 * mitte);
+    let mut arten: Vec<(u32, usize)> = Vec::new();
+    for h in &hell[..dunkel] {
+        match arten.iter_mut().find(|a| a.0 == h.1) { Some(a) => a.1 += 1, None => arten.push((h.1, 1)) }
+    }
+    arten.sort_unstable_by_key(|a| core::cmp::Reverse(a.1));
+    c.note(&format!("die Bestände von oben: {:.3} hell (die dunkelsten 5 % {:.3}, die hellsten {:.3}); {:.2} % sind viel dunkler als die übrigen", mitte, hell[hell.len() / 20].0, hell[hell.len() * 19 / 20].0, 100.0 * dunkel as f32 / alle.max(1) as f32));
+    c.check(dunkel as u32 * 50 < alle, || format!("{dunkel} von {alle} Stellen im Wald sind von oben dunkle Flecken (Art << 8 | Alter, wie oft: {:x?})", &arten[..arten.len().min(6)]));
+    c.check(loch * 200 < alle, || format!("an {loch} von {alle} Stellen im Wald ist aus der Ferne ein Loch; {}", arg.map_or(String::new(), |a| a.1)));
+}
+
 pub fn run(c: &mut crate::Ctx) {
     use game2_core::flugplatz::{anflug, platz, Luftraum};
     // (--boden-samen N: the parts of the solid ground in another land)
@@ -402,6 +446,14 @@ pub fn run(c: &mut crate::Ctx) {
     // (its solid ground: t_land_boden.rs)
     let g = crate::app::munster_gelaende_in(Some(land));
     crate::t_land_boden::run(c, &g, teil.as_deref());
+    // (bridges and what goes under them, rails and what crosses them: t_querung.rs)
+    if crate::t_land_boden::dabei(teil.as_deref(), "querung") && let Err(e) = crate::t_querung::run(c, &g, land) {
+        c.check(false, || format!("querung: {e}"));
+    }
+    // (its ponds, the verges of its roads: t_land_rand.rs)
+    if crate::t_land_boden::dabei(teil.as_deref(), "rand_wasser") && let Err(e) = crate::t_land_rand::run(c, &g, land) {
+        c.check(false, || format!("rand_wasser: {e}"));
+    }
     // (the picture of its places against that ground: t_land_haus.rs)
     if crate::t_land_boden::dabei(teil.as_deref(), "deckung") && let Err(e) = crate::t_land_haus::run(c, &g) {
         c.check(false, || format!("deckung: {e}"));
@@ -423,6 +475,17 @@ pub fn run(c: &mut crate::Ctx) {
             }
         });
     }
+    // ---- the buildings: what stands before their walls, their clocks, gates, building sites
+    if crate::t_land_boden::dabei(teil.as_deref(), "bauten") || crate::t_land_boden::dabei(teil.as_deref(), "regeln") {
+        crate::t_land_haus::alle(c, l);
+        let b = landstrich::pruefen_bauten::bauten(l);
+        for z in &b.zahlen {
+            c.note(z);
+        }
+        for f in &b.fehler {
+            c.check(false, || f.clone());
+        }
+    }
     if crate::t_land_boden::dabei(teil.as_deref(), "regeln") {
         // ---- the rivers: calm bends, narrow loops on about a tenth of their way
         let v: Vec<_> = landstrich::pruefen::laeufe(&l.wasser).into_iter().filter(|q| q.halb > 6.0).collect();
@@ -439,6 +502,71 @@ pub fn run(c: &mut crate::Ctx) {
         let falsch = landstrich::wege::schilder::falsche(l, &t);
         c.note(&format!("{} Tafeln mit Namen", t.len()));
         c.check(t.len() > 1000 && falsch.is_empty(), || format!("{} Tafeln, {} davon falsch, z. B. {:?}", t.len(), falsch.len(), falsch.first()));
+    }
+    // ---- the fields and the woods between: blocks one ploughs, few small clearings (landstrich pruefen_flur; other lands: --boden-samen N)
+    if crate::t_land_boden::dabei(teil.as_deref(), "flur") {
+        let b = crate::app::mit_werk(&|_, _| {}, |werk| landstrich::pruefen_flur::pruefen(l, werk));
+        for z in &b.zahlen {
+            c.note(z);
+        }
+        c.check(b.fehler.is_empty(), || format!("die Flur: {}", b.fehler.join("; ")));
+        abloesung(c, l);
+    }
+    // ---- yards, car parks, works, baths: no paved plain without a use, every bay reached, every plant whole (landstrich siedlung/plaetze_pruefen.rs;
+    // measured over eight lands: 10 to 15 ha bare of some 2,300 before they were laid out as they are run)
+    if crate::t_land_boden::dabei(teil.as_deref(), "plaetze") {
+        let f = landstrich::siedlung::plaetze_pruefen::alles(l);
+        c.note(&format!("{} kahle Stellen ab 10 m, {:.1} ha, die größte {:.0} m²; {} Parkplätze, {} Reihen ohne Zufahrt; {:?} Klärwerke, Umspannwerke, Freibäder; {} Geräte", f.kahl.0, f.kahl.1 / 1.0e4, f.groesste, f.buchten, f.zu, f.anlagen, f.geraete));
+        c.check(f.kahl.0 < 220 && f.kahl.1 < 2.2e5 && f.groesste < 9000.0, || format!("{} kahle Stellen, {:.1} ha, die größte {:.0} m²", f.kahl.0, f.kahl.1 / 1.0e4, f.groesste));
+        c.check(f.buchten > 20_000 && f.zu < 20, || format!("{} Parkplätze, {} Reihen ohne Zufahrt", f.buchten, f.zu));
+        c.check(f.anlagen.iter().all(|n| *n > 2) && f.fehler.len() < f.zu + 12, || format!("Anlagen {:?}; {} Fehler: {}", f.anlagen, f.fehler.len(), f.fehler.join("; ")));
+        let w = crate::bild_land::haeuser::becken_pruefen();
+        c.check(w.is_empty(), || format!("Wasser über dem Rand: {}", w.join("; ")));
+    }
+    // ---- places as one sees them walking through: what is on wheels gets where it stands, no block without houses or a purpose, no hedge in a wall
+    // (landstrich siedlung/orte_pruefen.rs)
+    if crate::t_land_boden::dabei(teil.as_deref(), "orte") {
+        ortsregeln(c, l);
+    }
+    // (buildings as sheets of tiles: t_aufbau.rs)
+    if crate::t_land_boden::dabei(teil.as_deref(), "aufbau") {
+        crate::t_aufbau::run(c, l);
+        crate::t_aufbau::bild(c, l);
+        crate::t_aufbau::raeume(c, l);
+    }
+    // (into them: t_betreten.rs)
+    crate::t_betreten::run(c, &g, teil.as_deref());
+    // (what shells, bombs, tanks do to them: t_zerstoerung.rs)
+    crate::t_zerstoerung::run(c, &g, teil.as_deref());
+    // (guns that drive forward and fire at a town: t_feuerauftrag.rs)
+    crate::t_feuerauftrag::run(c, &g, teil.as_deref());
+    if teil.as_deref() == Some("netze") {
+        crate::t_aufbau::netze(c, l);
+        return;
+    }
+    // (how such a building looks: t_truemmer.rs)
+    if crate::t_land_boden::dabei(teil.as_deref(), "truemmerbild") && let Some(land) = g.land {
+        crate::t_truemmer::run(c, land);
+    }
+    // (its rooms' ceilings, what grows about its walls: t_innen.rs)
+    if crate::t_land_boden::dabei(teil.as_deref(), "innenbild") && let Some(land) = g.land {
+        crate::t_innen::run(c, land);
+    }
+    // (rubble and craters on the ground: t_schutt.rs)
+    if crate::t_land_boden::dabei(teil.as_deref(), "splitter") && let Some(land) = g.land && let Err(e) = crate::t_splitter::run(c, &g, land) {
+        c.check(false, || format!("splitter: {e}"));
+    }
+    if crate::t_land_boden::dabei(teil.as_deref(), "reste") && let Some(land) = g.land && let Err(e) = crate::t_reste::run(c, &g, land) {
+        c.check(false, || format!("reste: {e}"));
+    }
+    if crate::t_land_boden::dabei(teil.as_deref(), "schweben") && let Some(land) = g.land && let Err(e) = crate::t_schweben::run(c, land) {
+        c.check(false, || format!("schweben: {e}"));
+    }
+    if teil.as_deref().is_some_and(|t| !t.starts_with('-') && crate::t_land_boden::dabei(Some(t), "hausfahrt")) && let Some(land) = g.land && let Err(e) = crate::t_hausfahrt::run(c, &g, land) {
+        c.check(false, || format!("hausfahrt: {e}"));
+    }
+    if crate::t_land_boden::dabei(teil.as_deref(), "schutt") && let Err(e) = crate::t_schutt::run(c, &g) {
+        c.check(false, || format!("schutt: {e}"));
     }
     // (walls against pictures, everything against the roads: t_land_waende.rs)
     if crate::t_land_boden::dabei(teil.as_deref(), "waende") && let Err(e) = crate::t_land_waende::run(c, &g) {
@@ -522,8 +650,39 @@ pub fn run(c: &mut crate::Ctx) {
     c.check(summe == SUMME, || format!("das Land ist ein anderes: Summe {summe:016x}, erwartet {SUMME:016x} (gewollt geändert: SUMME in t_landstrich.rs nachziehen)"));
 }
 
+/// what of places is not as it should be: how many, one of them
+fn ortsregeln(c: &mut crate::Ctx, l: &landstrich::Landstrich) {
+    use landstrich::siedlung::orte_pruefen::Rundgang;
+    let v = crate::app::mit_werk(&|_, _| {}, |werk| landstrich::siedlung::orte_pruefen::alles(l, werk));
+    let summe = |f: &dyn Fn(&Rundgang) -> usize| v.iter().map(|x| f(&x.1)).sum::<usize>();
+    let wo = |f: &dyn Fn(&Rundgang) -> Option<(f32, f32)>| v.iter().find_map(|x| f(&x.1).map(|p| { let o = &l.orte[x.0]; format!("{} ({:.0}, {:.0})", o.name, o.x + p.0, o.z + p.1) })).unwrap_or_default();
+    let mut regel = |was: &str, zahl: usize, von: usize, je_tausend: usize, ort: String| {
+        c.note(&format!("{was}: {zahl} von {von}"));
+        c.check(zahl * 1000 <= von * je_tausend, || format!("{was}: {zahl} von {von}, höchstens {je_tausend} je tausend, z. B. {ort}"));
+    };
+    regel("Reihen von Stellplätzen ohne Zufahrt", summe(&|r| r.ohne.reihen_ohne.len()), summe(&|r| r.ohne.reihen), 1, wo(&|r| r.ohne.reihen_ohne.first().copied()));
+    regel("Tore, vor die kein Wagen kommt", summe(&|r| r.ohne.tore_ohne.len()), summe(&|r| r.ohne.tore), 2, wo(&|r| r.ohne.tore_ohne.first().map(|t| t.0)));
+    regel("Höfe und Plätze in Dörfern ohne Weg", summe(&|r| r.ohne.hoefe_ohne.len()), summe(&|r| r.ohne.hoefe), 2, wo(&|r| r.ohne.hoefe_ohne.first().copied()));
+    regel("Zufahrten, die vor dem Gehweg enden", summe(&|r| r.zu_kurz.len()), summe(&|r| r.fahrten), 5, wo(&|r| r.zu_kurz.first().copied()));
+    regel("Rasenstreifen zwischen zwei Parkplätzen", summe(&|r| r.inseln.len()), summe(&|r| r.ohne.reihen), 2, wo(&|r| r.inseln.first().copied()));
+    regel("Blöcke ohne Häuser und ohne Zweck", summe(&|r| r.leer.len()), summe(&|r| r.bloecke), 2, wo(&|r| r.leer.first().map(|x| x.m)));
+    let haeuser = l.orte.iter().map(|o| o.bestand.haeuser.len()).sum::<usize>();
+    regel("Zäune und Hecken in Häusern", summe(&|r| r.zaun.len()), haeuser, 0, wo(&|r| r.zaun.first().copied()));
+    regel("Bäume mit der Krone in der Wand", summe(&|r| r.baum.len()), haeuser, 0, wo(&|r| r.baum.first().copied()));
+    regel("Spielfelder ohne zwei Tore", summe(&|r| r.torlos.len()), summe(&|r| r.felder), 5, wo(&|r| r.torlos.first().copied()));
+    regel("Dinge und Bäume auf einem Spielfeld", summe(&|r| r.im_spiel.len()), summe(&|r| r.felder), 0, wo(&|r| r.im_spiel.first().copied()));
+    regel("Fußwege, die im Fluss enden", summe(&|r| r.im_fluss.len()), summe(&|r| r.wege), 0, wo(&|r| r.im_fluss.first().copied()));
+    regel("Sperriges auf Stellplätzen", summe(&|r| r.sperrig.len()), summe(&|r| r.ohne.reihen), 0, wo(&|r| r.sperrig.first().copied()));
+    regel("Dinge und Bäume vor einem Tor", summe(&|r| r.vor_tor.len()), summe(&|r| r.ohne.tore), 0, wo(&|r| r.vor_tor.first().copied()));
+    regel("Haustüren in einem Tor", summe(&|r| r.tuer_im_tor.len()), summe(&|r| r.mit_tor), 0, wo(&|r| r.tuer_im_tor.first().copied()));
+    regel("lose Mauerstücke", summe(&|r| r.lose.len()), haeuser, 1, wo(&|r| r.lose.first().copied()));
+    let (graeber, ha) = (summe(&|r| r.graeber), v.iter().map(|x| x.1.friedhof).sum::<f32>() / 1.0e4);
+    c.note(&format!("{ha:.0} ha Friedhöfe, {:.0} Gräber je Hektar", graeber as f32 / ha));
+    c.check(graeber as f32 > 300.0 * ha, || format!("nur {:.0} Gräber je Hektar Friedhof", graeber as f32 / ha));
+}
+
 /// what the region of app.rs SAMEN adds up to
-const SUMME: u64 = 0x7c9e_547c_879f_7a2c;
+const SUMME: u64 = 0xd800_8a64_efc6_c32b;
 
 /// the region as a map, without the game: the whole of it, or a piece (`--ort` its middle and width in m)
 pub fn karte(dir: &str) -> i32 {

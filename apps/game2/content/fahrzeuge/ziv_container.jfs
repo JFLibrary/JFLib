@@ -1,0 +1,68 @@
+// (Landstrich) Ein Seecontainer von zwanzig Fuß: Wände aus Trapezblech, Eckbeschläge, Hecktür mit vier Stangen, Gabeltaschen; ohne Zeichen.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+/// ein Trapezblech als Streifen entlang +z von 0 bis l, außen x = 0, Tiefe t nach innen; hoch h
+fn trapez(K, l, h, wellen, t) {
+  if K.nr > 1 { return geom.box(0.01, h, l).move(-0.5 * t - 0.005, 0, l / 2.0) }
+  let p = []
+  let w = l / wellen
+  for i in 0..wellen { let z = w * i; for q in [[0.0, 0.0], [0.26, 0.0], [0.50, -t], [0.76, -t]] { p.push([q[1], z + q[0] * w]) } }
+  p.push([0.0, l])
+  return T.gitter(fn(u, v) { let i = int(u); return [p[i][0], h * v, p[i][1]] }, [i * 1.0 for i in 0..len(p)], [0.0, 1.0], [-5.0, h / 2.0, l / 2.0], 12)
+}
+let teile = fn(K) {
+  let L = 3.03
+  let B = 1.22
+  let y0 = 0.16
+  let y1 = 2.59
+  // ---- der Rahmen: Pfosten, Träger, Beschläge
+  for z in [L - 0.08, -L + 0.08] {
+    T.kiste(K, "ziv_lack", B - 0.13, y0, z - 0.075, B, y1 - 0.02, z + 0.075, {s: true, f: 0.008, wichtig: 1.8})
+    for y in [0.0, y1 - 0.118] {
+      T.kiste(K, "ziv_lack", B - 0.160, y, z - 0.095, B + 0.004, y + 0.122, z + 0.083, {s: true, f: 0.010, bis: 3, wichtig: 1.5})
+      if K.nr == 0 { for s in [1.0, -1.0] { T.kiste(K, "ziv_fuge", s * (B + 0.003) - 0.004, y + 0.035, z - 0.036, s * (B + 0.003) + 0.004, y + 0.085, z + 0.036, {f: 0.003}) }; let v = z > 0 ? 1.0 : -1.0; T.kiste(K, "ziv_fuge", B - 0.115, y + 0.035, z + v * 0.083 - 0.006, B - 0.045, y + 0.085, z + v * 0.083 + (v > 0 ? 0.003 : -0.014), {s: true, f: 0.002}) }
+    }
+    T.kiste(K, "ziv_lack", -B + 0.12, y1 - 0.12, z - 0.05, B - 0.12, y1 - 0.02, z + 0.05, {f: 0.006, bis: 3})
+    T.kiste(K, "ziv_lack", -B + 0.12, 0.02, z - 0.05, B - 0.12, y0 + 0.02, z + 0.05, {f: 0.006, bis: 3})
+  }
+  T.kiste(K, "ziv_lack", B - 0.05, y1 - 0.09, -L + 0.14, B - 0.004, y1 - 0.02, L - 0.14, {s: true, bis: 3, f: 0.005, wichtig: 1.4})
+  // der untere Träger mit zwei Gabeltaschen
+  for q in [[-L + 0.14, -1.18], [-0.86, 0.86], [1.18, L - 0.14]] { T.kiste(K, "ziv_lack", B - 0.05, 0.03, q[0], B - 0.004, y0 + 0.02, q[1], {s: true, bis: 3, f: 0.004}) }
+  for q in [[-1.18, -0.86], [0.86, 1.18]] { T.kiste(K, "ziv_fuge", B - 0.08, 0.03, q[0], B - 0.03, y0, q[1], {s: true, bis: 1}) }
+  T.kiste(K, "ziv_dunkel", -B + 0.05, 0.08, -L + 0.12, B - 0.05, y0 + 0.01, L - 0.12, {bis: 3})
+  // ---- Wände, Stirnwand, Dach
+  let w = trapez(K, 2.0 * L - 0.30, y1 - y0 - 0.10, K.nr == 0 ? 21 : 11, 0.036)
+  T.zu(K, "ziv_lack", w.move(B - 0.012, y0 + 0.02, -L + 0.15), {s: true})
+  let st = trapez(K, 2.0 * B - 0.26, y1 - y0 - 0.12, K.nr == 0 ? 9 : 5, 0.045)
+  T.zu(K, "ziv_lack", st.rotate_y(-90).move(B - 0.13, y0 + 0.02, L - 0.05))
+  T.kiste(K, "ziv_lack", -B + 0.02, y1 - 0.045, -L + 0.12, B - 0.02, y1 - 0.030, L - 0.12, {wichtig: 2.0})
+  if K.nr == 0 { for i in 0..21 { T.kiste(K, "ziv_lack", -B + 0.14, y1 - 0.031, -L + 0.30 + 0.27 * i, B - 0.14, y1 - 0.019, -L + 0.42 + 0.27 * i, {f: 0.005}) } }
+  // ---- die Hecktür: zwei Flügel mit Sicken, vier Stangen mit Nocken, Griffe, Bänder, Dichtung
+  let z = -L + 0.045
+  T.kiste(K, "ziv_dichtung", -B + 0.12, y0 + 0.01, z - 0.012, B - 0.12, y1 - 0.10, z + 0.02, {bis: 1})
+  for s in [1.0, -1.0] {
+    K["gruppe"] = s > 0 ? "tuer hl" : "tuer hr"
+    let a = s > 0 ? 0.008 : -B + 0.135
+    let b = s > 0 ? B - 0.135 : -0.008
+    T.kiste(K, "ziv_lack", a, y0 + 0.03, z - 0.030, b, y1 - 0.12, z + 0.008, {f: 0.006, wichtig: 1.6})
+    if K.nr < 2 {
+      for i in 0..4 { let y = y0 + 0.14 + 0.55 * i; T.kiste(K, "ziv_lack", a + 0.07, y, z - 0.046, b - 0.07, y + 0.40, z - 0.02, {f: 0.014, bis: 1}) }
+      for x in [0.28, 0.80] {
+        T.stab(K, "ziv_blech", [s * x, y0 - 0.02, z - 0.066], [s * x, y1 - 0.06, z - 0.066], 0.017, {bis: 1})
+        if K.nr == 0 {
+          for y in [y0 + 0.02, 0.72, 1.26, 1.86, y1 - 0.13] { T.kiste(K, "ziv_blech", s * x - 0.035, y - 0.028, z - 0.090, s * x + 0.035, y + 0.028, z - 0.040, {f: 0.007}) }
+          T.balken(K, "ziv_blech", [s * x, 1.04, z - 0.082], [s * (x > 0.5 ? x - 0.34 : x + 0.34), 1.02, z - 0.076], 0.012, 0.036, {f: 0.004})
+          T.kiste(K, "ziv_blech", s * (x > 0.5 ? x - 0.30 : x + 0.30) - 0.03, 0.97, z - 0.074, s * (x > 0.5 ? x - 0.30 : x + 0.30) + 0.03, 1.09, z - 0.04, {f: 0.005})
+        }
+      }
+      if K.nr == 0 { for y in [0.42, 1.02, 1.64, 2.22] { T.kiste(K, "ziv_lack", s * (B - 0.115) - 0.05, y - 0.045, z - 0.048, s * (B - 0.115) + 0.05, y + 0.045, z - 0.012, {f: 0.008}); T.stab(K, "ziv_stahl", [s * (B - 0.075), y - 0.055, z - 0.045], [s * (B - 0.075), y + 0.055, z - 0.045], 0.013) } }
+    }
+    K["gruppe"] = "karosse"
+  }
+}
+let M = {
+  antrieb: "keiner", achsen: [2.6, -2.6], rad: 0.1, spuren: [1.1, 1.1], reifen: 0.1, lenken: [0.0, 0.0], einschlag: 0, angetrieben: [0, 0], dach: 2.59, kmh: 0,
+  gelenke: [], insassen: [], auge: [0, 1.7, 0], ausstieg: [], lichter: {}, wanne: [[0.0, 0.7, 0.0], [1.22, 0.6, 3.03]], haus: [[0.0, 1.95, 0.0], [1.22, 0.64, 3.03]],
+  koerper: [[-1.22, 1.22, [[-3.03, 0.0], [-3.03, 2.59], [3.03, 2.59], [3.03, 0.0]], ["Tür", "Dach", "Stirnwand", "Boden"], [2, 2, 2, 28], 2, "Wand"]], module: [],
+}
+G.bauen({L: 3.03, B: 1.22, H: 2.59, felge: 0.0, gross: 3.0, teile: teile, masse: M}, "Container")

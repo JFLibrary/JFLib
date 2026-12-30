@@ -9,7 +9,6 @@ use super::bau::{Bau, Kiste};
 use super::geo::*;
 use super::haus::*;
 use super::parzellen::Parzelle;
-use super::viertel::parkplatz;
 use crate::typen::*;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -70,7 +69,7 @@ impl Raum {
             let (x, y) = (skalar(*q, u), skalar(*q, v));
             (a, b, c, d) = (a.min(x), b.max(x), c.min(y), d.max(y));
         }
-        let (nx, nz) = ((((b - a) / JE) as usize).clamp(1, 400), (((d - c) / JE) as usize).clamp(1, 400));
+        let (nx, nz) = ((((b - a) / JE) as usize).clamp(1, 800), (((d - c) / JE) as usize).clamp(1, 800));
         let o = plus(mal(u, 0.5 * (a + b) - 0.5 * nx as f32 * JE), mal(v, 0.5 * (c + d) - 0.5 * nz as f32 * JE));
         // (the part of its squares that is needed: the squares themselves stay where they are)
         let (mut von, mut bis) = ((0usize, 0usize), (nx, nz));
@@ -281,12 +280,50 @@ enum Nutzung {
     Garagen, Parken, Werkhof, Spiel, Wiese, Gaerten, Obst, Boccia,
 }
 
+/// one car park for all who live round it instead of a few bays here and there: near a street, two rows or more at aisles of their own, the way in kept free
+fn stellplaetze(bau: &mut Bau, raum: &mut Raum, zahl: usize) -> usize {
+    let mut da = 0;
+    for _ in 0..zahl {
+        let mut nah = Raum { frei: raum.frei.clone(), ..*raum };
+        for i in 0..nah.frei.len() {
+            if nah.frei[i] {
+                nah.frei[i] = bau.zur_strasse(nah.ort(i % nah.nx, i / nah.nx), 30.0) < 29.0;
+            }
+        }
+        let bis = [16.9, bau.z(34.0, 52.0)];
+        let Some(r) = nah.groesstes([15.4, 19.0], bis) else { break };
+        // ---- out at the end of its aisle that is nearer to a street, straight there
+        let aus = |s: f32| hin(r.ort(s * r.a, 0.0), r.u, s * 3.4);
+        let weg = |s: f32| bau.zur_strasse(aus(s), 40.0) + if bau.im_haus(aus(s), 2.6) { 60.0 } else { 0.0 };
+        let s = if weg(1.0) <= weg(-1.0) { 1.0f32 } else { -1.0 };
+        let e = aus(s);
+        let mut best = (f32::MAX, e);
+        bau.sr_um(e, 40.0, &mut |a, b, h, _| { let (d, t) = lot(e, a, b); if crate::noise::sqrt_fast(d) - h < best.0 { best = (crate::noise::sqrt_fast(d) - h, mi(a, b, t)); } });
+        raum.nimm(&r, 0.9);
+        if best.0 < 40.0 {
+            raum.strich(r.ort(s * r.a, 0.0), e, 3.4);
+            raum.strich(e, best.1, 3.4);
+        }
+        autos(bau, &r);
+        da += 1;
+    }
+    da
+}
+
 /// every free piece of the polygon gets a use; `u`: the way its houses stand
 pub fn fuellen(bau: &mut Bau, p: &[P], u: P, sitte: Sitte, raum: &mut Raum) {
     use Nutzung as N;
     let mut da = [0.0f32; 8];
     let _ = u;
-    for _ in 0..60 {
+    if matches!(sitte, Sitte::Siedlung | Sitte::Campus) {
+        let ha = inhalt(p).abs() / 1.0e4;
+        let zahl = (ha / if sitte == Sitte::Siedlung { 0.85 } else { 1.3 } + 0.6) as usize;
+        if stellplaetze(bau, raum, zahl.min(9)) > 0 {
+            da[N::Parken as usize] = 40.0;
+        }
+    }
+    // (a large block takes as many as it needs)
+    for _ in 0..60 + (raum.offen() / 160.0) as usize {
         let bis = match sitte { Sitte::Alt => [bau.z(8.0, 13.0), bau.z(12.0, 20.0)], Sitte::Siedlung | Sitte::Campus => [bau.z(14.0, 24.0), bau.z(22.0, 40.0)], _ => [bau.z(11.0, 19.0), bau.z(18.0, 36.0)] };
         let Some(r) = raum.groesstes([5.6, 6.8], bis) else { break };
         let (l, b) = (2.0 * r.a, 2.0 * r.b);
@@ -338,7 +375,7 @@ pub fn fuellen(bau: &mut Bau, p: &[P], u: P, sitte: Sitte, raum: &mut Raum) {
         }
     }
     // ---- the corners that are left: bins, bicycles, a tree with a bench round it
-    let zahl = match sitte { Sitte::Garten => 3, Sitte::Alt => 6, _ => 9 };
+    let zahl = match sitte { Sitte::Garten => 3, Sitte::Alt => 6, _ => 9 } + (raum.offen() / 60.0) as u32;
     for i in 0..zahl {
         let Some(r) = raum.groesstes([2.4, 3.2], [4.0, 5.6]) else { break };
         raum.nimm(&r, 0.7);
@@ -386,16 +423,12 @@ fn garagen(bau: &mut Bau, p: &[P], r: &Recht) {
 
 /// cars in their bays, a low wall or a hedge at the back
 fn autos(bau: &mut Bau, r: &Recht) {
-    parkplatz(bau, r.ecken(), 0.62);
-    let art = bau.einer(&[Zaunart::Hecke, Zaunart::Mauer, Zaunart::Hecke]);
-    bau.zaun(vec![r.ort(-r.a, -r.b - 0.3), r.ort(r.a, -r.b - 0.3)], art, 1.1);
-    if r.a > 9.0 {
-        bau.irgendein_baum(r.ort(r.a + 0.6, -r.b - 0.4), 1);
-    }
+    bau.grund(r.ecken(), Grund::Asphalt);
+    super::parken::auf(bau, &r.ecken(), 0.62, super::parken::Wozu::Hof);
 }
 
 /// a workshop or a store at the back, its goods in the yard before it
-fn werkhof(bau: &mut Bau, p: &[P], r: &Recht) {
+pub(super) fn werkhof(bau: &mut Bau, p: &[P], r: &Recht) {
     let g = bau.einer(&[Grund::Pflaster, Grund::Asphalt, Grund::Beton, Grund::Pflaster]);
     bau.grund(r.ecken(), g);
     let v = innen(r.u);
@@ -434,7 +467,7 @@ fn werkhof(bau: &mut Bau, p: &[P], r: &Recht) {
 }
 
 /// sand with things to climb on, a hedge round it, benches for those who watch
-fn spielplatz(bau: &mut Bau, r: &Recht) {
+pub(super) fn spielplatz(bau: &mut Bau, r: &Recht) {
     bau.grund(r.ecken(), Grund::Rasen);
     let i = r.enger(1.4);
     bau.grund(i.ecken(), Grund::Spielplatz);
@@ -553,7 +586,11 @@ fn garten_innen(bau: &mut Bau, p: &[P], g: &Recht, s: f32, laube: bool) {
         let k = Kleid { fassade: Fassade::Holz, farbe: farbe(&mut bau.rng), dach: if bau.ja(0.6) { Dachform::Sattel } else { Dachform::Pult }, dachfarbe: 8 + (farbe(&mut bau.rng) & 7), hoch: 2.15, steil: 0.6, merkmale: merkmal::TUER };
         let mut x = Riss::neu(g.ort(-seite * (g.a - 0.5 * b - 0.35), s * (g.b - 0.35 - t)), mal(v, -s), k);
         x.fluegel((-0.5 * b, 0.5 * b), (0.0, t), 1);
-        bau.stelle(p, Hausart::Schuppen, &x, 0, 0.0, 0.0);
+        // (not where the ground falls away before its door: nobody builds a stairway for a shed)
+        let (m, h) = (g.ort(-seite * (g.a - 0.5 * b - 0.35), s * (g.b - 0.35 - t)), |p: P| (bau.a.hoehe)(p.0, p.1));
+        if [2.5f32, 5.0, -2.5, -5.0].iter().all(|w| h(m) - h(hin(m, v, *w)) < 0.30 * w.abs()) {
+            bau.stelle(p, Hausart::Schuppen, &x, 0, 0.0, 0.0);
+        }
         if bau.ja(0.5) {
             bau.ding(g.ort(seite * 0.3 * g.a, s * (g.b - 0.9)), mal(v, -s), Dingart::Kompost);
         }
@@ -763,75 +800,6 @@ pub fn hofgarten(bau: &mut Bau, p: &Parzelle, ab: f32, zaun: Zaunart, pflaster: 
 /// so nothing is put there later
 pub fn belegen(bau: &mut Bau, r: &Recht) {
     bau.belegen(Kiste { m: r.m, u: r.u, a: r.a, b: r.b, reihe: 0 });
-}
-
-/// a works' yard: what is stored in rows, lorries, heaps between low walls, cars, a strip of green
-pub fn gewerbehof(bau: &mut Bau, p: &[P], raum: &mut Raum) {
-    let mut da = [0.0f32; 6];
-    for _ in 0..70 {
-        let bis = [bau.z(9.0, 19.0), bau.z(18.0, 46.0)];
-        let Some(r) = raum.groesstes([5.0, 9.0], bis) else { break };
-        let (l, b) = (2.0 * r.a, 2.0 * r.b);
-        raum.nimm(&r, 1.6);
-        let v = innen(r.u);
-        let w = [1.2, 1.0, if b > 9.0 { 0.45 } else { 0.0 }, 0.7, 0.9, if l > 13.0 && b > 8.5 { 0.9 } else { 0.0 }];
-        let w: [f32; 6] = core::array::from_fn(|i| w[i] / (1.0 + 1.4 * da[i]));
-        let mut los = bau.z(0.0, 1.0) * w.iter().sum::<f32>();
-        let was = w.iter().position(|x| { los -= x; los <= 0.0 }).unwrap_or(4);
-        da[was] += (l * b / 320.0).max(0.6);
-        match was {
-            // ---- goods in rows with aisles between them
-            0 => {
-                bau.grund(r.ecken(), if da[0] < 1.5 { Grund::Lagerplatz } else { Grund::Beton });
-                let art = bau.einer(&[Dingart::Container, Dingart::Palettenstapel, Dingart::Rohre, Dingart::Kabeltrommel, Dingart::Holzstapel, Dingart::Fass]);
-                let (jx, jy) = match art { Dingart::Container => (6.5f32, 2.75f32), Dingart::Rohre | Dingart::Holzstapel => (5.2, 3.4), _ => (2.3, 2.3) };
-                let (nx, ny) = (((l - 1.0) / jx) as i32, ((b - 1.0) / jy) as i32);
-                for i in 0..nx {
-                    for k in 0..ny {
-                        // (an aisle after every second row)
-                        if bau.ja(0.74) && (ny < 4 || k % 3 != 2) {
-                            let q = r.ort((i as f32 + 0.5 - 0.5 * nx as f32) * jx, (k as f32 + 0.5 - 0.5 * ny as f32) * jy);
-                            bau.ding(q, if art == Dingart::Container { r.u } else { v }, art);
-                        }
-                    }
-                }
-            }
-            // ---- lorries and trailers with their backs to one side
-            1 => {
-                bau.grund(r.ecken(), Grund::Asphalt);
-                for i in 0..((l - 1.0) / 3.3) as i32 {
-                    if bau.ja(0.6) {
-                        let q = r.ort((i as f32 + 0.8) * 3.3 - r.a, -r.b + 3.4);
-                        let art = bau.einer(&[Dingart::Lieferwagen, Dingart::Lieferwagen, Dingart::Anhaenger, Dingart::Gabelstapler]);
-                        bau.ding(q, v, art);
-                    }
-                }
-            }
-            // ---- sand, gravel, coal between walls
-            2 => {
-                bau.grund(r.ecken(), Grund::Lagerplatz);
-                let n = ((l / 10.0) as i32).max(1);
-                let je = l / n as f32;
-                for i in 0..n {
-                    let x = (i as f32 + 0.5) * je - r.a;
-                    bau.ding(r.ort(x, 0.0), v, Dingart::Schuettgut);
-                    bau.zaun(vec![r.ort(x - 0.5 * je, r.b), r.ort(x - 0.5 * je, -r.b)], Zaunart::Mauer, 1.7);
-                }
-                bau.zaun(vec![r.ort(-r.a, -r.b), r.ort(r.a, -r.b), r.ort(r.a, r.b)], Zaunart::Mauer, 1.7);
-            }
-            3 => autos(bau, &r),
-            4 => {
-                let g = bau.einer(&[Grund::Rasen, Grund::Brache, Grund::Wiese]);
-                bau.grund(r.ecken(), g);
-                for _ in 0..(l * b / 70.0) as i32 + 1 {
-                    let q = r.ort(bau.z(-0.9, 0.9) * r.a, bau.z(-0.9, 0.9) * r.b);
-                    bau.irgendein_baum(q, 1);
-                }
-                bau.ding(r.ort(0.8 * r.a, 0.7 * r.b), v, Dingart::Muellcontainer);
-            }
-            _ => werkhof(bau, p, &r),
-        }
-    }
 }
 
 /// a broad green by the water: a playground, a lawn for games, beds

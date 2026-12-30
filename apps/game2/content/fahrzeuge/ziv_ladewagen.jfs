@@ -1,0 +1,100 @@
+// (Landstrich) Ein Ladewagen: unten Blech, oben ein Gitter aus Stahlprofilen, vorn die Aufnahmetrommel mit Zinken, Tandemachse, Deichsel, halb voll Heu.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let A = import("ziv_acker.jfs")
+let teile = fn(K) {
+  let z0 = -3.86
+  let z1 = 2.10
+  let b = 1.16
+  for q in [["h", -1.62], ["v", -0.50]] {
+    A.rad(K, q[0], 0.98, q[1], 0.52, 0.42, {stollen: 0, felge: 0.46})
+    T.balken(K, "ziv_dunkel", [-0.84, 0.52, q[1]], [0.84, 0.52, q[1]], 0.11, 0.11, {bis: 2})
+  }
+  T.balken(K, "ziv_dunkel", [0.62, 0.66, -1.62], [0.62, 0.66, -0.50], 0.10, 0.14, {s: true, bis: 1})
+  T.balken(K, "ziv_lack", [0.56, 0.98, z0 + 0.06], [0.56, 0.98, z1 - 0.10], 0.10, 0.18, {s: true, bis: 3, wichtig: 1.6})
+  T.kiste(K, "ziv_dunkel", 0.55, 0.70, -1.16, 0.69, 0.92, -0.96, {s: true, bis: 1})
+  // Kotflügel über beiden Rädern
+  let r = 0.60
+  let n = K.nr == 0 ? 6 : 3
+  let bo = fn(h) { return [[-1.62 + (r + h) * math.cos_deg(w), 0.52 + (r + h) * math.sin_deg(w)] for w in T.stellen(170.0, 90.0, n)] + [[-0.50 + (r + h) * math.cos_deg(w), 0.52 + (r + h) * math.sin_deg(w)] for w in T.stellen(90.0, 10.0, n)] }
+  let au = bo(0.025)
+  T.platte(K, "ziv_schwarz", au + [bo(0.0)[len(au) - 1 - i] for i in 0..len(au)], 0.76, 1.22, {s: true, glatt: 50, bis: 3, wichtig: 1.5})
+  // ---- der Kasten: Boden mit Kratzerketten, unten Blechwände mit Kanten
+  T.kiste(K, "ziv_holz", -b + 0.03, 1.06, z0 + 0.02, b - 0.03, 1.12, z1 - 0.02, {bis: 2})
+  let y0 = 1.06
+  let ym = 1.78
+  let y1 = 2.92
+  T.kiste(K, "ziv_lack", b - 0.025, y0, z0, b, ym, z1, {s: true, wichtig: 2.0})
+  T.kiste(K, "ziv_lack", -b, y0, z1 - 0.03, b, ym + 0.42, z1, {bis: 3, wichtig: 1.6})
+  if K.nr < 2 { for y in [y0 + 0.16, y0 + 0.40] { T.balken(K, "ziv_lack", [b + 0.004, y, z0 + 0.04], [b + 0.004, y, z1 - 0.04], 0.020, 0.07, {s: true, bis: 1}) } }
+  let zs = T.stellen(z0 + 0.03, z1 - 0.03, 7)
+  for z in zs { T.balken(K, "ziv_blech", [b + 0.012, y0 - 0.02, z], [b + 0.012, y1, z], 0.050, 0.060, {s: true, bis: 3, wichtig: 1.7}) }
+  // Rohre und Stäbe oben
+  for y in [ym + 0.02, y1 - 0.02] { T.balken(K, "ziv_blech", [b - 0.01, y, z0], [b - 0.01, y, z1], 0.055, 0.055, {s: true, bis: 3, wichtig: 1.8}) }
+  if K.nr < 2 {
+    for i in 1..6 { let y = ym + (y1 - ym) * i / 6.0; T.stab(K, "ziv_blech", [b - 0.01, y, z0], [b - 0.01, y, z1], 0.011, {s: true, bis: 1}) }
+    if K.nr == 0 { for i in 0..7 { T.stab(K, "ziv_blech", [b + 0.004, ym + 0.04, zs[i] + 0.05], [b + 0.004, y1 - 0.05, zs[i + 1] - 0.05], 0.010, {s: true}) } }
+  } else { for y in [ym + 0.38, ym + 0.76] { T.stab(K, "ziv_blech", [b - 0.01, y, z0], [b - 0.01, y, z1], 0.014, {s: true, bis: 2, wichtig: 3.0}) } }
+  for z in [zs[0], zs[2], zs[5], zs[7]] { T.balken(K, "ziv_blech", [-b, y1, z], [b, y1, z], 0.045, 0.045, {bis: 2, wichtig: 1.5}) }
+  // Dachseile
+  if K.nr == 0 { for x in [-0.70, -0.23, 0.23, 0.70] { T.stab(K, "ziv_orange", [x, y1 + 0.02, z0], [x, y1 + 0.02, z1], 0.006) } }
+  // vorn das Gitter, hinten die Klappe
+  for x in [-0.77, -0.38, 0.0, 0.38, 0.77] { T.stab(K, "ziv_blech", [x, ym + 0.40, z1 - 0.015], [x, y1, z1 - 0.015], 0.016, {bis: 1}) }
+  T.kiste(K, "ziv_lack", -b + 0.02, y0, z0 - 0.02, b - 0.02, ym + 0.10, z0 + 0.01, {wichtig: 1.8})
+  T.balken(K, "ziv_blech", [b - 0.04, ym, z0 - 0.01], [b - 0.04, y1, z0 - 0.01], 0.05, 0.05, {s: true, bis: 2})
+  if K.nr < 2 { for x in [-0.77, -0.38, 0.0, 0.38, 0.77] { T.stab(K, "ziv_blech", [x, ym + 0.10, z0], [x, y1, z0], 0.016, {bis: 1}) }; T.zylinder(K, [b + 0.05, 1.30, z0 + 0.70], [b + 0.05, 2.30, z0 + 0.02], 0.024, {s: true, bis: 1}) }
+  // ---- das Heu: eine wellige Decke, bis an die Wände, fällt nach vorn ab
+  if K.nr < 4 {
+    let us = T.stellen(-1.0, 1.0, [12, 6, 4, 2][K.nr])
+    let vs = T.stellen(0.0, 1.0, [22, 10, 5, 3][K.nr])
+    let P = fn(u, v) {
+      let z = z0 + 0.03 + (z1 - z0 - 0.10) * v
+      let h = 2.42 - 0.75 * v * v * v + 0.10 * math.sin(u * 5.1 + v * 9.0) + 0.07 * math.sin(v * 23.0 + u * 3.0) + 0.05 * math.sin(u * 13.0 - v * 17.0) - 0.16 * u * u
+      return [u * (b - 0.04), h, z]
+    }
+    T.zu(K, "ziv_stroh", T.gitter(P, us, vs, [0.0, 0.5, -1.0], 30))
+    // (an den Seiten sieht man es durch die Stäbe)
+    T.zu(K, "ziv_stroh", T.gitter(fn(u, v) { let p = P(1.0, v); return [p[0], 1.70 + (p[1] - 1.70) * u, p[2]] }, [0.0, 1.0], vs, [-5.0, 2.0, -1.0], 30), {s: true})
+    T.zu(K, "ziv_stroh", T.gitter(fn(u, v) { let p = P(u, 0.0); return [p[0], 1.60 + (p[1] - 1.60) * v, z0 + 0.03] }, us, [0.0, 1.0], [0.0, 2.0, 5.0], 30))
+    T.zu(K, "ziv_stroh", T.gitter(fn(u, v) { let p = P(u, 1.0); return [p[0], 1.40 + (p[1] - 1.40) * v, z1 - 0.07] }, us, [0.0, 1.0], [0.0, 2.0, -5.0], 30))
+  }
+  // ---- die Aufnahme unter dem Bug: Trommel mit Zinken, Bleche, Tasträder
+  K["gruppe"] = "gelenk haspel"
+  let P0 = [0.0, 0.42, 1.72]
+  T.drehung(K, "ziv_dunkel", [[0.17, -0.92], [0.17, 0.92], [0.0, 0.92]], "x", P0, {bis: 2, wichtig: 1.5})
+  if K.nr == 0 {
+    let m = []
+    for k in 0..5 { for i in 0..13 { let g = geom.merge(geom.box(0.007, 0.17, 0.007).move(0, 0.16, 0), geom.box(0.007, 0.06, 0.007).rotate_x(-40).move(0, 0.325, 0)); m.push(g.move(-0.87 + 0.145 * i, 0, 0).rotate_x(72.0 * k + 5.0 * (i % 2))) } }
+    T.zu(K, "ziv_stahl", geom.merge(m).move(P0[0], P0[1], P0[2]))
+  }
+  K["gruppe"] = "karosse"
+  if K.nr < 2 { for i in 0..13 { let x = -0.80 + 0.133 * i; T.platte(K, "ziv_blech", [[1.42, 0.78], [1.56, 0.70], [1.72, 0.665], [1.88, 0.58], [1.93, 0.44], [1.915, 0.44], [1.865, 0.565], [1.715, 0.645], [1.55, 0.68], [1.42, 0.755]], x - 0.045, x + 0.045, {bis: 0}) } }
+  T.platte(K, "ziv_lack", [[1.30, 0.30], [1.30, 1.10], [1.80, 1.06], [2.02, 0.62], [1.96, 0.34], [1.70, 0.22]], 0.97, 1.00, {s: true, bis: 2, f: 0.004})
+  T.drehung(K, "ziv_gummi", [[0.05, -0.05], [0.17, -0.05], [0.19, 0.0], [0.17, 0.05], [0.05, 0.05]], "x", [1.09, 0.19, 1.62], {s: true, bis: 2})
+  T.balken(K, "ziv_lack", [1.03, 0.19, 1.62], [1.02, 0.66, 1.40], 0.04, 0.06, {s: true, bis: 1})
+  T.kiste(K, "ziv_schwarz", -0.96, 0.74, 1.94, 0.96, 1.02, 1.965, {bis: 1, rx: 20.0})
+  // der Förderkanal
+  T.platte(K, "ziv_lack", [[0.86, 0.40], [0.86, 1.06], [1.44, 1.06], [1.50, 0.36], [1.20, 0.28]], -0.90, 0.90, {bis: 2, f: 0.01})
+  // ---- Deichsel, Stützfuß, Gelenkwelle
+  T.balken(K, "ziv_lack", [0.52, 0.98, z1 - 0.12], [0.07, 0.62, 3.62], 0.09, 0.15, {s: true, wichtig: 2.0, f: 0.008})
+  T.kiste(K, "ziv_lack", -0.13, 0.52, 3.42, 0.13, 0.70, 3.70, {bis: 2, f: 0.01})
+  if K.nr < 2 { T.zu(K, "ziv_rohstahl", geom.torus(0.055, 0.020, 16, 6).move(0, 0.55, 3.78)) }
+  T.stab(K, "ziv_blech", [-0.24, 0.74, 3.02], [-0.24, 0.06, 3.02], 0.032, {bis: 1})
+  T.kiste(K, "ziv_blech", -0.34, 0.0, 2.92, -0.14, 0.05, 3.12, {bis: 1})
+  T.stab(K, "ziv_gelb", [0.0, 0.76, 3.52], [0.0, 0.88, 2.20], 0.048, {bis: 1})
+  if K.nr == 0 { for i in 0..3 { T.rohr(K, ["ziv_schwarz", "ziv_rot", "ziv_schwarz"][i], [[0.14 + 0.05 * i, 1.10, 2.10], [0.16 + 0.05 * i, 1.02, 2.80], [0.06 + 0.04 * i, 1.20, 3.46]], 0.010, {rund: 0.25}) } }
+  // ---- Leuchten, Warntafeln, Kennzeichen, Leiter
+  T.balken(K, "ziv_dunkel", [-1.08, 0.90, z0 + 0.02], [1.08, 0.90, z0 + 0.02], 0.05, 0.13, {bis: 2})
+  T.heckleuchten(K, 1.08, 0.90, z0 - 0.024, 0.38, 0.10)
+  T.kennzeichen(K, 0.0, 0.90, z0 - 0.020)
+  for s in [1.0, -1.0] { T.warnstreifen(K, s * 0.90 - 0.20, s * 0.90 + 0.20, 1.24, 1.44, z0 - 0.026, {vorn: false}) }
+  if K.nr < 2 { for x in [0.86, 1.14] { T.stab(K, "ziv_blech", [x, 1.00, z1 + 0.05], [x, 2.70, z1 + 0.05], 0.013, {bis: 1}) }; if K.nr == 0 { for i in 0..6 { T.stab(K, "ziv_blech", [0.86, 1.10 + 0.27 * i, z1 + 0.05], [1.14, 1.10 + 0.27 * i, z1 + 0.05], 0.012) } } }
+}
+let M = {
+  antrieb: "keiner", achsen: [-0.50, -1.62], rad: 0.52, spuren: [0.98, 0.98], reifen: 0.42, lenken: [0.0, 0.0], einschlag: 0, angetrieben: [0, 0], dach: 2.95, kmh: 40,
+  gelenke: [["haspel", [0.0, 0.42, 1.72], [1, 0, 0], "dreh", -720, 720, 0, 360, "trommel"]], insassen: [], auge: [0, 2.6, 0], ausstieg: [],
+  lichter: {schluss: [[1.03, 0.90, -3.90]], blink: [[0.93, 0.90, -3.90]], brems: [[0.82, 0.90, -3.90]], rueckfahr: [[0.73, 0.90, -3.90]]},
+  wanne: [[0.0, 1.40, -0.88], [1.16, 0.36, 2.98]], haus: [[0.0, 2.35, -0.88], [1.16, 0.58, 2.98]],
+  koerper: [[-1.16, 1.16, [[-3.86, 1.06], [-3.86, 2.92], [2.10, 2.92], [2.10, 1.06]], ["Heckklappe", "offen", "Stirnwand", "Boden"], [1.5, 0.1, 1.5, 4], 1.5, "Seitenwand"]], module: [],
+}
+G.bauen({L: 3.86, B: 1.24, H: 2.96, felge: 0.26, gross: 3.4, teile: teile, masse: M}, "Ladewagen")

@@ -19,6 +19,8 @@
 //   kosten     what a tick costs with all the vehicles there are: on the training area without a region and with one, across country, into a city
 //   gleich     the same twice gives the same, to the last bit
 //   autos      t_land_autos.rs: the cars that were left behind, guard rails, fences, lamps
+//   einsteigen, wagenstrasse, wagenacker, wagensteil, wagenwasser, wagenschutt   t_land_fahren.rs: into those cars, and off
+//   wagenhalle  t_hallen.rs: with them through gates, into garages, workshops and halls, and out again
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -45,6 +47,14 @@ pub fn dabei(teil: Option<&str>, n: &str) -> bool {
     let Some(t) = teil else { return true };
     let ohne = t.strip_prefix('-');
     ohne.unwrap_or(t).split(',').any(|t| t == n) != ohne.is_some()
+}
+
+/// is piece `n` of the part `gruppe` asked for: by its own name or by the part's
+pub fn stueck(teil: Option<&str>, gruppe: &str, n: &str) -> bool {
+    match teil {
+        Some(t) if !t.starts_with('-') => dabei(teil, n) || dabei(teil, gruppe),
+        _ => dabei(teil, n) && dabei(teil, gruppe),
+    }
 }
 
 /// `teil`: only these parts (None: all of them)
@@ -77,6 +87,13 @@ pub fn run(c: &mut Ctx, g: &Arc<Gelaende>, teil: Option<&str>) {
     lauf("kosten", &mut |c| kosten(c, g, land));
     lauf("gleich", &mut |c| gleich(c, g, land));
     lauf("autos", &mut |c| crate::t_land_autos::run(c, g, land));
+    lauf("einsteigen", &mut |c| crate::t_land_fahren::einsteigen(c, g, land));
+    lauf("wagenstrasse", &mut |c| crate::t_land_fahren::strasse(c, g, land));
+    lauf("wagenacker", &mut |c| crate::t_land_fahren::acker(c, g, land));
+    lauf("wagensteil", &mut |c| crate::t_land_fahren::steil(c, g, land));
+    lauf("wagenwasser", &mut |c| crate::t_land_fahren::wasser(c, g, land));
+    lauf("wagenhalle", &mut |c| crate::t_hallen::zivil(c, g, land));
+    lauf("wagenschutt", &mut |c| crate::t_land_fahren::schutt(c, g, land));
     lauf("auffahrt", &mut |c| crate::t_land_schliff::auffahrt(c, g, land));
     lauf("haufen", &mut |c| crate::t_land_schliff::haufen(c, g, land));
     lauf("masten", &mut |c| crate::t_land_schliff::masten(c, g, land));
@@ -152,6 +169,7 @@ fn kachel(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
     orte.extend([(1290.0, 300.0), (-1290.0, -700.0), (200.0, 1290.0), (-300.0, -1290.0), (OST - 1290.0, 500.0), (OST + 200.0, 1290.0), (930.0, 1285.0), (1135.0, -1285.0)]);
     let filter = Filter::mask(game2_core::welt::EBENE_WELT);
     let (mut schief, mut dauer, mut schlimmste, mut haeuser, mut dach) = (0.0f64, 0u64, 0u64, 0u32, 0.0f64);
+    let mut falsch: Vec<String> = Vec::new();
     for (n, &(x, z)) in orte.iter().enumerate() {
         let Spiel { karte, sim, .. } = &mut s;
         let b = karte.as_mut().and_then(|k| k.land_boden.as_mut()).ok_or("kein Boden")?;
@@ -172,8 +190,8 @@ fn kachel(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
                 c.check(false, || format!("bei {px:.1}, {pz:.1} trägt nichts"));
                 continue;
             };
-            // (a ruin has no roof: one stands in it)
-            let ruine = l.orte.iter().filter(|o| (o.x as f64 - px).abs().max((o.z as f64 - pz).abs()) < o.radius as f64 + 100.0).any(|o| o.haeuser_bei(px as f32, pz as f32).iter().any(|h| o.bestand.haeuser[*h as usize].art == landstrich::typen::Hausart::Ruine));
+            // (a ruin, a house that burnt down once has no roof: one stands in it)
+            let ruine = l.orte.iter().filter(|o| (o.x as f64 - px).abs().max((o.z as f64 - pz).abs()) < o.radius as f64 + 100.0).any(|o| o.haeuser_bei(px as f32, pz as f32).iter().any(|h| { let h = &o.bestand.haeuser[*h as usize]; h.art == landstrich::typen::Hausart::Ruine || o.bestand.teile(h).iter().any(|t| landstrich::ruinen::steht_offen(h.art, t)) }));
             // (inside the walls by a hand at least)
             let innen = [(0.3, 0.0), (-0.3, 0.0), (0.0, 0.3), (0.0, -0.3)].iter().all(|q| l.dach((px + q.0) as f32, (pz + q.1) as f32) > 0.5);
             let auf = if ruine || !innen { 0.0 } else { l.dach(px as f32, pz as f32) as f64 };
@@ -181,14 +199,19 @@ fn kachel(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
             if auf > 0.5 {
                 haeuser += 1;
                 // (the ridge at most, the eaves at least)
-                dach = dach.max(d - auf - 2.0).max(if d < 1.5 { 9.0 } else { 0.0 });
+                let um = (d - auf - 2.0).max(if d < 1.5 { 9.0 } else { 0.0 });
+                dach = dach.max(um);
+                if um >= 3.0 {
+                    let arten: Vec<_> = l.orte.iter().filter(|o| (o.x as f64 - px).abs().max((o.z as f64 - pz).abs()) < o.radius as f64 + 100.0).flat_map(|o| o.haeuser_bei(px as f32, pz as f32).iter().map(|h| o.bestand.haeuser[*h as usize].art)).collect();
+                    falsch.push(format!("{px:.1}, {pz:.1}: {d:.1} m hoch statt {auf:.1} ({arten:?})"));
+                }
             } else if n < offen && !ruine && l.dach(px as f32, pz as f32) == 0.0 {
                 schief = schief.max(d.abs().min(3.0) * f64::from(u8::from(d < 0.6)));
             }
         }
     }
     c.check(schief < 0.35, || format!("der Boden weicht {schief:.2} m von der Höhe des Landes ab"));
-    c.check(haeuser > 20 && dach < 3.0, || format!("{haeuser} Dächer getroffen, um {dach:.1} m falsch"));
+    c.check(haeuser > 20 && dach < 3.0, || format!("{haeuser} Dächer getroffen, um {dach:.1} m falsch: {}", falsch.join("; ")));
     c.note(&format!("eine Kachel mit allem darauf: {:.2} ms im Mittel, {:.2} ms die teuerste", dauer as f64 / orte.len() as f64 / 1e3, schlimmste as f64 / 1e3));
     // ---- every bridge carries: its deck where the region draws it, nothing over its gap
     let korb = g.land_korb.clone().ok_or("kein Verzeichnis")?;
@@ -360,6 +383,39 @@ fn autos_bei(s: &Spiel, o: Vec3) {
     }
 }
 
+/// what a car's driver does about one that stands in his lane, a bus at its stop: he goes round it, on the left if there is room -> how far aside of where he is
+/// now (m, to the right), is anything in the way or beside him.  (A tank's rolls over it)
+fn vorbei(s: &mut Spiel, hin: [f64; 2]) -> (f64, bool) {
+    let p = panzer(s, 0);
+    let (l, halb, koerper) = (p.lage(&s.sim), p.bau.halb, p.koerper);
+    let v = p.tempo(&s.sim).abs();
+    let weit = halb.z + 7.0 + 0.8 * v;
+    let d = Vec3::new(hin[0] - l.pos.x, 0.0, hin[1] - l.pos.z).normalize_or_zero();
+    let quer = Vec3::new(-d.z, 0.0, d.x);
+    let mut da: Vec<(physics::Iso, [f64; 3])> = boden(s).wagen_um(l.pos, weit + 9.0, true).into_iter().filter(|w| !s.autos.wagen.contains_key(&w.0)).map(|w| (w.3, w.1.mass().halb)).collect();
+    da.extend(s.autos.wagen.values().filter(|w| w.gefahren.is_none() && w.koerper() != Some(koerper) && (w.lage.pos - l.pos).length() < weit + 9.0).map(|w| (w.lage, w.art.mass().halb)));
+    // (from where to where they stand across his way)
+    let da: Vec<[f64; 2]> = da.into_iter().filter_map(|(w, h)| {
+        let ecken = [[-1.0, -1.0], [1.0, -1.0], [-1.0, 1.0], [1.0, 1.0]].map(|e| { let q = w.transform_point(Vec3::new(e[0] * h[0], 0.0, e[1] * h[2])) - l.pos; [q.dot(d), q.dot(quer)] });
+        let von = |k: usize| ecken.iter().fold((f64::MAX, f64::MIN), |a, e| (a.0.min(e[k]), a.1.max(e[k])));
+        let (a, b) = (von(0), von(1));
+        (a.1 > -halb.z - 0.5 && a.0 < weit).then_some([b.0, b.1])
+    }).collect();
+    let platz = halb.x + 0.45;
+    let frei = |ab: f64| da.iter().all(|b| ab + platz < b[0] + 0.01 || ab - platz > b[1] - 0.01);
+    if frei(0.0) {
+        return (0.0, da.iter().any(|b| b[0] < platz + 0.25 && b[1] > -platz - 0.25));
+    }
+    let wand = Filter::mask(game2_core::welt::EBENE_WELT);
+    let offen = |ab: f64| [-1.0, 1.0].iter().all(|q| {
+        let von = l.pos + Vec3::Y * 0.8 + quer * (ab + q * platz);
+        s.sim.world().ray_cast(von, d, weit, &wand).is_none()
+    });
+    let mut wahl: Vec<f64> = da.iter().flat_map(|b| [b[0] - platz, b[1] + platz]).filter(|ab| (-7.0..5.0).contains(ab) && frei(*ab)).collect();
+    wahl.sort_by(|a, b| (a.abs() + 1.5 * f64::from(*a > 0.0)).total_cmp(&(b.abs() + 1.5 * f64::from(*b > 0.0))));
+    (wahl.iter().copied().find(|ab| offen(*ab)).or(wahl.first().copied()).unwrap_or(0.0), true)
+}
+
 /// the player's vehicle to a place, no faster than `tempo`; `folgen`: along these points, else as the land lets it
 pub fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, ziel: [f64; 2], tempo: f64) -> Fahrt {
     let mut f = Fahrt::default();
@@ -370,6 +426,9 @@ pub fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]
     let mut fest = 0u32;
     let mut merkt = 0.0f64;
     let mut eng = false;
+    // (round a parked car: how far aside, is there one)
+    let mut weicht = (0.0f64, false);
+    let mut dellen = 0;
     // (how often he was stuck about the same place)
     let mut wieder = (0u32, Vec3::ZERO);
     let filter = Filter::mask(game2_core::welt::EBENE_WELT);
@@ -400,6 +459,18 @@ pub fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]
                 let (mut weit, mut j) = (0.0f64, n);
                 if auf_bruecke[n.saturating_sub(2)..(n + 8).min(p.len())].iter().any(|b| *b) {
                     bis = bis.min(7.0);
+                }
+                // (a hundred metres before a bridge he slows down unless he keeps to the middle: who comes there weaving misses its end)
+                if auf_bruecke[n..(n + 20).min(p.len())].iter().any(|b| *b) {
+                    let quer = p[n.saturating_sub(5)..(n + 1).min(p.len())].windows(2).map(|w| {
+                        let (d, o) = ([w[1][0] - w[0][0], w[1][1] - w[0][1]], [l.pos.x - w[0][0], l.pos.z - w[0][1]]);
+                        let t = ((o[0] * d[0] + o[1] * d[1]) / (d[0] * d[0] + d[1] * d[1]).max(1e-6)).clamp(0.0, 1.0);
+                        let e = [o[0] - t * d[0], o[1] - t * d[1]];
+                        sqrt(e[0] * e[0] + e[1] * e[1])
+                    });
+                    if quer.fold(f64::MAX, f64::min) > 1.2 {
+                        bis = bis.min(6.0);
+                    }
                 }
                 while j + 2 < p.len() && weit < 110.0 {
                     let v = |a: [f64; 2], b: [f64; 2]| gier(Vec3::new(a[0], 0.0, a[1]), b);
@@ -438,6 +509,16 @@ pub fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]
             }
         } else if folgen.is_some() {
             kurs = gier(l.pos, hin);
+            if panzer(s, 0).zivil.is_some() {
+                if takte.is_multiple_of(6) {
+                    weicht = vorbei(s, hin);
+                }
+                if weicht.1 {
+                    bis = bis.min(6.0);
+                    let d = Vec3::new(hin[0] - l.pos.x, 0.0, hin[1] - l.pos.z).normalize_or_zero();
+                    kurs = gier(l.pos, [l.pos.x + 9.0 * d.x - weicht.0 * d.z, l.pos.z + 9.0 * d.z + weicht.0 * d.x]);
+                }
+            }
         }
         // (what a bend needs all the time the hand learns: it stays on its side of the road)
         let mut ab = game::camera::wrap_angle(kurs - panzer(s, 0).richtung(&s.sim));
@@ -448,13 +529,21 @@ pub fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]
         if ab.abs() > 0.5 {
             bis = bis.min(5.0);
         }
+        // (a car's driver turns the wheel as far as the arc to that point needs: a hand that learns throws a lorry and trailer from one side to the other)
+        let mut hand = -2.6 * ab;
+        if folgen.is_some() && panzer(s, 0).zivil.is_some() {
+            let p = panzer(s, 0);
+            let weit = if weicht.1 { sqrt(81.0 + weicht.0 * weicht.0) } else { sqrt((hin[0] - l.pos.x) * (hin[0] - l.pos.x) + (hin[1] - l.pos.z) * (hin[1] - l.pos.z)) };
+            let ab = game::camera::wrap_angle(kurs - p.richtung(&s.sim)).clamp(-1.5, 1.5);
+            hand = -1.2 * physics::math::atan2(2.0 * p.bau.radstand() * sincos(ab).0, weit.max(4.0)) / p.einschlag(v).max(0.02);
+        }
         // (stuck: back a little and another way)
         let e = if zurueck > 0 {
             zurueck -= 1;
             // (from a bridge's end straight back: beside it the bank falls away; if that does not help, aside)
             Eingabe { vor: -1.0, seite: if eng && wieder.0 < 2 { 0.0 } else if (takte / 400) % 2 == 0 { 0.7 } else { -0.7 }, ..NICHTS }
         } else {
-            Eingabe { vor: if v < bis { 1.0 } else if v > bis + 2.0 { -0.6 } else { 0.0 }, seite: (-2.6 * ab).clamp(-1.0, 1.0), ..NICHTS }
+            Eingabe { vor: if v < bis { 1.0 } else if v > bis + 2.0 { -0.6 } else { 0.0 }, seite: hand.clamp(-1.0, 1.0), ..NICHTS }
         };
         let t = plat::time_us();
         s.tick(&e);
@@ -468,15 +557,38 @@ pub fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]
         }
         takte += 1;
         let o = wo(s, 0);
+        // (--spur: where it got a dent, beside what)
+        if crate::flag("--spur") && let Some(k) = panzer(s, 0).zivil.as_ref().map(|z| z.nr) {
+            let n = s.autos.wagen.get(&k).map_or(0, |w| w.delle.stoesse);
+            if n != dellen {
+                dellen = n;
+                crate::out(&format!("  eine Delle nach {:.2} km bei {:.1} {:.1} {:.1}, vorher {v:.1} m/s, es will nach {hin:.1?}\n", f.weg / 1000.0, o.x, o.y, o.z));
+                autos_bei(s, o);
+                let p = panzer(s, 0);
+                let (l, h) = (p.lage(&s.sim), p.bau.halb);
+                let mut nah = Vec::new();
+                s.sim.world().overlap(&physics::Shape::cuboid(Vec3::new(h.x + 0.5, 0.45, h.z + 0.8)), &l.mul(&physics::Iso::at(Vec3::new(0.0, 0.95, p.bau.mitte.z))), &Filter::mask(u32::MAX).excluding(p.koerper), &mut nah);
+                let nah: Vec<String> = nah.iter().filter_map(|k| s.sim.world().body(*k)).map(|b| format!("{} (Ebene {}) bei {:.1?}", match &b.shape { physics::Shape::Mesh(_) => "Netz", physics::Shape::Hull(_) => "Hülle", physics::Shape::Capsule { .. } => "Kapsel", physics::Shape::Box { .. } => "Kasten", physics::Shape::Sphere { .. } => "Kugel" }, b.layers, l.inverse_transform_point(b.iso.pos).to_array())).collect();
+                crate::out(&format!("    neben ihm: {nah:?}; {}\n", crate::t_land_fahren::worin(s)));
+            }
+        }
         // (--um X,Z: how he drives near a place, twice a second)
-        if takte.is_multiple_of(30) && crate::arg("--um").is_some_and(|u| { let v: Vec<f64> = u.split(',').filter_map(|v| v.parse().ok()).collect(); v.len() == 2 && (o.x - v[0]).abs() < 70.0 && (o.z - v[1]).abs() < 70.0 }) {
+        if takte.is_multiple_of(10) && crate::arg("--um").is_some_and(|u| { let v: Vec<f64> = u.split(',').filter_map(|v| v.parse().ok()).collect(); v.len() == 2 && (o.x - v[0]).abs() < 70.0 && (o.z - v[1]).abs() < 70.0 }) {
             let r = panzer(s, 0).richtung(&s.sim);
             let (sn, cs) = sincos(r);
             crate::out(&format!("  {:.1} s: {:.1} {:.1}, schaut {:.2} {:.2}, {v:.1} m/s (soll {bis:.1}), Punkt {n} bei {:.1} {:.1}, zurück {zurueck}\n", takte as f64 * DT, o.x, o.z, -sn, -cs, hin[0], hin[1]));
+            if let Some(q) = &panzer(s, 0).zivil {
+                let p = panzer(s, 0);
+                let l = p.lage(&s.sim);
+                let d = s.autos.wagen.get(&q.nr).map(|w| w.delle.clone());
+                crate::out(&format!("    Räder {:.1} m/s, Gang {}, Gas {:.1}, Bremse {:.1}, {:?}, Lenkung {:.2}, zur Seite {:.0} Grad, Nase {:.0} Grad, Reifen {:b}, Teile {:?}, {} Dellen\n", p.fahrt, q.gang, q.gas, q.tritt, q.boden, p.lenk, 57.3 * l.rot.rotate(Vec3::X).y, 57.3 * l.rot.rotate(Vec3::Z).y, p.schaden.reifen, p.schaden.teile, d.map_or(0, |d| d.stoesse)));
+            }
         }
         f.weg += sqrt((o.x - alt.x) * (o.x - alt.x) + (o.z - alt.z) * (o.z - alt.z));
         alt = o;
-        if panzer(s, 0).tempo(&s.sim).abs() < 0.3 && zurueck == 0 {
+        // (who scrapes along a parapet at a snail's pace is as stuck as who stands)
+        let langsam = panzer(s, 0).tempo(&s.sim).abs();
+        if (langsam < 0.3 || langsam < 0.6 && bis > 2.0) && zurueck == 0 {
             f.steht += DT;
             fest += 1;
             if crate::flag("--spur") && (f.steht / 10.0) as u32 != ((f.steht - DT) / 10.0) as u32 {
@@ -488,6 +600,11 @@ pub fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]
             // (--spur: what holds him there)
             if fest == 170 && crate::flag("--spur") {
                 let p = panzer(s, 0).lage(&s.sim);
+                for q in [-0.4, 0.0, 0.4] {
+                    let (v, r) = (p.rot.rotate(Vec3::Z), p.rot.rotate(Vec3::X));
+                    let z: Vec<String> = (-20..=20).map(|k| { let o = p.pos + v * (0.15 * k as f64) + r * q; s.sim.world().ray_cast(Vec3::new(o.x, p.pos.y + 2.5, o.z), -Vec3::Y, 6.0, &filter).map_or(String::from("-"), |(b, h)| format!("{:.0}{}", 100.0 * (2.5 - h.t), s.sim.world().body(b).map_or("?", |b| if matches!(b.shape, physics::Shape::Mesh(_)) { "" } else { "k" }))) }).collect();
+                    crate::out(&format!("  der Boden längs, alle 15 cm (cm über ihm, k: kein Netz), {q} m daneben: {}\n", z.join(" ")));
+                }
                 let ziel = folgen.map_or(ziel, |p| p[n]);
                 let strahl = |o: Vec3, r: Vec3| s.sim.world().ray_cast(o, r, 12.0, &filter).map_or(99.0, |(_, h)| h.t);
                 let (v, q) = (p.rot.rotate(Vec3::Z), p.rot.rotate(Vec3::X));
@@ -1479,7 +1596,7 @@ fn fuss(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
     lauf(&mut s, 60, &NICHTS);
     lauf(&mut s, 60 * 5, &Eingabe { vor: 1.0, ..NICHTS });
     let m = wo(&s, 0);
-    c.check((m - l).length() > 15.0 && (m.y - g.hoehe(m.x, m.z)).abs() < 0.8, || format!("danach fährt er {:.0} m", (m - l).length()));
+    c.check((m - l).length() > 15.0 && (m.y - g.hoehe(m.x, m.z)).abs() < 0.8, || format!("danach fährt er {:.0} m, von {:.1}, {:.1}, {:.1} nach {:.1}, {:.1}, {:.1}, die Figur war {weg:.0} m weit", (m - l).length(), l.x, l.y, l.z, m.x, m.y, m.z));
     Ok(())
 }
 
@@ -1904,7 +2021,7 @@ fn kosten(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
 }
 
 /// everything that moves, to the last bit
-fn summe(s: &Spiel) -> u64 {
+pub fn summe(s: &Spiel) -> u64 {
     let mut h = 0xcbf2_9ce4_8422_2325u64;
     let mut dazu = |v: f64| h = (h ^ v.to_bits()).wrapping_mul(0x0100_0000_01b3);
     let f = s.figur.position;

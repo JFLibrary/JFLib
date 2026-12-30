@@ -1,0 +1,95 @@
+// (Landstrich) Was Ackergeräte gemeinsam haben: Reifen mit Stollen, Reifen mit Längsrillen, das Dreieck zum Ankuppeln, Federzinken, die Rohrwalze.
+let T = import("ziv_teil.jfs")
+let dreh = import("ziv_dreh.jfs")
+
+/// ein Ackerreifen beidseits bei x: r Halbmesser, b Breite, stollen je Seite (0: Längsrillen), farbe der Felge, name: "h", "v", ..
+fn rad(K, name, x, z, r, b, o = {}) {
+  let n = [30, 18, 12, 8, 6][K.nr]
+  let f = o.get("felge", 0.56) * r
+  let h = 0.5 * b
+  let st = o.get("stollen", 20)
+  let farbe = o.get("farbe", "ziv_lack_grau")
+  let teile = []
+  let dazu = fn(m, stoff) { teile.push([m, stoff]) }
+  let kern = st > 0 ? 0.945 * r : r
+  if !K.leer {
+    // Flanken mit Wulst, der Grund zwischen den Stollen
+    dazu(K.nr < 2 ? dreh.um_x([[f, h * 0.70], [f * 1.03, h * 0.88], [0.45 * f + 0.55 * r, h * 1.02], [0.90 * r, h * 0.98], [kern, h * 0.84], [kern + 0.004, 0.0], [kern, -h * 0.84], [0.90 * r, -h * 0.98], [0.45 * f + 0.55 * r, -h * 1.02], [f, -h * 0.80]], n, 50)
+      : dreh.um_x([[f, h * 0.85], [0.90 * r, h], [0.985 * r, h * 0.6], [0.985 * r, -h * 0.6], [0.90 * r, -h], [f, -h * 0.8]], n, 50), "ziv_gummi")
+    if K.nr == 0 && st > 0 {
+      // die Stollen: von der Mitte schräg zur Schulter, links und rechts versetzt
+      let s = kl_stollen(h, r)
+      let l = []
+      for k in 0..st { l.push(s.rotate_x(360.0 * k / st)); l.push(s.mirror("x").rotate_x(360.0 * (k + 0.5) / st)) }
+      dazu(geom.merge(l), "ziv_gummi")
+    }
+    if K.nr == 0 && st == 0 { for u in [-0.62, -0.22, 0.22, 0.62] { dazu(dreh.um_x([[r + 0.004, u * h + 0.05 * h], [r + 0.014, u * h + 0.03 * h], [r + 0.014, u * h - 0.03 * h], [r + 0.004, u * h - 0.05 * h]], n, 20), "ziv_gummi") } }
+  } else { for u in [0.72, -0.72] { dazu(geom.torus(f * 1.04, 0.012, 16, 4).rotate_z(90).move(h * u, 0, 0), "ziv_stahl") } }
+  // die Felge: Horn, Bett, gewölbte Scheibe mit Bolzen
+  let tief = o.get("tief", 0.10)
+  if K.nr < 2 {
+    dazu(dreh.um_x([[f * 1.045, h * 0.86], [f * 1.02, h * 0.92], [f * 0.965, h * 0.88]], n, 40), farbe)
+    dazu(T.nach_innen([[f * 0.965, h * 0.88], [f * 0.93, h * 0.55], [f * 0.90, -h * 0.80]], n), farbe)
+    dazu(T.nach_aussen([[f * 0.93, h * 0.30], [f * 0.80, tief * h], [f * 0.52, tief * h + 0.10 * f], [f * 0.30, tief * h + 0.02 * f], [f * 0.28, tief * h + 0.10 * f], [f * 0.16, tief * h + 0.16 * f], [0.0, tief * h + 0.17 * f]], n), farbe)
+    dazu(T.nach_aussen([[f * 0.93, h * 0.30], [f * 0.80, tief * h - 0.02], [0.0, tief * h - 0.02]], n).flip(), "ziv_dunkel")
+  } else { dazu(T.nach_aussen([[f * 1.04, h * 0.86], [f * 0.85, tief * h], [0.0, tief * h + 0.10 * f]], n), farbe) }
+  if K.nr == 0 {
+    dazu(geom.merge([geom.cylinder(0.016, 0.03, 6).rotate_z(90).move(tief * h + 0.06 * f, 0.40 * f, 0).rotate_x(45.0 * k) for k in 0..8]), "ziv_stahl")
+    if st > 0 { dazu(geom.merge([geom.box(0.05, 0.10 * r, 0.09 * r).move(h * 0.45, 0.82 * f, 0).rotate_x(45.0 * k + 22.0) for k in 0..8]), farbe) }
+  }
+  for s in [["l", 1.0], ["r", -1.0]] {
+    let g = K.nr > 1 || K.gruppe != "karosse" ? K.gruppe : "rad ${name}${s[0]}"
+    for t in teile { let m = s[1] > 0 ? t[0] : t[0].mirror("x"); T.zu(K, t[1], m.move(s[1] * x, r, z), {g: g}) }
+  }
+}
+fn kl_stollen(h, r) {
+  let w = fn(u) { return 0.30 * r * (0.5 - u) }
+  let ring = fn(u, t) {
+    let b = 0.034 * r * t
+    let y = r * (u > 0.95 ? 0.985 : 1.0)
+    let z = w(u)
+    return [vec(u * h, 0.90 * r, z - b * 1.3), vec(u * h, y, z - b), vec(u * h, y, z + b), vec(u * h, 0.90 * r, z + b * 1.3)]
+  }
+  let m = cage.loft([ring(-0.06, 0.9), ring(0.45, 1.0), ring(1.0, 1.25), [vec(1.035 * h, 0.885 * r, w(1.0) + q * r) for q in [-0.055, -0.045, 0.045, 0.055]]], false).mesh(0)
+  let p = m.closest([[0.45 * h, r + 0.05, w(0.45)]])[0].normal
+  return (p.y < 0 ? m.flip() : m).smooth(20)
+}
+
+/// das Dreieck des Dreipunkts: unten bei y zwei Bolzen, oben einer; z: die Ebene, hoch
+fn dreipunkt(K, y, z, hoch, o = {}) {
+  let st = o.get("stoff", "ziv_lack")
+  T.platte(K, st, [[z - 0.03, y - 0.08], [z - 0.03, y + 0.16], [z - 0.16, y + hoch], [z - 0.04, y + hoch + 0.06], [z + 0.07, y + 0.10], [z + 0.07, y - 0.08]], 0.40, 0.424, {s: true, f: 0.004, wichtig: 2.0})
+  T.platte(K, st, [[z - 0.03, y - 0.08], [z - 0.03, y + 0.16], [z - 0.16, y + hoch], [z - 0.04, y + hoch + 0.06], [z + 0.07, y + 0.10], [z + 0.07, y - 0.08]], 0.30, 0.324, {s: true, f: 0.004, bis: 1})
+  T.balken(K, st, [-0.42, y + 0.06, z], [0.42, y + 0.06, z], 0.10, 0.10, {wichtig: 2.0})
+  T.balken(K, st, [0.36, y + hoch - 0.05, z - 0.09], [0.05, y + hoch + 0.02, z - 0.06], 0.07, 0.07, {s: true, bis: 2})
+  for x in [0.33, 0.41] { T.stab(K, "ziv_rohstahl", [x - 0.05, y, z + 0.03], [x + 0.06, y, z + 0.03], 0.016, {s: true, bis: 0}) }
+  T.stab(K, "ziv_rohstahl", [-0.07, y + hoch + 0.02, z - 0.06], [0.07, y + hoch + 0.02, z - 0.06], 0.014, {bis: 0})
+}
+
+/// eine Federzinke am Balken [x, y, z] nach unten bis auf den Boden: ein Bogen aus Flachstahl, die Schar daran
+fn zinke(K, x, y, z, o = {}) {
+  let t = o.get("tief", 0.0)
+  let p = [[x, y, z], [x, y + 0.09, z - 0.12], [x, y + 0.02, z - 0.27], [x, y - 0.20, z - 0.24], [x, t + 0.12, z - 0.10], [x, t, z + 0.03]]
+  if K.nr == 0 {
+    let l = T.bogen(p, 0.10, 3)
+    let m = []
+    for i in 1..len(l) { let a = vec(l[i - 1]); let b = vec(l[i]); if (b - a).length() > 0.004 { m.push(T.richten(geom.box(0.038, 0.014, (b - a).length() + 0.006).move(0, -0.007, (b - a).length() / 2.0), a, b)) } }
+    T.zu(K, o.get("stoff", "ziv_schwarz"), geom.merge(m))
+    T.kiste(K, "ziv_stahl", x - 0.035, y - 0.045, z - 0.04, x + 0.035, y + 0.012, z + 0.04, {f: 0.004})
+    T.balken(K, "ziv_rohstahl", [x, t + 0.16, z - 0.115], [x, t - 0.01, z + 0.045], 0.055, 0.016, {})
+  } else { for i in 1..len(p) { T.balken(K, o.get("stoff", "ziv_schwarz"), p[i - 1], p[i], 0.040, 0.016, {bis: 1}) } }
+}
+
+/// die Rohrwalze: Ringe und schräge Stäbe, quer von x0 bis x1, Mitte y, z
+fn stabwalze(K, x0, x1, y, z, r, o = {}) {
+  let st = o.get("stoff", "ziv_schwarz")
+  T.stab(K, st, [x0 - 0.05, y, z], [x1 + 0.05, y, z], 0.030, {bis: 2})
+  if K.nr > 1 { T.drehung(K, st, [[r, x0], [r, x1], [0.0, x1]], "x", [0, y, z], {}); return nil }
+  let n = K.nr == 0 ? 10 : 6
+  for k in 0..n {
+    let p = []
+    for i in 0..(K.nr == 0 ? 5 : 2) { let t = i / (K.nr == 0 ? 4.0 : 1.0); let w = 360.0 * k / n + 50.0 * t; p.push([x0 + (x1 - x0) * t, y + r * math.sin_deg(w), z + r * math.cos_deg(w)]) }
+    for i in 1..len(p) { T.stab(K, st, p[i - 1], p[i], 0.013, {bis: 1}) }
+  }
+  if K.nr == 0 { for x in T.stellen(x0, x1, 4) { T.zu(K, st, geom.torus(r - 0.02, 0.012, 16, 4).rotate_z(90).move(x, y, z)); T.balken(K, st, [x, y - r + 0.02, z], [x, y + r - 0.02, z], 0.030, 0.014, {}); T.balken(K, st, [x, y, z - r + 0.02], [x, y, z + r - 0.02], 0.014, 0.030, {}) } }
+}

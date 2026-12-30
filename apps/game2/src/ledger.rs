@@ -30,7 +30,7 @@ fn mb(x: u64) -> f64 {
 }
 
 /// working set and private bytes
-fn prozess() -> (u64, u64) {
+pub(crate) fn prozess() -> (u64, u64) {
     let (_, ws, pr) = plat::win_test_usage();
     (ws, pr)
 }

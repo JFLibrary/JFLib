@@ -1,0 +1,13 @@
+// (Landstrich) Hochdachkombi: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.84, bis: 0.84, punkte: [[1.22, 0.235], [2.08, 0.195], [2.195, 0.415], [2.15, 0.8], [1.22, 1.055]],
+   platten: ["Unterseite", "Stoßfänger", "Kühlergrill", "Motorhaube", "Spritzwand"], dicke: [1, 1.5, 1, 1, 1.2], seite: 1, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -0.885, bis: 0.885, punkte: [[-2.095, 0.235], [1.22, 0.215], [1.22, 0.992], [-2.135, 1.09]],
+   platten: ["Boden", "Spritzwand", "offen", "Heck"], dicke: [1.2, 1.2, 0.1, 1], seite: 1.2, seitenname: "Tür"},
+  {gruppe: "wanne", art: "zy", von: -0.784, bis: 0.784, punkte: [[-2.14, 1.09], [1.23, 1.075], [0.55, 1.74], [-0.785, 1.82], [-2.12, 1.76]],
+   platten: ["offen", "Frontscheibe", "Dach", "Dach", "Heckscheibe"], dicke: [0.1, 0.5, 1, 1, 0.5], seite: 1, seitenname: "Kastenwand"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.36, 0.275, 1.28], hi: [0.36, 0.75, 1.8]},
+  {name: "tank", gruppe: "wanne", lo: [-0.5, 0.185, -1.0], hi: [0.1, 0.305, -0.56]},
+]

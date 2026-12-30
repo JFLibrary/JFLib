@@ -1,0 +1,53 @@
+// (Landstrich) Betonmischer: die Maße zum Fahren (FAHRZEUG.md, „Zivile Wagen“), geschrieben von tools/ziv_masse.py aus der Tabelle des Modells; nicht von Hand ändern.
+let NAME = "Betonmischer"
+let ANTRIEB = "rad"
+let ACHSEN_Z = [2.6, -0.95, -2.32]
+let ROLLEN_ART = ["a", "a", "a"]
+let ROLLE_R = 0.51
+let ROLLE_Y = 0.51
+let AUS = 0.10
+let EIN = 0.08
+let SPUR = 1.025
+let SPUR_JE = [1.025, 1.025, 1.025]
+let REIFEN = 0.29
+let KETTENBREITE = 0.29
+let LENKEN = [1.0, 0.0, 0.0]
+let EINSCHLAG = 40
+let ANGETRIEBEN = [0, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+let DACH = 3.5
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let GELENKE = [
+  {name: "tuer vl", an: "wanne", ort: [1.2, 1.0, 3.66], achse: [0.0, -1.0, 0.0], art: "dreh", von: 0.0, bis: 70.0, ruhe: 0.0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer vr", an: "wanne", ort: [-1.2, 1.0, 3.66], achse: [0.0, 1.0, 0.0], art: "dreh", von: 0.0, bis: 70.0, ruhe: 0.0, tempo: 100, nutzen: "tuer"},
+  {name: "trommel", an: "wanne", ort: [0.0, 1.72, 1.55], achse: [0.0, 0.199, -0.98], art: "dreh", von: -3600.0, bis: 3600.0, ruhe: 0.0, tempo: 24, nutzen: "arm"},
+]
+let INSASSEN = [[0.62, 1.66, 2.88, 0.0], [-0.62, 1.66, 2.88, 0.0]]
+let SEHSCHLITZ = [0.62, 2.3, 2.75]
+let AUSSTIEG = [[1.85, 0.0, 3.26, 90.0], [-1.85, 0.0, 3.26, -90.0]]
+let LENKRAD = {ort: [0.62, 1.88, 3.26], neigung: 36.0, halbmesser: 0.225, uebersetzung: 20}
+let UHREN = {tacho: [0.72, 1.79, 3.429], dreh: [0.52, 1.79, 3.429], neigung: 22.0, von: -135, bis: 135, kmh: 90, umdrehungen: 3000}
+let LICHTER = {abblend: [[0.78, 0.7, 3.98]], schluss: [[1.06, 0.74, -3.33]], brems: [[0.84, 0.74, -3.33]], rueckfahr: [[0.74, 0.74, -3.33]], blink: [[0.95, 0.74, -3.33]]}
+let WANNE_MITTE = [0.0, 0.72, 0.33]
+let WANNE_HALB = [1.2, 0.32, 3.63]
+let HAUS_MITTE = [0.0, 1.98, 3.05]
+let HAUS_HALB = [1.2, 0.88, 0.91]

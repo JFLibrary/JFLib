@@ -3,6 +3,7 @@
 
 use super::charakter::Charakter;
 use super::geo::*;
+use crate::kirchenbau::Baustil;
 use crate::rng::Rng;
 use crate::typen::*;
 use alloc::vec::Vec;
@@ -92,6 +93,14 @@ impl Riss {
         &mut self.t[n]
     }
 
+    /// (a church) all its wings say how it was built
+    fn gestempelt(&mut self, stil: Baustil) {
+        self.k.farbe = stil.in_farbe(self.k.farbe);
+        for t in &mut self.t {
+            t.farbe = stil.in_farbe(t.farbe);
+        }
+    }
+
     /// something on a roof or on another wing: over u, d, from `ab` on
     pub fn aufsatz(&mut self, u: (f32, f32), d: (f32, f32), ab: f32, hoch: f32, dach: Dachform, spitz: f32) -> &mut Trakt {
         let t = self.fluegel(u, d, 1);
@@ -153,12 +162,12 @@ pub fn halle(r: &mut Rng) -> Kleid {
 
 // ---- the old town
 
-/// a house in a closed row: as wide as its plot, a wing into the yard behind, a workshop
-pub fn altstadthaus(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: P, geschosse: u8, laden: bool) -> Riss {
+/// a house in a closed row: `vorn` deep, a wing into the yard behind as far as `tief`, a workshop
+#[allow(clippy::too_many_arguments)]
+pub fn altstadthaus(c: &Charakter, r: &mut Rng, breit: f32, vorn: f32, tief: f32, o: P, h: P, geschosse: u8, laden: bool) -> Riss {
     let k = alt(c, r);
     let mut x = Riss::neu(o, h, k);
     let b = 0.5 * breit;
-    let vorn = r.range_f32(8.5, 12.5).min(tief);
     let giebel = breit < 12.5 && breit < vorn + 2.5 && r.chance(match c.typ { Ortstyp::Marktstrasse | Ortstyp::Hafenstadt => 0.95, _ if c.gleich() => 0.0, _ => c.weise.giebel });
     let t = x.mit((-b, b), (0.0, vorn), geschosse, !giebel);
     t.merkmale |= merkmal::TUER | if laden { merkmal::LADEN } else { 0 };
@@ -190,12 +199,11 @@ pub fn altstadthaus(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: 
 // ---- closed blocks
 
 #[allow(clippy::too_many_arguments)]
-pub fn mietshaus(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: P, geschosse: u8, laden: bool, ecke: [bool; 2]) -> Riss {
+pub fn mietshaus(c: &Charakter, r: &mut Rng, breit: f32, vorn: f32, tief: f32, o: P, h: P, geschosse: u8, laden: bool, ecke: [bool; 2]) -> Riss {
     let k = gruenderzeit(c, r);
     let mut x = Riss::neu(o, h, k);
     let b = 0.5 * breit;
     let an_ecke = ecke[0] || ecke[1];
-    let vorn = if an_ecke { tief } else { r.range_f32(11.5, 13.5).min(tief) };
     let t = x.mit((-b, b), (0.0, vorn), geschosse, breit > 9.0);
     t.merkmale |= merkmal::TUER | if laden { merkmal::LADEN } else { 0 } | if r.chance(0.45) { merkmal::ERKER } else { 0 } | if r.chance(0.35) { merkmal::BALKONE } else { 0 } | if k.dach != Dachform::Flach && r.chance(0.5) { merkmal::GAUBEN } else { 0 };
     let traufe = t.traufe();
@@ -244,7 +252,7 @@ pub const DURCHFAHRT: [f32; 2] = [5.4, 4.3];
 
 /// a house whose upper floors go on over the way into the yard (at its right end or its left): the first wing stands beside the gateway, the second over it
 #[allow(clippy::too_many_arguments)]
-pub fn torhaus(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: P, geschosse: u8, laden: bool, rechts: bool, alte: bool) -> Riss {
+pub fn torhaus(c: &Charakter, r: &mut Rng, breit: f32, vorn: f32, o: P, h: P, geschosse: u8, laden: bool, rechts: bool, alte: bool) -> Riss {
     let mut k = if alte { alt(c, r) } else { gruenderzeit(c, r) };
     k.dach = if k.dach == Dachform::Flach { Dachform::Flach } else { Dachform::Sattel };
     let mut x = Riss::neu(o, h, k);
@@ -253,7 +261,6 @@ pub fn torhaus(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: P, ge
     while g as f32 * k.hoch < DURCHFAHRT[1] + 2.4 {
         g += 1;
     }
-    let vorn = if alte { r.range_f32(8.5, 11.0) } else { r.range_f32(11.0, 12.5) }.min(tief);
     let (haus, tor) = if rechts { ((-b, b - DURCHFAHRT[0]), (b - DURCHFAHRT[0], b)) } else { ((-b + DURCHFAHRT[0], b), (-b, -b + DURCHFAHRT[0])) };
     let t = x.mit(haus, (0.0, vorn), g, true);
     t.merkmale |= merkmal::TUER | if laden { merkmal::LADEN } else { 0 } | if k.dach != Dachform::Flach && r.chance(0.5) { merkmal::GAUBEN } else { 0 };
@@ -560,12 +567,13 @@ pub fn speicher(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: P, g
 }
 
 /// offices in a closed block: flat, all as high as their neighbours
-pub fn buerohaus(c: &Charakter, r: &mut Rng, breit: f32, tief: f32, o: P, h: P, geschosse: u8, laden: bool) -> Riss {
+#[allow(clippy::too_many_arguments)]
+pub fn buerohaus(c: &Charakter, r: &mut Rng, breit: f32, vorn: f32, tief: f32, o: P, h: P, geschosse: u8, laden: bool) -> Riss {
     let (fassade, fa) = c.wand(0, r).unwrap_or((Fassade::Beton, 0));
     let k = Kleid { fassade, farbe: fa, dach: Dachform::Flach, dachfarbe: c.dachfarbe(r), hoch: 3.5, steil: 0.0, merkmale: 0 };
     let mut x = Riss::neu(o, h, k);
     let b = 0.5 * breit;
-    let t = tief.min(16.5);
+    let t = vorn;
     x.fluegel((-b, b), (0.0, t), geschosse).merkmale |= merkmal::TUER | if laden { merkmal::LADEN } else { 0 };
     if tief > 29.0 && r.chance(0.5) {
         let q = x.seite(if r.chance(0.5) { (-b, -b + 13.0f32.min(breit)) } else { (b - 13.0f32.min(breit), b) }, (t - 0.2, tief), geschosse.saturating_sub(2).max(2), true);
@@ -682,28 +690,90 @@ pub fn arbeiterzeile(c: &Charakter, r: &mut Rng, o: P, h: P, zahl: usize, je: f3
     x
 }
 
-// ---- churches: `ost` where the choir points; o the middle of the west front, hin westwards
+// ---- churches: `ost` where the choir points; o the middle of the west front, hin westwards.  Each has a style (kirchenbau.rs): what its walls have
+// follows from its wings and that alone
+
+/// a choir as it ends: a box and five sides of eight about its end's middle, a square and a round apse, or round all of it.  `ab` where it begins, `halb`
+/// half its breadth
+fn chor(x: &mut Riss, stil: Baustil, ab: f32, halb: f32, tief: f32, hoch: f32) {
+    let steil = x.k.steil;
+    let rund = |x: &mut Riss, d: f32, r: f32, hoch: f32, dach: Dachform, spitz: f32| {
+        let q = x.turm(0.0, d, 2.0 * r, hoch, dach, spitz, true);
+        (q.geschosse, q.hoch) = (1, hoch);
+    };
+    match stil {
+        Baustil::Barock => rund(x, ab - 0.2, halb, hoch, Dachform::Zelt, 0.62 * halb),
+        Baustil::Romanisch => {
+            let q = x.mit((-halb, halb), (ab - 0.3, ab + 0.8 * tief), 1, false);
+            q.hoch = hoch;
+            rund(x, ab + 0.8 * tief - 0.1, 0.78 * halb, 0.80 * hoch, Dachform::Zelt, 0.50 * halb);
+        }
+        _ => {
+            let q = x.mit((-halb, halb), (ab - 0.3, ab + tief), 1, false);
+            q.hoch = hoch;
+            // (its roof goes on as the box's ridge ends)
+            rund(x, ab + tief, halb, hoch, Dachform::Zelt, halb * steil);
+        }
+    }
+}
 
 pub fn kirche(c: &Charakter, r: &mut Rng, o: P, westen: P, gross: f32, art: u8) -> Riss {
+    use Baustil as B;
     let stein = if c.nord() { Fassade::Backstein } else { eins(r, &[Fassade::Bruchstein, Fassade::Sandstein, Fassade::Putz]) };
     let k = Kleid { fassade: stein, farbe: farbe(r), dach: Dachform::Sattel, dachfarbe: c.dachfarbe(r), hoch: 9.0 * gross, steil: r.range_f32(1.1, 1.5), merkmale: 0 };
+    // (numbers of its own: whoever goes on with `r` finds it as before)
+    let mut e = Rng::new(((k.farbe as u64) << 40) ^ ((k.dachfarbe as u64) << 32) ^ k.steil.to_bits() as u64);
     let mut x = Riss::neu(o, westen, k);
     let g = gross;
+    let w = e.next_f32();
+    let stil = match (art, stein) {
+        (3, _) => B::Barock,
+        (0..=2, Fassade::Backstein) => if w < 0.55 { B::Backsteingotisch } else if w < 0.86 || art > 0 { B::Neugotisch } else { B::Barock },
+        (0, Fassade::Bruchstein) => if w < 0.62 { B::Romanisch } else { B::Gotisch },
+        (0, Fassade::Sandstein) => if w < 0.42 { B::Gotisch } else if w < 0.72 { B::Neugotisch } else { B::Romanisch },
+        (0, _) => if w < 0.78 { B::Barock } else { B::Romanisch },
+        (1, _) => if w < 0.66 { B::Gotisch } else { B::Neugotisch },
+        (2, Fassade::Sandstein) => if w < 0.5 { B::Gotisch } else if w < 0.75 { B::Neugotisch } else { B::Romanisch },
+        (2, _) => B::Romanisch,
+        _ => B::Nachkrieg,
+    };
+    match (stil, art) {
+        (B::Barock, _) => { x.k.fassade = Fassade::Putz; x.k.steil = 0.62 * k.steil + 0.12; }
+        // (a town built its church of dressed stone)
+        (B::Gotisch | B::Neugotisch | B::Romanisch, 1 | 2) if stein != Fassade::Backstein => x.k.fassade = Fassade::Sandstein,
+        _ => {}
+    }
     match art {
         // a village church: tower, nave, a lower choir
         0 => {
             let (b, l) = (r.range_f32(8.5, 11.0) * g, r.range_f32(15.0, 21.0) * g);
             let tb = r.range_f32(5.6, 7.0) * g;
             let th = r.range_f32(15.0, 22.0) * g;
-            let q = x.mit((-0.5 * b, 0.5 * b), (tb - 0.6, tb + l), 1, false);
-            q.hoch = 6.6 * g;
-            q.merkmale = merkmal::TUER;
-            let q = x.mit((-0.36 * b, 0.36 * b), (tb + l - 0.3, tb + l + 6.5 * g), 1, false);
-            q.hoch = 5.4 * g;
-            q.dach = Dachform::Walm;
             let zwiebel = c.weise.alt[0] > 0.6 && r.chance(0.5);
-            let q = x.turm(0.0, 0.5 * tb, tb, th, if zwiebel { Dachform::Kuppel } else { Dachform::Zelt }, if zwiebel { 1.1 * tb } else { tb * r.range_f32(0.9, 2.3) }, false);
+            let sp = if zwiebel { 1.0 } else { r.range_f32(0.9, 2.3) };
+            let stil = if zwiebel { B::Barock } else { stil };
+            if stil == B::Barock {
+                x.k.fassade = Fassade::Putz;
+                x.k.steil = 0.62 * k.steil + 0.12;
+            }
+            let q = x.mit((-0.5 * b, 0.5 * b), (tb - 0.6, tb + l), 1, false);
+            q.hoch = match stil { B::Romanisch => 6.2, B::Barock => 7.6, _ => 7.2 } * g;
+            q.merkmale = merkmal::TUER;
+            let first = q.first();
+            chor(&mut x, stil, tb + l, match stil { B::Barock => 0.42, B::Romanisch => 0.34, _ => 0.36 } * b, 5.0 * g, match stil { B::Barock => 7.0, B::Romanisch => 5.2, _ => 6.4 } * g);
+            // (its eaves over the nave's ridge)
+            let th = th.max(first + 1.2 * g);
+            let sattel = matches!(stil, B::Romanisch | B::Backsteingotisch) && e.chance(0.34);
+            let (dach, spitz) = match stil {
+                B::Barock => (Dachform::Kuppel, tb * e.range_f32(1.5, 1.9)),
+                _ if sattel => (Dachform::Sattel, tb * if stil == B::Romanisch { 0.62 } else { 0.95 }),
+                B::Romanisch => (Dachform::Zelt, tb * (0.55 + 0.3 * sp)),
+                _ => (Dachform::Zelt, tb * (1.35 + 0.55 * sp)),
+            };
+            let q = x.turm(0.0, 0.5 * tb, tb, th, dach, spitz, false);
             q.merkmale = merkmal::UHR | merkmal::KREUZ | merkmal::TUER;
+            x.gestempelt(stil);
+            return x;
         }
         // a hall church: wide, one great roof
         1 => {
@@ -713,10 +783,13 @@ pub fn kirche(c: &Charakter, r: &mut Rng, o: P, westen: P, gross: f32, art: u8) 
             q.hoch = 11.5 * g;
             q.dachhoch = 0.62 * b;
             q.merkmale = merkmal::TUER;
-            let q = x.mit((-0.24 * b, 0.24 * b), (tb + l - 0.5, tb + l + 12.0 * g), 1, false);
-            q.hoch = 10.0 * g;
-            q.dach = Dachform::Walm;
-            let q = x.turm(0.0, 0.5 * tb, tb, r.range_f32(34.0, 46.0) * g, Dachform::Zelt, r.range_f32(14.0, 26.0) * g, false);
+            chor(&mut x, stil, tb + l, 0.24 * b, 7.0 * g, 10.0 * g);
+            // (the vestry in the corner of nave and choir)
+            let q = x.seite((0.24 * b - 0.2, 0.24 * b + 4.2 * g), (tb + l - 0.2, tb + l + 6.0 * g), 1, true);
+            (q.hoch, q.dach, q.dachhoch, q.merkmale) = (3.5, Dachform::Pult, 1.5 * g, 0);
+            let th = r.range_f32(34.0, 46.0) * g;
+            let sp = r.range_f32(14.0, 26.0) * g;
+            let q = x.turm(0.0, 0.5 * tb, tb, th, Dachform::Zelt, sp.max(1.5 * tb), false);
             q.merkmale = merkmal::UHR | merkmal::KREUZ | merkmal::TUER;
         }
         // a basilica: high nave, low aisles, a transept, two towers
@@ -735,32 +808,39 @@ pub fn kirche(c: &Charakter, r: &mut Rng, o: P, westen: P, gross: f32, art: u8) 
             }
             let q = x.fluegel((-0.5 * m - s - 4.0 * g, 0.5 * m + s + 4.0 * g), (0.66 * l, 0.66 * l + m), 1);
             q.hoch = 15.5 * g;
-            let q = x.mit((-0.42 * m, 0.42 * m), (l - 0.5, l + 9.0 * g), 1, false);
-            q.hoch = 13.0 * g;
-            q.dach = Dachform::Walm;
+            chor(&mut x, stil, l, 0.42 * m, 5.5 * g, 13.5 * g);
             let (h, sp) = (r.range_f32(28.0, 42.0) * g, r.range_f32(8.0, 24.0) * g);
+            let sp = if stil == B::Romanisch { sp.min(1.2 * tb) } else { sp.max(1.7 * tb) };
             for v in [-1.0f32, 1.0] {
                 let q = x.turm(v * (0.5 * m + 0.42 * tb), 0.5 * tb, tb, h, Dachform::Zelt, sp, false);
                 q.merkmale = merkmal::KREUZ | merkmal::TUER | if v > 0.0 { merkmal::UHR } else { 0 };
             }
-            if r.chance(0.4) {
-                x.turm(0.0, 0.66 * l + 0.5 * m, 0.7 * m, 22.0 * g, Dachform::Zelt, 7.0 * g, true).merkmale = merkmal::RUND;
+            let vierung = r.chance(0.4);
+            let first = 16.0 * g + 0.5 * m * k.steil;
+            if vierung && stil == B::Romanisch {
+                let q = x.turm(0.0, 0.66 * l + 0.5 * m, 0.8 * m, first + 5.0 * g, Dachform::Zelt, 6.0 * g, true);
+                q.merkmale = merkmal::RUND;
+            } else {
+                // (a slender one that rides on the ridge)
+                let h = 1.5 * g;
+                let q = x.aufsatz((-h, h), (0.66 * l + 0.5 * m - h, 0.66 * l + 0.5 * m + h), first - 1.6 * g, 5.0 * g, Dachform::Zelt, 9.0 * g);
+                q.merkmale = merkmal::KREUZ;
             }
         }
         // baroque: a broad house, onion towers
         3 => {
-            x.k.fassade = Fassade::Putz;
             let (b, l) = (r.range_f32(16.0, 21.0) * g, r.range_f32(26.0, 36.0) * g);
             let q = x.mit((-0.5 * b, 0.5 * b), (0.0, l), 1, false);
             q.hoch = 12.0 * g;
             q.dach = Dachform::Walm;
             q.dachhoch = 0.42 * b;
             q.merkmale = merkmal::TUER | merkmal::ZIERGIEBEL;
-            x.turm(0.0, l + 2.0 * g, 0.7 * b, 10.5 * g, Dachform::Kuppel, 5.0 * g, true);
+            let q = x.turm(0.0, l + 0.10 * b, 0.7 * b, 10.8 * g, Dachform::Kuppel, 4.6 * g, true);
+            (q.geschosse, q.hoch) = (1, 10.8 * g);
             let zwei = r.chance(0.5);
             let h = r.range_f32(24.0, 34.0) * g;
             for v in if zwei { &[-1.0f32, 1.0][..] } else { &[0.0][..] } {
-                let q = x.turm(v * (0.5 * b - 2.4 * g), 3.0 * g, 6.4 * g, h, Dachform::Kuppel, 6.8 * g, false);
+                let q = x.turm(v * (0.5 * b - 2.4 * g), if zwei { 3.0 } else { 2.2 } * g, 6.4 * g, h, Dachform::Kuppel, 11.5 * g, false);
                 q.merkmale = merkmal::UHR | merkmal::KREUZ | merkmal::TUER;
             }
         }
@@ -780,6 +860,7 @@ pub fn kirche(c: &Charakter, r: &mut Rng, o: P, westen: P, gross: f32, art: u8) 
             q.merkmale = merkmal::KREUZ | merkmal::FENSTERLOS;
         }
     }
+    x.gestempelt(stil);
     x
 }
 

@@ -451,6 +451,10 @@ pub struct Moment {
 /// from how far on the picture begins (m)
 const AB: f64 = 0.05;
 /// the vertical field of view of the game (radians)
+/// so many pictures until the last damaged house is blended in, how far about the eye they stand by then (m; less than
+/// haeuser/zellen.rs NAH, from where on a damaged house has a mesh of its own; Szene::stadt_steht)
+const STADT_STILL: u32 = 45;
+const STADT_NAH: f64 = 140.0;
 pub const FELD: f64 = 55.0 * core::f64::consts::PI / 180.0;
 
 impl Moment {
@@ -706,6 +710,8 @@ struct Gpu {
     /// (engine wave 1) the town's smoke and dust (None: on the training area, in the replica)
     stadtrauch: Option<crate::stadtrauch::Stadtrauch>,
     autowolken: Option<crate::bild_autowolken::Autowolken>,
+    /// (the region) its buildings that burn
+    feuer: crate::bild_land::haeuser::feuer::Feuerbild,
     /// (wave 5, the story) the arrival's train and the suitcase, where the town's people are
     zug: Option<crate::bild_zug::Teile>,
     /// (2026-12-16) the GPU's time of the window's pictures: two stamps for each of MESSPLAETZE pictures that take turns (None: the
@@ -1040,7 +1046,7 @@ impl Szene {
         self.gpu.as_ref()?.munster.as_ref()?.land_zeiten()
     }
 
-    fn sofort(&self) -> bool {
+    pub fn sofort(&self) -> bool {
         !matches!(self.laden, Loading::Background)
     }
 
@@ -1203,6 +1209,18 @@ impl Szene {
         self.bereit() && (self.sofort() || self.strom.is_none() || self.alles_da(fokus))
     }
 
+    /// (the region) the town about the eye stands in the picture as it is now, its damaged houses instead of the whole ones, for so many pictures
+    /// (`still`: how many it were up to the last one); what is farther off comes while one plays
+    pub fn stadt_steht(&self, still: &mut u32) -> bool {
+        *still = if self.stadt_fehlt() == 0 { *still + 1 } else { 0 };
+        *still > STADT_STILL
+    }
+
+    /// in so many squares about the eye damaged houses are still to come
+    pub fn stadt_fehlt(&self) -> usize {
+        self.gpu.as_ref().and_then(|g| g.munster.as_ref()).map_or(0, |m| m.kaputte_fehlen(self.bild.ansicht.eye, STADT_NAH))
+    }
+
     /// the whole town's collision is there (the replica's always is): from then on no ground is ever missing, wherever one goes
     pub fn bereit(&self) -> bool {
         self.strom.as_ref().is_none_or(|s| s.koll.ready_around(Vec3::ZERO, 1.0e6))
@@ -1284,7 +1302,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, tuer: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, tal: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, waerme: false, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, autowolken: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
+            return Ok(Gpu { munster: None, tal: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, waerme: false, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, autowolken: None, feuer: Default::default(), zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1543,7 +1561,7 @@ impl Szene {
         // instance goes up anew and the smoke in the air is gone)
         // (the terrain wave: the valley's woods are as many)
         let origin = if heide || tal.is_some() { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, tal, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, waerme: false, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, autowolken: None, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
+        let mut g = Gpu { munster, tal, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, waerme: false, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, autowolken: None, feuer: Default::default(), uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1935,8 +1953,8 @@ impl Szene {
         }
         crate::stoppuhr::runde("s.handwaffen");
         if let Some(p) = g.panzer.as_mut() {
-            if let Some(st) = leben.lage.as_deref().and_then(|l| leben.gefecht.panzer.get(l.nr)) {
-                p.rauch().eigene.extend(crate::schirme::licht(game2_core::bauart::Art::ALLE[st.art], &st.lage, self.bild.ansicht.eye));
+            if let Some((st, art)) = leben.lage.as_deref().and_then(|l| leben.gefecht.panzer.get(l.nr)).and_then(|st| Some((st, game2_core::bauart::Art::von_nr(st.art)?))) {
+                p.rauch().eigene.extend(crate::schirme::licht(art, &st.lage, self.bild.ansicht.eye));
             }
             if let Some(gel) = self.gelaende.as_deref() {
                 p.rauch().eigene.extend(crate::bild_kaserne::lichter(gel, self.bild.ansicht.eye, matches!(self.bild.zeit, Tageszeit::Daemmerung | Tageszeit::Nacht)));
@@ -1965,7 +1983,21 @@ impl Szene {
             crate::stoppuhr::runde("s.munster");
             m.abend(&mut g.r, self.bild.zeit)?;
             m.spuren(&mut g.s, &leben.gefecht, &leben.munster)?;
+            // (the region) the lamps of those somebody drives
+            if let Some(p) = g.panzer.as_mut() {
+                let dunkel = match self.bild.zeit { Tageszeit::Nacht => 1.0, Tageszeit::Daemmerung => 0.6, _ => 0.0 };
+                p.rauch().eigene.extend(m.autolichter(&leben.munster.autos, self.bild.ansicht.eye, dunkel));
+            }
             crate::stoppuhr::runde("s.spuren");
+            // (the region) buildings on fire
+            if let (Some(p), Some(land)) = (g.panzer.as_mut(), self.gelaende.as_deref().and_then(|g| g.land)) {
+                g.feuer.setzen(&mut g.s, p.rauch(), land, &leben.munster.land_schaden, leben.munster.takt, self.bild.ansicht.eye)?;
+                crate::stoppuhr::runde("s.feuer");
+                g.feuer.staub(&mut g.s, p.rauch(), &leben.munster.land_staub, leben.munster.takt, self.bild.ansicht.eye)?;
+                crate::stoppuhr::runde("s.staub");
+                p.rauch().eigene.extend(m.lampen(self.bild.ansicht.eye, self.bild.zeit));
+                crate::stoppuhr::runde("s.lampen");
+            }
             // (the region) what the cars give off that are driven over
             if let (Some(p), Some(gel), false) = (g.panzer.as_mut(), self.gelaende.as_deref(), leben.munster.autos.is_empty()) {
                 if g.autowolken.is_none() {
@@ -1996,11 +2028,12 @@ impl Szene {
         if let Some(t) = g.tal.as_mut() {
             t.boden(&mut g.s, self.bild.ansicht.eye, self.bild.wetter)?;
         }
+        crate::stoppuhr::runde("s.kamera");
         if let Some(m) = g.munster.as_mut() {
             m.boden(&mut g.s)?;
         }
         // ((L2) the wait for the GPU apart: prepare's own work is what the CPU spends)
-        crate::stoppuhr::runde("s.kamera");
+        crate::stoppuhr::runde("s.hoehen");
         let t = plat::time_us();
         g.s.wait_slot()?;
         let t1 = plat::time_us();

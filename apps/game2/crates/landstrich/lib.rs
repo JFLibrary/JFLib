@@ -13,6 +13,7 @@
 //   gelaende  what the land is like for those who build on it: soil, wetness, rock, woods, peaks, passes, views, names (namen)
 //   relief    the bare land as a picture
 //   orte      where cities, towns, villages, hamlets lie, their names
+//   terrassen the ground of the places at a river: so high over it that boats go under their bridges
 //   arten     which kind each city and town is
 //   halden    hills of spoil beside mines
 //   siedlung  what stands in each: streets, quarters, plots, houses, works, stations, the barracks of the towns
@@ -21,10 +22,15 @@
 //   netz      the lines with their heights, banks, bridges, tunnels; anschluss: slip roads
 //   wege      all roads and streets as one net: edges, junctions, their surfaces
 //   sperren   where roads leave the region: closed
-//   flur      the parcels: fields, meadows, woods, heath
+//   flur      what covers the land: woods, heath, bog; the fields between the ways (flurnetz: the open land in pieces, flurteilen: a piece in blocks,
+//             feldbau: how a block is worked), lichtungen: the clearings; pruefen_flur measures them
+//   querungen what crosses what, measured: room under bridges, rails where none belong, level crossings
 //   kai       the level ground behind the walls along the water in places
+//   boote     what lies along those walls and beside the jetties
 //   karte     the map as a picture
 //   baeume    where every tree stands, what lies on the ground of a wood
+//   kirchenbau  how a church is built: its style, its windows, doors, buttresses, spires; ruinen: what still stands of a broken building; rohbau: how far one is that is being built; vorbau: gates' arches, porticos, arcades
+//   aufbau    a building taken apart into sheets of tiles, its rooms: for whoever goes in, for what hits it
 //   abfragen  what the game's solid ground asks: trunks, road surfaces, bridges, crowns
 //   ablage    a land as bytes and back
 #![no_std]
@@ -37,14 +43,21 @@ pub mod abgestellt;
 pub mod ablage;
 pub mod anschluss;
 pub mod arten;
+pub mod aufbau;
 pub mod ausgleich;
 pub mod baeche;
 pub mod bahn;
 pub mod baeume;
+pub mod boote;
 pub mod bruecken;
 pub mod entwurf;
+pub mod fachwerk;
 pub mod flur;
+pub mod feldbau;
 pub mod flurdinge;
+mod flurnetz;
+mod flurteilen;
+pub mod lichtungen;
 pub mod flusslauf;
 pub mod form;
 pub mod gelaende;
@@ -54,26 +67,36 @@ pub mod gradiente;
 pub mod halden;
 pub mod kai;
 pub mod karte;
+pub mod kirchenbau;
 pub mod ladehof;
 pub mod landschaft;
+pub mod masten;
 pub mod math;
 pub mod namen;
 pub mod netz;
 pub mod noise;
 pub mod orte;
 pub mod pruefen;
+pub mod pruefen_bauten;
+pub mod pruefen_flur;
+pub mod querungen;
 pub mod relief;
 pub mod rng;
+pub mod rohbau;
+pub mod ruinen;
 pub mod seen;
 pub mod siedlung;
 pub mod sperren;
 pub mod stroeme;
+pub mod terrassen;
 pub mod trassen;
 pub mod typen;
 pub mod umriss;
 mod viadukte;
+pub mod vorbau;
 pub mod wasser;
 pub mod wege;
+pub mod weiher;
 pub mod wildnis;
 
 use alloc::boxed::Box;
@@ -336,7 +359,11 @@ impl Landstrich {
         let melde = werk.melde;
         let Land { feld, wasser, landschaft } = land;
         melde(0.62, "Städte und Dörfer");
+        // (the ground with the places' terraces: laid as soon as one knows where they are)
+        let (hoch, gefasst);
         let (mut orte, mut p) = orte::waehlen(&feld, &wasser, &landschaft, &mut rng, salz, werk);
+        (hoch, gefasst) = terrassen::anlegen(&feld, &wasser, &orte, werk);
+        (p.f, p.w) = (&hoch, &gefasst);
         p.orte_eintragen(&orte);
         fertig("Orte");
         melde(0.67, "Schienen");
@@ -353,21 +380,21 @@ impl Landstrich {
         p.strassen_ausgleichen(&orte, werk);
         fertig("Straßen gleich");
         melde(0.74, "Fluren und Wälder");
-        let fluren = flur::Fluren::neu(&feld, &wasser, &landschaft, &orte, &p, salz, werk);
+        let fluren = flur::Fluren::neu(&hoch, &gefasst, &landschaft, &orte, salz, werk);
         fertig("Fluren");
         melde(0.77, "Waldwege und Hütten");
-        let mut einzel = wildnis::einzelplaetze(&feld, &wasser, &landschaft, &fluren, &orte, salz);
+        let mut einzel = wildnis::einzelplaetze(&hoch, &gefasst, &landschaft, &fluren, &orte, salz);
         for o in &mut einzel {
             (o.x, o.z) = p.rasten((o.x, o.z));
         }
         wildnis::passstrassen(&mut p, &landschaft, &orte);
-        wildnis::waldwege(&mut p, &feld, &wasser, &fluren, &einzel, salz, werk);
+        wildnis::waldwege(&mut p, &hoch, &gefasst, &fluren, &einzel, salz, werk);
         fertig("Waldwege");
         melde(0.80, "Brücken");
         orte.extend(einzel);
         let netz = p.fertig_ausgeglichen(&mut orte, werk);
         fertig("Brücken");
-        Landstrich { seed, zone, salz, feld, wasser, landschaft, orte, netz, wege: wege::Wegenetz::default(), fluren, kais: kai::Kais::default(), ortskorb: Verzeichnis::neu(&[]), zeiten: Vec::new() }
+        Landstrich { seed, zone, salz, feld: hoch, wasser: gefasst, landschaft, orte, netz, wege: wege::Wegenetz::default(), fluren, kais: kai::Kais::default(), ortskorb: Verzeichnis::neu(&[]), zeiten: Vec::new() }
     }
 
     pub fn neu(seed: u64, zone: Zone, werk: &Werk) -> Landstrich {
@@ -401,8 +428,15 @@ impl Landstrich {
         l.orte.extend(hoefe);
         let zu = sperren::planen(&l.netz, &l.orte);
         l.orte.extend(zu);
+        weiher::anlegen(&mut l.wasser, &mut l.orte, &l.feld, l.salz);
         let anschluesse = wege::bauen::landwege(&mut l.netz, &mut l.orte, &l.feld, &l.wasser, l.salz);
+        let mut orte = core::mem::take(&mut l.orte);
+        siedlung::bahnstreifen::hofgleise_vor_strassen(&l, &mut orte);
+        wege::fusswege::zu_ende(&mut orte, &l.wasser, werk);
+        ruinen::merken(&mut orte);
+        l.orte = orte;
         l.ortskorb = Verzeichnis::neu(&l.orte.iter().map(|o| o.kasten()).collect::<Vec<_>>());
+        flur::hofwiesen(&mut l.orte, &l.fluren);
         fertig("Häuser");
         melde(0.92, "Felder und Wälder");
         l.fluren.bestellen(&l.feld, &l.wasser, &l.landschaft, &l.orte, &l.netz, werk);
@@ -410,6 +444,9 @@ impl Landstrich {
         melde(0.97, "Kreuzungen");
         l.wege = wege::Wegenetz::neu(&l, &anschluesse, werk);
         let mehr = l.wege.uebergaenge(&l);
+        let mut w = core::mem::take(&mut l.wege);
+        w.bahn_verzeichnen(&l, werk);
+        l.wege = w;
         // (a truss beside the rails would stand in the way of a street that crosses there as high as they are)
         for b in l.netz.bruecken.iter_mut().filter(|b| b.klasse == typen::Klasse::Bahn && matches!(b.art, typen::Brueckenart::Fachwerk | typen::Brueckenart::Stahlbogen)) {
             let lang = b.lang();
@@ -429,6 +466,18 @@ impl Landstrich {
             }
         }
         l.netz.uebergaenge.extend(mehr);
+        let hofgleise = bruecken::hofgleise(&l);
+        l.netz.bruecken.extend(hofgleise);
+        let stege = wege::bauen::stege_bis_ans_land(&l);
+        let mut wege = core::mem::take(&mut l.wege);
+        for (n, ende, stueck) in stege {
+            wege.steg_weiter(n, ende, &stueck);
+        }
+        bruecken::koepfe_ans_land(&mut l.netz.bruecken, &mut wege, &l.wasser);
+        l.wege = wege;
+        bruecken::pfeiler_ans_ufer(&mut l.netz.bruecken, &l.wasser);
+        bruecken::pfeiler_ans_ufer(&mut l.wege.bruecken, &l.wasser);
+        bruecken::frei_fuer_boote(&mut l);
         // (nor a pier on a street below its bridge)
         let wege = core::mem::take(&mut l.wege);
         let (feld, wasser, salz) = (&l.feld, &l.wasser, l.salz);
@@ -436,7 +485,18 @@ impl Landstrich {
         l.netz.pfeiler_frei(&|p, y| wege.an(p.0, p.1).is_some_and(|s| if s.y.is_nan() { boden(p) } else { s.y } < y - 2.5));
         l.wege = wege;
         wege::raeumen::raeumen(&mut l, werk);
+        wege::kurven::freimachen(&mut l, werk);
         wege::huelle::freimachen(&mut l, werk);
+        weiher::senken(&mut l);
+        masten::setzen(&mut l);
+        for o in &mut l.orte {
+            if siedlung::reihe::ohne_lose(&mut o.bestand) {
+                o.neu_verzeichnen();
+            }
+            if siedlung::reihe::hoefe_lichten(o) {
+                o.neu_verzeichnen();
+            }
+        }
         // (the boards at a place's ends have its name on them: wege::schilder)
         for o in &mut l.orte {
             o.bestand.dinge.retain(|d| d.art != typen::Dingart::Ortsschild);
@@ -444,8 +504,17 @@ impl Landstrich {
         sperren::aufstellen(&mut l);
         l.kais = kai::Kais::neu(&l);
         baeume::orte_raeumen(&mut l, werk);
+        fachwerk::ordnen(&mut l);
+        rohbau::einruesten(&mut l);
         fertig("Kreuzungen");
+        boote::anlegen(&mut l, werk);
         abgestellt::abstellen(&mut l, werk);
+        for o in &mut l.orte {
+            siedlung::technik::raeumen(&mut o.bestand);
+            siedlung::parken::raeumen(&mut o.bestand);
+        }
+        siedlung::orte_pruefen::nachziehen(&mut l, werk);
+        abgestellt::von_wegen(&mut l, werk);
         fertig("Fahrzeuge");
         melde(1.0, "fertig");
         l
@@ -463,12 +532,28 @@ impl Landstrich {
 
     /// the ground: with its river beds and the roads' banks, level under the streets, nowhere above a road
     pub fn hoehe(&self, x: f32, z: f32) -> f32 {
-        self.mit_strassen(x, z).min(self.wege.deckel(x, z))
+        let natur = self.wasser.bett(x, z, form::genau(&self.feld, x, z, self.salz));
+        let h = self.mit_strassen(x, z, natur).min(self.wege.deckel(x, z));
+        if h < natur + 0.02 { h } else { h.min(self.am_wasser(x, z, natur)) }
     }
 
-    fn mit_strassen(&self, x: f32, z: f32) -> f32 {
-        let h = self.wasser.bett(x, z, form::genau(&self.feld, x, z, self.salz));
-        let h = self.kais.hoehe(x, z, h);
+    /// so high a bank may stand there that men heaped up: nothing of it in the water (a bridge goes over it from bank to bank), steeply up behind its edge.  A
+    /// way without a bridge has its own bank through a brook, a pipe goes through that; a quay is a wall
+    fn am_wasser(&self, x: f32, z: f32, natur: f32) -> f32 {
+        let fluss = self.wasser.fluss(x, z);
+        let d = fluss.map_or(f32::MAX, |f| f[0]).min(self.wasser.see(x, z).map_or(f32::MAX, |s| s.0));
+        // (a water that has a bridge over it has none of a road's bank in it, wherever two ways meet; beside it that comes down as steeply as an abutment)
+        if d < 1.6 && fluss.is_none_or(|f| f[2] > bruecken::ROHR) && !(d > -0.2 && self.kais.hoehe(x, z, natur) > natur + 0.01) {
+            return if d < 0.0 { natur } else if self.netz.auf_damm(x, z, 1.2) || self.wege.auf_damm(x, z, 1.2) { natur + 0.25 + 4.0 * d } else { natur + 0.25 + 1.1 * d };
+        }
+        if d > 6.0 || self.netz.auf_damm(x, z, 1.2) || self.wege.auf_damm(x, z, 1.2) || d > -0.2 && self.kais.hoehe(x, z, natur) > natur + 0.01 {
+            return f32::MAX;
+        }
+        if d < 0.0 { natur } else { natur + 0.25 + 1.1 * d }
+    }
+
+    fn mit_strassen(&self, x: f32, z: f32, natur: f32) -> f32 {
+        let h = self.kais.hoehe(x, z, natur);
         let h = self.netz.damm(x, z, h, &|| self.wasser.fluss(x, z).filter(|f| f[2] < 6.0).map_or(f32::MAX, |f| f[0]));
         let s = self.wege.sohle(x, z, h);
         if h >= s {

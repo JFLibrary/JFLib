@@ -1,0 +1,53 @@
+// (Landstrich) Ackerschlepper: die Maße zum Fahren (FAHRZEUG.md, „Zivile Wagen“), geschrieben von tools/ziv_masse.py aus der Tabelle des Modells; nicht von Hand ändern.
+let NAME = "Ackerschlepper"
+let ANTRIEB = "rad"
+let ACHSEN_Z = [1.44, -0.98]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.84
+let ROLLE_Y = 0.84
+let AUS = 0.10
+let EIN = 0.08
+let SPUR = 0.86
+let SPUR_JE = [0.86, 0.92]
+let REIFEN = 0.46
+let KETTENBREITE = 0.46
+let LENKEN = [1.0, 0.0]
+let EINSCHLAG = 48
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+let DACH = 2.8
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let GELENKE = [
+  {name: "tuer vl", an: "wanne", ort: [0.67, 1.1, 0.19], achse: [0.0, -1.0, 0.0], art: "dreh", von: 0.0, bis: 75.0, ruhe: 0.0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer vr", an: "wanne", ort: [-0.67, 1.1, 0.19], achse: [0.0, 1.0, 0.0], art: "dreh", von: 0.0, bis: 75.0, ruhe: 0.0, tempo: 100, nutzen: "tuer"},
+  {name: "rahmen", an: "wanne", ort: [0.0, 0.62, -1.28], achse: [1.0, 0.0, 0.0], art: "dreh", von: -8.0, bis: 34.0, ruhe: 0.0, tempo: 14, nutzen: "arm"},
+]
+let INSASSEN = [[0.0, 1.74, -0.66, 0.0]]
+let SEHSCHLITZ = [0.0, 2.42, -0.62]
+let AUSSTIEG = [[1.75, 0.0, 0.1, 90.0], [-1.75, 0.0, 0.1, -90.0]]
+let LENKRAD = {ort: [0.0, 1.92, -0.2], neigung: 42.0, halbmesser: 0.19, uebersetzung: 16}
+let UHREN = {tacho: [0.07, 1.965, -0.055], dreh: [-0.07, 1.965, -0.055], neigung: 60.0, von: -135, bis: 135, kmh: 40, umdrehungen: 3000}
+let LICHTER = {abblend: [[0.165, 1.345, 2.05]], schluss: [[1.09, 1.64, -1.7]], brems: [[1.02, 1.64, -1.7]], rueckfahr: [[0.47, 2.74, -1.27]], blink: [[0.92, 1.64, -1.7]]}
+let WANNE_MITTE = [0.0, 0.9, 0.3]
+let WANNE_HALB = [0.62, 0.42, 1.9]
+let HAUS_MITTE = [0.0, 1.92, -0.48]
+let HAUS_HALB = [0.67, 0.82, 0.74]

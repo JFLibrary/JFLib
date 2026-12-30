@@ -20,6 +20,8 @@ use super::fenster::{self, Art, Texel};
 use super::form::Bruch;
 use super::pinsel;
 use super::{raeume, rahmen};
+use crate::bild_land::karte::malen::S_RASEN;
+use crate::bild_land::karte::stoffe::als_fein;
 use crate::bild_land::{Fein, Stoff, Stoffbild};
 use crate::bild_weite::Netz;
 
@@ -53,18 +55,35 @@ pub const BOSSE: Stoff = Stoff(M, 21);
 /// plain tiles with round ends: old towns
 pub const BIBER: Stoff = Stoff(M, 22);
 
+/// dressed stone (cornices, surrounds, buttresses' tops): tooled, a joint every metre along it
+pub const WERKSTEIN: Stoff = Stoff(M, 23);
+/// steel in plates with rows of rivets or seams (tanks, gasometers), concrete cast against panels (with its tie holes), large hollow bricks laid thin
+pub const PLATTENBLECH: Stoff = Stoff(M, 24);
+pub const SCHALUNG: Stoff = Stoff(M, 25);
+pub const HOHLZIEGEL: Stoff = Stoff(M, 26);
+/// what lies where a wall fell: lumps of brick, plaster, dust; a glasshouse's panes between their bars
+pub const TRUEMMER: Stoff = Stoff(M, 27);
+pub const GLASDACH: Stoff = Stoff(M, 28);
+/// a building's rooms (innen.rs): what light goes back and forth between their walls is in it
+pub const RAUM: Stoff = Stoff(M, 29);
+/// the same with boards, with tiles, as concrete: its floors
+pub const RAUMBRETT: Stoff = Stoff(M, 30);
+pub const RAUMFLIESE: Stoff = Stoff(M, 31);
+pub const RAUMBETON: Stoff = Stoff(M, 32);
+
 /// windows with rooms behind them, doors, shutters (rahmen.rs); the sheet of the rooms (raeume.rs)
 pub const FENSTER: Stoff = Stoff(3, 0);
 pub const INNEN: Stoff = Stoff(3, 1);
 
 /// the materials that a town's walls and roofs are made of, near and in the middle distance: a square has them in one mesh (render3d's
 /// Renderer::add_material_family), so that a square is one draw and may be small
-pub const FAMILIE: [Stoff; 22] = [GLATT, PUTZ, ZIEGEL, QUADER, BRUCH, BRETT, SCHINDEL, WELLE, BETON, DACHZIEGEL, SCHIEFER, FALZ, KIESDACH, Stoff(5, 0), Stoff(5, 1), Stoff(5, 2), Stoff(6, 0), Stoff(6, 1), Stoff(6, 2), BALKEN, BOSSE, BIBER];
+pub const FAMILIE: [Stoff; 28] = [GLATT, PUTZ, ZIEGEL, QUADER, BRUCH, BRETT, SCHINDEL, WELLE, BETON, DACHZIEGEL, SCHIEFER, FALZ, KIESDACH, Stoff(5, 0), Stoff(5, 1), Stoff(5, 2), Stoff(6, 0), Stoff(6, 1), Stoff(6, 2), BALKEN, BOSSE, BIBER, WERKSTEIN, PLATTENBLECH, SCHALUNG, HOHLZIEGEL, TRUEMMER, GLASDACH];
 
-/// how much a material shows its years: sheet and glass hardly
+/// how much a material shows its years: glass hardly
 pub fn verwittert(s: Stoff) -> f32 {
     match s {
-        WELLE | FALZ | KIESDACH => 0.43,
+        GLASDACH => 0.30,
+        WELLE | FALZ | PLATTENBLECH => 0.86,
         GLATT => 0.58,
         DACHZIEGEL | BIBER | SCHIEFER | BRUCH => 1.0,
         _ => 0.72,
@@ -106,6 +125,23 @@ pub fn jahre() -> (usize, Vec<u8>) {
         }
     }
     (N, p)
+}
+
+/// FAMILIE's members one by one, with their weather: for meshes of one of them alone
+pub const EINZELN: u8 = 10;
+
+/// as `buendeln`, but a member with `ab` vertices or more stays a mesh by itself: its normals are of length 1, so that it can go up in half the bytes
+/// (kaputt.rs `kurz`).  It looks the same
+pub fn aufteilen(teile: Vec<(Stoff, Netz)>, ab: usize) -> Vec<(Stoff, Netz)> {
+    let (mut aus, mut rest) = (Vec::new(), Vec::new());
+    for (s, m) in teile {
+        match FAMILIE.iter().position(|f| *f == s) {
+            Some(k) if m.0.len() >= ab => aus.push((Stoff(EINZELN, k as u8), m)),
+            _ => rest.push((s, m)),
+        }
+    }
+    aus.extend(buendeln(rest));
+    aus
 }
 
 /// the meshes of a square with all of FAMILIE put into one
@@ -150,6 +186,7 @@ pub const BECKEN: Stoff = Stoff(G, 16);
 
 /// are roofs made of it
 pub fn dach(s: Stoff) -> bool {
+    let s = if s.0 == EINZELN { FAMILIE[s.1 as usize % FAMILIE.len()] } else { s };
     matches!(s, GLATT | DACHZIEGEL | BIBER | SCHIEFER | FALZ | KIESDACH | BAU)
 }
 
@@ -164,6 +201,38 @@ pub fn wandstoff(f: Fassade) -> Stoff {
         Fassade::Schindeln => SCHINDEL,
         Fassade::Platte | Fassade::Beton | Fassade::Glas => BETON,
         Fassade::Blech => WELLE,
+    }
+}
+
+/// what a colour of farben.rs is made of where it covers a broad face (`auf`: how much that looks up): None for paint, glass, cloth
+pub fn maserung(f: farben::Fach, auf: f32) -> Option<Stoff> {
+    const WAENDE: [Fassade; 12] = [Fassade::Putz, Fassade::Fachwerk, Fassade::Backstein, Fassade::Klinker, Fassade::Sandstein, Fassade::Bruchstein, Fassade::Holz, Fassade::Schindeln, Fassade::Platte, Fassade::Beton, Fassade::Glas, Fassade::Blech];
+    if let Some(w) = WAENDE.get(f.1 as usize / 16) {
+        // (its picture from afar has none)
+        return (f.0 < 4).then(|| wandstoff(*w));
+    }
+    let metall = Some(if auf.abs() > 0.5 { FALZ } else { WELLE });
+    match f {
+        farben::BETON | farben::BETON_DUNKEL | farben::RUSS | farben::SCHUTT => Some(BETON),
+        farben::STEIN | farben::STEIN_HELL | farben::SOCKEL => Some(WERKSTEIN),
+        farben::HOLZ | farben::HOLZ_DUNKEL | farben::HOLZ_GRAU | farben::HOLZ_HELL => Some(BRETT),
+        farben::WEISS | farben::BEIGE => Some(PUTZ),
+        farben::KIES | farben::BITUMEN if auf > 0.5 => Some(KIESDACH),
+        farben::KAMIN => Some(ZIEGEL),
+        farben::GLAS_HELL if auf > 0.1 => Some(GLASDACH),
+        farben::STAHL | farben::STAHL_HELL | farben::ZINK | farben::KUPFER => metall,
+        farben::ROST => Some(PLATTENBLECH),
+        _ => farben::dachstoff(f),
+    }
+}
+
+/// what a thick beam of such a colour is made of
+pub fn traeger(f: farben::Fach) -> Option<Stoff> {
+    match f {
+        farben::STAHL | farben::ROST | farben::STAHL_DUNKEL | farben::GRUEN | farben::GELB | farben::BLAU | farben::ROT => Some(PLATTENBLECH),
+        farben::BETON | farben::BETON_DUNKEL => Some(BETON),
+        farben::HOLZ | farben::HOLZ_DUNKEL | farben::HOLZ_GRAU | farben::HOLZ_HELL => Some(BALKEN),
+        _ => None,
     }
 }
 
@@ -199,7 +268,9 @@ fn steine(u: f64, v: f64, p: i64, samen: u64) -> (f64, f64) {
     (b - a, wer)
 }
 
-/// a finer pattern: at (u, v: down the picture) what it does to the colour (0.5: nothing) and how high it stands (0 .. 1)
+/// a finer pattern.  Its courses, its stones come 1, 2, 4, 8 or 16 to a repeat: each of the card's smaller pictures halves the one before it, and with 13
+/// courses in 16 texels every fourth one goes missing -- from 60 m off a wall of bricks looked as if of blocks three times their size.
+/// At (u, v: down the picture) what it does to the colour (0.5: nothing) and how high it stands (0 .. 1)
 fn fein(meter: f32, stark: f32, tief: f32, bis: [f32; 2], f: impl Fn(f64, f64) -> ([f64; 3], f64)) -> Fein {
     const N: usize = 256;
     let mut farbe = vec![255u8; N * N * 4];
@@ -237,6 +308,10 @@ fn fein(meter: f32, stark: f32, tief: f32, bis: [f32; 2], f: impl Fn(f64, f64) -
 
 const NAH: [f32; 2] = [45.0, 170.0];
 
+/// how rough weathered sheet is; the least any roof's material may be, but for glass
+const MATT: f32 = 0.84;
+pub const DACH_RAU: f32 = 0.80;
+
 fn grau(v: f64) -> [f64; 3] {
     [v; 3]
 }
@@ -250,26 +325,29 @@ pub fn stoffe() -> Vec<Stoffbild> {
     let mut v = vec![glatt];
     // ---- plaster: a fine grain, faint patches
     v.push(mit(Some(fein(1.6, 0.22, 0.34, NAH, |u, v| { let k = korn(u, v, 200); (grau(0.5 + 0.5 * k), 0.5 + 0.9 * kachel(u, v, 128, 203) + 0.35 * kachel(u, v, 64, 204)) })), 0.95, 0.0));
-    // ---- bricks: 4 stretchers a metre, 13 courses, every other half a brick aside
-    v.push(mit(Some(fein(1.0, 0.85, 1.6, NAH, |u, v| {
-        let y = v * 13.0;
+    // ---- bricks: 0.24 m long, courses of 0.075 m, every other half a brick aside
+    v.push(mit(Some(fein(1.2, 0.85, 1.6, NAH, |u, v| {
+        let y = v * 16.0;
         let r = y as i64;
-        let x = u * 4.0 + if r & 1 == 0 { 0.0 } else { 0.5 };
+        let x = u * 5.0 + if r & 1 == 0 { 0.0 } else { 0.5 };
         let (p, q) = (x.br(), y.br());
-        let t = wurf(x as i64 % 4, r, 210);
+        let t = wurf(x as i64 % 5, r, 210);
         let fuge = p < 0.045 || q < 0.15;
         let k = 0.10 * kachel(u, v, 128, 211);
         if fuge { ([0.62, 0.66, 0.68], 0.0) } else { ([0.40 + 0.20 * t + k, 0.41 + 0.16 * t + k, 0.41 + 0.15 * t + k], 1.0 - 0.3 * t) }
     })), 0.92, 0.0));
-    // ---- ashlar: courses of 0.6 m, blocks of 0.8
+    // ---- ashlar: courses of 0.3 m, blocks of 0.6, worn along their edges
     v.push(mit(Some(fein(2.4, 0.42, 2.2, NAH, |u, v| {
-        let y = v * 4.0;
+        let y = v * 8.0;
         let r = y as i64;
-        let x = u * 3.0 + if r & 1 == 0 { 0.0 } else { 0.5 };
+        let x = u * 4.0 + if r & 1 == 0 { 0.0 } else { 0.5 };
         let (p, q) = (x.br(), y.br());
-        let t = wurf(x as i64 % 3, r, 220);
+        let t = wurf(x as i64 % 4, r, 220);
         let k = korn(u, v, 221);
-        if p < 0.012 || q < 0.020 { (grau(0.26), 0.0) } else { (grau(0.40 + 0.22 * t + 0.35 * k), 1.0 + 0.3 * k) }
+        // (m from the joint)
+        let d = (p.min(1.0 - p) * 0.6).min(q.min(1.0 - q) * 0.3);
+        let hieb = kachel((u + 0.4 * v).br(), (v * 0.5).br(), 64, 224);
+        if d < 0.0055 { (grau(0.28), 0.0) } else { (grau(0.42 + 0.20 * t + 0.35 * k + 0.05 * hieb - 0.10 * (1.0 - (d / 0.03).min(1.0))), 0.55 + 0.45 * (d / 0.022).min(1.0) + 0.3 * k + 0.15 * hieb) }
     })), 0.92, 0.0));
     // ---- rubble
     v.push(mit(Some(fein(2.0, 0.75, 3.0, NAH, |u, v| {
@@ -286,20 +364,31 @@ pub fn stoffe() -> Vec<Stoffbild> {
         if x.br() < 0.07 { (grau(0.12), 0.0) } else { (grau(0.42 + 0.18 * t + 0.35 * mas + 0.06 * ast), 1.0) }
     })), 0.9, 0.0));
     // ---- shingles
-    v.push(mit(Some(fein(1.0, 0.75, 1.8, NAH, |u, v| {
-        let y = v * 6.0;
+    v.push(mit(Some(fein(1.28, 0.75, 1.8, NAH, |u, v| {
+        let y = v * 8.0;
         let r = y as i64;
         let x = u * 8.0 + 0.5 * (r & 1) as f64 + 0.1 * wurf(0, r, 250);
         let t = wurf(x as i64 % 8, r, 251);
         let q = y.br();
         if x.br() < 0.06 { (grau(0.2), 0.1) } else { (grau(0.36 + 0.28 * t + 0.16 * q - if q > 0.93 { 0.25 } else { 0.0 }), 0.3 + 0.7 * q) }
     })), 0.85, 0.0));
-    // ---- profiled sheet: ribs every 0.2 m
-    v.push(mit(Some(fein(1.2, 0.40, 2.6, [60.0, 260.0], |u, v| {
-        let p = (u * 6.0).br();
+    // ---- profiled sheet: ribs every 0.2 m, sheets 1.6 m broad and 3.2 long, each a little lighter or darker, screws and rust along the laps, dirt that ran down
+    // from them.  (Weathered: no sheet of the region shines.  The renderer's roughness is one number for a material, and its ribs fade away from the eye: what
+    // is half smooth near by is a mirror from 150 m on)
+    v.push(mit(Some(fein(3.2, 0.62, 2.6, [90.0, 330.0], |u, v| {
+        let p = (u * 16.0).br();
         let rippe = clamp((0.30 - (p - 0.5).abs()) * 12.0, 0.0, 1.0);
-        (grau(0.40 + 0.18 * rippe + 0.10 * korn(u, v, 260)), rippe)
-    })), 0.55, 0.25));
+        let tafel = (u * 2.0) as i64;
+        // (m from the lap at the side; how far below the lap across, the second row of sheets half a sheet lower)
+        let seite = (u * 2.0).br() * 1.6;
+        let y = (v + 0.5 * tafel as f64).br() * 3.2;
+        let ton = 0.16 * (wurf(tafel, (v + 0.5 * tafel as f64) as i64, 262) - 0.5);
+        let lauf = (0.55 + 1.6 * kachel(u, 0.0, 128, 263)).max(0.0) * clamp(1.0 - y / 1.7, 0.0, 1.0);
+        let schraube = (0.06..0.10).contains(&y) && (p - 0.5).abs() < 0.12;
+        let stoss = if y < 0.035 { 0.22 } else if seite < 0.022 { 0.16 } else { 0.0 };
+        let g = 0.45 + 0.14 * rippe + 0.10 * korn(u, v, 260) + ton - 0.15 * lauf - stoss - if schraube { 0.2 } else { 0.0 };
+        ([g + 0.05 * lauf, g + 0.01 * lauf, g - 0.05 * lauf], rippe * if y < 0.035 { 0.7 } else { 1.0 })
+    })), MATT, 0.05));
     // ---- concrete: the shuttering's marks, pores
     v.push(mit(Some(fein(3.0, 0.36, 0.8, NAH, |u, v| {
         let k = korn(u, v, 270);
@@ -307,31 +396,39 @@ pub fn stoffe() -> Vec<Stoffbild> {
         let pore = kachel(u, v, 128, 274) > 0.43;
         (grau(0.5 + 0.55 * k - if tafel { 0.22 } else { 0.0 } - if pore { 0.2 } else { 0.0 }), if tafel || pore { 0.2 } else { 1.0 })
     })), 0.9, 0.0));
-    // ---- pantiles: 0.3 m a course, 0.2 m a tile, a wave across
-    v.push(mit(Some(fein(1.2, 0.85, 3.4, [70.0, 300.0], |u, v| {
-        let (x, y) = (u * 6.0, v * 4.0);
-        let t = wurf(x as i64, y as i64, 280);
+    // ---- pantiles: 0.3 m a course, 0.3 m a tile, two waves across each
+    v.push(mit(Some(fein(1.2, 0.85, 3.4, [60.0, 210.0], |u, v| {
+        let (x, y) = (u * 8.0, v * 4.0);
+        let t = wurf(x as i64 / 2, y as i64, 280);
         let (p, q) = (x.br(), y.br());
         let welle = 0.5 + 0.5 * sincos((p - 0.18) * core::f64::consts::TAU).1;
         // (v runs down the picture, up the roof the other way: each course lies over the one below)
         let kante = if q > 0.90 { 0.30 } else { 0.0 };
         (grau(0.34 + 0.20 * t + 0.16 * welle + 0.10 * q - kante + 0.12 * korn(u, v, 281)), 0.55 * welle + 0.45 * q)
-    })), 0.80, 0.0));
+    })), 0.93, 0.0));
     // ---- slates
-    v.push(mit(Some(fein(1.2, 0.60, 1.6, [60.0, 240.0], |u, v| {
-        let y = v * 7.0;
+    v.push(mit(Some(fein(1.28, 0.60, 1.6, [50.0, 170.0], |u, v| {
+        let y = v * 8.0;
         let r = y as i64;
-        let x = u * 5.0 + 0.5 * (r & 1) as f64;
-        let t = wurf(x as i64 % 5, r, 290);
+        let x = u * 4.0 + 0.5 * (r & 1) as f64;
+        let t = wurf(x as i64 % 4, r, 290);
         let q = y.br();
-        (grau(if x.br() < 0.05 || q > 0.93 { 0.22 } else { 0.42 + 0.26 * t + 0.10 * korn(u, v, 291) }), if x.br() < 0.05 { 0.0 } else { 0.3 + 0.7 * q })
-    })), 0.55, 0.0));
-    // ---- sheets with standing seams
-    v.push(mit(Some(fein(1.8, 0.35, 3.0, [80.0, 320.0], |u, v| {
-        let p = (u * 3.0).br();
+        (grau(if x.br() < 0.04 || q > 0.93 { 0.22 } else { 0.42 + 0.26 * t + 0.10 * korn(u, v, 291) }), if x.br() < 0.04 { 0.0 } else { 0.3 + 0.7 * q })
+    })), 0.90, 0.0));
+    // ---- sheets with standing seams: pans of 0.6 m, each of another grey, a fold across them every 2.4 m (never two beside each other), beside each seam the
+    // dark of its shadow and of what the rain leaves there
+    v.push(mit(Some(fein(2.4, 0.70, 3.0, [110.0, 380.0], |u, v| {
+        let x = u * 4.0;
+        let p = x.br();
         let naht = clamp((0.035 - (p - 0.5).abs()) * 60.0, 0.0, 1.0);
-        (grau(0.48 + 0.22 * naht + 0.16 * korn(u, v, 300) + 0.05 * wurf((u * 3.0) as i64, 0, 303)), naht)
-    })), 0.5, 0.35));
+        let schatten = if p > 0.5 { clamp(1.0 - (p - 0.535) / 0.09, 0.0, 1.0) } else { 0.0 } * (1.0 - naht);
+        // (m below the pan's fold; a pan goes from seam to seam)
+        let feld = (x + 0.5) as i64 % 4;
+        let y = (v + [0.10, 0.62, 0.34, 0.86][feld as usize]).br() * 2.4;
+        let lauf = (0.5 + 1.7 * kachel(u, 0.0, 100, 304)).max(0.0) * clamp(1.0 - y / 1.3, 0.0, 1.0);
+        let g = 0.49 + 0.16 * naht - 0.17 * schatten + 0.14 * korn(u, v, 300) + 0.17 * (wurf(feld, 0, 303) - 0.5) - 0.13 * lauf - if y < 0.03 { 0.22 } else { 0.0 };
+        ([g + 0.03 * lauf, g, g - 0.04 * lauf], naht.max(if y < 0.03 { 0.35 } else { 0.0 }))
+    })), MATT, 0.05));
     // ---- a flat roof's gravel and felt
     v.push(mit(Some(fein(3.0, 0.55, 1.4, NAH, |u, v| {
         let k = korn(u, v, 310);
@@ -366,29 +463,138 @@ pub fn stoffe() -> Vec<Stoffbild> {
         let k = korn(u, v, 331);
         (grau(0.50 + 0.10 * t + 0.30 * k - 0.24 * (1.0 - h)), 1.6 * h + 0.25 * k)
     })), 0.92, 0.0));
-    // ---- plain tiles, 0.18 m broad, a course every 0.15 m, each with a round end that lies over the joint of the two below
-    v.push(mit(Some(fein(1.2, 0.85, 3.0, [70.0, 300.0], |u, v| {
+    // ---- plain tiles, 0.16 m broad, a course every 0.16 m, each with a round end that lies over the joint of the two below
+    // (its courses are finer than a dot of the picture from 80 m on: past that they make rings)
+    v.push(mit(Some(fein(1.28, 0.85, 3.0, [50.0, 170.0], |u, v| {
         // (v runs down the picture: down the roof; a tile's end is its lower edge)
         const Q: f64 = 8.0;
         let ziegel = |r: i64| -> (f64, f64, f64) {
-            let x = u * 7.0 + 0.5 * (r & 1) as f64;
+            let x = u * 8.0 + 0.5 * (r & 1) as f64;
             let q = v * Q - r as f64;
             let p = 2.0 * (x.br() - 0.5);
             // (how far its round end reaches here)
-            (q, 1.0 + 0.42 * sqrt((1.0 - p * p).max(0.0)), wurf(x as i64 % 7, r.rem_euclid(Q as i64), 340))
+            (q, 1.0 + 0.42 * sqrt((1.0 - p * p).max(0.0)), wurf(x as i64 % 8, r.rem_euclid(Q as i64), 340))
         };
         let r = (v * Q) as i64;
         // (the course above lies on this one as far down as its ends reach)
         let (oq, ob, ot) = ziegel(r - 1);
         let (q, t, tief) = if oq < ob { (oq, ot, ob - oq) } else { let (q, b, t) = ziegel(r); (q, t, b - q) };
-        let fuge = ((u * 7.0 + 0.5 * (if oq < ob { r - 1 } else { r } & 1) as f64).br() - 0.5).abs() > 0.475;
+        let fuge = ((u * 8.0 + 0.5 * (if oq < ob { r - 1 } else { r } & 1) as f64).br() - 0.5).abs() > 0.475;
         let schatten = if oq >= ob && oq - ob < 0.16 { 0.30 } else { 0.0 };
         (grau(0.42 + 0.22 * t + 0.05 * q + 0.10 * korn(u, v, 341) - schatten - if fuge { 0.16 } else { 0.0 } - if tief < 0.07 { 0.10 } else { 0.0 }), if fuge { 0.1 } else { 0.25 + 0.5 * q })
-    })), 0.85, 0.0));
+    })), 0.94, 0.0));
+    // ---- dressed stone: grain, the chisel's slanting strokes, a joint every metre, pits
+    v.push(mit(Some(fein(2.0, 0.42, 0.9, NAH, |u, v| {
+        let k = korn(u, v, 350);
+        let x = u * 2.0;
+        let p = x.br();
+        let t = wurf(x as i64 % 2, 0, 353);
+        let hieb = kachel((u + 0.35 * v).br(), (v * 0.5).br(), 64, 354);
+        let loch = kachel(u, v, 96, 355) > 0.41;
+        if p < 0.012 { (grau(0.30), 0.0) } else { (grau(0.45 + 0.10 * t + 0.40 * k + 0.10 * hieb - if loch { 0.16 } else { 0.0 }), 1.0 + 0.45 * hieb + 0.35 * k - if loch { 0.7 } else { 0.0 }) }
+    })), 0.90, 0.0));
+    // ---- steel plates: 1.5 m high, 3 m long, each course aside, rivets along their edges, rust that runs down from them
+    v.push(mit(Some(fein(3.0, 0.50, 1.6, [70.0, 260.0], |u, v| {
+        let y = v * 2.0;
+        let r = y as i64;
+        let x = (u + 0.5 * (r & 1) as f64).br();
+        let q = y.br();
+        // (m from the plate's edges)
+        let (dx, dy) = (x.min(1.0 - x) * 3.0, q.min(1.0 - q) * 1.5);
+        let stoss = dx < 0.012 || dy < 0.012;
+        let niet = |a: f64, l: f64| { let d = (l * 10.0).br() - 0.5; let e = (a - 0.05) * 10.0; d * d + e * e < 0.06 };
+        let n = niet(dy, u * 3.0) || niet(dx, v * 3.0);
+        let k = korn(u, v, 360);
+        let rost = (kachel(u, v, 90, 363) - 0.18).max(0.0) * (1.0 - q) + (0.10 - dy).max(0.0) * 1.2 * (kachel(u, 0.0, 60, 364) + 0.3).max(0.0);
+        let g = 0.50 + 0.22 * k - if stoss { 0.20 } else { 0.0 } + if n { 0.07 } else { 0.0 };
+        ([g + 0.30 * rost, g - 0.35 * rost, g - 0.65 * rost], if stoss { 0.0 } else if n { 1.0 } else { 0.55 + 0.12 * kachel(u, v, 9, 365) })
+    })), MATT, 0.05));
+    // ---- concrete as it left its panels: 1.5 x 0.75 m, joints that stand out, a tie hole near each corner, the boards' grain, pores
+    v.push(mit(Some(fein(3.0, 0.42, 1.3, NAH, |u, v| {
+        let (x, y) = (u * 2.0, v * 4.0);
+        let (p, q) = (x.br(), y.br());
+        let t = wurf(x as i64 % 2, y as i64 % 4, 370);
+        let k = korn(u, v, 371);
+        let grat = p.min(1.0 - p) * 1.5 < 0.008 || q.min(1.0 - q) * 0.75 < 0.008;
+        let (a, b) = ((p.min(1.0 - p)) * 1.5 - 0.30, (q.min(1.0 - q)) * 0.75 - 0.19);
+        let anker = a * a + b * b < 0.0007;
+        let pore = kachel(u, v, 128, 374) > 0.42;
+        let mas = kachel(u, (v * 0.5).br(), 128, 375);
+        (grau(0.46 + 0.10 * t + 0.48 * k + 0.05 * mas - if grat { 0.14 } else { 0.0 } - if anker { 0.34 } else { 0.0 } - if pore { 0.16 } else { 0.0 }), if anker { 0.0 } else if grat { 1.0 } else if pore { 0.35 } else { 0.72 + 0.10 * mas })
+    })), 0.90, 0.0));
+    // ---- hollow bricks: 0.5 x 0.25 m, thin beds, their faces grooved upright
+    v.push(mit(Some(fein(1.0, 0.70, 1.5, NAH, |u, v| {
+        let y = v * 4.0;
+        let r = y as i64;
+        let x = u * 2.0 + 0.5 * (r & 1) as f64;
+        let (p, q) = (x.br(), y.br());
+        let t = wurf(x as i64 % 2, r, 380);
+        let rille = ((p * 14.0).br() - 0.5).abs() < 0.17;
+        let k = 0.10 * kachel(u, v, 128, 381);
+        let fuge = p < 0.014 || q < 0.045;
+        if fuge { ([0.64, 0.68, 0.70], 0.25) } else { (grau(0.42 + 0.15 * t + k - if rille { 0.09 } else { 0.0 }), if rille { 0.45 } else { 1.0 }) }
+    })), 0.93, 0.0));
+    // ---- rubble that fell: lumps of two sizes, dust between them
+    v.push(mit(Some(fein(2.6, 0.72, 4.0, NAH, |u, v| {
+        let (d, w) = steine(u, v, 9, 390);
+        let (e, z) = steine(u, v, 27, 393);
+        let k = korn(u, v, 396);
+        // (bricks, plaster, mortar)
+        let farbe = |w: f64| if w < 0.42 { [0.62, 0.42, 0.36] } else if w < 0.70 { [0.66, 0.65, 0.62] } else { [0.46, 0.45, 0.43] };
+        let gross = w > 0.70 && d > 0.10;
+        let staub = 0.46 + 0.5 * kachel(u, v, 13, 398);
+        let (c, h) = if gross { (farbe((w - 0.70) / 0.30), 0.5 + (2.2 * d).min(1.0)) } else if e > 0.10 && z > 0.48 { (farbe((z - 0.48) / 0.52), 0.2 + (1.2 * e).min(0.6)) } else { ([staub, 0.975 * staub, 0.94 * staub], 0.15 + 0.3 * k) };
+        (c.map(|c| c + 0.35 * k), h)
+    })), 0.97, 0.0));
+    // ---- panes: 0.6 m broad, 1.2 m long, each over the next, bars of white metal, algae at their edges
+    v.push(mit(Some(fein(2.4, 0.95, 1.8, [70.0, 260.0], |u, v| {
+        let (x, y) = (u * 4.0, v * 2.0);
+        let (p, q) = (x.br(), y.br());
+        let t = wurf(x as i64 % 4, y as i64 % 2, 400);
+        let rand = p.min(1.0 - p) * 0.6;
+        let stab = rand < 0.022;
+        let k = korn(u, v, 401);
+        let alge = (0.10 - rand).max(0.0) * 1.6 + (0.10 - (1.0 - q) * 1.2).max(0.0) * 1.4;
+        if stab { (grau(0.86), 1.0) } else if (1.0 - q) * 1.2 < 0.012 { (grau(0.66), 0.5) } else { let g = 0.40 + 0.16 * t + 0.25 * k; ([g - alge, g - 0.35 * alge, g - 1.2 * alge], 0.3) }
+    })), 0.16, 0.0));
+    // ---- rooms: the sky's light does not reach every corner of them, a part of it is theirs
+    let raum = |f: Option<Fein>| Stoffbild { farbe: [0.80; 3], rau: RAUMRAU, leuchtet: RAUMLICHT, fein: f, ..Stoffbild::wie(0) };
+    v.push(raum(None));
+    // ---- boards 16 cm wide, laid one behind the other, their nails, where people walk
+    v.push(raum(Some(fein(2.56, 1.0, 1.2, NAH, |u, v| {
+        let x = u * 16.0;
+        let r = x as i64;
+        let y = v * 1.0 + wurf(r, 0, 410);
+        let t = wurf(r, y as i64 & 1, 411);
+        let q = y.br();
+        let mas = 0.55 * kachel((u * 8.0).br(), (v * 0.5).br(), 128, 412) + 0.30 * kachel(u, v, 32, 413);
+        let nagel = (q - 0.012).abs() < 0.004 && ((x.br() - 0.25).abs() < 0.03 || (x.br() - 0.75).abs() < 0.03);
+        if x.br() < 0.05 || q < 0.005 { (grau(0.14), 0.0) } else if nagel { (grau(0.25), 0.8) } else { (grau(0.30 + 0.30 * t + 0.36 * mas), 1.0) }
+    }))));
+    // ---- tiles of 20 cm, their joints, one or the other darker
+    v.push(raum(Some(fein(1.6, 0.9, 1.4, NAH, |u, v| {
+        let (x, y) = (u * 8.0, v * 8.0);
+        let (p, q) = (x.br(), y.br());
+        let t = wurf(x as i64, y as i64, 420);
+        let d = p.min(1.0 - p).min(q.min(1.0 - q)) * 0.2;
+        if d < 0.004 { (grau(0.22), 0.0) } else { (grau(0.46 + 0.12 * t + 0.16 * korn(u, v, 421)), (d / 0.008).min(1.0)) }
+    }))));
+    // ---- concrete, smoothed by hand: clouds, stains, a joint every three metres, a few cracks
+    v.push(raum(Some(fein(3.0, 0.9, 0.8, NAH, |u, v| {
+        let wolke = kachel(u, v, 3, 430) * 0.5 + kachel(u, v, 7, 431) * 0.3 + kachel(u, v, 19, 432) * 0.2;
+        let riss = (kachel(u, v, 5, 433) + 0.35 * kachel(u, v, 23, 434) - 0.675).abs();
+        let fleck = (kachel(u, v, 11, 435) - 0.80).max(0.0) * 2.2;
+        if u < 0.004 || v < 0.004 { (grau(0.15), 0.0) } else if riss < 0.004 && wolke > 0.45 { (grau(0.24), 0.3) } else { (grau(0.24 + 0.42 * wolke + 0.20 * korn(u, v, 436) - fleck), 1.0) }
+    }))));
     v
 }
 
 /// M 3
+/// how rough RAUM and its floors are: they are known by that
+pub const RAUMRAU: f32 = 0.92;
+/// how much RAUM shines by day
+pub const RAUMLICHT: [f32; 3] = [0.33, 0.315, 0.29];
+
 pub fn fensterstoffe() -> Vec<Stoffbild> {
     let b = rahmen::blatt(2048);
     let mut f = Stoffbild::bild(b.n, b.rgba());
@@ -962,7 +1168,8 @@ pub fn gruende() -> Vec<Stoffbild> {
         if d < a { (grau(0.30), 0.0) } else { (grau(0.42 + b * w + 0.2 * q), (d * 2.5).min(1.0)) }
     });
     let mut v = vec![
-        boden(512, 50.0, &|u, v| gras(u, v, 1.0), Some(halme(410))),
+        // (the strip behind a pavement, the green in a street: the same blades as the lawn beside it, which is of the ground itself)
+        { let mut s = boden(512, 50.0, &|u, v| gras(u, v, 1.0), None); s.fein = als_fein(S_RASEN, 50.0); s },
         // ---- a meadow: higher, with patches and what blooms in it
         boden(512, 50.0, &|u, v| {
             let q = kachel(u, v, 9, 420) + 0.6 * kachel(u, v, 31, 421);
@@ -995,12 +1202,12 @@ pub fn gruende() -> Vec<Stoffbild> {
         boden(256, 20.0, &|u, v| {
             let q = 0.6 * kachel(u, v, 5, 480) + 0.4 * kachel(u, v, 23, 481) + 0.3 * kachel(u, v, 128, 482);
             mal([0.535, 0.515, 0.480], 1.0 + 0.16 * q)
-        }, Some(fein(1.25, 0.75, 2.4, [40.0, 140.0], |u, v| {
-            // (rows of ten, each stone a little its own)
-            let y = v * 12.0;
+        }, Some(fein(1.6, 0.75, 2.4, [40.0, 140.0], |u, v| {
+            // (rows of ten centimetres, each stone a little its own)
+            let y = v * 16.0;
             let r = y as i64;
-            let x = u * 12.0 + 0.5 * (r & 1) as f64;
-            let t = wurf(x as i64 % 12, r, 483);
+            let x = u * 16.0 + 0.5 * (r & 1) as f64;
+            let t = wurf(x as i64 % 16, r, 483);
             let (p, q) = ((x.br() - 0.5).abs(), (y.br() - 0.5).abs());
             if p > 0.44 || q > 0.44 { (grau(0.24), 0.0) } else { ([0.42 + 0.26 * t, 0.42 + 0.24 * t, 0.42 + 0.21 * t], 1.0 - 2.0 * p * p - 2.0 * q * q) }
         }))),
@@ -1017,14 +1224,14 @@ pub fn gruende() -> Vec<Stoffbild> {
             let naht = if (u * 4.0).br() < 0.006 { 0.94 } else { 1.0 };
             let flick = [[0.13f64, 0.21, 0.075, 0.11], [0.62, 0.70, 0.12, 0.045]].iter().any(|r| (u - r[0]).abs() < r[2] && (v - r[1]).abs() < r[3]);
             mal([0.355, 0.355, 0.360], (1.0 + 0.16 * q) * naht * if flick { 0.965 } else { 1.0 })
-        }, Some(steinig(0.05, 0.24, 1.0, 0.35, 0.8, 505))),
+        }, Some(steinig(0.05, 0.24, 0.5, 0.25, 0.3, 505))),
         // ---- slabs of concrete, 5 m
         boden(512, 20.0, &|u, v| {
             let (p, q) = ((u * 4.0).br(), (v * 4.0).br());
             let t = wurf((u * 4.0) as i64, (v * 4.0) as i64, 510);
             let k = 0.4 * kachel(u, v, 9, 511) + 0.3 * kachel(u, v, 60, 512);
             mal([0.575, 0.570, 0.550], (0.95 + 0.09 * t + 0.14 * k) * if p < 0.008 || q < 0.008 { 0.62 } else { 1.0 })
-        }, Some(steinig(0.04, 0.18, 1.6, 0.30, 0.6, 515))),
+        }, Some(steinig(0.04, 0.18, 0.4, 0.18, 0.12, 515))),
         boden(256, 20.0, &|u, v| { let q = 0.6 * kachel(u, v, 6, 520) + 0.4 * kachel(u, v, 37, 521); mal([0.600, 0.570, 0.505], 1.0 + 0.14 * q) }, Some(steinig(0.10, 0.34, 0.8, 0.60, 1.8, 525))),
         // ---- a yard's trodden earth: ruts, damp places, grass coming in
         boden(512, 20.0, &|u, v| {

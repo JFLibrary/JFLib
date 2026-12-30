@@ -117,7 +117,7 @@ impl Namen {
             Seeart::Moorsee => self.zwei(&["Schwarz ", "Dunkl ", "Rund ", "Tief ", "Still ", "Tot "], &["auge", "loch", "wasser", "moorwasser", "blatt"]),
             Seeart::Altarm => self.zwei(&BACH_A, &["lache", "altwasser", "schlinge", "kolk"]),
             Seeart::Stausee => self.einmal(&mut |n| { let mut s = String::from("Talsperre "); let t = n.aus(&BACH_A); s.push_str(t.trim_end_matches('n')); s.push_str(n.aus(&["tal", "grund", "bach", "brunn"])); s }),
-            Seeart::Teich => self.zwei(&BACH_A, &["teich", "weiher", "teich"]),
+            Seeart::Teich | Seeart::Weiher | Seeart::Zierbecken => self.zwei(&BACH_A, &["teich", "weiher", "teich"]),
             Seeart::See => if gross { self.zwei(&SEE_A, &["see"]) } else { self.zwei(&SEE_A, &["see", "see", "pfuhl", "teich", "soll"]) },
         }
     }

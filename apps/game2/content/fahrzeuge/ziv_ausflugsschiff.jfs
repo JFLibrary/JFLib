@@ -1,0 +1,107 @@
+// (Landstrich) Ein Ausflugsschiff, 26 m: Hauptdeck mit Salon hinter großen Fenstern, offenes Oberdeck mit Bänken, Reling und Sonnensegel, Steuerhaus, Schornstein, Rettungsringe.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let B = import("ziv_boot.jfs")
+let F = B.form({
+  L: 12.6, kb: 0.9,
+  breit: [[-1.0, 1.75], [-0.85, 2.35], [-0.5, 2.66], [0.3, 2.66], [0.62, 2.20], [0.85, 1.05], [1.0, 0.10]],
+  bord: [[-1.0, 1.25], [0.2, 1.18], [0.6, 1.34], [1.0, 1.82]],
+  kiel: [[-1.0, 0.05], [-0.8, -0.72], [-0.5, -0.94], [0.7, -0.94], [0.92, -0.70], [1.0, -0.30]],
+  bauch: [[-1.0, 0.8, 1.0, 0.45, 0.05], [0.0, 1.0, 1.02, 0.32, 0.0], [0.7, 0.70, 0.95, 0.45, 0.05], [1.0, 0.35, 0.68, 0.58, 0.2]],
+  vorn: [[-0.6, -0.25], [0.0, 0.0], [1.8, 0.40]], hinten: [[-0.2, -0.05], [0.0, 0.0], [1.25, 0.20]],
+})
+let w = "ziv_lack_weiss"
+let D = 0.92
+let OD = 3.22
+let teile = fn(K) {
+  B.haut(K, F, {n: 34, m: 12, glatt: 50})
+  B.spiegel(K, F, {stoff: w, dick: 0.05})
+  for q in [[0.99, 0.14, 0.05], [0.80, 0.10, 0.055]] { B.leiste(K, F, "ziv_schwarz", q[0], q[1], q[2], {}) }
+  B.leiste(K, F, "ziv_holz", 1.0, 0.13, 0.04, {oben: true, vor: -0.04, wichtig: 1.5})
+  B.innen(K, F, {y: D, dick: 0.05, stoff: w, u1: 0.97, n: 24})
+  B.deck(K, F, {u0: -1.0, u1: 0.985, unter: 0.36, wolb: 0.03, stoff: "ziv_planken", n: 24, rand: 0.03})
+  // ---- der Salon
+  let fe = []
+  for i in 0..9 { let z = -8.75 + 1.52 * i; fe.push({z: [z, z + 1.34], y: [1.72, 2.86], r: 0.10, rahmen: "ziv_silber", breit: 0.035}) }
+  T.aufbau(K, {stoff: w, unten: [[2.18, -9.1], [2.18, 5.35], [1.55, 6.55]], oben: [[2.10, -9.1], [2.10, 5.05], [1.45, 6.15]], y0: D, y1: 3.10, dick: 0.05,
+    seite: fe + [{z: [5.62, 6.28], y: [1.72, 2.86], r: 0.10, rahmen: "ziv_silber", breit: 0.035}],
+    vorn: [{x: [-1.30, -0.08], y: [1.72, 2.86], r: 0.10, rahmen: "ziv_silber", breit: 0.035, g: "scheibe v"}, {x: [0.08, 1.30], y: [1.72, 2.86], r: 0.10, rahmen: "ziv_silber", breit: 0.035, g: "scheibe v"}],
+    hinten: [{x: [-1.95, -0.75], y: [1.72, 2.86], r: 0.10, rahmen: "ziv_silber", breit: 0.035}, {x: [0.75, 1.95], y: [1.72, 2.86], r: 0.10, rahmen: "ziv_silber", breit: 0.035}, {x: [-0.52, 0.52], y: [1.20, 2.90], r: 0.06, rahmen: "ziv_blech", breit: 0.05}]})
+  T.kiste(K, "ziv_streifen", 2.166, 1.36, -9.1, 2.195, 1.50, 5.30, {s: true, bis: 3})
+  T.kiste(K, "ziv_teppich", -2.1, D + 0.02, -9.0, 2.1, D + 0.05, 5.3, {bis: 1})
+  // (Tische und Bänke darin)
+  if K.nr < 2 {
+    for i in 0..8 { let z = -8.0 + 1.52 * i; for s in [1.0, -1.0] {
+      T.kiste(K, "ziv_holz", s * 1.05, 1.62, z - 0.32, s * 2.02, 1.66, z + 0.32, {g: "innen"})
+      T.kiste(K, "ziv_sitz", s * 1.00, D + 0.05, z - 0.80, s * 2.05, 1.40, z - 0.42, {g: "innen", f: 0.03})
+      T.kiste(K, "ziv_sitz", s * 1.00, 1.38, z - 0.86, s * 2.05, 1.88, z - 0.74, {g: "innen", f: 0.03})
+      T.kiste(K, "ziv_sitz", s * 1.00, D + 0.05, z + 0.42, s * 2.05, 1.40, z + 0.66, {g: "innen", f: 0.03})
+    } }
+    T.kiste(K, "ziv_holz", -1.5, D + 0.05, 4.9, 1.5, 2.0, 5.4, {g: "innen", f: 0.03})
+  }
+  // ---- Oberdeck: die Decke des Salons, vorn über den Eingang gezogen
+  let od = [[2.42, -10.6], [2.42, 5.2], [1.70, 6.5]]
+  T.dach(K, [vec(p[0], 3.10, p[1]) for p in od], {stoff: w, ueber: 0.03, dick: 0.10, wolb: 0.02})
+  T.kiste(K, "ziv_planken", -2.30, OD - 0.005, -10.5, 2.30, OD + 0.012, 5.0, {bis: 2})
+  for z in [-10.4, -9.75] { T.stab(K, w, [2.25, D, z], [2.25, 3.12, z], 0.04, {s: true, bis: 2}) }
+  let ge = [[2.36, OD, -10.5], [2.36, OD, 2.35]]
+  T.gelaender(K, w, ge, 1.05, {r: 0.021, je: 1.55, holme: [0.28, 0.52, 0.76, 1.0], s: true})
+  T.gelaender(K, w, [[2.36, OD, -10.5], [0.75, OD, -10.55]], 1.05, {r: 0.021, je: 0.9, holme: [0.28, 0.52, 0.76, 1.0], s: true})
+  // Bänke auf dem Oberdeck
+  for i in 0..7 { let z = -8.6 + 1.42 * i; for s in [1.0, -1.0] {
+    for y in [[0.42, 0.0], [0.42, 0.13], [0.42, 0.26]] { T.kiste(K, "ziv_holz", s * 0.42, OD + y[0], z + y[1], s * 2.05, OD + y[0] + 0.03, z + y[1] + 0.105, {bis: K.nr == 0 ? 0 : 0}) }
+    for y in [0.62, 0.77] { T.kiste(K, "ziv_holz", s * 0.42, OD + y, z - 0.075, s * 2.05, OD + y + 0.11, z - 0.045, {rx: -8.0, bis: 0}) }
+    T.kiste(K, "ziv_holz", s * 0.42, OD + 0.42, z, s * 2.05, OD + 0.45, z + 0.38, {bis: 3, von: 1})
+    T.kiste(K, "ziv_holz", s * 0.42, OD + 0.60, z - 0.08, s * 2.05, OD + 0.88, z - 0.05, {bis: 3, von: 1})
+    for x in [0.60, 1.85] { T.platte(K, "ziv_schwarz", [[z + 0.36, OD], [z + 0.32, OD + 0.42], [z - 0.02, OD + 0.42], [z - 0.10, OD + 0.90], [z - 0.14, OD + 0.90], [z - 0.05, OD]], s * x - 0.015, s * x + 0.015, {bis: 1, loch: [[[z + 0.29, OD + 0.05], [z + 0.26, OD + 0.37], [z + 0.03, OD + 0.37], [z + 0.0, OD + 0.05]]]}) }
+  } }
+  // Sonnensegel über dem hinteren Teil
+  let H = import("ziv_haut.jfs")
+  let zelt = H.netz(fn(u, v) { let f = (u + 10.2) / 3.6; let q = f - int(f); return [2.28 * v, 5.42 - 0.16 * v * v - 0.10 * q * (1.0 - q) * 4.0 * (1.0 - v * v), u] }, T.stellen(-10.2, -3.0, [12, 6, 4, 2, 1][K.nr]), T.stellen(-1.0, 1.0, [8, 4, 2, 2, 2][K.nr]), [0, 0, -5], 50)
+  T.zu(K, "ziv_segel", zelt)
+  T.zu(K, "ziv_segel", zelt.flip().move(0, -0.006, 0))
+  for z in [-10.2, -6.6, -3.0] { T.rohr(K, w, [[2.30, OD, z], [2.28, 5.22, z], [0.0, 5.39, z], [-2.28, 5.22, z], [-2.30, OD, z]], 0.026, {rund: 0.10, bis: 2}) }
+  T.rohr(K, w, [[2.29, 5.24, -10.2], [2.29, 5.24, -3.0]], 0.02, {s: true, bis: 2})
+  // ---- das Steuerhaus auf dem Oberdeck
+  let ft = fn(z0, z1) { return {z: [z0, z1], y: [4.02, 4.86], r: 0.06, rahmen: "ziv_schwarz"} }
+  T.aufbau(K, {stoff: w, unten: [[1.35, 2.55], [1.35, 4.35], [0.95, 5.05]], oben: [[1.28, 2.55], [1.28, 4.62], [0.88, 5.36]], y0: OD, y1: 5.12, dick: 0.045, f: 0.01,
+    seite: [ft(3.55, 4.25), {z: [2.72, 3.36], y: [3.32, 4.94], r: 0.05, rahmen: "ziv_blech", klar: true}, {z: [4.46, 4.94], y: [4.02, 4.86], r: 0.06, rahmen: "ziv_schwarz"}],
+    vorn: [{x: [-0.82, -0.05], y: [4.02, 4.90], r: 0.06, rahmen: "ziv_schwarz", g: "scheibe v"}, {x: [0.05, 0.82], y: [4.02, 4.90], r: 0.06, rahmen: "ziv_schwarz", g: "scheibe v"}],
+    hinten: [{x: [-0.95, 0.95], y: [4.10, 4.86], r: 0.06, rahmen: "ziv_schwarz"}], dach: {stoff: w, ueber: 0.22, dick: 0.08, wolb: 0.06}})
+  T.platte(K, "ziv_holz", [[4.75, OD], [4.75, 4.05], [4.62, 4.10], [4.12, 3.92], [4.25, OD]], -0.95, 0.95, {f: 0.02, bis: 1, g: "innen"})
+  T.lenkrad(K, [0.0, 3.98, 4.02], 20.0, 0.30, {art: "alt"})
+  T.uhren(K, [0.0, 4.035, 4.36], 0.36, 0.13, 66.0)
+  T.sitz(K, 0.0, 3.92, 3.25, 0.52, 0.55, 6.0, OD + 0.04, {mat: "ziv_leder", mitte: "ziv_leder"})
+  // Mast mit Lichtern und Radar, Horn, Schornstein, Lüfter
+  T.stab(K, w, [0, 5.24, 3.0], [0, 7.05, 2.80], 0.055, {r2: 0.03, wichtig: 1.6})
+  T.kiste(K, w, -0.55, 6.14, 2.93, 0.55, 6.22, 3.03, {f: 0.02, bis: 2})
+  T.kiste(K, w, -0.62, 5.62, 3.05, 0.62, 5.70, 3.17, {f: 0.03, bis: 2})
+  for y in [6.45, 6.85, 7.06] { T.drehung(K, "ziv_klarglas", [[0.05, 0.0], [0.05, 0.11], [0.0, 0.13]], "y", [0, y, 2.94], {bis: 1}) }
+  T.leuchte(K, "abblend", 0.55, 5.42, 4.35, 0.26, 0.26, {rund: true})
+  for s in [[1.0, "ziv_rot"], [-1.0, "ziv_gruen"]] { T.kiste(K, "ziv_schwarz", s[0] * 1.34, 5.0, 3.95, s[0] * 1.44, 5.26, 4.55, {bis: 1}); T.kiste(K, s[1], s[0] * 1.44, 5.06, 4.10, s[0] * 1.52, 5.20, 4.24, {bis: 1, f: 0.02}) }
+  T.platte(K, "ziv_streifen", [[-1.55, OD], [-0.55, OD], [-0.75, 4.75], [-1.50, 4.75]], -0.42, 0.42, {f: 0.10})
+  T.platte(K, "ziv_schwarz", [[-1.48, 4.74], [-0.78, 4.74], [-0.80, 4.92], [-1.46, 4.92]], -0.34, 0.34, {f: 0.03, bis: 2})
+  T.platte(K, w, [[-1.53, 4.12], [-0.64, 4.12], [-0.67, 4.42], [-1.52, 4.42]], -0.426, 0.426, {f: 0.10, bis: 2})
+  // Treppe zum Oberdeck, Eingang mit Pforte, Vordeck
+  if K.nr < 3 {
+    let n = K.nr == 0 ? 10 : 4
+    for i in 0..n { let t = i / (n * 1.0); T.kiste(K, "ziv_blech", -0.42, D + 0.12 + 2.1 * t, -11.35 + 1.55 * t, 0.42, D + 0.15 + 2.1 * t, -11.12 + 1.55 * t, {bis: 2}) }
+    for x in [-0.45, 0.45] { T.balken(K, w, [x, D + 0.05, -11.40], [x, 3.18, -9.75], 0.04, 0.16, {bis: 2}); T.rohr(K, w, [[x, D, -11.42], [x, D + 0.95, -11.42], [x, 4.25, -10.55]], 0.018, {rund: 0.1, bis: 1}) }
+  }
+  let p = [vec(math.max(F.P(u, 1.0)[0] - 0.06, 0.0), F.s(u), F.P(u, 1.0)[2]) for u in [0.44, 0.58, 0.70, 0.82, 0.92]]
+  for h in [0.38, 0.72] { T.rohr(K, w, [q + vec(0, h, 0) for q in p] + [vec(0, 1.83 + h, 12.80)], h > 0.5 ? 0.020 : 0.013, {s: true, bis: h > 0.5 ? 2 : 1, wichtig: 1.5}) }
+  for q in p { T.stab(K, w, q, q + vec(0, 0.72, 0), 0.018, {s: true, bis: 1}) }
+  for q in [-0.98, -0.88, -0.78] { let a = vec(F.P(q, 1.0)); T.stab(K, w, a + vec(-0.06, 0, 0), a + vec(-0.06, 0.72, 0), 0.018, {s: true, bis: 1}) }
+  for h in [0.38, 0.72] { T.rohr(K, w, [vec(F.P(q, 1.0)) + vec(-0.06, h, 0) for q in [-0.78, -0.88, -0.98]] + [vec(0, 1.25 + h, F.P(-1.0, 1.0)[2] + 0.05)], h > 0.5 ? 0.020 : 0.013, {s: true, bis: h > 0.5 ? 2 : 1}) }
+  B.poller(K, 1.15, 1.02, 9.3, 0.11)
+  B.poller(K, 1.55, 0.92, -10.9, 0.11)
+  T.drehung(K, "ziv_rohstahl", [[0.0, -0.50], [0.16, -0.50], [0.12, -0.38], [0.16, -0.26], [0.16, 0.26], [0.12, 0.38], [0.16, 0.50], [0.0, 0.50]], "x", [0, 1.42, 10.4], {bis: 2})
+  T.kiste(K, "ziv_rohstahl", -0.22, 1.08, 10.2, 0.22, 1.42, 10.6, {f: 0.03, bis: 2})
+  for z in [-6.1, 0.2] { for s in [1.0, -1.0] { B.rettungsring(K, 0.38, fn(m) { return m.rotate_y(90.0 * s).move(s * 2.44, OD + 0.55, z) }) } }
+  for z in [-8.0, -4.0, 0.0, 4.0] { B.fender(K, F, z, 0.33, 0.0, {reifen: true, tief: 0.10}) }
+  T.taurolle(K, [-0.85, 1.12, 8.9], 0.30, 0.04, 4)
+  T.taurolle(K, [1.05, 0.92, -11.4], 0.28, 0.04, 4)
+  // (Lichterkette)
+  if K.nr < 2 { T.rohr(K, "ziv_schwarz", [[0, 2.62, 12.7], [0, 5.0, 8.4], [0, 7.0, 2.8]], 0.008, {wichtig: 9.0}); if K.nr == 0 { for i in 0..16 { let t = (i + 0.5) / 16.0; let a = vec(0, 2.62, 12.7).lerp(vec(0, 5.0, 8.4), t); let b = vec(0, 5.0, 8.4).lerp(vec(0, 7.0, 2.8), t); let q = a.lerp(b, t); T.zu(K, "ziv_klarglas", geom.sphere(0.035, 6, 4).move(q.x, q.y - 0.09, q.z)) } } }
+}
+G.bauen({L: 13.0, B: 2.70, H: 4.6, gross: 9.5, teile: teile, masse: B.masse({l: 13.0, b: 2.70, tief: 0.95, deck: 1.10, dach: 4.60, rad: [[0.0, 3.98, 4.02], 20.0, 0.30], uhr: [0.0, 4.035, 4.36], uw: 66, sitz: [0.0, 3.92, 3.25], auge: [0.0, 4.70, 3.32], aus: [1.1, 2.0], kmh: 18, gruppe: "", module: [["motor", [-0.9, -0.5, -8.5], [0.9, 0.6, -6.0]], ["tank", [-1.6, -0.4, -5.8], [1.6, 0.5, -4.6]]]})}, "Ausflugsschiff")

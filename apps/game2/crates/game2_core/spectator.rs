@@ -522,10 +522,8 @@ impl Spiel {
         if k.drin && rohr.is_none() {
             return None;
         }
-        let h = |x: f64, z: f64| match k.raum {
-            Raum::Land(l) if !auf_karte(x, z) => crate::land_boden::fest(l, x, z),
-            _ => karte.hoehe(x, z),
-        };
+        // (a region: rubble and craters are in it, land_boden/schaden.rs)
+        let h = |x: f64, z: f64| karte.hoehe(x, z);
         let g = rohr.map_or_else(|| h(x, z), |r| r.0);
         // ---- what the land's heights say already: water, a slope, a roof (a bridge over it is asked its body)
         let deck = rohr.is_none().then(|| self.deck(k, x, z)).flatten().filter(|y| *y < k.ort.y + 0.5);
@@ -540,7 +538,8 @@ impl Spiel {
             }
             if let Raum::Land(l) = k.raum
                 && !auf_karte(x, z)
-                && l.0.dach(x as f32, z as f32) > 0.0
+                // (a building whose roof is gone: whether there is room between what is left its bodies say)
+                && karte.land_boden.as_ref().map_or_else(|| l.0.dach(x as f32, z as f32) > 0.0, |b| b.bedacht(x, z))
             {
                 return None;
             }

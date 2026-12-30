@@ -1,0 +1,110 @@
+// (Landstrich) Was unter einem zivilen Wagen und unter seiner Haube sitzt: Bodenblech, Träger, Lenker, Federn, Auspuff, Tank; Motor, Batterie, Kühler.
+let Z = import("zivil_teile.jfs")
+let bau = import("ziv_bau.jfs")
+let dreh = import("ziv_dreh.jfs")
+let kl = import("ziv_klein.jfs")
+let misch = Z.misch
+let spiegeln = bau.spiegeln
+let um_x = dreh.um_x
+let um_z = dreh.um_z
+let koerper = kl.koerper
+
+fn _kiste(x0, y0, z0, x1, y1, z1) { return geom.box(x1 - x0, y1 - y0, z1 - z0).move((x0 + x1) / 2.0, y0, (z0 + z1) / 2.0) }
+fn _rohr(p, r, n = 6) { return geom.sweep(profile.circle(r, n), p, false, 60) }
+
+fn boden(add, W, E) {
+  let F = E.F
+  let g = W.grund
+  let V = W.achsen[1]
+  let H = W.achsen[0]
+  let zv = W.umriss[0][1]
+  let zh = W.umriss[len(W.umriss) - 1][1]
+  let x = W.spur - 0.5 * W.radb - 0.075
+  let xv = bau.kasten_x(W, V) - 0.020
+  // das Blech: zwischen den Rädern schmal, dazwischen breit; an Bug und Heck folgt es der Haut
+  let r = W.bogen + 0.02
+  let bb = F.P(F.sz((V + H) / 2.0), g + 0.02)[0] - 0.02
+  let innen = fn(z) { return F.P(F.sz(z), g + 0.05)[0] - 0.035 }
+  let zug = fn(st) {
+    let q = []
+    for k in st { q.push([vec(-k[1], k[2], k[0]), vec(0, k[2] + 0.004, k[0]), vec(k[1], k[2], k[0])]) }
+    let m = cage.loft(q, false).mesh(0)
+    let c = (q[0][1] + q[1][1]) / 2.0
+    return m.closest([[c.x, c.y, c.z]])[0].normal.y > 0 ? m.flip() : m
+  }
+  let vorn = [[V + r + (zv - 0.06 - V - r) * k / 4.0, 0, g + 0.045] for k in 0..5]
+  let heck = [[zh + 0.06 + (H - r - zh - 0.06) * k / 4.0, 0, g + 0.10] for k in 0..5]
+  // (eine Kabine mit offenem Rahmen dahinter: das Blech endet an ihrer Rückwand)
+  let kurz = zh > H
+  if kurz { bb = F.P(F.sz((V - r + zh) / 2.0), g + 0.02)[0] - 0.02 }
+  for l in (kurz ? [vorn] : [vorn, heck]) { for q in l { q[1] = innen(q[0]) } }
+  let blech = [zug(vorn), zug([[V - r, xv, g + 0.045], [V + r, xv, g + 0.035]])]
+  if kurz { blech.push(zug([[zh + 0.05, bb, g + 0.040], [V - r, bb, g + 0.045]])) } else { blech = blech + [zug([[H + r, bb, g + 0.040], [V - r, bb, g + 0.045]]), zug([[H - r, x, g + 0.115], [H + r, x, g + 0.040]]), zug(heck)] }
+  add(geom.merge(blech), "ziv_unterboden", "karosse")
+  // Längsträger, Schwellerfalz, der Tunnel mit dem Rohr
+  let t = [spiegeln(_kiste(math.min(0.48, xv - 0.01) - 0.08, g - 0.005, H + r + 0.05, math.min(0.48, xv - 0.01), g + 0.05, V - r)), spiegeln(_kiste(bb - 0.050, g - 0.018, kurz ? zh + 0.10 : H + r + 0.10, bb - 0.044, g + 0.02, V - r - 0.10)), _kiste(-math.min(0.52, xv + 0.04), g + 0.005, V - 0.16, math.min(0.52, xv + 0.04), g + 0.055, V - 0.02), _kiste(-x + 0.04, g + 0.050, H - 0.05, x - 0.04, g + 0.120, H + 0.05)]
+  add(geom.merge(t), "ziv_schwarz", "karosse")
+  // Querlenker, Federbeine, Antriebswellen, Schraubenfedern hinten
+  let y = W.rad
+  let xr = W.spur - 0.5 * W.radb - 0.02
+  let feder = fn(x0, y0, y1, z, r0) { return koerper([[vec(x0 + r0 * math.cos_deg(a), y0, z + r0 * math.sin_deg(a)) for a in [60.0 * k for k in 0..6]], [vec(x0 - 0.02 + r0 * math.cos_deg(a), y1, z + r0 * math.sin_deg(a)) for a in [60.0 * k for k in 0..6]]], 60) }
+  let l = []
+  for s in [1] {
+    l.push(koerper([[vec(0.36, g + 0.02, V - 0.18), vec(0.36, g + 0.045, V - 0.18), vec(0.36, g + 0.045, V + 0.05), vec(0.36, g + 0.02, V + 0.05)], [vec(xr, y - 0.115, V - 0.025), vec(xr, y - 0.085, V - 0.025), vec(xr, y - 0.085, V + 0.025), vec(xr, y - 0.115, V + 0.025)]], 30))
+    l.push(koerper([[vec(xr - 0.02, y - 0.06, H - 0.05), vec(xr - 0.02, y + 0.02, H - 0.05), vec(xr - 0.02, y + 0.02, H + 0.05), vec(xr - 0.02, y - 0.06, H + 0.05)], [vec(xr - 0.04, g + 0.055, H + 0.42), vec(xr - 0.04, g + 0.105, H + 0.42), vec(xr - 0.10, g + 0.105, H + 0.42), vec(xr - 0.10, g + 0.055, H + 0.42)]], 30))
+    l.push(feder(xr - 0.045, y - 0.02, y + 0.42, V - 0.01, 0.028))
+    l.push(feder(xr - 0.10, g + 0.09, y + 0.20, H, 0.048))
+    l.push(feder(xr - 0.06, y - 0.06, y + 0.30, H - 0.10, 0.022))
+  }
+  l.push(_rohr([[0.16, y - 0.02, V], [xr, y, V]], 0.016))
+  add(spiegeln(geom.merge(l)), "ziv_stahl", "karosse")
+  // der Auspuff mit seinen Töpfen, der Tank
+  let a = W.get("auspuff", [])
+  let e = len(a) > 0 ? a[0] : [0.45, g + 0.05, zh + 0.15, 0.03]
+  add(geom.merge(_rohr([[0.05, g + 0.03, V - 0.25], [0.0, g + 0.012, V - 0.45], [0.0, g + 0.012, H + 0.55], [e[0] * 0.5, g + 0.03, H + 0.36], [e[0] * 0.45, g + 0.085, H], [e[0] * 0.8, e[1], H - 0.30]], 0.024), um_z([[0.0, 0.18], [0.055, 0.17], [0.055, -0.17], [0.0, -0.18]], 8, 40).scale(1.35, 0.8, 1).move(0, g + 0.012, (V + H) / 2), um_z([[0.0, 0.16], [0.075, 0.14], [0.075, -0.14], [0.0, -0.16]], 8, 40).scale(1.6, 0.85, 1).move(e[0] * 0.8, e[1] + 0.01, math.max(zh + 0.30, e[2] + 0.22))), "ziv_auspuff", "karosse")
+  add(_kiste(-0.50, g + 0.01, H + 0.30, -0.08, g + 0.10, H + 0.78).bevel(0.03, 1), "ziv_schwarz", "karosse")
+}
+
+fn motor(add, W, E) {
+  let F = E.F
+  let I = W.innen
+  let C = E.HB.P
+  let V = W.achsen[1]
+  let zs = I.vorn + 0.03
+  let zk = W.umriss[0][1] - 0.22
+  let zm = V + 0.06
+  let yo = C(0.0, 0.5)[1] - 0.10
+  let g = W.grund
+  let xi = bau.kasten_x(W, V)
+  // die Wanne: Spritzwand, Seiten bis an die Radhäuser, Kühlerträger
+  let o = fn(z) { return F.kante(F.sz(math.min(z, W.umriss[0][1] - 0.35))) - 0.03 }
+  let xk = math.min(xi, F.P(F.sz(zk), g + 0.25)[0] - 0.10)
+  let xo = math.min(xk + 0.02, F.P(F.sz(zk), o(zk))[0] - 0.09)
+  let wa = cage.loft([[vec(-xi - 0.10, o(zs), zs), vec(-xi, o(zs) - 0.12, zs), vec(-xi, g + 0.12, zs), vec(xi, g + 0.12, zs), vec(xi, o(zs) - 0.12, zs), vec(xi + 0.10, o(zs), zs)], [vec(-xo, o(zk) - 0.02, zk), vec(-xk, o(zk) - 0.12, zk), vec(-xk, g + 0.10, zk), vec(xk, g + 0.10, zk), vec(xk, o(zk) - 0.12, zk), vec(xo, o(zk) - 0.02, zk)]], false).mesh(0)
+  add(wa.closest([[0, g + 0.11, V]])[0].normal.y < 0 ? wa.flip() : wa, "ziv_unterboden", "karosse")
+  let b = W.get("motor_b", 0.30)
+  add(geom.merge(_kiste(-b, g + 0.10, zm - 0.20, b, yo - 0.10, zm + 0.16), _kiste(b, g + 0.12, zm - 0.14, math.min(b + 0.20, xi - 0.01), yo - 0.22, zm + 0.12)), "ziv_motor", "motor")
+  add(_kiste(-b + 0.02, yo - 0.10, zm - 0.19, b - 0.04, yo - 0.015, zm + 0.13).bevel(0.02, 1), "ziv_schwarz", "motor")
+  add(geom.merge(_kiste(xi - 0.22, yo - 0.24, zs + 0.08, xi - 0.02, yo - 0.05, zs + 0.32), _kiste(-xi + 0.02, yo - 0.20, zs + 0.10, -xi + 0.20, yo - 0.02, zs + 0.40).bevel(0.02, 1)), "ziv_schwarz", "motor")
+  add(geom.merge(_kiste(-xi + 0.04, yo - 0.16, zk - 0.24, -xi + 0.16, yo - 0.04, zk - 0.12).bevel(0.02, 1), _kiste(xi - 0.17, yo - 0.18, zk - 0.26, xi - 0.05, yo - 0.05, zk - 0.12).bevel(0.02, 1)), "ziv_behaelter", "motor")
+  add(_kiste(-0.36, g + 0.16, zk, 0.36, math.min(yo - 0.03, C(0.0, 0.95)[1] - 0.05), zk + 0.045), "ziv_kuehler", "motor")
+  add(geom.merge(_rohr([[0.24, yo - 0.10, zk], [0.22, yo - 0.08, zk - 0.10], [0.10, yo - 0.12, zm + 0.14]], 0.020), _rohr([[-0.10, yo - 0.03, zm - 0.18], [-0.24, yo - 0.06, zm - 0.26], [-xi + 0.12, yo - 0.05, zs + 0.38]], 0.028)), "ziv_gummi", "motor")
+}
+
+/// ausgebrannt: die Träger der Stoßfänger, wo der Kunststoff weg ist
+fn traeger(add, W, E) {
+  let F = E.F
+  let l = []
+  // (hinter einer Kabine mit offenem Rahmen steckt keiner)
+  for h in (W.umriss[len(W.umriss) - 1][1] > W.achsen[0] ? [false] : [false, true]) {
+    let y = h ? 0.50 : 0.48
+    let s1 = 0.62 * W.B
+    let p = []
+    for k in 0..7 { let u = -1.0 + k / 3.0; let q = F.P(h ? F.l - math.abs(u) * s1 : math.abs(u) * s1, y); p.push(vec(u < 0 ? -q[0] : q[0], y, q[2] + (h ? 0.075 : -0.085))) }
+    l.push(cage.loft([[q + vec(0, -0.05, -0.018), q + vec(0, 0.05, -0.018), q + vec(0, 0.05, 0.018), q + vec(0, -0.05, 0.018)] for q in p], true, "ngon", "ngon").mesh(0).smooth(30))
+    for x in [-0.42, 0.42] { l.push(_kiste(x - 0.035, y - 0.045, h ? p[3].z : W.achsen[1] + 0.35, x + 0.035, y + 0.045, h ? W.achsen[0] - 0.25 : p[3].z)) }
+  }
+  add(geom.merge(l), "ziv_stahl", "karosse")
+}
+
+fn alle(add, W, E) { boden(add, W, E); if W.get("motorraum", true) { motor(add, W, E) } }

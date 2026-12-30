@@ -1,0 +1,147 @@
+// (Landstrich) Ein Mähdrescher: vorn das Schneidwerk mit Haspel und Einzugsschnecke, darüber die Kabine, Korntank, Motor, Strohhaube, das Abtankrohr angelegt links.
+// Gelenke: "schneidwerk" hebt, "haspel" dreht, "rohr" schwenkt aus.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+let A = import("ziv_acker.jfs")
+
+let AV = 1.30
+let AH = -2.34
+let BM = 1.98      // halbe Breite des Schneidwerks
+
+let KABINE = {b: 0.84, z0: 0.60, z1: 2.10, y0: 2.00, y1: 3.62, front: -0.10, bruestung: 0.20, tief: false, unten: 0.06, sitz: [2.62, 1.12], lenkrad: [2.78, 1.62, 32.0], tuer: "l", spiegel: [1.0, -1.0], holm: 0.86}
+let teile = fn(K) {
+  A.rad(K, "v", 1.16, AV, 0.86, 0.60, {stollen: 21, felge: 0.50, farbe: "ziv_lack_grau"})
+  A.rad(K, "h", 1.10, AH, 0.54, 0.38, {stollen: 16, felge: 0.52, farbe: "ziv_lack_grau"})
+  T.balken(K, "ziv_dunkel", [-0.92, 0.86, AV], [0.92, 0.86, AV], 0.24, 0.26, {bis: 2, f: 0.02})
+  T.balken(K, "ziv_dunkel", [-0.94, 0.60, AH], [0.94, 0.60, AH], 0.15, 0.17, {bis: 2, f: 0.01})
+  // ---- der Leib: Dreschwerk, hinten die Strohhaube; die Seiten als Klappen mit Fugen
+  let x = 1.18
+  let leib = [[1.22, 1.06], [1.22, 1.96], [0.86, 2.60], [-3.10, 2.62], [-3.72, 2.44], [-4.02, 1.98], [-3.94, 1.24], [-3.40, 1.06], [-2.10, 1.18], [-0.80, 0.86], [0.70, 0.84]]
+  T.platte(K, "ziv_dunkel", leib, -x + 0.05, x - 0.05, {bis: 3, wichtig: 2.0})
+  let klappen = [
+    [[0.62, 1.52], [0.62, 2.50], [-0.86, 2.52], [-0.86, 1.06], [0.10, 1.02]],
+    [[-0.92, 1.05], [-0.92, 2.52], [-2.42, 2.53], [-2.42, 1.28], [-2.10, 1.22]],
+    [[-2.48, 1.24], [-2.48, 2.53], [-3.06, 2.55], [-3.66, 2.38], [-3.95, 1.96], [-3.88, 1.28], [-3.40, 1.11], [-2.90, 1.18]],
+  ]
+  for k in klappen {
+    T.platte(K, "ziv_lack", k, x - 0.04, x + 0.035, {s: true, f: 0.022, wichtig: 2.0})
+  }
+  if K.nr < 2 {
+    T.kiste(K, "ziv_schwarz", x + 0.034, 2.07, -3.52, x + 0.0375, 2.13, 0.60, {s: true, bis: 1})
+    T.lamellen(K, x + 0.036, -2.26, 1.46, -1.20, 1.92, 7)
+    if K.nr == 0 { for z in [-0.12, -1.66, -3.10] { T.kiste(K, "ziv_schwarz", x + 0.034, 1.40, z - 0.07, x + 0.050, 1.45, z + 0.07, {s: true, f: 0.006}) }; for z in [0.36, -0.60, -1.16, -2.20] { T.kiste(K, "ziv_schwarz", x + 0.030, 2.50, z - 0.06, x + 0.046, 2.55, z + 0.06, {s: true, f: 0.004}) } }
+  }
+  // die Strohhaube hinten in Wagenfarbe
+  T.platte(K, "ziv_lack", [[-3.10, 2.645], [-3.73, 2.465], [-4.045, 1.985], [-4.02, 1.62], [-3.99, 1.62], [-4.00, 1.97], [-3.70, 2.43], [-3.10, 2.60]], -0.79, 0.79, {bis: 3, wichtig: 2.0, glatt: 20})
+  // Riementrieb rechts: Scheiben und Riemen hinter einem Gitter
+  if K.nr < 2 {
+    for q in [[0.92, 1.30, 0.30], [0.30, 1.28, 0.20]] { T.drehung(K, "ziv_dunkel", [[0.0, -0.05], [q[2], -0.05], [q[2], 0.05], [q[2] * 0.8, 0.03], [0.0, 0.03]], "x", [-x - 0.02, q[1], q[0]], {bis: 1}) }
+    for y in [1.60, 1.08] { T.balken(K, "ziv_schwarz", [-x - 0.03, y, 0.92], [-x - 0.03, y < 1.3 ? 1.10 : 1.47, 0.30], 0.03, 0.012, {bis: 0}) }
+  }
+  // ---- der Korntank oben, sein Aufsatz, Klappen
+  T.koerper(K, "ziv_lack", [[[-1.10, 2.58, -1.72], [1.10, 2.58, -1.72], [1.10, 2.58, 0.52], [-1.10, 2.58, 0.52]], [[-1.10, 3.06, -1.72], [1.10, 3.06, -1.72], [1.10, 3.06, 0.52], [-1.10, 3.06, 0.52]]], {glatt: 20, wichtig: 1.8})
+  T.wand4(K, "ziv_schwarz", [1.10, 3.06, 0.52], [1.10, 3.06, -1.72], [1.32, 3.42, -1.90], [1.32, 3.42, 0.62], [], {dick: 0.02, s: true})
+  T.wand4(K, "ziv_schwarz", [-1.10, 3.06, 0.52], [1.10, 3.06, 0.52], [1.32, 3.42, 0.62], [-1.32, 3.42, 0.62], [], {dick: 0.02})
+  T.wand4(K, "ziv_schwarz", [1.10, 3.06, -1.72], [-1.10, 3.06, -1.72], [-1.32, 3.42, -1.90], [1.32, 3.42, -1.90], [], {dick: 0.02})
+  // (darin Korn, ein Kegel)
+  if K.nr < 3 { let n = K.nr == 0 ? 8 : 4; T.zu(K, "ziv_stroh", T.gitter(fn(u, v) { return [u * 1.16, 3.14 + 0.24 * math.max(0.0, 1.0 - math.hypot(u, v)), -0.62 + v * 1.16] }, T.stellen(-1.0, 1.0, n), T.stellen(-1.0, 1.0, n), [0, 0, 0], 40)) }
+  // ---- Motor hinten oben: Haube, Kühlersieb rechts, Auspuff, Luftfilter, Geländer
+  N.haube(K, {x0: -1.10, x1: 1.10, y0: 2.58, y1: 3.12, z0: -3.24, z1: -1.80, r: 0.12, hinten: 1.6, vorn: 0.2, fugen: [-2.5], gitter: [{y: [2.68, 2.98], z: [-2.98, -2.60], n: 5}]})
+  if K.nr < 3 {
+    T.drehung(K, "ziv_schwarz", [[0.0, 0.0], [0.36, 0.0], [0.36, 0.05], [0.30, 0.09], [0.0, 0.11]], "x", [-1.20, 2.84, -2.40], {bis: 2, s: false})
+    if K.nr == 0 { for r in [0.12, 0.22, 0.32] { T.zu(K, "ziv_blech", geom.torus(r, 0.008, 22, 4).rotate_z(90).move(-1.215, 2.84, -2.40)) } }
+  }
+  T.drehung(K, "ziv_auspuff", [[0.065, 0.0], [0.065, 0.46], [0.052, 0.46], [0.052, 0.20], [0.0, 0.20]], "y", [0.62, 3.10, -2.66], {bis: 2, wichtig: 1.5})
+  T.drehung(K, "ziv_schwarz", [[0.0, 0.0], [0.13, 0.0], [0.13, 0.22], [0.16, 0.24], [0.16, 0.28], [0.0, 0.33]], "y", [-0.52, 3.10, -2.10], {bis: 2})
+  T.gelaender(K, "ziv_schwarz", [[1.12, 2.62, -1.80], [1.12, 2.62, -3.26], [-1.12, 2.62, -3.26]], 0.78, {holme: [0.5, 1.0], je: 0.75, r: 0.014, bis: 1})
+  // ---- die Kabine vor dem Tank, breite Scheibe; Plattform mit Leiter links
+  T.kiste(K, "ziv_dunkel", -1.24, 1.92, 0.56, 1.24, 2.00, 2.02, {f: 0.02, bis: 2})
+  N.versetzt(K, fn(m) { return m }, fn() { N.kabine(K, KABINE) })
+  T.wangen(K, "ziv_lack", [0.0, 0.78, 0.90], fn(q) { let e = q > 0.8 ? 0.06 : 0.0; return [[0.56, 3.66], [0.56, 3.78 - e], [2.20, 3.80 - e], [2.36 - e, 3.72], [2.34 - e, 3.65]] }, {glatt: 40, wichtig: 1.5})
+  for s in [0.24, 0.52] { T.leuchte(K, "abblend", s, 3.715, 2.355, 0.16, 0.07, {s: true, vorn: true}) }
+  for i in 0..5 { N.tritt(K, 1.62 - 0.02 * i, 0.52 + 0.33 * i, 1.94 + 0.02 * i, 0.40, {tief: 0.16}) }
+  for z in [1.74, 2.16] { T.balken(K, "ziv_schwarz", [1.58, 0.50, z], [1.50, 2.00, z + 0.06], 0.020, 0.045, {bis: 1}); T.rohr(K, "ziv_schwarz", [[1.50, 1.90, z + 0.06], [1.48, 2.90, z + 0.06], [1.24, 3.02, z]], 0.016, {rund: 0.08, bis: 1}) }
+  T.kiste(K, "ziv_dunkel", 1.20, 1.93, 0.90, 1.56, 1.98, 2.20, {bis: 1})
+  // ---- das Abtankrohr: angelegt links am Tank entlang
+  K["gruppe"] = "gelenk rohr"
+  T.rohr(K, "ziv_lack", [[1.34, 2.36, 0.36], [1.36, 3.02, 0.30], [1.36, 3.14, -0.06], [1.36, 3.10, -4.10]], 0.155, {rund: 0.22, bis: 3, wichtig: 2.0})
+  T.drehung(K, "ziv_schwarz", [[0.155, -0.34], [0.175, -0.34], [0.165, 0.02], [0.155, 0.02]], "z", [1.36, 3.10, -4.12], {bis: 2})
+  T.drehung(K, "ziv_dunkel", [[0.0, 0.0], [0.21, 0.0], [0.21, 0.06], [0.0, 0.06]], "y", [1.34, 2.34, 0.36], {bis: 1})
+  K["gruppe"] = "karosse"
+  T.balken(K, "ziv_dunkel", [1.10, 2.74, -3.10], [1.36, 2.92, -3.10], 0.07, 0.06, {bis: 1})
+  // ---- hinten: Häcksler mit Verteilblechen, Leuchten, Warntafeln, Kennzeichen
+  T.kiste(K, "ziv_dunkel", -0.80, 0.98, -4.00, 0.80, 1.36, -3.46, {f: 0.02, bis: 2, rx: -14.0})
+  if K.nr < 2 { for i in 0..9 { T.kiste(K, "ziv_blech", -0.72 + 0.18 * i - 0.005, 0.90, -4.28, -0.72 + 0.18 * i + 0.005, 1.06, -3.90, {bis: 0, ry: 3.0 * (i - 4)}) }; T.kiste(K, "ziv_blech", -0.82, 1.06, -4.30, 0.82, 1.075, -3.90, {bis: 1}) }
+  for s in [1.0, -1.0] { T.warnstreifen(K, s * 1.00 - 0.20, s * 1.00 + 0.20, 1.60, 2.00, -4.03, {vorn: false}); T.balken(K, "ziv_dunkel", [s * 1.0, 1.60, -3.98], [s * 1.0, 1.36, -3.92], 0.04, 0.04, {bis: 1}) }
+  T.heckleuchten(K, 1.18, 1.50, -4.035, 0.34, 0.10)
+  T.kennzeichen(K, 0.0, 1.70, -4.03)
+  if K.nr == 0 { for q in [0.26, 0.54] { T.rohr(K, "ziv_schwarz", [[q, 1.40, -4.10], [q, 1.98, -4.13], [q, 2.52, -3.79], [q, 2.70, -3.40]], 0.014, {rund: 0.1}) }; for i in 0..3 { T.stab(K, "ziv_schwarz", [0.26, 1.46 + 0.22 * i, -4.103 - 0.011 * i], [0.54, 1.46 + 0.22 * i, -4.103 - 0.011 * i], 0.012) }; for i in 0..3 { T.stab(K, "ziv_schwarz", [0.26, 2.06 + 0.17 * i, -4.08 + 0.107 * i], [0.54, 2.06 + 0.17 * i, -4.08 + 0.107 * i], 0.012) } }
+
+  // ==== das Schneidwerk: Schrägförderer, Mulde, Schnecke, Messerbalken, Halmteiler
+  K["gruppe"] = "gelenk schneidwerk"
+  T.platte(K, "ziv_lack", [[1.10, 1.10], [1.10, 1.66], [1.40, 1.74], [2.72, 1.02], [2.72, 0.34], [2.48, 0.32]], -0.66, 0.66, {f: 0.02, bis: 3, wichtig: 1.6})
+  T.zylinder(K, [0.52, 0.80, 1.36], [0.52, 0.56, 2.44], 0.050, {s: true, bis: 1, g: "karosse", teil: 0.7})
+  let wanne = [[2.70, 1.16], [2.74, 1.16], [2.80, 0.46], [2.98, 0.24], [3.30, 0.17], [3.86, 0.14], [3.86, 0.115], [3.28, 0.13], [2.92, 0.19], [2.72, 0.42]]
+  T.platte(K, "ziv_lack", wanne, -BM, BM, {glatt: 50, wichtig: 2.0})
+  for y in [1.17, 0.60] { T.balken(K, "ziv_lack", [-BM, y, 2.70], [BM, y, 2.70], 0.08, 0.08, {bis: 2, wichtig: 1.5}) }
+  let seite = [[2.66, 0.12], [2.66, 1.20], [2.90, 1.20], [3.40, 0.80], [3.92, 0.52], [4.06, 0.10]]
+  T.platte(K, "ziv_lack", seite, BM - 0.012, BM + 0.022, {s: true, f: 0.004, wichtig: 2.0})
+  // die Halmteiler: spitz zulaufende Hauben
+  let hr = fn(z, b, y0, y1) { return [[BM + 0.03 - b, y0, z], [BM + 0.03 + b, y0, z], [BM + 0.03 + 0.7 * b, y1, z], [BM + 0.03 - 0.7 * b, y1, z]] }
+  T.koerper(K, "ziv_lack_silber", [hr(3.30, 0.07, 0.10, 0.66), hr(3.90, 0.075, 0.08, 0.52), hr(4.36, 0.045, 0.07, 0.24), hr(4.58, 0.010, 0.09, 0.12)], {s: true, glatt: 40, bis: 3, wichtig: 1.8})
+  // die Schnecke: Rohr mit zwei gegenläufigen Wendeln, Finger in der Mitte
+  T.stab(K, "ziv_lack_grau", [-BM + 0.04, 0.50, 3.14], [BM - 0.04, 0.50, 3.14], K.nr > 1 ? 0.22 : 0.15, {bis: 3, wichtig: 1.5})
+  if K.nr < 2 {
+    let n = K.nr == 0 ? 12 : 6
+    let wendel = fn(x0, x1, v) {
+      let um = math.abs(x1 - x0) / 0.46
+      let zahl = int(um * n)
+      let P = fn(u, w) { let a = 360.0 * um * u * v; let r = 0.145 + 0.125 * w; return [x0 + (x1 - x0) * u, 0.50 + r * math.sin_deg(a), 3.14 + r * math.cos_deg(a)] }
+      let g = T.gitter(P, T.stellen(0.0, 1.0, zahl), [0.0, 1.0], [0.0, 0.50, 3.14], 40)
+      T.zu(K, "ziv_blech", g)
+      T.zu(K, "ziv_blech", g.flip())
+    }
+    wendel(0.34, BM - 0.05, 1.0)
+    wendel(-0.34, -BM + 0.05, 1.0)
+    if K.nr == 0 { for i in 0..14 { let a = 77.0 * i; let q = -0.30 + 0.60 * i / 13.0; T.stab(K, "ziv_stahl", [q, 0.50, 3.14], [q, 0.50 + 0.27 * math.sin_deg(a), 3.14 + 0.27 * math.cos_deg(a)], 0.007) } }
+  }
+  // Messerbalken: Finger, darin die Klingen
+  if K.nr == 0 {
+    let f = []
+    let m = []
+    let zahl = 52
+    for i in 0..zahl { let q = -BM + 0.04 + (2.0 * BM - 0.08) * i / (zahl - 1.0); f.push(geom.box(0.018, 0.020, 0.13).move(q, 0.115, 3.93)); if i < zahl - 1 { m.push(geom.box(0.052, 0.005, 0.06).move(q + 0.037, 0.128, 3.90)) } }
+    T.zu(K, "ziv_stahl", geom.merge(f))
+    T.zu(K, "ziv_blech", geom.merge(m))
+  } else { T.kiste(K, "ziv_stahl", -BM + 0.04, 0.115, 3.86, BM - 0.04, 0.135, 3.98, {bis: 2}) }
+  // ---- die Haspel: Arme, sechs Zinkenträger, Speichensterne
+  for s in [1.0, -1.0] { T.balken(K, "ziv_lack", [s * (BM + 0.06), 1.16, 2.78], [s * (BM + 0.06), 1.06, 3.74], 0.06, 0.09, {bis: 3, wichtig: 1.5}); T.zylinder(K, [s * (BM + 0.06), 0.66, 2.80], [s * (BM + 0.06), 1.06, 3.30], 0.026, {bis: 1}) }
+  K["gruppe"] = "gelenk haspel"
+  let H = [0.0, 1.06, 3.68]
+  let R = 0.52
+  T.stab(K, "ziv_lack_silber", [-BM + 0.05, H[1], H[2]], [BM - 0.05, H[1], H[2]], 0.055, {bis: 3, wichtig: 2.0})
+  for k in 0..6 {
+    let a = 60.0 * k + 12.0
+    let y = H[1] + R * math.sin_deg(a)
+    let z = H[2] + R * math.cos_deg(a)
+    T.stab(K, "ziv_lack_silber", [-BM + 0.06, y, z], [BM - 0.06, y, z], 0.022, {bis: 3, wichtig: 4.0})
+    if K.nr < 2 { for x in [-BM + 0.08, -0.66, 0.66, BM - 0.08] { T.balken(K, "ziv_lack_silber", [x, H[1], H[2]], [x, y, z], 0.012, 0.045, {bis: 1}); if K.nr == 0 { let b = a + 60.0; T.balken(K, "ziv_lack_silber", [x, y, z], [x, H[1] + R * math.sin_deg(b), H[2] + R * math.cos_deg(b)], 0.010, 0.030, {}) } } }
+    if K.nr == 0 { let n = 25; T.zu(K, "ziv_schwarz", geom.merge([geom.box(0.010, 0.24, 0.010).move(-BM + 0.12 + (2.0 * BM - 0.24) * i / (n - 1.0), -0.24, 0).rotate_x(-14.0).move(0, y, z) for i in 0..n])) } else { if K.nr == 1 { T.kiste(K, "ziv_schwarz", -BM + 0.10, y - 0.22, z - 0.004, BM - 0.10, y, z + 0.004, {bis: -1}) } }
+  }
+  K["gruppe"] = "karosse"
+}
+let M = {
+  antrieb: "rad", achsen: [AV, AH], rad: 0.86, spuren: [1.16, 1.10], reifen: 0.60, lenken: [0.0, -1.0], einschlag: 45, angetrieben: [1, 0], dach: 3.80, kmh: 25,
+  gelenke: N.tueren(KABINE, 0.0, 0.0) + [["schneidwerk", [0.0, 1.44, 1.20], [1, 0, 0], "dreh", -22, 0, 0, 8, "arm"], ["haspel", [0.0, 1.06, 3.68], [1, 0, 0], "dreh", -720, 720, 0, 180, "trommel"], ["rohr", [1.34, 2.40, 0.36], [0, 1, 0], "dreh", 0, 95, 0, 12, "rohr"]],
+  insassen: [[0.0, 2.62, 1.12, 0]], auge: [0.0, 3.28, 1.16], ausstieg: [[2.05, 0, 1.95, 90], [-2.1, 0, 0.0, -90]],
+  lenkrad: [[0.0, 2.78, 1.62], 32.0, 0.19, 16], uhren: [[0.07, 2.825, 1.765], [-0.07, 2.825, 1.765], 60],
+  lichter: {abblend: [[0.52, 3.715, 2.38]], schluss: [[1.13, 1.50, -4.06]], blink: [[1.04, 1.50, -4.06]], brems: [[0.95, 1.50, -4.06]], rueckfahr: [[0.87, 1.50, -4.06]]},
+  wanne: [[0.0, 1.76, -1.36], [1.20, 0.90, 2.62]], haus: [[0.0, 2.84, 1.35], [0.84, 0.84, 0.75]],
+  koerper: [
+    [-1.18, 1.18, [[-3.94, 1.06], [-4.02, 1.98], [-3.10, 2.62], [1.22, 2.62], [1.22, 1.06]], ["Strohhaube", "Haube", "Tank", "Stirnwand", "Rahmen"], [1.5, 2, 2, 3, 8], 1.5, "Seitenklappe"],
+    [-0.84, 0.84, [[0.60, 2.00], [0.60, 3.76], [2.20, 3.76], [2.10, 2.00]], ["Rückwand", "Dach", "Scheibe", "Boden"], [2, 2, 0.1, 4], 0.1, "Kabine"],
+  ],
+  module: [["motor", [-0.60, 2.60, -3.10], [0.60, 3.06, -2.00]], ["tank", [-1.05, 1.90, -3.40], [-0.40, 2.45, -2.60]]],
+}
+G.bauen({L: 4.30, B: 2.05, H: 3.82, felge: 0.42, gross: 4.0, teile: teile, masse: M}, "Mähdrescher")

@@ -1,0 +1,9 @@
+// (Landstrich) Frachtkahn: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -2.55, bis: 2.55, punkte: [[-19.2, -0.44], [-19.2, 1.0], [19.2, 1.0], [11.52, -1.1]],
+   platten: ["Heck", "Deck", "Bug", "Boden"], dicke: [6, 5, 8, 8], seite: 3, seitenname: "Bordwand"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-1.0, -0.6, -17.4], hi: [1.0, 0.7, -15.2]},
+  {name: "tank", gruppe: "wanne", lo: [-1.8, -0.5, -12.4], hi: [1.8, 0.6, -11.0]},
+]

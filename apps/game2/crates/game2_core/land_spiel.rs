@@ -2,6 +2,9 @@
 //
 //   land_tick     before anybody moves: the tiles round the player, the vehicles, their loads, what falls, what flies low; for an aircraft over
 //                 land without a body how high that is (Panzer::unten)
+//   gaeste        ... and who could go into a building: the player on foot, whatever drives
+//   haustuer      E at a building's door
+//   schutt_faellt   what came down of buildings in this tick: a blow for what it meets, noise; vehicles whose ground moved wake
 //   umkehren      the region has no wall one runs into: some km behind the barracks, some hundred metres before the northern and the southern edge whatever
 //                 drives gets slower the farther out it goes, until it stands; the player is told to turn round
 //
@@ -12,11 +15,14 @@
 use alloc::vec::Vec;
 
 use physics::math::sqrt;
-use physics::Vec3;
+use physics::{Simulation, Vec3};
 
-use crate::land_boden::{auf_karte, fest, hindernis, Bedarf};
+use crate::betreten::Gast;
+use crate::gefecht::Gefecht;
 use crate::ladung::Halt;
-use crate::spiel::{Modus, Spiel};
+use crate::land_boden::{auf_karte, fest, Bedarf, LandBoden};
+use crate::spiel::{Hinweis, Modus, Spiel};
+use crate::umfeld::{Laut, LautArt};
 
 /// an aircraft lower than this over the ground needs it solid, slower than this (m, m/s)
 const TIEF: f64 = 70.0;
@@ -35,7 +41,70 @@ pub fn draussen(p: Vec3) -> (f64, [f64; 2]) {
     [(k(p.x - x0, HALT[0]), [-1.0, 0.0]), (k(x1 - p.x, HALT[0]), [1.0, 0.0]), (k(p.z - z0, HALT[1]), [0.0, -1.0]), (k(z1 - p.z, HALT[1]), [0.0, 1.0])].into_iter().fold((0.0, [0.0; 2]), |a, b| if b.0 > a.0 { b } else { a })
 }
 
+/// rubble that came down, ground that moved: `b` says where
+pub(crate) fn schutt_faellt(sim: &mut Simulation, b: &mut LandBoden, g: &mut Gefecht, autos: &mut crate::autos::Autos, laute: &mut Vec<Laut>) {
+    let mut laut: Option<(f64, Vec3)> = None;
+    for s in b.gelandet() {
+        if s.menge > 0.12 && b.verschuettet(sim, s.ort) {
+            // (so small a blow sets none on fire)
+            autos.beschuss(sim, Some(&mut *b), s.ort, Vec3::new(0.0, -1.0, 0.0), 0.0, 0.2, laute);
+        }
+        let wucht = (1_600.0 * s.menge * s.tempo) as f64;
+        if laut.is_none_or(|l| wucht > l.0) {
+            laut = Some((wucht, s.ort));
+        }
+        for p in g.panzer.iter_mut().filter(|p| p.fracht.is_none()) {
+            let l = p.lage(sim);
+            let q = l.inverse_transform_point(s.ort) - p.bau.mitte;
+            if q.x.abs() < p.bau.halb.x + 0.4 && q.z.abs() < p.bau.halb.z + 0.4 && q.y.abs() < p.bau.halb.y + 3.0 {
+                // (it presses it onto its springs; no more than that)
+                sim.wake(p.koerper);
+                sim.apply_impulse(p.koerper, Vec3::new(0.0, -wucht.min(0.6 * p.bau.w.masse), 0.0), Vec3::new(s.ort.x, l.pos.y, s.ort.z));
+                p.ruhig = 0;
+            }
+        }
+    }
+    // (one noise a tick, the loudest: a house has hundreds of pieces)
+    if let Some((_, ort)) = laut.filter(|l| l.0 > 1_500.0) {
+        laute.push(Laut { art: LautArt::Aufschlag, ort });
+    }
+    let orte = b.geweckt();
+    if orte.is_empty() {
+        return;
+    }
+    for p in g.panzer.iter_mut().filter(|p| p.ruhig > 0) {
+        let m = p.lage(sim).pos;
+        let weit = p.bau.halb.z.max(p.bau.halb.x);
+        if orte.iter().any(|(o, r)| { let (x, z, r) = (o.x - m.x, o.z - m.z, r + weit); x * x + z * z < r * r }) {
+            p.ruhig = 0;
+            sim.wake(p.koerper);
+        }
+    }
+}
+
 impl Spiel {
+    /// who could go into a building in this tick
+    fn gaeste(&self, v: &mut Vec<Gast>) {
+        v.clear();
+        if self.modus == Modus::ZuFuss && self.schirm.is_none() {
+            v.push(Gast { ort: self.figur.position, v: self.figur.velocity, halb: [0.28, 0.28], zu_fuss: true });
+        }
+        for p in self.gefecht.iter().flat_map(|g| &g.panzer).filter(|p| p.flug.is_none() && p.fracht.is_none()) {
+            let l = p.lage(&self.sim);
+            v.push(Gast { ort: l.pos, v: self.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0), halb: [p.bau.halb.x, p.bau.halb.z], zu_fuss: false });
+        }
+    }
+
+    /// (on foot) a building's door before him; `benutzen`: he opens or shuts it
+    pub(crate) fn haustuer(&mut self, benutzen: bool) -> Option<Hinweis> {
+        let kopf = self.figur.position + Vec3::new(0.0, self.kopf(), 0.0);
+        let blick = self.ansicht().forward;
+        let b = self.karte.as_mut()?.land_boden.as_mut()?;
+        let (text, anker) = b.haustuer(&self.sim, kopf, blick, benutzen)?;
+        self.laute.append(&mut b.betreten.laute);
+        Some(Hinweis { text: text.into(), anker })
+    }
+
     /// (each tick) who drives out of the region: no faster than what is left of the way
     pub(crate) fn umkehren(&mut self) {
         if self.karte.as_ref().is_none_or(|k| k.gelaende.land.is_none()) {
@@ -70,13 +139,16 @@ impl Spiel {
         let Some(k) = self.karte.as_mut() else { return };
         let Some(mut b) = k.land_boden.take() else { return };
         let land = b.land;
+        if let Some(g) = self.gefecht.as_mut() {
+            g.reste = None;
+        }
         let mut v: Vec<Bedarf> = Vec::new();
         // (`halb`: half its length; `fliegt`: it can do without below it as long as it is high)
         let mut dazu = |ort: Vec3, tempo: Vec3, halb: f64, fliegt: bool| {
             if auf_karte(ort.x - halb - 80.0, ort.z - halb - 80.0) && auf_karte(ort.x + halb + 80.0, ort.z + halb + 80.0) && sqrt(tempo.x * tempo.x + tempo.z * tempo.z) < 30.0 {
                 return;
             }
-            let hoch = if fliegt { ort.y - fest(land, ort.x, ort.z) } else { 0.0 };
+            let hoch = if fliegt { ort.y - b.hoehe(ort.x, ort.z).max(fest(land, ort.x, ort.z)) } else { 0.0 };
             if fliegt && hoch > FAELLT {
                 return;
             }
@@ -110,7 +182,7 @@ impl Spiel {
                         let schnell = tempo.length();
                         // (down on its wheels, or broken: whatever its speed)
                         let unten = p.zerstoert() || p.schaden.struktur <= 0.0 || f.jet.as_ref().is_some_and(|j| j.boden) || !f.luft;
-                        let hoch = l.pos.y - fest(land, l.pos.x, l.pos.z);
+                        let hoch = l.pos.y - b.hoehe(l.pos.x, l.pos.z).max(fest(land, l.pos.x, l.pos.z));
                         if unten || hoch < TIEF && schnell < LANGSAM {
                             let span = f.jet.as_ref().map_or(0.0, |_| p.bau.luft.as_ref().and_then(|b| b.jet.as_ref()).map_or(6.0, |j| j.spitze.x.abs()));
                             dazu(l.pos, tempo, halb.max(span), !unten || hoch > 25.0);
@@ -140,13 +212,19 @@ impl Spiel {
                 }
             }
         }
+        self.gaeste(&mut b.betreten.gaeste);
         b.tick(&mut self.sim, &v);
+        self.laute.append(&mut b.betreten.laute);
         // ---- who is over land without a body
         if let Some(g) = self.gefecht.as_mut() {
             for p in g.panzer.iter_mut().filter(|p| p.flug.is_some()) {
                 let o = p.lage(&self.sim).pos;
-                p.unten = (!b.da(o.x, o.z, 0.8 * p.bau.halb.z)).then(|| hindernis(land, o.x, o.z));
+                p.unten = (!b.da(o.x, o.z, 0.8 * p.bau.halb.z)).then(|| b.hindernis(o.x, o.z));
+                p.mulde = if auf_karte(o.x, o.z) { 0.0 } else { fest(b.land, o.x, o.z) - b.hoehe(o.x, o.z) };
             }
+        }
+        if let Some(g) = self.gefecht.as_mut() {
+            g.reste = Some(b.zerstoerung.reste());
         }
         if let Some(k) = self.karte.as_mut() {
             k.land_boden = Some(b);

@@ -63,6 +63,55 @@ pub enum Wagenart {
     Motorrad,
     Wohnwagen,
     Anhaenger,
+    Sportwagen,
+    Oldtimer,
+    /// a saloon with a sign on its roof; an estate car in broad stripes with a bar of lamps, nobody's in particular
+    Taxi,
+    Streifenwagen,
+    /// a small high one: a baker's, a family's
+    Hochdach,
+    // ---- what works: in yards, on sites, in the fields
+    Gabelstapler,
+    Radlader,
+    Raupe,
+    Walze,
+    Radbagger,
+    Kipper,
+    Muellwagen,
+    Fahrmischer,
+    Tankwagen,
+    Kuehlwagen,
+    /// nobody's in particular either: red with white, white with green
+    Feuerwehr,
+    Rettungswagen,
+    Autokran,
+    /// a tractor unit with its semi-trailer: the trailer turns about its kingpin (the model's joint "auflieger")
+    Sattelzug,
+    Wohnmobil,
+    Maehdrescher,
+    Ladewagen,
+    Pflug,
+    Egge,
+    // ---- boats: y = 0 is the water's level (Mass::tief)
+    Ruderboot,
+    Motorboot,
+    Segelboot,
+    Kajuetboot,
+    Ausflugsschiff,
+    Fischkutter,
+    Hausboot,
+    Frachtkahn,
+    Faehre,
+    // ---- what a lorry brings and leaves: a shipping container, a skip full of rubble; a rack with bicycles
+    Container,
+    Mulde,
+    Fahrraeder,
+    // ---- on rails: a shunting engine, a covered and an open goods wagon, a tank wagon, a flat one with timber
+    Lok,
+    Gueterwagen,
+    Offenwagen,
+    Kesselwagen,
+    Flachwagen,
 }
 
 /// what one kind is: half its breadth, how high, half its length (m), its mass (kg); the line of its top from its tail (-1) to its front (1) as shares of
@@ -80,14 +129,21 @@ pub struct Mass {
     pub rad: f64,
     /// too large to be driven over: it is pushed, dented
     pub gross: bool,
+    /// a boat: how deep it lies in the water (m; 0: it stands on the ground).  Its heights count from the water's level
+    pub tief: f64,
 }
 
 const fn m(name: &'static str, halb: [f64; 3], masse: f64, profil: &'static [[f64; 2]], kostet: f64, motor: [f64; 3], achsen: [f64; 2], rad: f64, gross: bool) -> Mass {
-    Mass { name, halb, masse, profil, kostet, motor, achsen, rad, gross }
+    Mass { name, halb, masse, profil, kostet, motor, achsen, rad, gross, tief: 0.0 }
+}
+
+/// a boat: half its beam, how high it stands out of the water with what is on its deck, half its length; its mass, its draught
+const fn schiff(name: &'static str, halb: [f64; 3], masse: f64, tief: f64, profil: &'static [[f64; 2]]) -> Mass {
+    Mass { tief, ..m(name, halb, masse, profil, 0.9, [0.4, -0.9, -0.5], [-0.5 * halb[2], 0.5 * halb[2]], 0.1, true) }
 }
 
 /// (in the order of Wagenart)
-pub const MASSE: [Mass; 18] = [
+pub const MASSE: [Mass; Wagenart::ZAHL] = [
     m("zivil_kleinwagen", [0.83, 1.50, 1.82], 980.0, &[[-1.0, 0.55], [-0.90, 0.72], [-0.64, 0.92], [-0.25, 1.0], [0.22, 0.95], [0.54, 0.68], [0.85, 0.60], [1.0, 0.42]], 0.52, [0.40, 0.50, 0.95], [-1.22, 1.19], 0.29, false),
     m("zivil_kompakt", [0.90, 1.47, 2.14], 1340.0, &[[-1.0, 0.60], [-0.92, 0.90], [-0.55, 1.0], [0.0, 0.99], [0.40, 0.66], [0.93, 0.53], [1.0, 0.42]], 0.56, [0.42, 0.45, 0.93], [-1.33, 1.30], 0.32, false),
     m("zivil_limousine", [0.90, 1.44, 2.33], 1560.0, &[[-1.0, 0.64], [-0.62, 0.69], [-0.49, 0.96], [0.0, 1.0], [0.20, 0.97], [0.49, 0.66], [0.93, 0.59], [1.0, 0.50]], 0.58, [0.43, 0.45, 0.92], [-1.36, 1.42], 0.32, false),
@@ -99,23 +155,117 @@ pub const MASSE: [Mass; 18] = [
     m("zivil_kastenwagen", [1.02, 2.62, 2.98], 2900.0, &[[-1.0, 0.94], [-0.97, 0.99], [0.42, 1.0], [0.72, 0.52], [0.95, 0.42], [1.0, 0.32]], 0.74, [0.50, 0.62, 0.95], [-1.78, 1.90], 0.36, false),
     m("zivil_koffer", [1.25, 3.45, 3.95], 7600.0, &[[-1.0, 1.0], [0.42, 1.0], [0.46, 0.82], [0.96, 0.80], [1.0, 0.45]], 0.80, [0.80, 0.55, 0.95], [-1.95, 2.55], 0.46, true),
     m("zivil_pritsche", [1.02, 2.28, 2.98], 2600.0, &[[-1.0, 0.58], [0.10, 0.58], [0.14, 0.98], [0.42, 1.0], [0.72, 0.58], [0.95, 0.48], [1.0, 0.36]], 0.66, [0.50, 0.62, 0.95], [-1.78, 1.90], 0.36, false),
-    m("zivil_stadtbus", [1.27, 3.02, 5.98], 11_200.0, &[[-1.0, 0.97], [-0.98, 1.0], [0.98, 1.0], [1.0, 0.95]], 0.85, [0.90, -0.98, -0.75], [-3.10, 3.28], 0.48, true),
-    m("zivil_reisebus", [1.27, 3.55, 6.10], 13_800.0, &[[-1.0, 0.97], [-0.98, 1.0], [0.97, 1.0], [1.0, 0.93]], 0.85, [0.95, -0.98, -0.72], [-2.95, 3.40], 0.51, true),
-    m("zivil_traktor", [1.12, 2.72, 2.12], 5200.0, &[[-1.0, 0.55], [-0.78, 0.98], [-0.05, 1.0], [0.02, 0.62], [0.95, 0.54], [1.0, 0.35]], 0.80, [0.95, 0.05, 0.95], [-1.05, 1.42], 0.80, true),
-    m("zivil_bagger", [1.22, 2.90, 2.90], 8600.0, &[[-1.0, 0.62], [-0.45, 0.70], [-0.30, 0.98], [0.20, 1.0], [0.30, 0.45], [1.0, 0.30]], 0.85, [1.20, -0.95, -0.35], [-1.30, 1.30], 0.50, true),
-    m("zivil_motorrad", [0.38, 1.16, 1.06], 205.0, &[[-1.0, 0.50], [-0.7, 0.74], [-0.1, 0.72], [0.2, 0.86], [0.5, 1.0], [0.75, 0.66], [1.0, 0.50]], 0.10, [0.30, -0.25, 0.35], [-0.72, 0.72], 0.31, false),
-    m("zivil_wohnwagen", [1.12, 2.58, 2.60], 1250.0, &[[-1.0, 0.80], [-0.9, 0.98], [0.75, 1.0], [0.84, 0.72], [0.86, 0.22], [1.0, 0.18]], 0.40, [0.10, 0.0, 0.0], [-0.22, -0.18], 0.33, false),
-    m("zivil_anhaenger", [1.10, 1.52, 2.70], 1500.0, &[[-1.0, 1.0], [0.62, 1.0], [0.66, 0.40], [1.0, 0.36]], 0.80, [0.20, 0.0, 0.0], [-1.0, 1.0], 0.40, false),
+    m("zivil_stadtbus", [1.27, 3.12, 5.98], 11_200.0, &[[-1.0, 0.90], [-0.96, 0.94], [-0.22, 0.94], [-0.20, 1.0], [0.22, 1.0], [0.24, 0.94], [0.94, 0.94], [0.98, 0.82], [1.0, 0.36]], 0.85, [0.90, -0.98, -0.75], [-3.10, 3.28], 0.48, true),
+    m("zivil_reisebus", [1.27, 3.62, 6.10], 13_800.0, &[[-1.0, 0.92], [-0.96, 0.95], [-0.60, 1.0], [-0.20, 1.0], [-0.18, 0.95], [0.92, 0.95], [0.97, 0.80], [1.0, 0.40]], 0.85, [0.95, -0.98, -0.72], [-2.95, 3.40], 0.50, true),
+    m("zivil_traktor", [1.17, 2.80, 2.22], 5200.0, &[[-1.0, 0.24], [-0.78, 0.58], [-0.55, 0.97], [0.08, 1.0], [0.12, 0.61], [0.82, 0.54], [0.93, 0.44], [1.0, 0.33]], 0.80, [0.95, 0.05, 0.95], [-0.98, 1.44], 0.84, true),
+    m("zivil_bagger", [1.27, 3.10, 3.40], 13_800.0, &[[-1.0, 0.07], [-0.64, 0.07], [-0.62, 0.62], [-0.30, 0.68], [-0.26, 0.92], [0.12, 0.94], [0.30, 1.0], [0.70, 0.92], [1.0, 0.40]], 0.90, [1.30, -0.54, -0.10], [-1.30, 1.30], 0.40, true),
+    m("zivil_motorrad", [0.40, 1.22, 1.10], 205.0, &[[-1.0, 0.58], [-0.8, 0.72], [-0.1, 0.70], [0.2, 0.80], [0.32, 1.0], [0.48, 0.80], [0.72, 0.60], [1.0, 0.42]], 0.10, [0.30, -0.25, 0.35], [-0.72, 0.74], 0.315, false),
+    m("zivil_wohnwagen", [1.12, 2.58, 2.86], 1250.0, &[[-1.0, 0.0], [-0.96, 0.60], [-0.88, 0.96], [0.50, 1.0], [0.64, 0.80], [0.66, 0.40], [0.78, 0.30], [0.86, 0.20], [1.0, 0.18]], 0.40, [0.10, 0.0, 0.0], [-0.56, -0.54], 0.33, false),
+    m("zivil_anhaenger", [1.14, 1.70, 2.80], 1700.0, &[[-1.0, 0.95], [-0.70, 1.08], [-0.45, 0.98], [0.56, 0.98], [0.60, 0.40], [1.0, 0.27]], 0.80, [0.20, 0.0, 0.0], [-1.72, 0.86], 0.42, false),
+    m("zivil_sportwagen", [0.92, 1.28, 2.20], 1450.0, &[[-1.0, 0.66], [-0.80, 0.74], [-0.40, 0.95], [-0.12, 1.0], [0.08, 0.96], [0.42, 0.68], [0.90, 0.54], [1.0, 0.42]], 0.55, [0.42, 0.42, 0.90], [-1.22, 1.26], 0.33, false),
+    m("zivil_oldtimer", [0.79, 1.50, 2.04], 940.0, &[[-1.0, 0.45], [-0.90, 0.58], [-0.62, 0.64], [-0.46, 0.92], [-0.10, 1.0], [0.18, 0.95], [0.38, 0.66], [0.88, 0.58], [1.0, 0.40]], 0.55, [0.42, 0.45, 0.90], [-1.18, 1.22], 0.31, false),
+    m("zivil_taxi", [0.90, 1.44, 2.33], 1580.0, &[[-1.0, 0.64], [-0.62, 0.69], [-0.49, 0.96], [0.0, 1.0], [0.20, 0.97], [0.49, 0.66], [0.93, 0.59], [1.0, 0.50]], 0.58, [0.43, 0.45, 0.92], [-1.36, 1.42], 0.32, false),
+    m("zivil_streifenwagen", [0.90, 1.48, 2.37], 1720.0, &[[-1.0, 0.65], [-0.96, 0.70], [-0.87, 0.96], [-0.3, 1.0], [0.21, 0.97], [0.49, 0.64], [0.93, 0.58], [1.0, 0.49]], 0.60, [0.43, 0.45, 0.92], [-1.38, 1.46], 0.32, false),
+    m("zivil_hochdach", [0.90, 1.82, 2.20], 1490.0, &[[-1.0, 0.70], [-0.95, 0.97], [-0.5, 1.0], [0.15, 0.98], [0.46, 0.62], [0.92, 0.50], [1.0, 0.38]], 0.62, [0.44, 0.48, 0.93], [-1.36, 1.40], 0.31, false),
+    m("zivil_stapler", [0.60, 2.16, 1.84], 3900.0, &[[-1.0, 0.50], [-0.86, 0.56], [-0.72, 0.98], [-0.10, 1.0], [0.30, 1.0], [0.46, 0.98], [0.49, 0.10], [1.0, 0.09]], 0.90, [0.95, -0.95, -0.30], [-1.12, 0.42], 0.335, true),
+    m("zivil_radlader", [1.24, 3.12, 3.60], 11_500.0, &[[-1.0, 0.0], [-0.90, 0.38], [-0.84, 0.60], [-0.30, 0.66], [-0.26, 0.97], [0.08, 1.0], [0.12, 0.62], [0.60, 0.52], [0.78, 0.38], [1.0, 0.10]], 0.90, [1.30, -0.80, -0.40], [-1.45, 1.45], 0.72, true),
+    m("zivil_raupe", [1.52, 3.05, 2.70], 16_500.0, &[[-1.0, 0.45], [-0.52, 0.60], [-0.46, 1.0], [0.0, 1.0], [0.06, 0.62], [0.72, 0.56], [0.78, 0.38], [1.0, 0.36]], 0.95, [1.40, 0.0, 0.70], [-1.30, 1.10], 0.50, true),
+    m("zivil_walze", [0.98, 2.92, 2.24], 7800.0, &[[-1.0, 0.36], [-0.42, 0.46], [-0.34, 0.98], [0.34, 1.0], [0.42, 0.46], [1.0, 0.36]], 0.90, [1.10, -0.95, -0.30], [-1.62, 1.62], 0.60, true),
+    m("zivil_radbagger", [1.27, 3.16, 3.60], 15_500.0, &[[-1.0, 0.50], [-0.40, 0.62], [-0.34, 0.98], [0.12, 1.0], [0.40, 0.98], [0.80, 0.80], [1.0, 0.60]], 0.90, [1.40, -0.95, -0.35], [-1.70, 0.95], 0.50, true),
+    m("zivil_kipper", [1.27, 3.04, 3.95], 9800.0, &[[-1.0, 0.72], [0.36, 0.72], [0.40, 0.96], [0.94, 0.92], [1.0, 0.45]], 0.85, [0.85, 0.50, 0.95], [-1.735, 2.6], 0.50, true),
+    m("zivil_muellwagen", [1.25, 3.30, 3.98], 13_500.0, &[[-1.0, 0.50], [-0.94, 0.84], [-0.80, 1.0], [0.36, 0.98], [0.44, 0.88], [0.90, 0.84], [0.95, 0.60], [1.0, 0.36]], 0.85, [1.00, -0.90, -0.40], [-1.515, 2.6], 0.50, true),
+    m("zivil_mischer", [1.25, 3.50, 3.98], 13_000.0, &[[-1.0, 0.80], [-0.70, 1.0], [0.10, 0.92], [0.42, 0.78], [0.50, 0.86], [0.96, 0.84], [1.0, 0.45]], 0.85, [1.30, -0.80, 0.10], [-1.635, 2.6], 0.50, true),
+    m("zivil_tankwagen", [1.25, 3.00, 3.98], 10_500.0, &[[-1.0, 0.92], [0.36, 0.98], [0.44, 0.96], [0.94, 0.94], [1.0, 0.45]], 0.85, [0.85, 0.50, 0.95], [-1.85, 2.55], 0.50, true),
+    m("zivil_kuehlwagen", [1.27, 3.62, 3.98], 8600.0, &[[-1.0, 1.0], [0.42, 1.0], [0.50, 0.86], [0.94, 0.78], [1.0, 0.42]], 0.80, [0.80, 0.55, 0.95], [-1.95, 2.55], 0.47, true),
+    m("zivil_feuerwehr", [1.25, 3.10, 3.98], 12_500.0, &[[-1.0, 0.96], [-0.97, 1.0], [0.24, 1.0], [0.26, 0.90], [0.88, 0.88], [0.95, 0.60], [1.0, 0.36]], 0.85, [0.90, 0.50, 0.95], [-1.80, 2.60], 0.50, true),
+    m("zivil_rettungswagen", [1.06, 2.86, 2.98], 4200.0, &[[-1.0, 0.94], [-0.97, 1.0], [0.40, 1.0], [0.50, 0.80], [0.72, 0.48], [0.95, 0.38], [1.0, 0.30]], 0.74, [0.50, 0.62, 0.95], [-1.78, 1.90], 0.36, true),
+    m("zivil_autokran", [1.30, 3.40, 5.10], 36_000.0, &[[-1.0, 0.40], [-0.82, 0.44], [-0.80, 0.75], [-0.66, 0.75], [-0.60, 0.92], [0.0, 0.92], [0.60, 0.92], [0.92, 0.96], [0.98, 0.72], [1.0, 0.34]], 0.90, [1.30, -0.92, -0.70], [-2.50, 2.32], 0.62, true),
+    m("zivil_sattelzug", [1.28, 3.98, 8.20], 15_500.0, &[[-1.0, 1.0], [0.62, 1.0], [0.66, 0.92], [0.94, 0.90], [1.0, 0.50]], 0.85, [1.00, 0.72, 0.96], [-4.90, 6.70], 0.51, true),
+    m("zivil_wohnmobil", [1.14, 2.98, 3.24], 3300.0, &[[-1.0, 0.50], [-0.95, 0.96], [0.40, 1.0], [0.46, 0.80], [0.50, 0.62], [0.72, 0.44], [0.90, 0.36], [1.0, 0.24]], 0.60, [0.50, 0.62, 0.95], [-1.78, 1.90], 0.35, true),
+    m("zivil_maehdrescher", [2.05, 3.80, 4.30], 11_800.0, &[[-1.0, 0.24], [-0.92, 0.55], [-0.84, 0.82], [-0.42, 0.84], [-0.40, 0.90], [0.12, 0.90], [0.14, 1.0], [0.52, 0.98], [0.56, 0.44], [0.62, 0.31], [0.80, 0.41], [0.96, 0.36], [1.0, 0.10]], 0.85, [1.60, -0.72, -0.40], [-2.34, 1.30], 0.86, true),
+    m("zivil_ladewagen", [1.24, 2.94, 3.86], 4600.0, &[[-1.0, 0.98], [-0.98, 1.0], [0.54, 1.0], [0.56, 0.36], [1.0, 0.20]], 0.70, [0.50, 0.10, 0.50], [-1.62, -0.50], 0.52, true),
+    m("zivil_pflug", [1.02, 1.54, 1.90], 1150.0, &[[-1.0, 0.86], [-0.90, 1.0], [0.40, 1.0], [0.60, 0.70], [0.80, 0.80], [1.0, 0.45]], 0.60, [0.50, -0.8, 0.8], [-1.46, 1.20], 0.27, false),
+    m("zivil_egge", [1.50, 1.24, 1.26], 1300.0, &[[-1.0, 0.28], [-0.62, 0.40], [-0.52, 1.0], [-0.48, 0.52], [0.50, 0.52], [0.62, 1.0], [0.75, 0.90], [1.0, 0.10]], 0.60, [0.45, -0.8, 0.8], [-0.90, 0.60], 0.25, false),
+    schiff("zivil_ruderboot", [0.74, 0.46, 2.10], 160.0, 0.16, &[[-1.0, 0.90], [0.0, 0.75], [0.7, 0.86], [1.0, 1.0]]),
+    schiff("zivil_motorboot", [1.05, 1.36, 2.85], 950.0, 0.34, &[[-1.0, 0.60], [-0.2, 0.52], [0.0, 1.0], [0.25, 0.70], [1.0, 0.60]]),
+    schiff("zivil_segelboot", [1.22, 1.30, 3.70], 2300.0, 0.45, &[[-1.0, 0.60], [-0.35, 0.62], [-0.30, 0.96], [0.35, 0.92], [0.40, 0.62], [1.0, 0.70]]),
+    schiff("zivil_kajuetboot", [1.42, 2.45, 4.20], 4800.0, 0.62, &[[-1.0, 0.38], [-0.45, 0.42], [-0.40, 1.0], [0.15, 0.98], [0.25, 0.62], [0.60, 0.52], [1.0, 0.48]]),
+    schiff("zivil_ausflugsschiff", [2.70, 4.60, 13.0], 62_000.0, 0.95, &[[-1.0, 0.62], [-0.55, 0.64], [-0.50, 1.0], [0.55, 1.0], [0.70, 0.66], [0.80, 0.34], [1.0, 0.36]]),
+    schiff("zivil_fischkutter", [1.95, 4.20, 6.10], 21_000.0, 1.25, &[[-1.0, 0.36], [-0.40, 0.34], [-0.05, 0.98], [0.32, 1.0], [0.38, 0.40], [1.0, 0.52]]),
+    schiff("zivil_hausboot", [2.05, 3.30, 6.00], 14_000.0, 0.50, &[[-1.0, 0.34], [-0.72, 0.98], [0.66, 1.0], [0.70, 0.34], [1.0, 0.32]]),
+    schiff("zivil_frachtkahn", [2.53, 3.85, 19.2], 145_000.0, 1.10, &[[-1.0, 0.50], [-0.94, 0.98], [-0.72, 1.0], [-0.70, 0.52], [0.82, 0.52], [0.86, 0.40], [1.0, 0.52]]),
+    schiff("zivil_faehre", [3.60, 5.20, 9.60], 48_000.0, 0.70, &[[-1.0, 0.30], [-0.2, 0.30], [0.0, 1.0], [0.2, 0.30], [1.0, 0.30]]),
+    m("zivil_container", [1.22, 2.59, 3.06], 2700.0, &[[-1.0, 1.0], [1.0, 1.0]], 0.90, [1.90, -1.0, -0.94], [-2.60, 2.60], 0.10, true),
+    m("zivil_mulde", [0.96, 1.62, 1.82], 4800.0, &[[-1.0, 0.84], [-0.80, 0.88], [-0.45, 0.98], [0.40, 1.0], [0.80, 0.90], [1.0, 0.84]], 0.90, [1.05, -0.9, 0.9], [-0.90, 0.90], 0.10, true),
+    m("zivil_fahrraeder", [1.30, 1.06, 1.26], 95.0, &[[-1.0, 0.55], [-0.75, 0.70], [-0.30, 0.90], [0.0, 0.92], [0.20, 1.0], [0.40, 0.72], [0.68, 0.68], [0.76, 0.22], [1.0, 0.20]], 0.10, [0.10, 0.0, 0.0], [-0.60, 0.50], 0.34, false),
+    m("zivil_lok", [1.46, 3.92, 6.90], 62_000.0, &[[-1.0, 0.30], [-0.93, 0.34], [-0.86, 0.73], [0.16, 0.74], [0.18, 1.0], [0.52, 1.0], [0.54, 0.64], [0.86, 0.64], [0.93, 0.34], [1.0, 0.30]], 0.95, [0.60, -0.58, -0.09], [-3.35, 3.35], 0.50, true),
+    m("zivil_gueterwagen", [1.40, 3.86, 6.10], 21_000.0, &[[-1.0, 0.30], [-0.92, 0.32], [-0.91, 0.97], [0.91, 0.97], [0.92, 0.32], [1.0, 0.30]], 0.95, [1.90, -0.8, -0.6], [-3.65, 3.65], 0.46, true),
+    m("zivil_offenwagen", [1.43, 2.90, 6.10], 48_000.0, &[[-1.0, 0.40], [-0.92, 0.42], [-0.91, 0.97], [0.91, 0.97], [0.92, 0.42], [1.0, 0.40]], 0.95, [1.90, -0.8, -0.6], [-3.65, 3.65], 0.46, true),
+    m("zivil_kesselwagen", [1.36, 4.40, 6.10], 52_000.0, &[[-1.0, 0.26], [-0.90, 0.28], [-0.88, 0.62], [-0.82, 0.86], [-0.30, 0.87], [0.30, 0.87], [0.82, 0.86], [0.88, 0.62], [0.90, 0.28], [1.0, 0.26]], 0.95, [1.90, -0.8, -0.6], [-3.65, 3.65], 0.46, true),
+    m("zivil_flachwagen", [1.40, 2.52, 6.10], 38_000.0, &[[-1.0, 0.46], [-0.92, 0.62], [-0.84, 0.98], [0.84, 0.98], [0.92, 0.62], [1.0, 0.46]], 0.95, [1.90, -0.8, -0.6], [-3.65, 3.65], 0.46, true),
 ];
 
 impl Wagenart {
-    pub const ALLE: [Wagenart; 18] = {
+    pub const ZAHL: usize = 59;
+    pub const ALLE: [Wagenart; Wagenart::ZAHL] = {
         use Wagenart::*;
-        [Kleinwagen, Kompakt, Limousine, Kombi, Gelaendewagen, Van, Pickup, Lieferwagen, Kastenwagen, Koffer, Pritsche, Stadtbus, Reisebus, Traktor, Bagger, Motorrad, Wohnwagen, Anhaenger]
+        [Kleinwagen, Kompakt, Limousine, Kombi, Gelaendewagen, Van, Pickup, Lieferwagen, Kastenwagen, Koffer, Pritsche, Stadtbus, Reisebus, Traktor, Bagger, Motorrad, Wohnwagen, Anhaenger, Sportwagen, Oldtimer, Taxi, Streifenwagen, Hochdach,
+            Gabelstapler, Radlader, Raupe, Walze, Radbagger, Kipper, Muellwagen, Fahrmischer, Tankwagen, Kuehlwagen, Feuerwehr, Rettungswagen, Autokran, Sattelzug, Wohnmobil, Maehdrescher, Ladewagen, Pflug, Egge,
+            Ruderboot, Motorboot, Segelboot, Kajuetboot, Ausflugsschiff, Fischkutter, Hausboot, Frachtkahn, Faehre, Container, Mulde, Fahrraeder, Lok, Gueterwagen, Offenwagen, Kesselwagen, Flachwagen]
     };
 
     pub fn mass(self) -> &'static Mass {
         &MASSE[self as usize]
+    }
+
+    /// what is needed to drive it, as the vehicles of the army have it (bauart::Bauart::aus): its measures (axles, joints, seats, the driver's eye, the
+    /// steering wheel, gauges, lamps, where one gets out) and its sheet metal; tools/ziv_masse.py writes both from the model's own table.  None: not yet
+    pub fn texte(self) -> Option<[&'static str; 2]> {
+        macro_rules! t {
+            ($n:literal) => {
+                Some([include_str!(concat!("../../content/fahrzeuge/ziv_", $n, "_masse.jfs")), include_str!(concat!("../../content/fahrzeuge/ziv_", $n, "_panzerung.jfs"))])
+            };
+        }
+        match self {
+            Wagenart::Kleinwagen => t!("kleinwagen"),
+            Wagenart::Kompakt => t!("kompakt"),
+            Wagenart::Limousine => t!("limousine"),
+            Wagenart::Kombi => t!("kombi"),
+            Wagenart::Gelaendewagen => t!("gelaende"),
+            Wagenart::Van => t!("van"),
+            Wagenart::Pickup => t!("pickup"),
+            Wagenart::Lieferwagen => t!("lieferwagen"),
+            Wagenart::Kastenwagen => t!("kastenwagen"),
+            Wagenart::Pritsche => t!("pritsche"),
+            Wagenart::Sportwagen => t!("sportwagen"),
+            Wagenart::Oldtimer => t!("oldtimer"),
+            Wagenart::Taxi => t!("taxi"),
+            Wagenart::Streifenwagen => t!("streifenwagen"),
+            Wagenart::Hochdach => t!("hochdach"),
+            Wagenart::Stadtbus => t!("stadtbus"),
+            Wagenart::Reisebus => t!("reisebus"),
+            Wagenart::Koffer => t!("koffer"),
+            Wagenart::Kuehlwagen => t!("kuehlwagen"),
+            Wagenart::Kipper => t!("kipper"),
+            Wagenart::Tankwagen => t!("tankwagen"),
+            Wagenart::Fahrmischer => t!("mischer"),
+            Wagenart::Muellwagen => t!("muellwagen"),
+            Wagenart::Feuerwehr => t!("feuerwehr"),
+            Wagenart::Sattelzug => t!("sattelzug"),
+            Wagenart::Autokran => t!("autokran"),
+            Wagenart::Rettungswagen => t!("rettungswagen"),
+            Wagenart::Wohnmobil => t!("wohnmobil"),
+            Wagenart::Gabelstapler => t!("stapler"),
+            Wagenart::Bagger => t!("bagger"),
+            Wagenart::Radbagger => t!("radbagger"),
+            Wagenart::Radlader => t!("radlader"),
+            Wagenart::Raupe => t!("raupe"),
+            Wagenart::Walze => t!("walze"),
+            Wagenart::Traktor => t!("traktor"),
+            Wagenart::Maehdrescher => t!("maehdrescher"),
+            Wagenart::Motorrad => t!("motorrad"),
+            _ => None,
+        }
     }
 }
 
@@ -215,8 +365,86 @@ impl Delle {
 pub type Nr = (u16, u32);
 pub const FREI: u16 = u16::MAX;
 
-/// how many colours a kind has (src/bild_autos says which)
-pub const FARBEN: u8 = 14;
+/// how many paints there are: fourteen colours of cars, four of machines (a yellow, an orange, a red, a green; src/bild_land/autos/stoffe.rs says which), each
+/// well kept (0 ..) and weathered (LACKE ..)
+pub const LACKE: u8 = 18;
+/// a boat's hull has pictures of its own, this many: white, dark blue, black, green, red, varnished wood, tarred wood, light grey
+pub const RUEMPFE: u8 = 8;
+pub const FARBEN: u8 = 2 * LACKE;
+
+/// how many of a hundred have each colour: of cars as they are registered (seven in ten are grey, black, white), of vans, of what is kept for its looks
+const HAEUFIG: [[u8; 14]; 3] = [
+    [10, 14, 14, 9, 8, 8, 10, 6, 6, 5, 4, 3, 2, 1],
+    [9, 4, 42, 6, 5, 8, 2, 8, 5, 2, 4, 1, 2, 2],
+    [8, 9, 5, 4, 5, 8, 5, 14, 17, 2, 9, 6, 6, 2],
+];
+
+/// (paint, how many have it) of what works and swims: machines as their makers paint them, a boat's hull (RUEMPFE)
+fn eigene(a: Wagenart) -> Option<&'static [(u8, u32)]> {
+    use Wagenart::*;
+    Some(match a {
+        Bagger | Radlader | Radbagger | Walze => &[(14, 74), (15, 16), (2, 10)],
+        Raupe | Autokran => &[(14, 90), (15, 10)],
+        Gabelstapler => &[(15, 34), (14, 26), (16, 18), (17, 12), (10, 10)],
+        Traktor => &[(17, 38), (16, 34), (10, 22), (15, 6)],
+        Maehdrescher => &[(17, 45), (16, 35), (14, 20)],
+        Ladewagen | Anhaenger => &[(17, 46), (16, 26), (10, 14), (3, 14)],
+        Pflug | Egge => &[(16, 40), (10, 34), (17, 26)],
+        Muellwagen => &[(15, 62), (2, 38)],
+        Container => &[(10, 26), (16, 20), (15, 16), (17, 14), (3, 14), (2, 10)],
+        Lok => &[(16, 30), (10, 24), (14, 18), (15, 14), (12, 14)],
+        Gueterwagen => &[(8, 46), (3, 22), (12, 18), (9, 14)],
+        Offenwagen => &[(3, 30), (8, 34), (9, 20), (10, 16)],
+        Kesselwagen => &[(2, 34), (4, 34), (9, 20), (7, 12)],
+        Flachwagen => &[(9, 40), (8, 34), (3, 26)],
+        Mulde => &[(15, 34), (17, 22), (10, 20), (14, 14), (3, 10)],
+        Feuerwehr => &[(16, 1)],
+        Rettungswagen => &[(2, 1)],
+        Kipper => &[(15, 26), (14, 14), (16, 14), (2, 18), (10, 12), (17, 8), (3, 8)],
+        Fahrmischer => &[(2, 40), (14, 20), (16, 20), (10, 20)],
+        Stadtbus => &[(16, 34), (7, 22), (2, 20), (17, 10), (10, 14)],
+        Reisebus => &[(2, 38), (0, 18), (10, 16), (8, 14), (5, 14)],
+        Ruderboot => &[(5, 46), (6, 26), (3, 12), (0, 16)],
+        Motorboot => &[(0, 62), (1, 22), (4, 16)],
+        Segelboot => &[(0, 60), (1, 28), (5, 12)],
+        Kajuetboot => &[(0, 58), (1, 32), (3, 10)],
+        Ausflugsschiff => &[(0, 80), (1, 20)],
+        Fischkutter => &[(1, 34), (3, 30), (4, 20), (0, 16)],
+        Hausboot => &[(3, 36), (1, 30), (2, 20), (4, 14)],
+        Frachtkahn => &[(2, 66), (1, 18), (4, 16)],
+        Faehre => &[(1, 60), (7, 40)],
+        _ => return None,
+    })
+}
+
+/// a paint this kind may have: the `n`-th of its own, what works and swims has some; else `n` itself
+pub fn farbe_wie(a: Wagenart, n: u8) -> u8 {
+    eigene(a).map_or(n % LACKE, |v| v[n as usize % v.len()].0)
+}
+
+/// a kind's paint out of two throws: its colour, how old it is
+fn anstrich(a: Wagenart, w: u32, alter: u32, dorf: bool) -> u8 {
+    use Wagenart::*;
+    if let Some(v) = eigene(a) {
+        let mut n = w % v.iter().map(|q| q.1).sum::<u32>();
+        let farbe = v.iter().find(|q| { let da = n < q.1; if !da { n -= q.1 } da }).map_or(v[0].0, |q| q.0);
+        // (what works stands outdoors all its life: half of them look it)
+        let alt = a.mass().tief == 0.0 && !matches!(a, Feuerwehr | Rettungswagen | Reisebus) && alter % 10 < match a { Stadtbus => 2, Lok => 4, Gueterwagen | Offenwagen | Kesselwagen | Flachwagen => 9, _ => 5 };
+        return farbe + if alt { LACKE } else { 0 };
+    }
+    let farbe = match a {
+        Taxi => 7,
+        Streifenwagen => 2,
+        _ => {
+            let t = &HAEUFIG[match a { Lieferwagen | Kastenwagen | Koffer | Pritsche | Hochdach | Wohnwagen | Kuehlwagen | Tankwagen | Sattelzug | Wohnmobil => 1, Sportwagen | Oldtimer | Motorrad => 2, _ => 0 }];
+            let mut n = w % 100;
+            t.iter().position(|h| { let da = n < *h as u32; if !da { n -= *h as u32 } da }).unwrap_or(0) as u8
+        }
+    };
+    // (three in ten have seen years outdoors, in the villages four; what somebody cares for has not)
+    let alt = !matches!(a, Sportwagen | Taxi | Streifenwagen) && alter % 10 < if dorf { 4 } else { 3 };
+    farbe + if alt { LACKE } else { 0 }
+}
 
 #[derive(Clone, Debug)]
 pub struct Wagen {
@@ -233,6 +461,12 @@ pub struct Wagen {
     /// its highest field when its body's shape was made, when its last sound was
     form: f32,
     klang: u16,
+    /// (gefahren.rs) somebody drives it: the body of that vehicle, that body's middle in this frame.  It has none of its own then
+    pub gefahren: Option<(BodyId, Vec3)>,
+    /// how what moves by itself on it stands since somebody drove it, for the picture
+    pub haltung: Option<Arc<crate::gefahren::Haltung>>,
+    /// somebody levers it back onto its wheels
+    stemmt: bool,
 }
 
 /// what a vehicle finds of the cars round it (Panzer::autos): their fields as they are in this tick
@@ -363,6 +597,8 @@ pub struct Autos {
     /// how many were put there by hand
     frei: u32,
     uhr: u64,
+    /// (while the weeks before a game are worked out: `ausgebrannt`) how hard and which way the blasts pushed each
+    schub: Option<BTreeMap<Nr, [f64; 2]>>,
 }
 
 impl Autos {
@@ -404,7 +640,8 @@ impl Autos {
             if tempo > 0.25 {
                 if let Some(b) = land.as_deref_mut() {
                     for (nr, art, farbe, lage) in b.wagen_nahe(m, weit) {
-                        if trifft(&lage, art, 0.45) {
+                        // (a moored boat stays where it is)
+                        if art.mass().tief == 0.0 && trifft(&lage, art, 0.45) {
                             b.wagen_nehmen(sim, nr);
                             let mut w = Wagen::neu(art, farbe, lage);
                             w.wecken(sim);
@@ -416,15 +653,16 @@ impl Autos {
             let walzt = walzt(&p.bau);
             let mut da = false;
             for (nr, w) in self.wagen.range_mut(..) {
-                if !Self::nahe(m, weit, w.lage.pos) {
+                // (nor does one that is driven meet itself)
+                if !Self::nahe(m, weit, w.lage.pos) || w.gefahren.is_some_and(|g| g.0 == p.koerper) {
                     continue;
                 }
                 let gross = w.art.mass().gross;
                 da |= !gross;
-                if !w.wach && tempo > 0.25 && (walzt || w.delle.hoechste() > FLACH) && trifft(&w.lage, w.art, 0.45) {
+                if !w.wach && w.gefahren.is_none() && tempo > 0.25 && (walzt || w.delle.hoechste() > FLACH) && trifft(&w.lage, w.art, 0.45) {
                     w.wecken(sim);
                 }
-                if walzt && !gross && w.wach {
+                if walzt && !gross && (w.wach || w.gefahren.is_some()) {
                     p.autos.push(Unterlage { nr: *nr, lage: w.lage, art: w.art, delle: w.delle.clone() });
                 }
             }
@@ -437,7 +675,7 @@ impl Autos {
         }
         // ---- a body only where there is ground under it
         if self.uhr % 8 == 0 {
-            for w in self.wagen.values_mut() {
+            for w in self.wagen.values_mut().filter(|w| w.gefahren.is_none()) {
                 let da = land.as_deref().is_none_or(|b| b.da(w.lage.pos.x, w.lage.pos.z, w.art.mass().halb[2] + 1.0));
                 if !da {
                     if let Some(k) = w.koerper.take() {
@@ -469,8 +707,8 @@ impl Autos {
     pub fn nachher(&mut self, sim: &mut Simulation, panzer: &mut [Panzer], laute: &mut Vec<Laut>) {
         // ---- who touches whom, where; is it a blow from the side
         let mut beruehrt: Vec<(Nr, Option<usize>, Vec3, Vec3, bool)> = Vec::new();
-        if self.wagen.values().any(|w| w.wach) {
-            let wer: Vec<(BodyId, Nr)> = self.wagen.iter().filter(|w| w.1.wach).filter_map(|(n, w)| w.koerper.map(|k| (k, *n))).collect();
+        if self.wagen.values().any(|w| w.wach || w.gefahren.is_some()) {
+            let wer: Vec<(BodyId, Nr)> = self.wagen.iter().filter_map(|(n, w)| w.gefahren.map(|g| g.0).or(w.koerper.filter(|_| w.wach)).map(|k| (k, *n))).collect();
             for m in sim.manifolds() {
                 for (ich, er, n) in [(m.a, m.b, -m.normal), (m.b, m.a, m.normal)] {
                     let Some(w) = wer.iter().find(|w| w.0 == ich) else { continue };
@@ -487,12 +725,29 @@ impl Autos {
         }
         for (nr, w) in self.wagen.iter_mut() {
             w.brennen();
-            if !w.wach {
+            if !w.wach && w.gefahren.is_none() {
                 continue;
             }
             // (a vehicle before a wall behind it)
             let seite = |b: &&(Nr, Option<usize>, Vec3, Vec3, bool)| b.0 == *nr && b.4;
             let bei = beruehrt.iter().find(|b| seite(b) && b.1.is_some()).or_else(|| beruehrt.iter().find(seite));
+            // ---- one that is driven: its dents, what they do to what drives it
+            if let Some((k, mitte)) = w.gefahren {
+                if let (Some(i), Some((v, _))) = (sim.iso(k), sim.velocity(k)) {
+                    w.lage = Iso::new(i.transform_point(-mitte), i.rot);
+                    let ruck = w.beulen(v, bei.map(|b| (b.2, b.3)), laute);
+                    w.v = v;
+                    if let Some(p) = panzer.iter_mut().find(|p| ruck > 0.0 && p.koerper == k) {
+                        crate::gefahren::aufprall(p, &mut w.delle, ruck);
+                    }
+                }
+                continue;
+            }
+            if w.stemmt {
+                w.aufrichten(sim);
+                w.stemmt = w.lage.rot.rotate(Vec3::Y).y < 0.88;
+                w.still = 0;
+            }
             let ruck = w.folgen(sim, bei.map(|b| (b.2, b.3)), laute);
             // ---- the crumpling costs who pushes it more than the car's own weight does
             let Some(p) = beruehrt.iter().find(|b| b.0 == *nr && b.1.is_some()).and_then(|b| b.1).and_then(|n| panzer.get_mut(n)) else { continue };
@@ -535,7 +790,7 @@ impl Autos {
         };
         // ---- those of the land it reaches
         if let Some(b) = land {
-            for (nr, art, farbe, lage) in b.wagen_nahe(ort, r + 7.0) {
+            for (nr, art, farbe, lage) in b.wagen_um(ort, r + 7.0, r > 0.0) {
                 if weg(art, &lage).1 <= r.max(0.35) {
                     b.wagen_nehmen(sim, nr);
                     let mut w = Wagen::neu(art, farbe, lage);
@@ -544,7 +799,7 @@ impl Autos {
                 }
             }
         }
-        for w in self.wagen.values_mut() {
+        for (nr, w) in self.wagen.iter_mut() {
             let m = w.art.mass();
             if !Self::nahe(ort, r + 7.0, w.lage.pos) {
                 continue;
@@ -568,7 +823,13 @@ impl Autos {
                 laute.push(Laut { art: LautArt::Glas, ort: w.lage.pos });
             }
             // (it jumps)
-            if r > 0.0 && nah > 0.4 {
+            if let Some(s) = &mut self.schub {
+                if r > 0.0 && nah > 0.4 {
+                    let (s, v) = (s.entry(*nr).or_default(), w.lage.transform_vector(hin));
+                    let l = (nah - 0.3) * clamp(mass, 0.3, 1.5) / sqrt(v.x * v.x + v.z * v.z).max(1e-3);
+                    (s[0], s[1]) = (s[0] + v.x * l, s[1] + v.z * l);
+                }
+            } else if r > 0.0 && nah > 0.4 {
                 w.wecken(sim);
                 if let Some(k) = w.koerper {
                     let o = w.lage.transform_point(hin * -0.5 + Vec3::new(0.0, 0.3, 0.0));
@@ -577,6 +838,76 @@ impl Autos {
             }
         }
     }
+}
+
+impl Autos {
+    /// the weeks before a game begin (Spiel::umkaempft): no steps are made, what a blast throws comes to lie at once (`ausgebrannt`)
+    pub(crate) fn wochen(&mut self) {
+        self.schub = Some(BTreeMap::new());
+    }
+
+    /// what burns has burnt out, whatever jumped lies: weeks went by
+    pub(crate) fn ausgebrannt(&mut self, sim: &mut Simulation, b: &crate::land_boden::LandBoden) {
+        for w in self.wagen.values_mut().filter(|w| w.gefahren.is_none()) {
+            if w.delle.feuer > 0.0 {
+                let d = Arc::make_mut(&mut w.delle);
+                (d.feuer, d.brand, d.glas, d.reifen, d.nr) = (0.0, 1.0, 15, 15, d.nr + 1);
+            }
+            if let Some(k) = w.koerper.take() {
+                sim.remove(k);
+            }
+            w.wach = false;
+        }
+        // ---- pushed aside, turned; never into a building, never into another one
+        for (nr, s) in self.schub.take().unwrap_or_default() {
+            let Some(w) = self.wagen.get(&nr).filter(|w| w.gefahren.is_none() && w.haltung.is_none()) else { continue };
+            let (art, da, m, l) = (w.art, w.lage, w.art.mass(), sqrt(s[0] * s[0] + s[1] * s[1]));
+            let schiene = matches!(art, Wagenart::Lok | Wagenart::Gueterwagen | Wagenart::Offenwagen | Wagenart::Kesselwagen | Wagenart::Flachwagen);
+            if m.tief > 0.0 || schiene || l < 0.1 {
+                continue;
+            }
+            let wurf = |k: u32| zufall(nr, k);
+            if art == Wagenart::Fahrraeder {
+                // (a rack of bicycles: a heap of bent ones)
+                if let Some(w) = self.wagen.get_mut(&nr) {
+                    let d = Arc::make_mut(&mut w.delle);
+                    for (n, h) in d.h.iter_mut().flatten().enumerate() {
+                        *h = h.min(0.16 + 0.34 * wurf(9 + n as u32 / 3) as f32);
+                    }
+                    d.nr += 1;
+                }
+            }
+            let leicht = dritte_wurzel(1500.0 / m.masse).min(1.8);
+            let hin = da.transform_vector(Vec3::Z);
+            for teil in [1.0, 0.6, 0.3] {
+                let weit = teil * (0.9 * l * leicht).min(2.4) / l;
+                let (x, z) = (da.pos.x + s[0] * weit, da.pos.z + s[1] * weit);
+                let (sn, cs) = physics::math::sincos(teil * (0.7 * l * leicht).min(1.1) * (2.0 * wurf(1) - 1.0));
+                let n = sqrt(hin.x * hin.x + hin.z * hin.z).max(1e-6);
+                let (hx, hz) = (hin.x / n, hin.z / n);
+                let neu = lage(art, x, z, [hx * cs + hz * sn, hz * cs - hx * sn], &|x, z| b.hoehe(x, z));
+                let halb = [m.halb[0] + 0.15, m.halb[2] + 0.15];
+                // (its corners, the middles of its sides)
+                let haus = [-1.0, 0.0, 1.0].iter().any(|i| [-1.0, -0.5, 0.0, 0.5, 1.0].iter().any(|k| { let p = neu.transform_point(Vec3::new(i * halb[0], 0.0, k * halb[1])); b.haus_da(p.x, p.z) }));
+                let r = m.halb[2] + 9.0;
+                let frei = !haus
+                    && (neu.pos.y - da.pos.y).abs() < 0.8
+                    && self.wagen.iter().all(|(a, v)| *a == nr || !Self::nahe(neu.pos, r, v.lage.pos) || !kaesten(&neu, halb, &v.lage, [v.art.mass().halb[0], v.art.mass().halb[2]]))
+                    && b.wagen_nahe(neu.pos, r).iter().all(|v| !kaesten(&neu, halb, &v.3, [v.1.mass().halb[0], v.1.mass().halb[2]]));
+                if frei {
+                    if let Some(w) = self.wagen.get_mut(&nr) {
+                        w.lage = neu;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/// 0 .. 1, of a thing's number: the same each time
+fn zufall(nr: Nr, k: u32) -> f64 {
+    (landstrich::noise::hash2(nr.0 as i32, nr.1 as i32, 0x5C4B ^ k) & 0xFFFF) as f64 / 65535.0
 }
 
 /// the cube root of what is not negative (a blast reaches as far as its charge's; the same on every machine)
@@ -702,9 +1033,19 @@ pub fn kasten(a: Wagenart) -> Option<Shape> {
     Wagen::neu(a, 0, Iso::IDENTITY).huelle()
 }
 
+/// a hull's points; `eng` 2: drawn in, for one that stands in something
+fn schmal(mut p: Vec<Vec3>, eng: u8) -> Vec<Vec3> {
+    if eng > 1 {
+        for q in &mut p {
+            (q.x, q.z) = (0.6 * q.x, 0.6 * q.z);
+        }
+    }
+    p
+}
+
 impl Wagen {
-    fn neu(art: Wagenart, farbe: u8, lage: Iso) -> Wagen {
-        Wagen { art, farbe, lage, delle: Arc::new(Delle::neu(art)), koerper: None, wach: false, still: 0, v: Vec3::ZERO, form: 0.0, klang: 0 }
+    pub(crate) fn neu(art: Wagenart, farbe: u8, lage: Iso) -> Wagen {
+        Wagen { art, farbe, lage, delle: Arc::new(Delle::neu(art)), koerper: None, wach: false, still: 0, v: Vec3::ZERO, form: 0.0, klang: 0, gefahren: None, haltung: None, stemmt: false }
     }
 
     pub fn koerper(&self) -> Option<BodyId> {
@@ -715,6 +1056,23 @@ impl Wagen {
     fn huelle(&self) -> Option<Shape> {
         let m = self.art.mass();
         let [b, _, l] = m.halb;
+        if m.tief > 0.0 {
+            // (a hull: its bottom, its gunwale; pointed ahead, unless it is a ferry or a houseboat)
+            let bug = if matches!(self.art, Wagenart::Faehre | Wagenart::Hausboot) { 0.9 } else { 0.15 };
+            let bord = m.halb[1] * m.profil.iter().map(|q| q[1]).fold(1.0, f64::min);
+            let p: Vec<Vec3> = [(-1.0, 0.85, 0.7), (-0.6, 1.0, 1.0), (0.35, 1.0, 1.0), (0.75, 0.72, 0.6), (1.0, bug, 0.0)].iter().flat_map(|&(z, x, t): &(f64, f64, f64)| {
+                [-1.0, 1.0].into_iter().flat_map(move |s| [Vec3::new(s * x * b, bord, z * l), Vec3::new(0.72 * s * x * b, -m.tief * t, 0.92 * z * l)])
+            }).collect();
+            return Shape::hull_from_points(&p).ok();
+        }
+        // (an articulated lorry that was left with its trailer askew)
+        if let Some(r) = self.haltung.as_ref().and_then(|h| h.auflieger).map(|a| self.lage.inv_mul(&a)) {
+            let zug = [[2.35, 0.3], [2.35, 1.1], [6.0, 3.4], [8.18, 3.2], [8.18, 0.4]];
+            let p: Vec<Vec3> = [-1.22, 1.22].iter().flat_map(|&x| {
+                zug.iter().map(move |q| Vec3::new(x, q[1], q[0])).chain([[-8.12, 0.45], [-8.12, 3.96], [5.3, 3.96], [-4.0, 0.0]].map(|q| r.transform_point(Vec3::new(x, q[1], q[0]))))
+            }).collect();
+            return Shape::hull_from_points(&p).ok();
+        }
         let mut p = Vec::with_capacity(40);
         let flach = self.delle.hoechste() < 0.75;
         let hebt = if flach { 0.04 } else { 0.20f64.min(0.5 * m.rad) };
@@ -738,8 +1096,61 @@ impl Wagen {
         Shape::hull_from_points(&p).ok()
     }
 
+    /// (gefahren.rs) it lies on its side: back onto its wheels
+    pub(crate) fn hochstemmen(&mut self, sim: &mut Simulation) {
+        self.wecken(sim);
+        self.stemmt = self.wach;
+    }
+
+    /// ... the hull of whoever drives it: over the wheels as its vehicle's (fahrwerk.rs), above that as it is now, dents and all
+    pub(crate) fn huelle_gefahren(&self, b: &Bauart, eng: u8) -> Option<Shape> {
+        let m = self.art.mass();
+        let z = b.zivil.as_ref()?;
+        let mut p = crate::fahrwerk::kanten(b, false);
+        // (a machine's arm, a tipper's body, a trailer move by themselves: its cab alone)
+        let maschine = matches!(self.art, Wagenart::Gabelstapler | Wagenart::Bagger | Wagenart::Radbagger | Wagenart::Radlader | Wagenart::Raupe | Wagenart::Walze | Wagenart::Maehdrescher | Wagenart::Sattelzug | Wagenart::Motorrad);
+        if maschine {
+            let (q, h) = (z.haus[0], z.haus[1]);
+            // (of the articulated lorry's box what is over the tractor unit)
+            let (q, h) = if self.art == Wagenart::Sattelzug { (Vec3::new(0.0, 2.3, 7.1), Vec3::new(1.2, 1.2, 1.0)) } else { (q, h) };
+            for k in 0..8 {
+                let e = |b: usize, v: f64| if k & b == 0 { v } else { -v };
+                p.push(q + Vec3::new(e(1, 0.9 * h.x), e(2, h.y), e(4, 0.9 * h.z)) - b.mitte);
+            }
+            // (a bucket, a blade, a cutter, forks ahead of its wheels: clear of the ground, or it would plough)
+            if eng == 0 && matches!(self.art, Wagenart::Gabelstapler | Wagenart::Radlader | Wagenart::Raupe | Wagenart::Maehdrescher) {
+                for x in [-0.9 * m.halb[0], 0.9 * m.halb[0]] {
+                    p.extend([[0.45, m.halb[2]], [0.95, m.halb[2]]].map(|q| Vec3::new(x, q[0], q[1]) - b.mitte));
+                }
+            }
+            // (its wheels are its bow and its stern)
+            if eng == 0 && self.art == Wagenart::Motorrad {
+                for z in [b.achsen[0] + 0.9 * b.rolle_r, b.achsen[b.n() - 1] - 0.9 * b.rolle_r] {
+                    p.extend([[-0.08, 0.36], [0.08, 0.36], [-0.08, 0.62], [0.08, 0.62]].map(|q| Vec3::new(q[0], q[1], z) - b.mitte));
+                }
+            }
+            return Shape::hull_from_points(&schmal(p, eng)).ok();
+        }
+        for k in (0..NZ).step_by(3) {
+            for (i, x) in [(0, -m.halb[0]), (1, -0.72 * m.halb[0]), (NX - 2, 0.72 * m.halb[0]), (NX - 1, m.halb[0])] {
+                let h = self.delle.h[k][i] as f64;
+                let h = if x.abs() > 0.9 * m.halb[0] { h.min(0.62 * m.halb[1]) } else { h };
+                p.push(Vec3::new(x, h.max(b.mitte.y), m.mitte(0, k)[1]) - b.mitte);
+            }
+        }
+        Shape::hull_from_points(&schmal(p, eng)).ok()
+    }
+
+    /// (gefahren.rs) its own body is gone: whoever drives it brings one
+    pub(crate) fn hergeben(&mut self, sim: &mut Simulation) {
+        if let Some(k) = self.koerper.take() {
+            sim.remove(k);
+        }
+        (self.wach, self.still, self.v) = (false, 0, Vec3::ZERO);
+    }
+
     /// a body that moves
-    fn wecken(&mut self, sim: &mut Simulation) {
+    pub(crate) fn wecken(&mut self, sim: &mut Simulation) {
         if self.wach {
             self.still = 0;
             return;
@@ -748,6 +1159,9 @@ impl Wagen {
             sim.remove(k);
         }
         let m = self.art.mass();
+        if m.tief > 0.0 {
+            return;
+        }
         let Some(form) = self.huelle() else { return };
         let h = self.delle.hoechste();
         let (b, l) = (2.0 * m.halb[0], 2.0 * m.halb[2]);
@@ -761,7 +1175,7 @@ impl Wagen {
     }
 
     /// it lies still: a flat one is ground, a high one a fixed box
-    fn liegen(&mut self, sim: &mut Simulation) {
+    pub(crate) fn liegen(&mut self, sim: &mut Simulation) {
         if let Some(k) = self.koerper.take() {
             sim.remove(k);
         }
@@ -986,27 +1400,7 @@ impl Wagen {
         let Some(k) = self.koerper else { return 0.0 };
         let (Some(i), Some((v, w))) = (sim.iso(k), sim.velocity(k)) else { return 0.0 };
         self.lage = i;
-        let d = v - self.v;
-        let ruck = sqrt(d.x * d.x + d.z * d.z);
-        let m = self.art.mass();
-        let mut stoss = 0.0;
-        if let Some((ort, hin)) = bei.filter(|_| ruck > 0.45) {
-            stoss = ruck;
-            let r = i.inverse_transform_vector(Vec3::new(hin.x, 0.0, hin.z)).normalize_or_zero();
-            let q = i.inverse_transform_point(ort);
-            let q = Vec3::new(clamp(q.x, -m.halb[0], m.halb[0]), clamp(q.y, 0.35, 0.9), clamp(q.z, -m.halb[2], m.halb[2]));
-            let delle = Arc::make_mut(&mut self.delle);
-            delle.schlag(q, r, 0.036 * ruck);
-            if ruck > 4.0 && delle.glas != 15 {
-                delle.glas |= if r.z.abs() > r.x.abs() { if r.z < 0.0 { 1 } else { 2 } } else if r.x < 0.0 { 4 } else { 8 };
-                laute.push(Laut { art: LautArt::Glas, ort: i.pos });
-            }
-            if self.klang == 0 {
-                laute.push(Laut { art: LautArt::Blech, ort: i.pos });
-                self.klang = 12;
-            }
-        }
-        self.klang = self.klang.saturating_sub(1);
+        let stoss = self.beulen(v, bei, laute);
         self.v = v;
         // ---- it tips, but it does not roll over like a box
         let auf = i.rot.rotate(Vec3::Y).y;
@@ -1018,6 +1412,43 @@ impl Wagen {
         if self.still > 45 {
             self.liegen(sim);
         }
+        stoss
+    }
+
+    /// (karte_tick) one that is driven broke through something, a fence, a wall, a small tree, scraped along a guard rail: `ort`: where, `hin`: which way that
+    /// pushes, `tief`: how deep (in the world's frame, m)
+    pub(crate) fn streift(&mut self, ort: Vec3, hin: Vec3, tief: f64) {
+        let (m, i) = (self.art.mass(), self.lage);
+        let q = i.inverse_transform_point(ort);
+        let q = Vec3::new(clamp(q.x, -m.halb[0], m.halb[0]), clamp(q.y, 0.35, 0.9), clamp(q.z, -m.halb[2], m.halb[2]));
+        Arc::make_mut(&mut self.delle).schlag(q, i.inverse_transform_vector(Vec3::new(hin.x, 0.0, hin.z)).normalize_or_zero(), tief);
+    }
+
+    /// it moves with `v` now; what touched it (where, which way that pushes) in this tick leaves a dent as deep as it was stopped by it -> how much that was (m/s)
+    fn beulen(&mut self, v: Vec3, bei: Option<(Vec3, Vec3)>, laute: &mut Vec<Laut>) -> f64 {
+        let i = self.lage;
+        let d = v - self.v;
+        let ruck = sqrt(d.x * d.x + d.z * d.z);
+        let m = self.art.mass();
+        let mut stoss = 0.0;
+        if let Some((ort, hin)) = bei.filter(|_| ruck > 0.45) {
+            stoss = ruck;
+            let r = i.inverse_transform_vector(Vec3::new(hin.x, 0.0, hin.z)).normalize_or_zero();
+            let q = i.inverse_transform_point(ort);
+            let q = Vec3::new(clamp(q.x, -m.halb[0], m.halb[0]), clamp(q.y, 0.35, 0.9), clamp(q.z, -m.halb[2], m.halb[2]));
+            let delle = Arc::make_mut(&mut self.delle);
+            // (one that is driven has crumple zones, a motor that has to last: a bump at a walking pace leaves a hand's breadth at most)
+            delle.schlag(q, r, if self.gefahren.is_some() { 0.005 * ruck + 0.0021 * ruck * ruck } else { 0.036 * ruck });
+            if ruck > if self.gefahren.is_some() && r.z.abs() > r.x.abs() { 7.0 } else { 4.0 } && delle.glas != 15 {
+                delle.glas |= if r.z.abs() > r.x.abs() { if r.z < 0.0 { 1 } else { 2 } } else if r.x < 0.0 { 4 } else { 8 };
+                laute.push(Laut { art: LautArt::Glas, ort: i.pos });
+            }
+            if self.klang == 0 {
+                laute.push(Laut { art: LautArt::Blech, ort: i.pos });
+                self.klang = 12;
+            }
+        }
+        self.klang = self.klang.saturating_sub(1);
         stoss
     }
 
@@ -1086,6 +1517,10 @@ impl Wagen {
 /// a car's frame on the ground (`hoehe`: how high that is), its front towards `hin`: it leans as the ground does under its wheels
 pub fn lage(a: Wagenart, x: f64, z: f64, hin: [f64; 2], hoehe: &dyn Fn(f64, f64) -> f64) -> Iso {
     let m = a.mass();
+    if m.tief > 0.0 {
+        // (`hoehe` is the water's level there)
+        return Iso::new(Vec3::new(x, hoehe(x, z), z), Quat::from_axis_angle(Vec3::Y, atan2(hin[0], hin[1])));
+    }
     let (v, h) = (m.achsen[1], m.achsen[0]);
     let b = 0.82 * m.halb[0];
     let ort = |s: f64, l: f64| hoehe(x + hin[0] * l + hin[1] * s, z + hin[1] * l - hin[0] * s);
@@ -1100,30 +1535,56 @@ pub fn lage(a: Wagenart, x: f64, z: f64, hin: [f64; 2], hoehe: &dyn Fn(f64, f64)
     Iso::new(Vec3::new(x, y, z), rot)
 }
 
+/// the kinds that share one Dingart, in the order of the numbers whoever puts one there may give (landstrich abgestellt.rs GENAU)
+fn genau(d: &landstrich::typen::Ding) -> Option<Wagenart> {
+    use landstrich::typen::Dingart;
+    use Wagenart::*;
+    let v: &[Wagenart] = match d.art {
+        Dingart::Lastwagen => &[Koffer, Kuehlwagen, Kipper, Tankwagen, Fahrmischer, Muellwagen, Feuerwehr, Autokran, Sattelzug],
+        Dingart::Lieferwagen => &[Lieferwagen, Kastenwagen, Pritsche, Hochdach, Rettungswagen],
+        Dingart::Bagger => &[Bagger, Radbagger, Radlader, Raupe, Walze],
+        Dingart::Traktor => &[Traktor, Maehdrescher],
+        Dingart::Anhaenger => &[Anhaenger, Ladewagen, Pflug, Egge],
+        Dingart::Wohnwagen => &[Wohnwagen, Wohnmobil],
+        _ => return None,
+    };
+    if d.wurf & landstrich::abgestellt::GENAU == 0 { None } else { v.get((d.wurf & 15) as usize).copied() }
+}
+
 /// which kind a thing of a place is, its colour (None: none of these).  The same for the body and the picture
 pub fn von_ding(o: &landstrich::orte::Ort, d: &landstrich::typen::Ding) -> Option<(Wagenart, u8)> {
     use landstrich::orte::OrtArt;
     use landstrich::typen::Dingart;
     use Wagenart::*;
     let wurf = landstrich::noise::hash2((d.x * 10.0) as i32, (d.z * 10.0) as i32, 0xA070 ^ d.wurf as u32);
-    // (many of the land's are grey, black, white: FARBEN of src/bild_autos)
-    let farbe = ((wurf >> 11) % FARBEN as u32) as u8;
     let aus = |v: &[(Wagenart, u32)]| {
         let mut n = (wurf & 0x3FF) % v.iter().map(|a| a.1).sum::<u32>();
         v.iter().find(|a| { let da = n < a.1; if !da { n -= a.1 } da }).map_or(v[0].0, |a| a.0)
     };
     let stadt = matches!(o.art, OrtArt::Stadt | OrtArt::Grossstadt);
     let a = match d.art {
-        Dingart::Auto if stadt => aus(&[(Kleinwagen, 22), (Kompakt, 27), (Limousine, 14), (Kombi, 14), (Gelaendewagen, 12), (Van, 8), (Pickup, 3), (Motorrad, 3)]),
-        Dingart::Auto => aus(&[(Kleinwagen, 16), (Kompakt, 22), (Limousine, 9), (Kombi, 22), (Gelaendewagen, 15), (Van, 6), (Pickup, 8), (Wohnwagen, 2), (Motorrad, 2)]),
-        Dingart::Lieferwagen => aus(&[(Lieferwagen, 46), (Kastenwagen, 34), (Pritsche, 20)]),
-        Dingart::Lastwagen => Koffer,
+        _ if genau(d).is_some() => genau(d)?,
+        Dingart::Auto if stadt => aus(&[(Kleinwagen, 19), (Kompakt, 24), (Limousine, 12), (Kombi, 13), (Gelaendewagen, 12), (Van, 7), (Pickup, 2), (Motorrad, 3), (Hochdach, 6), (Sportwagen, 2), (Oldtimer, 1), (Taxi, 2), (Streifenwagen, 1)]),
+        Dingart::Auto => aus(&[(Kleinwagen, 15), (Kompakt, 20), (Limousine, 8), (Kombi, 20), (Gelaendewagen, 14), (Van, 6), (Pickup, 7), (Wohnwagen, 2), (Motorrad, 2), (Hochdach, 5), (Sportwagen, 1), (Oldtimer, 2)]),
+        Dingart::Lieferwagen => aus(&[(Lieferwagen, 40), (Kastenwagen, 32), (Pritsche, 18), (Hochdach, 10)]),
+        Dingart::Lastwagen => aus(&[(Koffer, 30), (Kuehlwagen, 18), (Kipper, 17), (Tankwagen, 9), (Fahrmischer, 9), (Muellwagen, 9)]),
         Dingart::Bus => if d.wurf & 1 == 1 { Stadtbus } else { Reisebus },
         Dingart::Traktor => Traktor,
-        Dingart::Bagger => Bagger,
+        Dingart::Bagger => aus(&[(Bagger, 64), (Radbagger, 36)]),
+        Dingart::Gabelstapler => Gabelstapler,
+        // (whoever puts one there says which: landstrich siedlung/boote.rs)
+        Dingart::Boot => [Ruderboot, Motorboot, Segelboot, Kajuetboot, Ausflugsschiff, Fischkutter, Hausboot, Frachtkahn, Faehre][(d.wurf & 15).min(8) as usize],
         Dingart::Wohnwagen => Wohnwagen,
+        Dingart::Anhaenger if !stadt && o.art != OrtArt::Stuetzpunkt => aus(&[(Anhaenger, 80), (Pflug, 20)]),
         Dingart::Anhaenger => Anhaenger,
+        Dingart::Container => Container,
+        Dingart::Schuttmulde => Mulde,
+        Dingart::Fahrraeder => Fahrraeder,
+        Dingart::Lokomotive => Lok,
+        Dingart::Gueterwagen => aus(&[(Gueterwagen, 60), (Offenwagen, 40)]),
+        Dingart::Kesselwagen => Kesselwagen,
+        Dingart::Flachwagen => Flachwagen,
         _ => return None,
     };
-    Some((a, farbe))
+    Some((a, anstrich(a, (wurf >> 11) & 0xFFF, wurf >> 23, !stadt)))
 }

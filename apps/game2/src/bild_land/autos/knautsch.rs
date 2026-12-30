@@ -16,7 +16,7 @@ use game2_core::autos::{Delle, Mass, Wagenart, NX, NZ};
 use landstrich::math::{cos, sin};
 use rt::sync::SpinLock;
 
-use super::laden::{dazu, Autonetz, Gruppe, Teil, LEER};
+use super::laden::{dazu, Autonetz, Gruppe, Licht, Teil, LEER};
 use super::stoffe::{self, Teilstoff};
 use crate::bild_weite::Netz;
 
@@ -244,16 +244,52 @@ impl Formbar {
     }
 }
 
-/// a car bent by what was done to it; `verbrannt`: it burnt out
-pub fn verformen(a: &Autonetz, art: Wagenart, form: &Formbar, d: &Delle, verbrannt: bool) -> Vec<(Teilstoff, Netz)> {
+/// a car bent by what was done to it; `verbrannt`: it burnt out; `leer`: its parts are already those of a burnt one (no tyres, no glass)
+pub fn verformen(a: &Autonetz, art: Wagenart, form: &Formbar, d: &Delle, verbrannt: bool, leer: bool) -> Vec<(Teilstoff, Netz)> {
+    let (nr, nah) = (form.nr, form.nah);
+    let m = art.mass();
+    let (fertig, mitte) = einzeln(a, art, form, d, verbrannt, leer, false);
+    // ---- one mesh per material, each with its room from the start
+    let mut out: Vec<(Teilstoff, Netz)> = Vec::new();
+    let mut platz: Vec<(Teilstoff, usize, usize)> = Vec::new();
+    for (stoff, n) in fertig.iter().flatten() {
+        match platz.iter_mut().find(|q| q.0 == *stoff) {
+            Some(q) => (q.1, q.2) = (q.1 + n.0.len(), q.2 + n.3.len()),
+            None => platz.push((*stoff, n.0.len(), n.3.len())),
+        }
+    }
+    let mut hin = |s: Teilstoff, n: &Netz| {
+        let i = out.iter().position(|o| o.0 == s).unwrap_or_else(|| {
+            let (p, x) = platz.iter().find(|q| q.0 == s).map_or((n.0.len(), n.3.len()), |q| (q.1 + 4096, q.2 + 6144));
+            out.push((s, (Vec::with_capacity(p), Vec::with_capacity(p), Vec::with_capacity(p), Vec::with_capacity(x))));
+            out.len() - 1
+        });
+        dazu(&mut out[i].1, &n.0, &n.1, &n.2, &n.3);
+    };
+    for (stoff, n) in fertig.iter().flatten() {
+        hin(*stoff, n);
+    }
+    if nah {
+        hin(Teilstoff::Teile, &liegendes(m, d, nr, mitte));
+    }
+    out.retain(|t| !t.1.3.is_empty());
+    out.sort_by_key(|t| t.0);
+    if verbrannt {
+        // (soot and rust lie over everything: the parts take the picture by their place too)
+        for (_, n) in out.iter_mut() {
+            for (u, p) in n.2.iter_mut().zip(&n.0) {
+                *u = [0.63 * p[2] + 0.41 * p[0], 0.71 * p[1] - 0.37 * p[0]];
+            }
+        }
+    }
+    out
+}
+
+/// ... part by part, none for a pane that is gone; how much of it is flat.  `rollt`: somebody drives it, its wheels turn (fahren.rs)
+pub fn einzeln(a: &Autonetz, art: Wagenart, form: &Formbar, d: &Delle, verbrannt: bool, leer: bool, rollt: bool) -> (Vec<Option<(Teilstoff, Netz)>>, f32) {
     let (nr, nah) = (form.nr, form.nah);
     let m = art.mass();
     let f = Felder::neu(m, a, d);
-    let mut out: Vec<(Teilstoff, Netz)> = Vec::new();
-    let mut hin = |s: Teilstoff, n: &Netz| match out.iter_mut().find(|o| o.0 == s) {
-        Some(o) => dazu(&mut o.1, &n.0, &n.1, &n.2, &n.3),
-        None => out.push((s, n.clone())),
-    };
     // ---- how far a door stands open: the roof over it is down, or it was hit
     let halb = [m.halb[0] as f32, m.halb[1] as f32, m.halb[2] as f32];
     let mut auf = [0.0f32; 4];
@@ -271,7 +307,7 @@ pub fn verformen(a: &Autonetz, art: Wagenart, form: &Formbar, d: &Delle, verbran
     let gesamt = (d.stoss[..d.stoesse as usize].iter().fold(0.0f32, |a, s| a + s.tief) * 0.4 + 2.5 * mitte).min(1.0);
     let fertig = viele(form.teile.len(), &|teil| {
         let t = &form.teile[teil];
-        if let Gruppe::Scheibe(n) = t.gruppe {
+        if let Some(n) = t.gruppe.scheibe() {
             if t.stoff == Teilstoff::Glas && d.glas & 1 << n != 0 && (n != 0 || verbrannt) {
                 return None;
             }
@@ -279,8 +315,10 @@ pub fn verformen(a: &Autonetz, art: Wagenart, form: &Formbar, d: &Delle, verbran
         let mut p = t.netz.0.clone();
         // ---- what moves by itself first
         match t.gruppe {
-            Gruppe::Tuer(n) if auf[n as usize] > 0.01 => {
-                let (z, x) = p.iter().fold((f32::MIN, 0.0f32), |a, q| (a.0.max(q[2]), a.1.max(q[0].abs())));
+            Gruppe::Tuer(n) | Gruppe::Scheibe(n) if n < 8 && (matches!(t.gruppe, Gruppe::Tuer(_)) || n > 3) && auf[n as usize & 3] > 0.01 => {
+                // (its pane goes with it: round the door's own edge)
+                let (n, tuer) = (n & 3, Gruppe::Tuer(n & 3));
+                let (z, x) = form.teile.iter().filter(|q| q.gruppe == tuer).flat_map(|q| &q.netz.0).fold((f32::MIN, 0.0f32), |a, q| (a.0.max(q[2]), a.1.max(q[0].abs())));
                 let s = if n % 2 == 0 { 1.0f32 } else { -1.0 };
                 let (si, co) = (sin(auf[n as usize]), cos(auf[n as usize]));
                 for q in &mut p {
@@ -297,7 +335,7 @@ pub fn verformen(a: &Autonetz, art: Wagenart, form: &Formbar, d: &Delle, verbran
                 }
             }
             Gruppe::Rad(n) => {
-                rad(&mut p, &f, m, n, d.reifen & 1 << n != 0, nr);
+                rad(&mut p, &f, m, n, d.reifen & 1 << n != 0 && !leer, nr, rollt);
                 let mut n = (p, t.netz.1.clone(), t.netz.2.clone(), t.netz.3.clone());
                 licht(&mut n, &t.netz.0, false);
                 return Some((t.stoff, n));
@@ -306,7 +344,10 @@ pub fn verformen(a: &Autonetz, art: Wagenart, form: &Formbar, d: &Delle, verbran
         }
         // ---- every point comes down, goes along, folds
         let falten = if nah { 1.0 } else { 0.6 };
-        let innen = t.gruppe == Gruppe::Innen;
+        let innen = matches!(t.gruppe, Gruppe::Innen | Gruppe::Lenkrad | Gruppe::Zeiger(_) | Gruppe::Licht(Licht::Tacho));
+        // (a door's lining goes with its door until that is nearly flat)
+        let futter = matches!(t.gruppe, Gruppe::Tuer(_)) && matches!(t.stoff, Teilstoff::Rau | Teilstoff::Polster);
+        let tief = |gibt: f32| 1.0 - 0.62 * ((gibt - 0.34) / 0.34).clamp(0.0, 1.0);
         let stoesse = &d.stoss[..d.stoesse as usize];
         let weich = if verbrannt { 0.10 } else { 0.0 } + 0.10 * gesamt * falten;
         for (q, r) in p.iter_mut().zip(&form.rausch[teil]) {
@@ -350,45 +391,52 @@ pub fn verformen(a: &Autonetz, art: Wagenart, form: &Formbar, d: &Delle, verbran
             if innen {
                 // (what is inside stays under the skin that came down on it)
                 q[1] -= (0.03 + 0.30 * runter + 0.4 * stark).min(0.16) * hoch.min(1.0);
+                // (nearly flat: its folds are deeper than the room below them, floor and lining would come through)
+                q[1] *= tief(gibt);
                 // (its walls stay behind the doors and the flanks: the nearer to them the farther in)
                 let nach = (0.02 + 0.45 * stark).min(0.11);
                 let v = vorher[2] / halb[2];
                 q[0] -= seite.signum() * nach * ((seite.abs() - 0.70) * 5.0).clamp(0.0, 1.0);
                 q[2] -= v.signum() * nach * ((v.abs() - 0.72) * 5.0).clamp(0.0, 1.0);
             }
+            if futter {
+                q[1] *= tief(gibt);
+            }
             q[1] = q[1].max(if innen { 0.012 } else { 0.022 } + 0.03 * vorher[1].min(0.6));
         }
         let mut n = (p, t.netz.1.clone(), t.netz.2.clone(), t.netz.3.clone());
-        licht(&mut n, &t.netz.0, t.stoff != Teilstoff::Glas);
-        Some((if matches!(t.gruppe, Gruppe::Scheibe(0)) && t.stoff == Teilstoff::Glas && d.glas & 1 != 0 { Teilstoff::Sprung } else { t.stoff }, n))
-    });
-    for (stoff, n) in fertig.iter().flatten() {
-        hin(*stoff, n);
-    }
-    if nah {
-        hin(Teilstoff::Teile, &liegendes(m, d, nr, mitte));
-    }
-    out.retain(|t| !t.1.3.is_empty());
-    out.sort_by_key(|t| t.0);
-    if verbrannt {
-        // (soot and rust lie over everything: the parts take the picture by their place too)
-        for (_, n) in out.iter_mut() {
-            for (u, p) in n.2.iter_mut().zip(&n.0) {
-                *u = [0.63 * p[2] + 0.41 * p[0], 0.71 * p[1] - 0.37 * p[0]];
-            }
+        licht(&mut n, &t.netz.0, !matches!(t.stoff, Teilstoff::Glas | Teilstoff::Klar));
+        let sprung = matches!(t.gruppe, Gruppe::Scheibe(0)) && t.stoff == Teilstoff::Glas && d.glas & 1 != 0;
+        if sprung {
+            n.2 = super::stoffe::sprung_uv(&t.netz.0);
         }
-    }
-    out
+        Some((if sprung { Teilstoff::Sprung } else { t.stoff }, n))
+    });
+    (fertig, mitte)
 }
 
 /// a wheel: flat on its rim, folded under where the car is flat
-fn rad(p: &mut [V], f: &Felder, m: &Mass, n: u8, platt: bool, nr: u32) {
+fn rad(p: &mut [V], f: &Felder, m: &Mass, n: u8, platt: bool, nr: u32, rollt: bool) {
     let s = if n % 2 == 0 { 1.0f32 } else { -1.0 };
     let r = m.rad as f32;
     let z = m.achsen[if n < 2 { 1 } else { 0 }] as f32;
     let x = p.iter().map(|q| q[0]).sum::<f32>() / p.len().max(1) as f32;
     let ([h, _, gibt, _], weg) = f.an(s * 0.82 * f.halb[0], z);
-    if platt {
+    if platt && rollt {
+        // (no air, and it turns: all of the tyre lies on its rim)
+        let (lo, hi) = p.iter().fold((f32::MAX, f32::MIN), |a, q| (a.0.min(q[1]), a.1.max(q[1])));
+        let (lz, hz) = p.iter().fold((f32::MAX, f32::MIN), |a, q| (a.0.min(q[2]), a.1.max(q[2])));
+        let (my, mz, r) = (0.5 * (lo + hi), 0.5 * (lz + hz), 0.5 * (hi - lo));
+        for q in p.iter_mut() {
+            let (u, v) = (q[1] - my, q[2] - mz);
+            let e = physics::math::sqrt((u * u + v * v) as f64) as f32;
+            if e > 0.66 * r {
+                let k = (0.66 * r + 0.42 * (e - 0.66 * r)) / e;
+                (q[1], q[2]) = (my + u * k, mz + v * k);
+                q[0] += (q[0] - x) * 0.25 * ((e / r - 0.66) / 0.34).clamp(0.0, 1.0);
+            }
+        }
+    } else if platt {
         // (no air: the tyre stands on its rim, broader below)
         for q in p.iter_mut() {
             let u = (q[1] / (0.55 * r)).min(1.0);

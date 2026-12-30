@@ -1,0 +1,104 @@
+// (Landstrich) Ein Radlader: Knickgelenk in der Mitte, vorn Hubgerüst mit Z-Kinematik und Schaufel, hinten Motor und Kabine.  Gelenke: "vorderwagen" knickt,
+// "hubarm" hebt, "schaufel" kippt.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+
+let W = {rad: 0.72, radb: 0.52, felge: 0.46, felgen: "stahl"}
+let AV = 1.45
+let AH = -1.45
+
+fn kotfluegel(K, z, x0, x1, w0, w1, o = {}) {
+  let n = K.nr == 0 ? 9 : 4
+  let b = fn(r, a, c) { return [[z + r * math.cos_deg(a + (c - a) * k / n), 0.72 + r * math.sin_deg(a + (c - a) * k / n)] for k in 0..n + 1] }
+  T.platte(K, o.get("stoff", "ziv_schwarz"), b(0.86, w0, w1) + b(0.825, w1, w0), x0, x1, {s: true, glatt: 50})
+}
+
+let KABINE = {b: 0.70, z0: -0.96, z1: 0.44, y0: 1.25, y1: 2.98, front: 0.10, lenkrad: [2.02, -0.02, 48.0], sitz: [1.86, -0.44], tuer: "lr", spiegel: [1.0, -1.0], holm: -0.40, bruestung: 0.42}
+let teile = fn(K) {
+  // ==== der Hinterwagen
+  T.raeder(K, W, [["h", AH, 0.96]])
+  T.platte(K, "ziv_dunkel", [[-0.05, 0.62], [-0.05, 1.10], [-2.90, 1.10], [-2.90, 0.74], [-2.40, 0.56], [-0.60, 0.50]], -0.42, 0.42, {f: 0.015, wichtig: 1.5})
+  T.stab(K, "ziv_dunkel", [-0.74, 0.72, AH], [0.74, 0.72, AH], 0.15, {bis: 1})
+  // Gegengewicht unten hinten
+  T.wangen(K, "ziv_lack", [0.0, 0.70, 1.00, 1.12], fn(x) { let r = x > 0.9 ? 0.10 : 0.0; return [[-2.30, 0.66], [-2.30, 1.10], [-3.18 + r, 1.10], [-3.24 + r, 1.00], [-3.24 + r, 0.78], [-3.14 + r, 0.66]] }, {glatt: 30, wichtig: 1.5})
+  T.warnstreifen(K, -0.66, 0.66, 0.84, 0.95, -3.245, {vorn: false})
+  T.heckleuchten(K, 1.04, 1.28, -3.10, 0.24, 0.085)
+  T.kiste(K, "ziv_lack", 0.78, 1.10, -3.08, 1.06, 1.38, -2.90, {s: true, f: 0.02, bis: 1})
+  // die Haube fällt nach hinten
+  let ho = fn(z) { return 1.98 + 0.10 * (z + 2.9) / 2.1 }
+  T.wangen(K, "ziv_lack", [0.0, 0.52, 0.62, 0.66], fn(x) { let e = x > 0.6 ? 0.10 : (x > 0.5 ? 0.02 : 0.0); return [[-0.82, 1.10], [-0.82, ho(-0.82) - e], [-2.80, ho(-2.80) - e], [-2.98 + 0.4 * e, 1.88 - e], [-3.02 + 0.4 * e, 1.14]] }, {glatt: 34, wichtig: 1.5})
+  if K.nr < 2 {
+    T.lamellen(K, 0.665, -2.80, 1.28, -1.95, 1.74, 9)
+    T.lamellen(K, 0.665, -1.80, 1.44, -1.10, 1.74, 6)
+    let h = []
+    for i in 0..9 { h.push(geom.box(1.02, 0.020, 0.012).rotate_x(35).move(0, 1.24 + 0.062 * i, -3.03 + 0.045 * i / 9.0)) }
+    if K.nr == 0 { T.zu(K, "ziv_schwarz", geom.merge(h)); for z in [-1.88, -1.02] { T.kiste(K, "ziv_fuge", 0.655, 1.14, z - 0.004, 0.6625, 1.92, z + 0.004, {s: true}) } }
+    T.kiste(K, "ziv_fuge", -0.53, 1.20, -3.022, 0.53, 1.80, -3.00, {})
+  }
+  T.drehung(K, "ziv_auspuff", [[0.055, 0.0], [0.055, 0.62], [0.042, 0.62], [0.042, 0.30], [0.0, 0.30]], "y", [-0.34, 1.98, -1.75], {bis: 2, wichtig: 1.5})
+  T.drehung(K, "ziv_schwarz", [[0.10, 0.0], [0.10, 0.18], [0.125, 0.19], [0.125, 0.23], [0.0, 0.26]], "y", [0.30, 1.98, -1.35], {bis: 1})
+  kotfluegel(K, AH, 0.66, 1.22, 32.0, 172.0)
+  // Tank und Batterie zwischen den Rädern, der Aufstieg links
+  T.kiste(K, "ziv_schwarz", 0.44, 0.62, -0.58, 1.02, 1.04, -0.12, {s: true, f: 0.03, bis: 1})
+  for i in 0..3 { N.tritt(K, 1.20 - 0.04 * i, 0.42 + 0.30 * i, -0.34, 0.42, {s: true, tief: 0.14}) }
+  for z in [-0.56, -0.12] { T.balken(K, "ziv_schwarz", [1.14, 0.42, z], [1.04, 1.24, z], 0.02, 0.035, {s: true, bis: 1}) }
+  T.kiste(K, "ziv_dunkel", 0.42, 1.20, -0.82, 1.10, 1.25, 0.14, {s: true, bis: 1})
+  // Geländer am Aufstieg und auf der Haube
+  for z in [-0.60, 0.02] { T.rohr(K, "ziv_schwarz", [[1.10, 1.25, z], [1.12, 1.90, z], [1.00, 2.02, z]], 0.015, {rund: 0.05, s: true, bis: 1}) }
+  T.gelaender(K, "ziv_schwarz", [[0.56, 2.06, -0.95], [0.56, 1.98, -2.60]], 0.30, {holme: [1.0], je: 0.85, r: 0.013, rund: 0.05, s: true, bis: 1})
+  // ---- die Kabine
+  N.versetzt(K, fn(m) { return m.move(0, 0, 0) }, fn() { N.kabine(K, KABINE) })
+
+  // ==== der Vorderwagen
+  K["gruppe"] = "gelenk vorderwagen"
+  T.raeder(K, W, [["v", AV, 0.96]], {})
+  T.platte(K, "ziv_dunkel", [[0.05, 0.58], [0.05, 1.02], [0.44, 1.10], [0.62, 1.96], [0.92, 2.00], [1.42, 1.30], [2.04, 1.10], [2.10, 0.72], [1.80, 0.52], [0.50, 0.50]], 0.26, 0.31, {s: true, f: 0.006})
+  T.kiste(K, "ziv_dunkel", -0.27, 0.52, 0.30, 0.27, 0.86, 2.02, {f: 0.01, bis: 2})
+  T.stab(K, "ziv_dunkel", [-0.74, 0.72, AV], [0.74, 0.72, AV], 0.15, {bis: 1})
+  for y in [0.62, 1.00] { T.drehung(K, "ziv_rohstahl", [[0.0, -0.05], [0.13, -0.05], [0.13, 0.05], [0.0, 0.05]], "y", [0, y, 0.0], {bis: 1}) }
+  T.zylinder(K, [0.34, 0.80, -0.44], [0.34, 0.80, 0.42], 0.045, {s: true, bis: 1})
+  kotfluegel(K, AV, 0.68, 1.22, 25.0, 155.0)
+  for s in [1.0, -1.0] {
+    T.rohr(K, "ziv_schwarz", [[s * 0.60, 1.50, 1.05], [s * 0.86, 1.62, 1.05], [s * 0.86, 1.78, 1.05]], 0.022, {bis: 1})
+    T.kiste(K, "ziv_schwarz", s * 0.86 - 0.16, 1.76, 0.95, s * 0.86 + 0.16, 1.94, 1.09, {f: 0.02, bis: 2})
+    T.leuchte(K, "abblend", s * 0.80, 1.85, 1.10, 0.15, 0.13, {vorn: true})
+    T.leuchte(K, s > 0 ? "blink_l" : "blink_r", s * 0.94, 1.85, 1.10, 0.075, 0.13, {vorn: true})
+  }
+  // ---- der Hubarm: zwei Schwingen, eine Traverse, der Umlenkhebel; Zylinder
+  K["gruppe"] = "gelenk hubarm"
+  let A0 = [0.76, 1.84]
+  let A1 = [2.62, 0.44]
+  for s in [1.0, -1.0] { N.arm(K, "ziv_lack", [[0.66, 1.76], [0.68, 1.94], [0.86, 1.96], [1.92, 1.36], [2.72, 0.54], [2.70, 0.36], [2.54, 0.36], [2.44, 0.56], [1.66, 1.12], [1.30, 1.20]], 0.085, s * 0.40, {augen: [[A0[0], A0[1], 0.085], [A1[0], A1[1], 0.075], [1.44, 1.32, 0.07]]}) }
+  T.stab(K, "ziv_lack", [-0.40, 1.16, 1.86], [0.40, 1.16, 1.86], 0.095, {bis: 2})
+  T.zylinder(K, [0.40, 0.76, 0.62], [0.40, 1.30, 1.42], 0.058, {s: true, bis: 1, mat: "ziv_lack", g: "gelenk vorderwagen", teil: 0.66})
+  N.arm(K, "ziv_lack", [[1.80, 1.74], [1.96, 1.76], [2.10, 1.24], [2.06, 0.80], [1.94, 0.80], [1.84, 1.18]], 0.12, 0.0, {augen: [[1.88, 1.70, 0.06], [1.98, 1.20, 0.08], [2.00, 0.84, 0.055]]})
+  T.zylinder(K, [0.0, 1.62, 0.70], [0.0, 1.70, 1.88], 0.062, {bis: 1, mat: "ziv_lack", g: "gelenk vorderwagen", teil: 0.60})
+  T.balken(K, "ziv_rohstahl", [0, 0.84, 2.00], [0, 0.86, 2.66], 0.07, 0.10, {bis: 1})
+  // ---- die Schaufel
+  K["gruppe"] = "gelenk schaufel"
+  N.schaufel(K, 2.46, 2.87, 0.10, 1.08, 0.66, {stoff: "ziv_rohstahl"})
+  T.platte(K, "ziv_rohstahl", [[2.68, 0.36], [2.56, 0.36], [2.56, 0.52], [2.68, 0.62]], 0.34, 0.37, {s: true, bis: 0})
+  T.platte(K, "ziv_rohstahl", [[2.68, 0.76], [2.60, 0.80], [2.60, 0.92], [2.68, 0.98]], 0.05, 0.08, {s: true, bis: 0})
+  K["gruppe"] = "karosse"
+}
+let M = {
+  antrieb: "rad", achsen: [AV, AH], rad: 0.72, spuren: [0.96, 0.96], reifen: 0.52, lenken: [0.5, -0.5], einschlag: 40, angetrieben: [1, 1], dach: 3.06, kmh: 40,
+  gelenke: N.tueren(KABINE, 0.0, 0.0) + [
+    ["vorderwagen", [0.0, 0.80, 0.0], [0, 1, 0], "dreh", -38, 38, 0, 30, "knick"],
+    ["hubarm", [0.0, 1.84, 0.76], [1, 0, 0], "dreh", -52, 0, 0, 14, "arm"],
+    ["schaufel", [0.0, 0.44, 2.62], [1, 0, 0], "dreh", -45, 50, 0, 40, "arm"],
+  ],
+  insassen: [[0.0, 1.86, -0.44, 0]], auge: [0.0, 2.54, -0.40], ausstieg: [[1.85, 0, -0.35, 90], [-1.85, 0, -0.35, -90]],
+  lenkrad: [[0.0, 2.02, -0.02], 48.0, 0.19, 14], uhren: [[0.07, 2.065, 0.125], [-0.07, 2.065, 0.125], 60],
+  lichter: {abblend: [[0.80, 1.85, 1.12]], schluss: [[1.01, 1.28, -3.12]], brems: [[0.88, 1.28, -3.12]], rueckfahr: [[0.82, 1.28, -3.12]], blink: [[0.94, 1.28, -3.12]]},
+  wanne: [[0.0, 1.10, -0.60], [1.10, 0.60, 2.50]], haus: [[0.0, 2.12, -0.26], [0.70, 0.87, 0.70]],
+  koerper: [
+    [-0.66, 0.66, [[-3.02, 1.10], [-2.90, 1.98], [-0.82, 2.08], [-0.82, 1.10]], ["Kühler", "Haube", "Kabine", "Rahmen"], [2, 2, 3, 16], 2, "Haube"],
+    [-1.12, 1.12, [[-3.24, 0.66], [-3.24, 1.10], [-2.30, 1.10], [-2.30, 0.66]], ["Gegengewicht", "Gegengewicht", "Gegengewicht", "Gegengewicht"], [200, 200, 200, 200], 200, "Gegengewicht"],
+    [-0.42, 0.42, [[-2.90, 0.56], [-2.90, 1.10], [2.04, 1.10], [2.10, 0.52]], ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], [20, 20, 20, 20], 20, "Rahmen"],
+    [-0.70, 0.70, [[-0.96, 1.25], [-0.93, 3.00], [0.34, 3.00], [0.44, 1.25]], ["Kabine", "Dach", "Scheibe", "Boden"], [3, 3, 0.1, 6], 3, "Kabine"],
+  ],
+  module: [["motor", [-0.45, 1.14, -2.80], [0.45, 1.88, -1.40]], ["tank", [0.46, 0.64, -0.56], [1.00, 1.02, -0.14]]],
+}
+G.bauen({L: 3.60, B: 1.24, H: 3.12, felge: 0.30, gross: 3.2, teile: teile, masse: M}, "Radlader")

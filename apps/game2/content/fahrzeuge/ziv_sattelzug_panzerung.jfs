@@ -1,0 +1,13 @@
+// (Landstrich) Sattelzug: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -1.22, bis: 1.22, punkte: [[6.06, 0.88], [6.08, 2.79], [7.71, 2.79], [8.06, 1.8], [8.16, 0.98], [8.16, 0.4], [7.78, 0.4]],
+   platten: ["Rückwand", "Dach", "Scheibe", "Front", "Stoßfänger", "Stoßfänger", "Einstieg"], dicke: [2, 1.5, 0.1, 1.5, 3, 3, 2], seite: 1.5, seitenname: "Tür"},
+  {gruppe: "wanne", art: "zy", von: -0.46, bis: 0.46, punkte: [[2.35, 0.72], [2.35, 0.98], [7.3, 0.98], [7.3, 0.72]],
+   platten: ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], dicke: [8, 8, 8, 8], seite: 8, seitenname: "Rahmen"},
+  {gruppe: "wanne", art: "zy", von: -1.25, bis: 1.25, punkte: [[-8.12, 1.2], [-8.12, 3.96], [5.36, 3.96], [5.36, 1.2]],
+   platten: ["Hecktür", "Dachplane", "Stirnwand", "Ladeboden"], dicke: [3, 1, 2, 28], seite: 1, seitenname: "Plane"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.36, 0.44, 6.25], hi: [0.36, 1.05, 7.45]},
+  {name: "tank", gruppe: "wanne", lo: [0.62, 0.44, 4.35], hi: [1.14, 0.88, 5.45]},
+]

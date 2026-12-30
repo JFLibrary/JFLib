@@ -63,6 +63,8 @@ enum Bauart {
     /// height, radius, the trunk's
     Kopfweide(f32, f32, f32),
     Tot(f32, f32, bool),
+    /// a broad-leaved one that shells stripped: the same limbs, dry twigs where its leaves were
+    Kahl(Laub),
 }
 
 struct Sorte {
@@ -82,8 +84,9 @@ pub enum S {
     FichteWald, FichteFrei, FichteJung, Tanne, Laerche, KieferWald, KieferFrei,
     BucheWald, BucheFrei, LaubJung, EicheWald, EicheFrei, AhornWald, AhornFrei, LindeWald, LindeFrei, Kastanie, EscheWald, EscheFrei, BirkeWald, BirkeFrei, Erle,
     Weide, Kopfweide, Pappel, Apfel, Birne, Strauch, Hasel, Latsche, Eibe, Wacholder, TotNadel, TotLaub,
+    KahlHoch, KahlBreit, KahlKlein,
 }
-pub const ZAHL: usize = S::TotLaub as usize + 1;
+pub const ZAHL: usize = S::KahlKlein as usize + 1;
 
 fn sorte(n: usize) -> Sorte {
     use Bogen as Z;
@@ -91,6 +94,7 @@ fn sorte(n: usize) -> Sorte {
     let nadel = |hoch, ab, breit, spitz, stamm, je, zahl, unten, oben, haengt, blatt, vorhang, duerr| Bauart::Nadel(Nadel { hoch, ab, breit, spitz, stamm, je, zahl, unten, oben, haengt, blatt, vorhang, duerr });
     let b = |hoch, breit, lappen, dicht, gross, blatt, schmal, karte| Bauart::Busch(Busch { hoch, breit, lappen, dicht, gross, blatt, schmal, karte });
     let s = |bau, varianten, rinde, holz, gross| Sorte { bau, varianten, rinde, holz, gross };
+    let kahl = |b| match b { Bauart::Laub(l) => Bauart::Kahl(l), b => b };
     let eins = [1.0f32; 3];
     let grau = [0.92, 0.92, 0.92];
     match n {
@@ -129,7 +133,11 @@ fn sorte(n: usize) -> Sorte {
         n if n == S::Eibe as usize => s(b(6.0, 2.2, 16, 14.0, 0.50, Z::Tanne, true, 1.30), 1, Rinde::Fichte, [1.0, 0.8, 0.7], false),
         n if n == S::Wacholder as usize => s(b(3.4, 0.62, 11, 60.0, 0.72, Z::Tanne, true, 0.70), 2, Rinde::Fichte, [0.9, 0.8, 0.7], false),
         n if n == S::TotNadel as usize => s(Bauart::Tot(17.0, 0.145, true), 2, Rinde::Tot, eins, false),
-        _ => s(Bauart::Tot(13.0, 0.160, false), 2, Rinde::Tot, eins, false),
+        n if n == S::TotLaub as usize => s(Bauart::Tot(13.0, 0.160, false), 2, Rinde::Tot, eins, false),
+        // (as a wood's, as one by itself, as an apple tree; fewer and larger cards than leaves have: twigs)
+        n if n == S::KahlHoch as usize => s(kahl(l(22.0, 9.5, 3.4, 0.52, 0.80, 0.215, 0.58, 2, 13, 8.0, 0.44, Z::Buche, 1.10, 0.30, 0.0, 0.18, 1.0, 0.0)), 1, Rinde::Esche, [0.74, 0.72, 0.70], true),
+        n if n == S::KahlBreit as usize => s(kahl(l(15.0, 2.7, 5.4, 0.46, 0.85, 0.260, 0.25, 4, 28, 6.5, 0.36, Z::Ahorn, 0.80, 0.25, 0.0, 0.26, 1.0, 0.0)), 2, Rinde::Eiche, [0.86, 0.84, 0.82], true),
+        _ => s(kahl(l(5.0, 1.4, 2.5, 0.50, 0.85, 0.100, 0.30, 4, 14, 8.0, 0.42, Z::Apfel, 0.55, 0.10, 0.0, 0.22, 1.0, 0.0)), 1, Rinde::Esche, [0.70, 0.68, 0.64], false),
     }
 }
 
@@ -145,16 +153,16 @@ pub fn modellnetz(n: usize, variante: u32) -> Baumnetz {
 
 impl Sorte {
     fn hoch(&self) -> f32 {
-        match self.bau { Bauart::Laub(l) => l.hoch, Bauart::Nadel(n) => n.hoch, Bauart::Busch(b) => b.hoch, Bauart::Kiefer(h, ..) | Bauart::Kopfweide(h, ..) | Bauart::Tot(h, ..) => h }
+        match self.bau { Bauart::Laub(l) | Bauart::Kahl(l) => l.hoch, Bauart::Nadel(n) => n.hoch, Bauart::Busch(b) => b.hoch, Bauart::Kiefer(h, ..) | Bauart::Kopfweide(h, ..) | Bauart::Tot(h, ..) => h }
     }
 
     fn bogen(&self) -> Bogen {
-        match self.bau { Bauart::Laub(l) => l.blatt, Bauart::Nadel(n) => n.blatt, Bauart::Busch(b) => b.blatt, Bauart::Kiefer(..) => Bogen::Kiefer, Bauart::Kopfweide(..) => Bogen::Weide, Bauart::Tot(..) => Bogen::Duerr }
+        match self.bau { Bauart::Laub(l) => l.blatt, Bauart::Nadel(n) => n.blatt, Bauart::Busch(b) => b.blatt, Bauart::Kiefer(..) => Bogen::Kiefer, Bauart::Kopfweide(..) => Bogen::Weide, Bauart::Tot(..) | Bauart::Kahl(..) => Bogen::Duerr }
     }
 
     fn netz(&self, salz: u32) -> Baumnetz {
         match self.bau {
-            Bauart::Laub(l) => wuchs::laubbaum(&l, salz),
+            Bauart::Laub(l) | Bauart::Kahl(l) => wuchs::laubbaum(&l, salz),
             Bauart::Nadel(n) => wuchs::nadelbaum(&n, salz),
             Bauart::Busch(b) => wuchs::busch(&b, salz),
             Bauart::Kiefer(h, ab, b, s, r, k) => wuchs::kiefer(h, ab, b, s, r, k, salz),
@@ -194,7 +202,9 @@ fn ton(a: Baumart) -> [f32; 3] {
 }
 const ARTEN: usize = Baumart::Wacholder as usize + 1;
 /// no two trees are of one green
-const TOENE: [[f32; 3]; 4] = [[1.0, 1.0, 1.0], [0.84, 0.88, 0.92], [1.16, 1.10, 0.94], [1.02, 0.97, 0.80]];
+const TOENE: [[f32; 3]; 6] = [[1.0, 1.0, 1.0], [0.84, 0.88, 0.92], [1.16, 1.10, 0.94], [1.02, 0.97, 0.80], [0.74, 0.43, 0.56], [0.47, 0.30, 0.42]];
+/// from this one on: scorched leaves
+const BRAUN: u8 = 4;
 
 /// which model a tree takes, which of its variants, how large against it
 #[derive(Clone, Copy, Debug)]
@@ -701,41 +711,84 @@ fn bogen_von(a: Baumart) -> Bogen {
     }
 }
 
+/// a kind's bark, as Baeume::rinden has them
+pub fn rinde_von(art: Baumart) -> usize {
+    use Baumart as B;
+    (match art {
+        B::Buche | B::Tanne | B::Hasel => Rinde::Buche,
+        B::Eiche | B::Weide | B::Pappel | B::Linde => Rinde::Eiche,
+        B::Kiefer => Rinde::Kiefer,
+        B::Birke => Rinde::Birke,
+        a if a.nadel() || a == B::Kastanie => Rinde::Fichte,
+        _ => Rinde::Esche,
+    }) as usize
+}
+
+/// which model a tree is
+fn sorte_fuer(art: Baumart, wuchs: Wuchs, hoch: f32, wurf: u32) -> S {
+    use Baumart as B;
+    let wald = wuchs == Wuchs::Bestand;
+    match art {
+        _ if wuchs == Wuchs::Tot => if art.nadel() { S::TotNadel } else { S::TotLaub },
+        B::Kiefer => if wald { S::KieferWald } else { S::KieferFrei },
+        B::Birke => if wald { S::BirkeWald } else { S::BirkeFrei },
+        B::Wacholder => S::Wacholder,
+        B::Fichte | B::Tanne | B::Laerche if wuchs == Wuchs::Jung || hoch < 7.5 => if art == B::Laerche { S::Laerche } else { S::FichteJung },
+        B::Fichte => if wald { S::FichteWald } else { S::FichteFrei },
+        B::Tanne => if wald { S::Tanne } else { S::FichteFrei },
+        B::Laerche => S::Laerche,
+        B::Strauch => S::Strauch,
+        B::Hasel => S::Hasel,
+        B::Latsche => S::Latsche,
+        B::Eibe => S::Eibe,
+        B::Apfel | B::Kirsche => S::Apfel,
+        B::Birne => S::Birne,
+        // (along a stream every third one is lopped every few years)
+        B::Weide => if hoch < 9.5 && wurf >> 21 & 1 == 0 { S::Kopfweide } else { S::Weide },
+        B::Pappel => S::Pappel,
+        B::Erle => S::Erle,
+        _ if wuchs == Wuchs::Jung => S::LaubJung,
+        B::Buche => if wald { S::BucheWald } else { S::BucheFrei },
+        B::Eiche => if wald { S::EicheWald } else { S::EicheFrei },
+        B::Ahorn => if wald { S::AhornWald } else { S::AhornFrei },
+        B::Linde => if wald { S::LindeWald } else { S::LindeFrei },
+        B::Kastanie => S::Kastanie,
+        B::Esche => if wald { S::EscheWald } else { S::EscheFrei },
+    }
+}
+
+/// so far away a tree among others is gone (m; `Modell::fern`)
+pub fn geht(art: Baumart, wuchs: Wuchs, hoch: f32) -> f32 {
+    let m = sorte(sorte_fuer(art, wuchs, hoch, 0) as usize).hoch();
+    // (a model's sphere is a little more than half as high as it)
+    let k = 0.62 + 0.38 * ((0.55 * m - 1.5) / 7.0).clamp(0.0, 1.0);
+    k * FERN_BIS[0] * hoch / m
+}
+
+impl Wahl {
+    /// the same tree with scorched leaves
+    pub fn versengt(self) -> Wahl {
+        Wahl { ton: BRAUN + (self.ton & 1), ..self }
+    }
+}
+
 impl Tafel {
     pub fn wahl(&self, art: Baumart, wuchs: Wuchs, hoch: f32, wurf: u32) -> Wahl {
-        use Baumart as B;
-        let wald = wuchs == Wuchs::Bestand;
-        let s = match art {
-            _ if wuchs == Wuchs::Tot => if art.nadel() { S::TotNadel } else { S::TotLaub },
-            B::Kiefer => if wald { S::KieferWald } else { S::KieferFrei },
-            B::Birke => if wald { S::BirkeWald } else { S::BirkeFrei },
-            B::Wacholder => S::Wacholder,
-            B::Fichte | B::Tanne | B::Laerche if wuchs == Wuchs::Jung || hoch < 7.5 => if art == B::Laerche { S::Laerche } else { S::FichteJung },
-            B::Fichte => if wald { S::FichteWald } else { S::FichteFrei },
-            B::Tanne => if wald { S::Tanne } else { S::FichteFrei },
-            B::Laerche => S::Laerche,
-            B::Strauch => S::Strauch,
-            B::Hasel => S::Hasel,
-            B::Latsche => S::Latsche,
-            B::Eibe => S::Eibe,
-            B::Apfel | B::Kirsche => S::Apfel,
-            B::Birne => S::Birne,
-            // (along a stream every third one is lopped every few years)
-            B::Weide => if hoch < 9.5 && wurf >> 21 & 1 == 0 { S::Kopfweide } else { S::Weide },
-            B::Pappel => S::Pappel,
-            B::Erle => S::Erle,
-            _ if wuchs == Wuchs::Jung => S::LaubJung,
-            B::Buche => if wald { S::BucheWald } else { S::BucheFrei },
-            B::Eiche => if wald { S::EicheWald } else { S::EicheFrei },
-            B::Ahorn => if wald { S::AhornWald } else { S::AhornFrei },
-            B::Linde => if wald { S::LindeWald } else { S::LindeFrei },
-            B::Kastanie => S::Kastanie,
-            B::Esche => if wald { S::EscheWald } else { S::EscheFrei },
-        } as usize;
+        let s = sorte_fuer(art, wuchs, hoch, wurf) as usize;
         let (ab, zahl) = self.ab[s];
         let modell = ab + (wurf >> 9) as u16 % zahl.max(1);
         let m = self.hoch.get(modell as usize).copied().unwrap_or_else(|| voll(art));
         Wahl { modell, gross: hoch / m, art: art as u8, ton: (wurf >> 3 & 3) as u8 }
+    }
+
+    /// the tree `von` without its leaves, so high now
+    pub fn kahl(&self, von: &Wahl, art: Baumart, hoch: f32, wurf: u32) -> Wahl {
+        let da = |s: S| { let (ab, n) = self.ab[s as usize]; (ab..ab + n).contains(&von.modell) };
+        let wald = [S::BucheWald, S::EicheWald, S::AhornWald, S::LindeWald, S::EscheWald, S::BirkeWald, S::BirkeFrei, S::Erle, S::Pappel].into_iter().any(da);
+        let s = if art.nadel() { S::TotNadel } else if hoch < 6.5 { S::KahlKlein } else if wald { S::KahlHoch } else { S::KahlBreit };
+        let (ab, zahl) = self.ab[s as usize];
+        let modell = ab + (wurf >> 9) as u16 % zahl.max(1);
+        Wahl { modell, gross: hoch / self.hoch.get(modell as usize).copied().unwrap_or(hoch), ..*von }
     }
 
     /// (for the tests) a model by its number

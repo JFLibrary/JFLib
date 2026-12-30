@@ -1,0 +1,54 @@
+// (Landstrich) Ein Kipper mit zwei Hinterachsen: Mulde mit Rippen, Kopfwand mit Schutzdach, Pendelklappe hinten, halb voll Kies.  Gelenk "mulde" kippt nach hinten.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+let L = import("ziv_lkw.jfs")
+
+let HAUS = {b: 1.22, z0: 2.12, z1: 3.93, av: 2.60, rad: 0.51, y0: 1.06, yb: 1.88, y1: 2.82}
+let UNTEN = {z0: -3.40, z1: 3.10, achsen: [["v", 2.60, false], ["m", -1.05, true], ["h", -2.42, true]], rad: 0.51, radb: 0.29, y: 1.02, b: 1.22, tank: [1.15, 0.80]}
+
+let teile = fn(K) {
+  L.fahrerhaus(K, HAUS)
+  L.fahrgestell(K, UNTEN)
+  for z in [-1.05, -2.42] { L.kotfluegel(K, z, 0.51, 0.625, 0.66, 1.23, z < -2 ? 40.0 : 8.0, z < -2 ? 172.0 : 140.0, {lappen: z < -2}) }
+  // der Kippzylinder hinter dem Haus, die Kipplager hinten
+  T.stab(K, "ziv_schwarz", [0, 0.86, 1.62], [0, 1.62, 1.60], 0.11, {bis: 1})
+  T.stab(K, "ziv_chrom", [0, 1.60, 1.60], [0, 2.20, 1.59], 0.085, {bis: 1})
+  T.kiste(K, "ziv_dunkel", -0.46, 1.02, -3.36, 0.46, 1.16, -3.16, {bis: 1, f: 0.02})
+
+  K["gruppe"] = "gelenk mulde"
+  let z0 = -3.66
+  let z1 = 1.42
+  let yb = 1.22
+  let yo = 2.36
+  let x = 1.24
+  // ---- Boden und Wände: schräg eingezogen, oben ein Obergurt
+  let st = "ziv_lack"
+  T.koerper(K, st, [[[-x + 0.10, yb, z0 + 0.10], [x - 0.10, yb, z0 + 0.10], [x - 0.10, yb, z1], [-x + 0.10, yb, z1]], [[-x + 0.06, yb + 0.10, z0 + 0.06], [x - 0.06, yb + 0.10, z0 + 0.06], [x - 0.06, yb + 0.10, z1], [-x + 0.06, yb + 0.10, z1]]], {glatt: 20})
+  for s in [1.0, -1.0] {
+    T.koerper(K, st, [[[s * (x - 0.06), yb + 0.02, z0 + 0.06], [s * (x - 0.06), yb + 0.02, z1], [s * (x - 0.10), yb + 0.02, z1], [s * (x - 0.10), yb + 0.02, z0 + 0.06]], [[s * x, yo, z0], [s * x, yo, z1], [s * (x - 0.04), yo, z1], [s * (x - 0.04), yo, z0]]], {glatt: 20, wichtig: 1.6})
+    T.kiste(K, st, s * x - 0.055, yo - 0.02, z0, s * x + 0.035, yo + 0.09, z1, {f: 0.012, wichtig: 1.4})
+    for z in T.stellen(z0 + 0.14, z1 - 0.10, 7) { T.platte(K, st, [[z - 0.05, yb + 0.02], [z - 0.05, yo], [z + 0.05, yo], [z + 0.05, yb + 0.02]], s * (x - 0.02), s * (x + 0.045), {bis: 1, f: 0.010}) }
+  }
+  // Kopfwand mit dem Dach über dem Fahrerhaus
+  T.platte(K, st, [[z1, yb], [z1 + 0.05, yb], [z1 + 0.20, 2.72], [z1 + 1.05, 2.96], [z1 + 1.05, 3.02], [z1 + 0.15, 2.80]], -1.18, 1.18, {f: 0.006, wichtig: 1.6})
+  for q in [-0.80, 0.0, 0.80] { T.platte(K, st, [[z1 + 0.04, yb + 0.06], [z1 + 0.14, yb + 0.06], [z1 + 0.27, 2.66], [z1 + 0.96, 2.90], [z1 + 0.96, 2.955], [z1 + 0.18, 2.72]], q - 0.025, q + 0.025, {bis: 0}) }
+  // die Pendelklappe
+  T.kiste(K, st, -x + 0.06, yb + 0.04, z0 - 0.02, x - 0.06, yo + 0.02, z0 + 0.03, {f: 0.008, wichtig: 1.5, rx: -2.0})
+  for q in [-0.78, 0.0, 0.78] { T.kiste(K, st, q - 0.04, yb + 0.06, z0 - 0.065, q + 0.04, yo, z0 - 0.015, {bis: 0, f: 0.008}) }
+  for s in [1.0, -1.0] { T.stab(K, "ziv_rohstahl", [s * (x - 0.02), yo + 0.05, z0 - 0.02], [s * (x + 0.07), yo + 0.05, z0 - 0.02], 0.035, {bis: 0}); T.kiste(K, "ziv_schwarz", s * (x - 0.03) - 0.03, yb - 0.02, z0 - 0.06, s * (x - 0.03) + 0.03, yb + 0.14, z0 + 0.06, {bis: 0, f: 0.008}) }
+  for q in [-0.42, 0.42] { T.kiste(K, "ziv_dunkel", q - 0.05, 1.03, z0 + 0.30, q + 0.05, yb, z1 - 0.10, {bis: 1}) }
+  // ---- die Ladung
+  let us = T.stellen(-1.0, 1.0, K.nr == 0 ? 10 : (K.nr == 1 ? 6 : 3))
+  let vs = T.stellen(0.0, 1.0, K.nr == 0 ? 16 : (K.nr == 1 ? 9 : 4))
+  T.zu(K, "ziv_ladung", T.gitter(fn(u, v) {
+    let h = 0.62 + 0.40 * math.exp(-math.pow((v - 0.36) / 0.17, 2.0)) + 0.30 * math.exp(-math.pow((v - 0.74) / 0.15, 2.0))
+    let w = 1.0 - 0.55 * math.abs(u) * math.abs(u)
+    let r = 0.035 * math.sin(u * 13.0 + v * 31.0) * math.cos(v * 57.0 - u * 5.0)
+    return [u * (x - 0.05), yb + 0.10 + h * w + r, z0 + 0.05 + (z1 - z0 - 0.06) * v]
+  }, us, vs, [0.0, 0.0, -1.0]), {bis: 3})
+  K["gruppe"] = "karosse"
+}
+let M = L.masse(HAUS, UNTEN, {dach: 3.02, gelenke: [["mulde", [0.0, 1.10, -3.28], [-1, 0, 0], "dreh", 0, 46, 0, 6, "kippen"]],
+  koerper: [[-1.24, 1.24, [[-3.66, 1.22], [-3.66, 2.42], [1.42, 2.42], [1.42, 1.22]], ["Klappe", "offen", "Kopfwand", "Muldenboden"], [5, 0.1, 5, 8], 5, "Muldenwand"]]})
+G.bauen({L: 3.95, B: 1.27, H: 3.02, felge: 0.22, gross: 3.4, teile: teile, masse: M}, "Kipper")
