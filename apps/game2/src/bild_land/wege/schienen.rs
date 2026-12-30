@@ -7,15 +7,14 @@
 use alloc::vec::Vec;
 
 use game2_core::munster::wurf;
-use landstrich::netz::{Klasse, Uebergang};
-use physics::math::{max, sqrt};
+use landstrich::netz::Klasse;
+
 use physics::Vec3;
 
 use super::bau::{balken, quader, saeule, stab};
 use super::belag::{Leger, Reihe};
 use super::linien::{plus, V2};
 use super::stoffe as st;
-use super::zeichen::{self, schild};
 use crate::bild_land::feines::Zelle;
 use crate::bild_land::{am_platz, boden, Bau, Wann, Welt};
 
@@ -24,6 +23,9 @@ const I: Wann = Wann::Immer;
 const SPUR: f64 = 0.753;
 /// the bed's top, half as wide; how high it lies over the ground beside it
 const BETT: f64 = 2.15;
+/// the rails' heads over what a track is said to lie at; a yard's paving over the ground
+const RILLENTIEF: f64 = 0.145;
+const HOF: f64 = 0.03;
 /// two tracks beside each other: each so far from their middle (their beds touch)
 pub const ZWEI: f64 = BETT;
 
@@ -41,6 +43,8 @@ pub struct Gleis {
     pub tunnel: Vec<[f64; 2]>,
     /// where a bridge under it was blown up
     pub luecken: Vec<[f64; 2]>,
+    /// at each point: its rails lie flush in a paving, in grooves (a street, a works' yard)
+    pub rille: Vec<bool>,
 }
 
 impl Gleis {
@@ -49,7 +53,7 @@ impl Gleis {
         for i in 1..p.len() {
             s[i] = s[i - 1] + super::linien::weit(p[i], p[i - 1]);
         }
-        Gleis { zwei: alloc::vec![0.0; p.len()], p, y, s, strom, hoch: Vec::new(), tunnel: Vec::new(), luecken: Vec::new() }
+        Gleis { zwei: alloc::vec![0.0; p.len()], rille: alloc::vec![false; p.len()], p, y, s, strom, hoch: Vec::new(), tunnel: Vec::new(), luecken: Vec::new() }
     }
 
     fn quer(&self, i: usize) -> V2 {
@@ -103,6 +107,8 @@ pub struct Schienen {
     pub gleise: Vec<Gleis>,
     /// by squares of feines.rs: (track, piece)
     pub korb: alloc::collections::BTreeMap<(i32, i32), Vec<(u32, u32)>>,
+    /// where streets cross the places' own tracks: a cross for whoever comes, where, which way it looks
+    pub kreuze: Vec<(Vec3, Vec3)>,
 }
 
 impl Schienen {
@@ -175,38 +181,111 @@ impl Schienen {
             }
             v.gleise.push(g);
         }
+        let mut v_kreuze: Vec<(Vec3, Vec3)> = Vec::new();
         for o in &l.orte {
             for g in o.bestand.gleise.iter().filter(|g| g.len() > 1) {
                 // (finer than it is planned: it follows the ground)
                 let mut p: Vec<V2> = Vec::new();
                 for t in g.windows(2) {
                     let (a, b) = ([o.x as f64 + t[0].0 as f64, o.z as f64 + t[0].1 as f64], [o.x as f64 + t[1].0 as f64, o.z as f64 + t[1].1 as f64]);
-                    let n = (super::linien::weit(a, b) / 8.0) as usize + 1;
+                    let n = (super::linien::weit(a, b) / 4.0) as usize + 1;
                     p.extend((0..n).map(|i| plus(a, [b[0] - a[0], b[1] - a[1]], i as f64 / n as f64)));
                 }
                 let e = g[g.len() - 1];
                 p.push([o.x as f64 + e.0 as f64, o.z as f64 + e.1 as f64]);
-                // (where it leaves the line it is as high as that, on for some way)
-                let roh: Vec<f64> = p.iter().map(|q| {
+                // (where it leaves the line it is as high as that, on for some way; in a street, in a paved yard its rails lie in grooves, flush)
+                let roh: Vec<(f64, bool)> = p.iter().map(|q| {
+                    let (x, z) = (q[0] as f32, q[1] as f32);
                     let mut best = (9.0f32, f32::NAN);
-                    for &n in l.netz.korb.an(q[0] as f32, q[1] as f32) {
+                    for &n in l.netz.korb.an(x, z) {
                         let t = &l.netz.stuecke[n as usize];
                         if t.klasse == Klasse::Bahn && !t.tunnel {
-                            let k = landstrich::lot(q[0] as f32, q[1] as f32, t.a.0, t.a.1, t.b.0, t.b.1);
+                            let k = landstrich::lot(x, z, t.a.0, t.a.1, t.b.0, t.b.1);
                             let d = landstrich::math::sqrt(k[0]);
                             if d < best.0 {
                                 best = (d, t.y[0] + (t.y[1] - t.y[0]) * k[1]);
                             }
                         }
                     }
-                    if best.1.is_nan() { l.hoehe(q[0] as f32, q[1] as f32) as f64 + 0.24 } else { best.1 as f64 }
+                    if let Some(s) = l.wege.an(x, z).filter(|s| s.was <= landstrich::wege::Streifen::Gehweg) {
+                        let y = if s.y.is_nan() { l.hoehe(x, z) + landstrich::wege::HUB } else { s.y };
+                        return (y as f64 - RILLENTIEF, true);
+                    }
+                    if !best.1.is_nan() {
+                        return (best.1 as f64, false);
+                    }
+                    let q = (x - o.x, z - o.z);
+                    let flach = o.bestand.flaechen.iter().rev().find(|f| landstrich::siedlung::geo::drin(&f.ecken, q)).is_some_and(|f| f.art.rille());
+                    (l.hoehe(x, z) as f64 + if flach { HOF - RILLENTIEF } else { 0.24 }, flach)
                 }).collect();
                 // (even: no bump of the ground is a track's)
                 let n = p.len();
-                let y: Vec<f32> = (0..n).map(|i| { let r = 5.min(i).min(n - 1 - i); let v = &roh[i - r..=i + r]; (v.iter().sum::<f64>() / v.len() as f64).max(roh[i] - 0.12) as f32 }).collect();
-                v.gleise.push(Gleis::neu(p, y, false));
+                let y: Vec<f32> = (0..n).map(|i| {
+                    if roh[i].1 {
+                        return roh[i].0 as f32;
+                    }
+                    let r = 5.min(i).min(n - 1 - i);
+                    let v = &roh[i - r..=i + r];
+                    (v.iter().map(|q| q.0).sum::<f64>() / v.len() as f64).max(roh[i].0 - 0.12) as f32
+                }).collect();
+                // (over a brook it lies on its bridge's deck, before and behind it it comes to that height)
+                let mut y = y;
+                let mut hoch: Vec<[f64; 2]> = Vec::new();
+                let weg: Vec<f64> = p.iter().scan((0.0f64, p[0]), |z, q| { z.0 += super::linien::weit(z.1, *q); z.1 = *q; Some(z.0) }).collect();
+                for b in l.netz.bruecken.iter().filter(|b| b.klasse == Klasse::Bahn && b.halb == landstrich::bruecken::HOFGLEISBRUECKE && (b.linie[0].0.0 - o.x).abs() < o.radius * 1.2 && (b.linie[0].0.1 - o.z).abs() < o.radius * 1.2) {
+                    let auf = |q: (f32, f32)| (0..n).min_by(|&i, &j| super::linien::weit(p[i], [q.0 as f64, q.1 as f64]).total_cmp(&super::linien::weit(p[j], [q.0 as f64, q.1 as f64]))).filter(|&i| super::linien::weit(p[i], [q.0 as f64, q.1 as f64]) < 2.6);
+                    let e = b.linie[b.linie.len() - 1];
+                    let m = b.linie[b.linie.len() / 2].0;
+                    let (Some(i), Some(j), Some(_)) = (auf(b.linie[0].0), auf(e.0), auf(m)) else { continue };
+                    if j <= i {
+                        continue;
+                    }
+                    let (sa, se) = (weg[i], weg[j]);
+                    hoch.push([sa, se]);
+                    let (da, de) = (b.linie[0].1 - y[i], e.1 - y[j]);
+                    for k in (0..n).filter(|&k| !roh[k].1) {
+                        let s = weg[k];
+                        if s < sa { y[k] += da * (1.0 - (sa - s) / 30.0).max(0.0) as f32 } else if s > se { y[k] += de * (1.0 - (s - se) / 30.0).max(0.0) as f32 } else { y[k] = b.an((s - sa) as f32).1 }
+                    }
+                }
+                // ---- crosses where a street goes over it: before the first and behind the last of several beside each other
+                let mut i = 1;
+                while i < n {
+                    let strasse = |i: usize| l.wege.an(p[i][0] as f32, p[i][1] as f32).filter(|s| s.was <= landstrich::wege::Streifen::Parken && s.kante != u32::MAX).map(|s| s.kante);
+                    let Some(k) = strasse(i) else { i += 1; continue };
+                    let von = i;
+                    while i < n && strasse(i) == Some(k) {
+                        i += 1;
+                    }
+                    let k = &l.wege.kanten[k as usize];
+                    if k.strasse() && k.gasse.is_some_and(|g| g != landstrich::typen::Gassenart::Zufahrt) {
+                        let m = p[(von + i - 1) / 2];
+                        let (_, s) = landstrich::siedlung::geo::an_linie(&k.punkte, (m[0] as f32 - k.um.0, m[1] as f32 - k.um.1));
+                        for v in [1.0f32, -1.0] {
+                            let s = s - v * 4.2;
+                            if s < 1.0 || s > k.lang() - 1.0 || k.bahn.iter().any(|b| !b.folgt && (b.s - s).abs() < 14.0 + b.vor[0].max(b.vor[1])) {
+                                continue;
+                            }
+                            let q = k.ort(s, v * (k.breite(s)[0] + 0.7));
+                            let q = (q.0 + k.um.0, q.1 + k.um.1);
+                            let r = k.richtung(s);
+                            let ort = Vec3::new(q.0 as f64, l.hoehe(q.0, q.1) as f64 + 0.05, q.1 as f64);
+                            // (one track beside another needs none of its own, nor does one stand on rails)
+                            let auf_gleis = l.ortskorb.an(q.0, q.1).iter().any(|&n| { let o = &l.orte[n as usize]; o.bestand.gleise.iter().any(|g| landstrich::siedlung::geo::an_linie(g, (q.0 - o.x, q.1 - o.z)).0 < 2.4) });
+                            if !auf_gleis && !v_kreuze.iter().any(|k: &(Vec3, Vec3)| (k.0 - ort).length() < 9.0) {
+                                v_kreuze.push((ort, Vec3::new((-r.0 * v) as f64, 0.0, (-r.1 * v) as f64)));
+                            }
+                        }
+                    }
+                }
+                let rille: Vec<bool> = roh.iter().map(|r| r.1).collect();
+                let mut g = Gleis::neu(p, y, false);
+                g.rille = rille;
+                g.hoch = hoch;
+                v.gleise.push(g);
             }
         }
+        v.kreuze = v_kreuze;
         for (n, g) in v.gleise.iter().enumerate() {
             for i in 1..g.p.len() {
                 let m = [0.5 * (g.p[i][0] + g.p[i - 1][0]), 0.5 * (g.p[i][1] + g.p[i - 1][1])];
@@ -225,7 +304,7 @@ pub fn grob(w: &Welt, b: &mut Bau, i: i32, k: i32) {
             let q = q as usize;
             let (a, e) = (g.s[q - 1], g.s[q]);
             let m = 0.5 * (a + e);
-            if am_platz(g.p[q][0], g.p[q][1]) || Gleis::in_(&g.hoch, m) || Gleis::in_(&g.tunnel, m) || e - a < 1e-3 {
+            if am_platz(g.p[q][0], g.p[q][1]) || Gleis::in_(&g.hoch, m) || Gleis::in_(&g.tunnel, m) || e - a < 1e-3 || g.rille[q] || g.rille[q - 1] {
                 continue;
             }
             let le = Leger { w };
@@ -245,39 +324,27 @@ pub fn grob(w: &Welt, b: &mut Bau, i: i32, k: i32) {
             }
         }
     }
-    for &n in &w.an(i, k).uebergaenge {
-        uebergang(w, b, &w.l.netz.uebergaenge[n as usize]);
-    }
-}
-
-/// where a road crosses: planks between and beside the rails, the road's surface over the bed
-fn uebergang(w: &Welt, b: &mut Bau, u: &Uebergang) {
-    let o = [u.ort.0 as f64, u.ort.1 as f64];
-    let hin = [u.hin.0 as f64, u.hin.1 as f64];
-    let gleis = gleisrichtung(w, o).unwrap_or([-hin[1], hin[0]]);
-    // (along the rails as far as the road is wide: more where it crosses at a slant)
-    let sinus = (hin[0] * gleis[1] - hin[1] * gleis[0]).abs().max(0.35);
-    let halb = u.halb as f64 / sinus + 0.5;
-    let links = [gleis[1], -gleis[0]];
-    let c = w.schienen.neben_an(o);
-    let g = Leger { w };
-    let platte = |b: &mut Bau, stoff, x0: f64, x1: f64, hub: f64, je: f64| {
-        let r: Vec<Reihe> = [-halb, halb].iter().map(|s| [x0, x1].iter().map(|x| { let p = plus(plus(o, gleis, *s), links, *x); (p, g.hoehe(p, u.y, hub), [*x / je, *s / je]) }).collect()).collect();
-        g.gitter(b, stoff, &r);
-    };
-    platte(b, st::ASPHALT, c + SPUR + 0.12, c + BETT + 1.2, 0.055, 10.0);
-    platte(b, st::ASPHALT, -c - BETT - 1.2, -c - SPUR - 0.12, 0.055, 10.0);
-    if c > SPUR + 0.2 {
-        platte(b, st::ASPHALT, -c + SPUR + 0.12, c - SPUR - 0.12, 0.055, 10.0);
-    }
-    for m in if c > 0.05 { &[-1.0, 1.0][..] } else { &[0.0][..] } {
-        platte(b, st::SCHWELLE, m * c - SPUR + 0.09, m * c + SPUR - 0.09, 0.060, 1.2);
-    }
 }
 
 impl Schienen {
+    /// how high the rails' heads lie at the place of a line that is nearest (within a few metres)
+    pub fn kopf_an(&self, w: &Welt, p: V2) -> Option<f64> {
+        let z = crate::bild_land::feines::zelle(p[0], p[1]);
+        let mut best = (36.0, None);
+        for c in (-1..=1).flat_map(|a| (-1..=1).map(move |b| (z.0 + a, z.1 + b))) {
+            for &(n, q) in self.korb.get(&c).map_or(&[][..], |v| &v[..]) {
+                let (g, q) = (&self.gleise[n as usize], q as usize);
+                let (d, t) = super::linien::lot(p, g.p[q - 1], g.p[q]);
+                if d < best.0 {
+                    best = (d, Some(g.y(w, q, t) + 0.15));
+                }
+            }
+        }
+        best.1
+    }
+
     /// how far beside the line its two tracks lie there (0: it has one)
-    fn neben_an(&self, p: V2) -> f64 {
+    pub fn neben_an(&self, p: V2) -> f64 {
         let z = crate::bild_land::feines::zelle(p[0], p[1]);
         let mut best = (400.0, 0.0);
         for c in (-1..=1).flat_map(|a| (-1..=1).map(move |b| (z.0 + a, z.1 + b))) {
@@ -291,22 +358,6 @@ impl Schienen {
         }
         best.1
     }
-}
-
-fn gleisrichtung(w: &Welt, o: V2) -> Option<V2> {
-    let mut best: Option<(f32, V2)> = None;
-    for &n in w.l.netz.korb.an(o[0] as f32, o[1] as f32) {
-        let t = &w.l.netz.stuecke[n as usize];
-        if t.klasse == Klasse::Bahn {
-            let d = landstrich::lot(o[0] as f32, o[1] as f32, t.a.0, t.a.1, t.b.0, t.b.1)[0];
-            if best.is_none_or(|b| d < b.0) {
-                let v = [(t.b.0 - t.a.0) as f64, (t.b.1 - t.a.1) as f64];
-                let l = sqrt(v[0] * v[0] + v[1] * v[1]).max(1e-6);
-                best = Some((d, [v[0] / l, v[1] / l]));
-            }
-        }
-    }
-    best.filter(|b| b.0 < 25.0).map(|b| b.1)
 }
 
 /// rails and sleepers, masts and wires, signals, the barriers of level crossings
@@ -356,6 +407,18 @@ pub fn fein(w: &Welt, b: &mut Bau, z: &Zelle) {
                     }
                 }
             }
+            // ---- in a paving: the groove inside each rail, a joint of tar outside it, no sleepers
+            if g.rille[q] || g.rille[q - 1] {
+                for z in [-1.0, 1.0] {
+                    for (von, bis, stoff) in [(SPUR - 0.095, SPUR - 0.035, st::SCHWARZ), (SPUR + 0.035, SPUR + 0.062, st::SCHWARZ)] {
+                        let e = [an(0.0, z * von, 0.147), an(1.0, z * von, 0.147), an(1.0, z * bis, 0.147), an(0.0, z * bis, 0.147)];
+                        b.viereck(stoff, I, e, Vec3::Y, [[0.0; 2]; 4]);
+                    }
+                }
+                if !g.strom {
+                    break;
+                }
+            }
             // ---- the sleepers: concrete, tapered at their middle; on sidings some are of wood
             let r = { let (p, c) = (g.p[q - 1], g.p[q]); let l = super::linien::weit(p, c).max(1e-6); Vec3::new((c[0] - p[0]) / l, 0.0, (c[1] - p[1]) / l) };
             let l = Vec3::new(r.z, 0.0, -r.x);
@@ -401,11 +464,9 @@ pub fn fein(w: &Welt, b: &mut Bau, z: &Zelle) {
             }
         }
     }
-    let k = z.kachel();
-    for &n in &w.an(k.0, k.1).uebergaenge {
-        let u = &w.l.netz.uebergaenge[n as usize];
-        if z.hat(u.ort.0 as f64, u.ort.1 as f64) {
-            schranken(w, b, u);
+    for k in &w.schienen.kreuze {
+        if z.hat(k.0.x, k.0.z) {
+            super::uebergang::kreuz(b, k.0, k.1, Vec3::new(k.1.z, 0.0, -k.1.x));
         }
     }
 }
@@ -463,62 +524,5 @@ fn signal(w: &Welt, b: &mut Bau, p: V2, nach: Vec3, frei: bool) {
     // (white, red, white on its post)
     for (i, stoff) in [(0, st::WEISS), (1, st::ROTWEISS), (2, st::WEISS)] {
         quader(b, stoff, I, o + Vec3::new(0.0, 2.3 + 0.42 * i as f64, 0.0) + nach * 0.09, [r, Vec3::Y, nach], [0.09, 0.2, 0.012], 1.0);
-    }
-}
-
-/// barriers, crosses, lamps where a road crosses; a sign some way before it
-fn schranken(w: &Welt, b: &mut Bau, u: &Uebergang) {
-    let o = [u.ort.0 as f64, u.ort.1 as f64];
-    let hin = [u.hin.0 as f64, u.hin.1 as f64];
-    let gleis = gleisrichtung(w, o).unwrap_or([-hin[1], hin[0]]);
-    let sinus = (hin[0] * gleis[1] - hin[1] * gleis[0]).abs().max(0.35);
-    let links = [hin[1], -hin[0]];
-    let halb = u.halb as f64;
-    let klein = halb < 2.4;
-    // (closed on most: a train may come; the lane's own tracks have none)
-    let offen = wurf(u.ort.0 as i64, u.ort.1 as i64, 0x74) < 0.75;
-    for v in [-1.0, 1.0] {
-        // (as he comes: his right)
-        let d = (4.2 + w.schienen.neben_an(o) + 0.8 * halb * (1.0 - sinus)) / sinus;
-        let p = plus(plus(o, hin, v * d), links, v * (halb + 0.9));
-        let ort = Vec3::new(p[0], max(boden(w.l, p[0], p[1]), u.y as f64 - 0.5), p[1]);
-        let nach = Vec3::new(hin[0] * v, 0.0, hin[1] * v);
-        let zur_mitte = Vec3::new(-links[0] * v, 0.0, -links[1] * v);
-        // ---- the cross: two boards, white with red ends, on a post; lamps under it
-        saeule(b, st::STAHL_GRAU, I, ort - Vec3::new(0.0, 0.3, 0.0), ort.y + 2.7, [0.045, 0.045], 5, 1.0);
-        for k in [-1.0, 1.0] {
-            let d = (zur_mitte * k + Vec3::new(0.0, 0.62, 0.0)).normalize_or_zero();
-            let m = ort + Vec3::new(0.0, 2.45, 0.0) + nach * (0.06 + 0.012 * k);
-            let n = d.cross(nach);
-            quader(b, st::WEISS, I, m, [d, n, nach], [0.42, 0.085, 0.008], 1.0);
-            for e in [-1.0, 1.0] {
-                quader(b, st::ROT, I, m + d * (0.52 * e), [d, n, nach], [0.12, 0.085, 0.009], 1.0);
-            }
-        }
-        if klein {
-            continue;
-        }
-        quader(b, st::SCHWARZ, I, ort + Vec3::new(0.0, 1.75, 0.0) + nach * 0.09, [zur_mitte, Vec3::Y, nach], [0.17, 0.30, 0.05], 1.0);
-        quader(b, if offen { st::SCHWARZ } else { st::LAMPE_ROT }, I, ort + Vec3::new(0.0, 1.88, 0.0) + nach * 0.15, [zur_mitte, Vec3::Y, nach], [0.09, 0.09, 0.02], 1.0);
-        // ---- the barrier: its drive, the boom over his half of the road
-        let a = ort + nach * -0.9;
-        quader(b, st::STAHL_GRAU, I, a + Vec3::new(0.0, 0.55, 0.0), [zur_mitte, Vec3::Y, nach], [0.22, 0.6, 0.28], 1.0);
-        let wurzel = a + Vec3::new(0.0, 1.0, 0.0) + nach * 0.34;
-        let lang = halb + 0.75;
-        let (s, c) = physics::math::sincos(if offen { 1.46 } else { 0.02 });
-        let dir = zur_mitte * c + Vec3::new(0.0, s, 0.0);
-        let q = (Vec3::Y * c - zur_mitte * s).normalize_or_zero();
-        // (its red and white by lengths)
-        let n = (lang / 0.625) as usize + 1;
-        for i in 0..n {
-            let (x0, x1) = (lang * i as f64 / n as f64, lang * (i as f64 + 1.0) / n as f64);
-            quader(b, if i % 2 == 0 { st::ROT } else { st::WEISS }, I, wurzel + dir * (0.5 * (x0 + x1)), [dir, q, nach], [0.5 * (x1 - x0), 0.06, 0.035], 1.0);
-        }
-        balken(b, st::STAHL_GRAU, I, wurzel, wurzel - dir * 0.9, 0.12, 0.22, q, 1.0);
-        // ---- 90 m before it: the triangle with the gate
-        let p = plus(plus(o, hin, v * 90.0), links, v * (halb + 1.2));
-        if w.plan.nah(p[0], p[1]) < 3.0 {
-            schild(b, Vec3::new(p[0], boden(w.l, p[0], p[1]), p[1]), nach, 2.0, zeichen::BAHN, 0.42);
-        }
     }
 }

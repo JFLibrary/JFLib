@@ -450,8 +450,8 @@ fn bild(a: &Alles, von: Vec3, nach: Vec3, fov: f64, b: usize, h: usize) -> Vec<u
         }
         for s in stellen {
             let p: F3 = core::array::from_fn(|k| s.ort[k] + d[k]);
-            if s.was.0 >= 100 {
-                let art = baeume::ARTEN[s.was.0 as usize - 100];
+            if s.ist_baum() {
+                let art = baeume::ARTEN[(s.was.0 - modelle::BAUM) as usize];
                 krone(&mut v, art, p, s.gross * baeume::gestalt(art).hoch);
             } else if dot(p, p) < 420.0 * 420.0 {
                 // (this tool has no baked models: a car is the plain one of its size)

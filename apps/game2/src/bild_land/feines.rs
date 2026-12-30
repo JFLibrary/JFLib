@@ -109,6 +109,7 @@ fn bauen(w: &Welt, nr: (i32, i32)) -> Fertig {
     if k.0 >= 0 && k.1 >= 0 && k.0 < w.nx && k.1 < w.nz {
         wege::fein(w, &mut b, &z);
         wasser::fein(w, &mut b, &z);
+        super::autos::taue::fein(w, &mut b, &z);
     }
     let mut teile = b.teile;
     teile.retain(|t| !t.2.3.is_empty());

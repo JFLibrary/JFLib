@@ -45,9 +45,11 @@ use crate::Ctx;
 
 /// the samples of every sound, of the lasting sources, of the scenes, as bits: the same on every target
 // (Munster: with the tanks' guns, hits and explosions at the end; without them 0x3ca8_3d96_8fbe_6a9b, the others are the same samples)
-const SUMME_TOENE: u64 = 0xd302_2767_3434_9f2f;
+const SUMME_TOENE: u64 = 0xe256_9840_9d45_b4ea;
 /// ... those before the region's cars (Ton::Blech, Ton::Glas): the town's and the training area's sound as ever
 const SUMME_VORHER: u64 = 0x9b74_63b2_695c_466d;
+/// ... those before the horns of the cars one drives (Ton::Autohupe)
+const SUMME_OHNE_HUPEN: u64 = 0xd302_2767_3434_9f2f;
 const SUMME_QUELLEN: u64 = 0x5ac3_8cef_7664_e9e5;
 const SUMME_SZENEN: u64 = 0xf193_77ab_7a88_408d;
 
@@ -115,6 +117,9 @@ fn toene(c: &mut Ctx, bank: &Bank) {
         let (name, _, ms, n) = t.angaben();
         if t == Ton::Blech {
             c.check(h == SUMME_VORHER, || format!("die Prüfsumme der Klänge von Stadt und Platz ist {h:016x}, nicht {SUMME_VORHER:016x}"));
+        }
+        if t == Ton::Autohupe(0) {
+            c.check(h == SUMME_OHNE_HUPEN, || format!("die Prüfsumme der Klänge ohne die Hupen ist {h:016x}, nicht {SUMME_OHNE_HUPEN:016x}"));
         }
         let mut eine: Option<Vec<f32>> = None;
         for k in 0..n {
@@ -225,7 +230,7 @@ fn quellen(c: &mut Ctx, bank: &Bank) {
         let v = quelle(bank, f, 10.0, 100 + i as u64);
         let ns = (plat::time_us() - t0) as f64 * 1000.0 / v.len() as f64;
         // (the jet's and the small drones' came later: the sum is that of all before them)
-        if !matches!(name, "dauer_strahl" | "dauer_drohne") {
+        if !matches!(name, "dauer_strahl" | "dauer_drohne" | "dauer_auto" | "dauer_laster") {
             h = fnv(h, &v);
         }
         let (s, p) = (stark(&v), spitze(&v));

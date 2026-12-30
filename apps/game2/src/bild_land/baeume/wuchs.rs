@@ -750,6 +750,16 @@ pub fn tot(hoch: f32, stamm: f32, nadel: bool, salz: u32) -> Baumnetz {
     b.fertig()
 }
 
+/// tubes with bark round them (../stuempfe.rs), each through points with their radius, with so many sides
+pub fn rohre(v: &[(Vec<(V, f32)>, usize)]) -> Netz {
+    let mut b = Bau::neu(0);
+    for (p, seiten) in v {
+        b.rohr(p, 0, [*seiten; 3]);
+    }
+    let [n, ..] = b.fertig().holz;
+    n
+}
+
 // ---- what is made of the cards
 
 /// how much larger a card of this turn is where `share` of them are there (render3d's Leaves::card_size)

@@ -1,0 +1,55 @@
+// (Landstrich) Ein Tankwagen: elliptischer Kessel mit Stirnböden, Domdeckeln, Laufsteg und Leiter, Armaturenschrank und Schläuchen.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+let L = import("ziv_lkw.jfs")
+
+let HAUS = {b: 1.20, z0: 2.10, z1: 3.96, av: 2.55, rad: 0.50}
+let UNTEN = {z0: -3.86, z1: 3.10, achsen: [["v", 2.55, false], ["h", -1.85, true]], rad: 0.50, radb: 0.29, y: 0.98, b: 1.20, tank: [1.05, 0.80], schutz: [[-1.10, 0.50]]}
+
+let teile = fn(K) {
+  L.fahrerhaus(K, HAUS)
+  L.fahrgestell(K, UNTEN)
+  L.kotfluegel(K, -1.85, 0.50, 0.615, 0.64, 1.21, 8.0, 172.0, {lappen: true})
+  let z0 = -3.72
+  let z1 = 1.80
+  let cy = 1.98
+  let n = [30, 18, 12, 8, 6][K.nr]
+  let ring = fn(z, f) { let l = []; for i in 0..n { let w = 2.0 * math.pi * i / n; let c = math.cos(w); let s = math.sin(w); let p = 0.80; l.push([1.215 * f * (c < 0 ? -1.0 : 1.0) * math.pow(math.abs(c), p), cy + 0.835 * f * (s < 0 ? -1.0 : 1.0) * math.pow(math.abs(s), p), z]) } return l }
+  let e = K.nr < 2 ? [[0.0, 0.62], [0.10, 0.86], [0.20, 0.97], [0.28, 1.0]] : [[0.0, 0.80], [0.26, 1.0]]
+  T.koerper(K, "ziv_lack_weiss", [ring(z0 + q[0], q[1]) for q in e] + [ring(z1 - e[len(e) - 1 - i][0], e[len(e) - 1 - i][1]) for i in 0..len(e)], {glatt: 50, wichtig: 2.0})
+  if K.nr < 2 {
+    for z in T.stellen(z0 + 0.30, z1 - 0.30, 4) {
+      let q = ring(0.0, 1.008)
+      if K.nr == 0 { T.zu(K, "ziv_blech", geom.sweep([[-0.025, -0.006], [0.025, -0.006], [0.025, 0.006], [-0.025, 0.006]], [vec(p[0], p[1], z) for p in q], true, 50)) }
+      T.platte(K, "ziv_dunkel", [[z - 0.05, 0.98], [z + 0.05, 0.98], [z + 0.05, 1.36], [z - 0.05, 1.36]], 0.42, 0.98, {s: true, bis: 1})
+    }
+    for s in [1.0, -1.0] { T.kiste(K, "ziv_rot", s * 1.208 - 0.004, 1.90, z0 + 0.42, s * 1.208 + 0.006, 2.02, z1 - 0.42, {bis: 1}) }
+  }
+  // ---- oben: Domdeckel im Schutzrahmen, Laufsteg, Geländer (umgelegt), Leiter hinten links
+  T.kiste(K, "ziv_blech", -0.42, 2.80, z0 + 0.35, 0.42, 2.83, z1 - 0.35, {bis: 2})
+  for s in [1.0, -1.0] { T.kiste(K, "ziv_blech", s * 0.46 - 0.012, 2.80, z0 + 0.30, s * 0.46 + 0.012, 3.00, z1 - 0.30, {bis: 2, wichtig: 1.4}) }
+  for z in T.stellen(-2.6, 0.7, 3) {
+    T.drehung(K, "ziv_blech", [[0.24, 0.0], [0.24, 0.10], [0.27, 0.10], [0.27, 0.13], [0.20, 0.16], [0.0, 0.18]], "y", [0, 2.82, z], {bis: 1})
+    T.kiste(K, "ziv_schwarz", -0.05, 2.95, z - 0.31, 0.05, 2.99, z - 0.22, {bis: 0})
+    T.drehung(K, "ziv_schwarz", [[0.0, 0.0], [0.05, 0.0], [0.05, 0.10], [0.0, 0.12]], "y", [0.30, 2.83, z + 0.34], {bis: 0})
+  }
+  T.gelaender(K, "ziv_blech", [[0.40, 2.99, z0 + 0.34], [0.40, 2.99, z1 - 0.34]], 0.10, {holme: [1.0], je: 1.2, r: 0.014, s: true, bis: 1})
+  for x in [0.62, 0.98] { T.rohr(K, "ziv_blech", [[x, 0.62, z0 - 0.06], [x, 2.36, z0 - 0.06], [x - 0.24, 2.96, z0 + 0.36]], 0.017, {rund: 0.20, bis: 1}) }
+  for i in 0..8 { let y = 0.72 + 0.26 * i; T.stab(K, "ziv_blech", [0.62 - (y > 2.4 ? 0.10 : 0.0), y, z0 - 0.06 + (y > 2.4 ? 0.12 : 0.0)], [0.98 - (y > 2.4 ? 0.10 : 0.0), y, z0 - 0.06 + (y > 2.4 ? 0.12 : 0.0)], 0.013, {bis: 0}) }
+  // ---- der Armaturenschrank rechts, Schlauchrohre links, Feuerlöscher
+  T.kiste(K, "ziv_blech", -1.20, 0.50, -1.02, -0.66, 1.18, 0.56, {f: 0.02, bis: 2})
+  if K.nr == 0 {
+    T.zu(K, "ziv_blech", geom.merge([geom.box(0.014, 0.050, 1.46).move(-1.206, 0.55 + 0.060 * i, -0.23) for i in 0..10]))
+    T.kiste(K, "ziv_schwarz", -1.222, 0.56, -0.30, -1.204, 0.60, -0.16, {f: 0.005})
+    for q in [[0.30, 0.0], [-0.36, 0.0]] { T.kiste(K, "ziv_orange", -1.226, 1.02, q[0] - 0.10, -1.212, 1.12, q[0] + 0.10) }
+  }
+  for y in [1.12, 1.27] { T.stab(K, "ziv_blech", [1.12, y - 0.02, -2.6], [1.12, y - 0.02, 0.60], 0.058, {bis: 1}); if K.nr == 0 { T.stab(K, "ziv_schwarz", [1.12, y - 0.02, 0.58], [1.12, y - 0.02, 0.62], 0.064) } }
+  T.drehung(K, "ziv_rot", [[0.0, -0.24], [0.075, -0.23], [0.085, -0.20], [0.085, 0.18], [0.05, 0.23], [0.0, 0.26]], "y", [1.06, 0.72, 1.66], {bis: 1})
+  // Warntafeln (ohne Aufschrift)
+  T.kiste(K, "ziv_orange", -0.20, 1.12, z0 - 0.02, 0.20, 1.42, z0 + 0.012, {bis: 1, f: 0.004})
+  T.kiste(K, "ziv_schwarz", -0.21, 1.11, z0 - 0.012, 0.21, 1.43, z0 + 0.008, {bis: 0})
+}
+let M = L.masse(HAUS, UNTEN, {dach: 2.99, kmh: 100, koerper: [[-1.0, 1.0, [[-3.72, 1.40], [-3.72, 2.55], [-3.40, 2.80], [1.50, 2.80], [1.80, 2.55], [1.80, 1.40], [1.50, 1.16], [-3.40, 1.16]], ["Kessel", "Kessel", "Kessel", "Kessel", "Kessel", "Kessel", "Kessel", "Kessel"], [5, 5, 5, 5, 5, 5, 5, 5], 5, "Kessel"]],
+  module: [["ladung", [-0.95, 1.25, -3.5], [0.95, 2.70, 1.55]]]})
+G.bauen({L: 3.98, B: 1.25, H: 3.02, felge: 0.22, gross: 3.4, teile: teile, masse: M}, "Tankwagen")

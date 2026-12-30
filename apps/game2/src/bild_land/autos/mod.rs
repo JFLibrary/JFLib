@@ -1,14 +1,20 @@
 // bild_land/autos -- the cars that were left behind (game2_core autos.rs) in the picture
 //
-//   stoffe      what they are made of
-//   laden       a kind as its script made it: three stages
+//   stoffe      what they are made of; tafel: the picture with their small things
+//   laden       a kind as its script made it: three to five stages, a burnt one
 //   knautsch    one that was driven over or pushed, bent by its state
+//   fahren      one that somebody drives or drove, part by part
+//   taue        the ropes the boats lie at, how these rock
 //   Netze       every kind on the graphics card once: a car nobody touched is a few instances of these (haeuser/modelle.rs puts them up)
 //   Autos       those that were touched: where they are now, each its own meshes as soon as it is bent; near ones follow the tick, far ones now and then
 
+pub mod fahren;
 pub mod knautsch;
 pub mod laden;
+mod packen;
 pub mod stoffe;
+pub mod tafel;
+pub mod taue;
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
@@ -34,10 +40,12 @@ pub struct Lage {
     pub farbe: u8,
     pub lage: Iso,
     pub delle: Arc<Delle>,
+    /// somebody drives it or drove it: how what moves on it stands
+    pub haltung: Option<Arc<game2_core::gefahren::Haltung>>,
 }
 
 pub fn stand(s: &Spiel) -> Vec<Lage> {
-    s.autos.wagen.iter().map(|(nr, w)| Lage { nr: *nr, art: w.art, farbe: w.farbe, lage: w.lage, delle: w.delle.clone() }).collect()
+    s.autos.wagen.iter().map(|(nr, w)| Lage { nr: *nr, art: w.art, farbe: w.farbe, lage: w.lage, delle: w.delle.clone(), haltung: w.haltung.clone() }).collect()
 }
 
 /// between two ticks
@@ -47,6 +55,9 @@ pub fn zwischen(a: &[Lage], b: &mut [Lage], k: f64) {
             let y = &a[i];
             if y.lage != x.lage {
                 x.lage = Iso::new(y.lage.pos.lerp(x.lage.pos, k), nlerp(y.lage.rot, x.lage.rot, k));
+            }
+            if let Some((a, b)) = y.haltung.as_ref().zip(x.haltung.as_mut()) {
+                *b = fahren::zwischen(a, b, k);
             }
         }
     }
@@ -58,8 +69,17 @@ fn nlerp(a: Quat, b: Quat, k: f64) -> Quat {
     Quat::new(m(a.x, b.x), m(a.y, b.y), m(a.z, b.z), m(a.w, b.w)).normalize()
 }
 
-/// from where on a stage gives way to the next, from where on it is gone (a share of the view's height)
-const WECHSEL: [f32; 2] = [0.20, 0.048];
+/// as many stages as a kind has at most
+pub const STUFEN: usize = 5;
+/// from where on a stage gives way to the next (a share of the view's height): of a kind with three, of one with five; from where on it is gone
+const WECHSEL: [&[f32]; 2] = [&[0.20, 0.048], &[0.26, 0.10, 0.036, 0.0115]];
+fn wechsel(stufen: usize) -> &'static [f32] {
+    WECHSEL[usize::from(stufen > 3)]
+}
+/// the same for those that are bent (m)
+fn grenzen(stufen: usize) -> &'static [f64] {
+    if stufen > 3 { &[38.0, 100.0, 280.0] } else { &[55.0, 190.0] }
+}
 const WEG: f32 = 0.0036;
 /// how softly
 const BLENDE: f32 = 0.18;
@@ -72,7 +92,7 @@ pub struct Art {
 
 pub struct Netze {
     pub arten: Vec<Option<Art>>,
-    pub dreiecke: [usize; 3],
+    pub dreiecke: [usize; STUFEN],
     pub punkte: usize,
     /// (for the measurements: haeuser/modelle.rs autos_zeigen) which coarser ones each near one has
     pub stufen: Vec<(MeshId, Vec<Lod>)>,
@@ -103,7 +123,7 @@ impl Netze {
         }
         let mut gelesen = core::mem::take(&mut *gelesen.lock());
         gelesen.sort_unstable_by_key(|g| g.0);
-        let mut out = Netze { arten: Vec::new(), dreiecke: [0; 3], punkte: 0, stufen: Vec::new(), speicher: 0 };
+        let mut out = Netze { arten: Vec::new(), dreiecke: [0; STUFEN], punkte: 0, stufen: Vec::new(), speicher: 0 };
         for n in 0..Wagenart::ALLE.len() {
             let a = gelesen.get_mut(n).and_then(|g| g.1.take());
             let a = match a {
@@ -120,7 +140,7 @@ impl Netze {
     }
 
     fn hin(&mut self, r: &mut Renderer, a: &Autonetz) -> gpu::Result<Vec<(MeshId, Teilstoff)>> {
-        let stufen = [0, 1, 2].map(|s| a.ganz(s));
+        let stufen: Vec<_> = (0..a.anzahl()).map(|s| a.ganz(s)).collect();
         for (n, s) in stufen.iter().enumerate() {
             self.dreiecke[n] += s.iter().map(|t| t.1.3.len() / 3).sum::<usize>();
             self.punkte += s.iter().map(|t| t.1.0.len()).sum::<usize>();
@@ -131,8 +151,8 @@ impl Netze {
             let nah = netz_hin(r, n)?;
             let k = radius(&n.0) / ganz;
             let mut l = Vec::new();
-            // (glass has no coarser one: from there on it belongs to the parts)
-            for (s, unter) in [(1, WECHSEL[0]), (2, WECHSEL[1])] {
+            // (glass, grained plastic have no coarser ones: from there on they belong to the parts)
+            for (s, &unter) in wechsel(stufen.len()).iter().enumerate().map(|(n, u)| (n + 1, u)) {
                 let mesh = match stufen[s].iter().find(|t| t.0 == *stoff) { Some(t) => Some(netz_hin(r, &t.1)?), None => None };
                 if let Some(m) = mesh {
                     r.set_lod_band(m, BLENDE)?;
@@ -154,7 +174,7 @@ impl Netze {
     }
 
     pub fn stand(&self) -> String {
-        alloc::format!("{}; {:?} Dreiecke in den drei Stufen, {:.1} MB Netze, {:.1} MB zum Verformen im Hauptspeicher", laden::stand(self.arten.iter().flatten().count()), self.dreiecke, self.punkte as f64 * 40.0 / 1e6, self.speicher as f64 / 1e6)
+        alloc::format!("{}; {:?} Dreiecke in den Stufen, {:.1} MB Netze, {:.1} MB zum Verformen im Hauptspeicher", laden::stand(self.arten.iter().flatten().count()), self.dreiecke, self.punkte as f64 * 40.0 / 1e6, self.speicher as f64 / 1e6)
     }
 }
 
@@ -183,6 +203,7 @@ pub struct Autos {
     /// ... all pictures in which something was bent: how long, how many
     alle: u64,
     bilder: u64,
+    pub fahrende: fahren::Fahrende,
 }
 
 /// so many are bent in a picture at most: of those near by, of others (the rest waits its turn: a thirtieth of a second for two at once)
@@ -218,11 +239,22 @@ impl Autos {
                 Self::weg(r, s, e)?;
             }
         }
+        self.fahrende.raeumen(r, s, st)?;
         // ---- each stands there, whole at first; those that have to be bent anew: how near, since when
         let mut dran: Vec<(bool, u64, usize, usize, bool)> = Vec::new();
         for (n, l) in st.iter().enumerate() {
             let Some(a) = netze.arten[l.art as usize].as_ref() else { continue };
             let weit = (l.lage.pos - auge).length();
+            // ---- one that is driven, or was
+            if let Some(h) = &l.haltung {
+                let stufe = grenzen(a.netz.anzahl()).iter().filter(|g| weit > **g).count();
+                if self.fahrende.setzen(r, s, netze, material, l, h, weit, stufe)? {
+                    if let Some(e) = self.da.remove(&l.nr) {
+                        Self::weg(r, s, e)?;
+                    }
+                    continue;
+                }
+            }
             let t = transform(&l.lage, [1.0; 3]);
             let brand = l.delle.brand > 0.55;
             let heil = l.delle.heil() && !brand;
@@ -235,7 +267,7 @@ impl Autos {
                     let m = stoffe::stoff(stoff, l.farbe, false, false);
                     ids.push((s.add(Instance { mesh, material: material[m.1 as usize], transform: t })?, mesh));
                 }
-                let form = (weit < NAH).then(|| Formbar::anfangen(a.netz.zum_biegen[0].clone(), wuerfel(l.nr), true));
+                let form = (weit < NAH).then(|| Formbar::anfangen(a.netz.biegen(0, false).0, wuerfel(l.nr), true));
                 self.da.insert(l.nr, Eines { ids, eigen: false, nr: 0, stufe: 0, brand: false, wann: 0, lage: l.lage, form });
             }
             let Some(e) = self.da.get_mut(&l.nr) else { continue };
@@ -252,8 +284,7 @@ impl Autos {
                 continue;
             }
             // (a little farther back to the coarser one than on to the finer)
-            let grenzen = [55.0, 190.0];
-            let stufe = grenzen.iter().enumerate().filter(|(n, g)| weit > **g * if e.stufe > *n { 0.88 } else { 1.0 }).count();
+            let stufe = grenzen(a.netz.anzahl()).iter().enumerate().filter(|(n, g)| weit > **g * if e.stufe > *n { 0.88 } else { 1.0 }).count();
             let bald = if !e.eigen || e.stufe != stufe || e.brand != brand { 0 } else if e.nr != l.delle.nr { if weit < NAH { 0 } else if weit < 200.0 { 4 } else { 20 } } else { u64::MAX };
             if bald != u64::MAX && self.bild - e.wann >= bald {
                 dran.push((weit >= NAH, e.wann, n, stufe, brand));
@@ -270,15 +301,16 @@ impl Autos {
             gemacht[usize::from(fern)] += 1;
             let l = &st[n];
             let (Some(a), Some(vorher)) = (netze.arten[l.art as usize].as_ref(), self.da.get_mut(&l.nr)) else { continue };
-            let mut form = vorher.form.take().filter(|f| f.passt(&a.netz.zum_biegen[stufe])).unwrap_or_else(|| Formbar::anfangen(a.netz.zum_biegen[stufe].clone(), wuerfel(l.nr), stufe == 0));
+            let (teile, leer) = a.netz.biegen(stufe, brand);
+            let mut form = vorher.form.take().filter(|f| f.passt(&teile)).unwrap_or_else(|| Formbar::anfangen(teile.clone(), wuerfel(l.nr), stufe == 0));
             form.weiter(usize::MAX);
-            let neu = knautsch::verformen(&a.netz, l.art, &form, &l.delle, brand);
+            let neu = knautsch::verformen(&a.netz, l.art, &form, &l.delle, brand, leer);
             let t = transform(&l.lage, [1.0; 3]);
             let mut ids = Vec::new();
             for (stoff, n) in &neu {
                 let mesh = netz_hin(r, n)?;
                 r.set_lods(mesh, &[Lod { mesh: None, below: WEG }])?;
-                let m = stoffe::stoff(*stoff, l.farbe, true, brand && *stoff != Teilstoff::Glas);
+                let m = stoffe::stoff(*stoff, l.farbe, true, brand && !matches!(*stoff, Teilstoff::Glas | Teilstoff::Klar));
                 ids.push((s.add(Instance { mesh, material: material[m.1 as usize], transform: t })?, mesh));
             }
             let neu = Eines { ids, eigen: true, nr: l.delle.nr, stufe, brand, wann: self.bild, lage: l.lage, form: Some(form) };

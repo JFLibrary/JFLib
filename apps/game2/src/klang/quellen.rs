@@ -28,6 +28,8 @@ pub enum Wasser {
 pub enum Art {
     /// a car's motor of 1912, four cylinders: revolutions a minute, the throttle 0 .. 1
     Motor { drehzahl: f64, gas: f64 },
+    /// (the region) a car of today: the motor's turns a minute, the throttle, how fast its tyres roll (m/s), 0 a small one .. 1 a heavy lorry
+    Auto { drehzahl: f64, gas: f64, tempo: f64, schwer: f64 },
     /// its wheels on the road: the speed (m/s), what it rolls on
     Rollen { tempo: f64, grund: Grund },
     /// the tram: the speed, its motors' load 0 .. 1
@@ -191,6 +193,7 @@ pub struct Quelle {
 fn zahlen(a: &Art) -> (f64, f64) {
     match *a {
         Art::Motor { drehzahl, gas } => (drehzahl.clamp(0.0, 4000.0), gas.clamp(0.0, 1.0)),
+        Art::Auto { drehzahl, gas, .. } => (drehzahl.clamp(0.0, 9000.0), gas.clamp(0.0, 1.0)),
         Art::Rollen { tempo, .. } | Art::Gespann { tempo } => (tempo.abs().min(40.0), 0.0),
         Art::Bahn { tempo, last } => (tempo.abs().min(30.0), last.abs().min(1.0)),
         Art::Gemurmel { leute } => (leute as f64, 0.0),
@@ -251,6 +254,7 @@ impl Quelle {
         }
         match self.art {
             Art::Motor { .. } => self.motor(out),
+            Art::Auto { tempo, schwer, .. } => self.auto(out, tempo, schwer),
             Art::Rollen { grund, .. } => self.rollen(out, grund),
             Art::Bahn { .. } => self.bahn(out),
             Art::Gespann { .. } => self.gespann(bank, out),
@@ -371,6 +375,39 @@ impl Quelle {
             self.ph[1] -= self.ph[1] as i64 as f64;
             let raeder = 0.014 * sinus(self.ph[1]) * (n / 1500.0).min(1.2);
             *o = (1.7 * auspuff + ventile + raeder) as f32;
+        }
+    }
+
+    /// a motor of today behind its silencers: a small one two firings a turn, a lorry's diesel three that knock; the tyres' rush over the road
+    fn auto(&mut self, out: &mut [f32; BLOCK], tempo: f64, schwer: f64) {
+        const ZYL: [f64; 6] = [1.0, 0.91, 0.97, 0.88, 0.95, 0.90];
+        let (n, gas) = (self.a.max(60.0), self.b);
+        let f = n / if schwer > 0.35 { 20.0 } else { 30.0 };
+        let ab = 1.0 / (1.0 + 1000.0 / ((3.4 + 3.0 * gas + 3.0 * schwer) * SR));
+        self.e[3] += (tempo.abs().min(60.0) - self.e[3]) * 0.04;
+        let v = self.e[3];
+        let (tief, mitte) = (92.0 - 34.0 * schwer, 210.0 - 60.0 * schwer);
+        let last = 0.34 + 0.66 * gas;
+        for o in out.iter_mut() {
+            self.ph[0] += f / SR * (1.0 + 0.006 * (self.w[0] - 0.5));
+            if self.ph[0] >= 1.0 {
+                self.ph[0] -= 1.0;
+                self.n[0] += 1;
+                self.e[0] = ZYL[(self.n[0] % 6) as usize] * last * self.z.z(0.94, 1.03);
+                self.e[1] = 1.0;
+            }
+            let x = self.z.r();
+            let puls = self.e[0] * (0.8 + 0.35 * x);
+            self.e[0] *= ab;
+            self.e[1] *= 0.994;
+            let auspuff = 1.35 * self.r[0].band(puls, tief + 0.012 * n, 0.55) + 0.9 * self.r[1].band(puls, mitte + 0.055 * n + 130.0 * gas, 0.5);
+            // (a diesel knocks; the intake's hiss with the throttle)
+            let nagelt = self.e[1] * self.e[1] * self.r[2].band(x, 1900.0 - 500.0 * schwer, 0.5) * (0.05 + 0.13 * schwer);
+            let saugt = self.r[3].band(x, 900.0 + 0.22 * n, 0.7) * (0.02 + 0.10 * gas) * (n / 4000.0).min(1.3);
+            // (the tyres: a rush that grows with the speed)
+            let g = (v / 26.0).min(1.5);
+            self.ph[2] += (x - self.ph[2]) * (0.10 + 0.0035 * v).min(0.4);
+            *o = (1.5 * auspuff + nagelt + saugt + 0.42 * g * g.min(1.0) * self.ph[2]) as f32;
         }
     }
 

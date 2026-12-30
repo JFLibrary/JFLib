@@ -1,0 +1,13 @@
+// (Landstrich) Kompaktwagen: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.84, bis: 0.84, punkte: [[0.99, 0.23], [2.02, 0.19], [2.135, 0.41], [2.09, 0.725], [0.99, 0.942]],
+   platten: ["Unterseite", "Stoßfänger", "Kühlergrill", "Motorhaube", "Spritzwand"], dicke: [1, 1.5, 1, 1, 1.2], seite: 1, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -0.885, bis: 0.885, punkte: [[-2.035, 0.23], [0.99, 0.21], [0.99, 0.897], [-2.075, 0.965]],
+   platten: ["Boden", "Spritzwand", "offen", "Heck"], dicke: [1.2, 1.2, 0.1, 1], seite: 1.2, seitenname: "Tür"},
+  {gruppe: "wanne", art: "zy", von: -0.734, bis: 0.734, punkte: [[-2.08, 0.968], [1.03, 0.962], [0.34, 1.432], [-0.62, 1.468], [-1.58, 1.392]],
+   platten: ["offen", "Frontscheibe", "Dach", "Dach", "Heckscheibe"], dicke: [0.1, 0.5, 1, 1, 0.5], seite: 0.5, seitenname: "Seitenscheibe"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.36, 0.27, 1.18], hi: [0.36, 0.675, 1.7]},
+  {name: "tank", gruppe: "wanne", lo: [-0.5, 0.18, -0.97], hi: [0.1, 0.3, -0.53]},
+]

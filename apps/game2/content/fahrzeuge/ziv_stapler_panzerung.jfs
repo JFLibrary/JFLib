@@ -1,0 +1,15 @@
+// (Landstrich) Gabelstapler: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.55, bis: 0.55, punkte: [[-0.86, 0.26], [-0.86, 1.0], [-1.62, 0.95], [-1.72, 0.34]],
+   platten: ["Gegengewicht", "Gegengewicht", "Gegengewicht", "Gegengewicht"], dicke: [120, 120, 120, 120], seite: 120, seitenname: "Gegengewicht"},
+  {gruppe: "wanne", art: "zy", von: -0.56, bis: 0.56, punkte: [[-0.86, 0.22], [0.7, 0.2], [0.62, 1.12], [0.42, 1.14], [-0.86, 1.0]],
+   platten: ["Rahmen", "Spritzwand", "Armaturen", "offen", "Gegengewicht"], dicke: [8, 6, 1, 0.1, 120], seite: 6, seitenname: "Rahmen"},
+  {gruppe: "wanne", art: "zy", von: -0.46, bis: 0.46, punkte: [[-0.9, 2.1], [0.15, 2.1], [0.15, 2.15], [-0.9, 2.15]],
+   platten: ["Schutzdach", "Schutzdach", "Schutzdach", "Schutzdach"], dicke: [6, 6, 6, 6], seite: 6, seitenname: "Schutzdach"},
+  {gruppe: "wanne", art: "zy", von: -0.32, bis: 0.32, punkte: [[0.63, 0.1], [0.8, 0.1], [0.8, 2.1], [0.63, 2.1]],
+   platten: ["Hubgerüst", "Hubgerüst", "Hubgerüst", "Hubgerüst"], dicke: [10, 10, 10, 10], seite: 12, seitenname: "Hubgerüst"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.32, 0.34, -0.82], hi: [0.32, 0.92, -0.24]},
+  {name: "tank", gruppe: "wanne", lo: [-0.29, 1.04, -1.35], hi: [0.31, 1.33, -1.05]},
+]

@@ -34,7 +34,7 @@ struct Sicht<'a> {
 
 impl Sicht<'_> {
     fn neu(b: &Bruecke, ort: bool) -> Sicht<'_> {
-        let fahr = b.halb as f64 - if ort { 0.02 } else if b.klasse == Klasse::Bahn { 0.4 } else { 0.9 };
+        let fahr = b.halb as f64 - if ort { 0.02 } else { landstrich::bruecken::kappe(b.klasse) as f64 };
         let m = b.linie[0].0;
         Sicht { b, lang: b.lang() as f64, ort, halb: b.halb as f64, fahr: min(fahr, b.halb as f64 - 0.35), dick: DECK as f64, zahl: (m.0 * 8.0) as i64 ^ ((m.1 * 8.0) as i64) << 20 }
     }
@@ -166,6 +166,100 @@ pub fn grob(w: &Welt, b: &mut Bau, br: &Bruecke, ort: bool) {
     if br.luecke.is_some() {
         bruch(&s, &g, b);
     }
+    if br.art != Brueckenart::Holz && br.halb > 1.2 {
+        ufermauer(&s, &g, b);
+    }
+}
+
+/// before the abutments and beside them, where the bank comes down like a cliff (a road's bank cut off by the river, a quay that ends at the
+/// bridge): a wall along the water holds it, as far as that is so.  Under the deck no grass grows down to the water
+fn ufermauer(s: &Sicht, g: &Grund, b: &mut Bau) {
+    const JE: f64 = 1.0;
+    let l = g.w.l;
+    let stein = if s.b.art == Brueckenart::Steinbogen { st::STEIN } else { st::BETON };
+    let unter = s.b.bauhoehe() as f64;
+    for (t, z) in [(0.0, 1.0), (s.lang, -1.0)] {
+        let q = s.an(t);
+        let vor = s.vor(t) * z;
+        // ---- its foot where the cliff begins, its top as high as the ground behind it, cross section by cross section
+        let schnitt = |ab: f64| -> Option<(Vec3, f64, f64)> {
+            let deck = ab.abs() < s.halb;
+            let ort = |a: f64| q.p + vor * a + q.links * ab;
+            let a = (0..30).map(|j| if deck { 0.9 } else { -3.0 } + 0.4 * j as f64).find(|a| { let p = ort(*a); g.wasser(p).is_some_and(|w| g.an(p) < w + 0.3) })?;
+            if a > 0.45 * s.lang {
+                return None;
+            }
+            let spiegel = g.wasser(ort(a)).unwrap_or(q.p.y);
+            // (from the water back: over which step of 1.6 m the bank comes down most, of those the one nearest to the water)
+            let faellt = |a: f64| g.an(ort(a - 1.6)) - g.an(ort(a));
+            let stufen: Vec<(f64, f64)> = (0..14).map(|i| a + 0.4 - 0.4 * i as f64).filter(|a| *a > if deck { 0.6 } else { -4.0 }).map(|a| (a, faellt(a))).collect();
+            let meist = stufen.iter().fold(0.0, |m, s| max(m, s.1));
+            let a = stufen.iter().find(|s| s.1 > 0.9 * meist).map_or(a, |s| s.0);
+            let (p, land) = (ort(a + 0.3), ort(a - 1.6));
+            let oben = g.an(land).min(q.p.y - if deck { unter + 0.25 } else { 0.0 });
+            // (right up to a quay's stone, not through it)
+            let frei = !l.kais.im_stein(p.x as f32, p.z as f32, 0.25) && [p, land].iter().all(|p| { let (x, y) = (p.x as f32, p.z as f32); ab.abs() < s.halb + 0.4 || l.wege.nah(x, y) > 0.3 && l.dach(x, y) == 0.0 });
+            (frei && meist > if deck { 1.2 } else { 1.6 }).then_some((p, oben + 0.14, g.an(p).min(spiegel) - 1.0))
+        };
+        // (from the deck's middle to both sides; what lies apart is a wall of its own)
+        let halbe = ((s.halb - 0.3) / JE) as i64;
+        let mut laeufe: Vec<Vec<(Vec3, f64, f64)>> = alloc::vec![Vec::new()];
+        for i in -halbe - 10..=halbe + 10 {
+            let w = schnitt(JE * i as f64);
+            let weiter = laeufe.last().and_then(|v| v.last()).is_none_or(|v| w.is_some_and(|w| (w.0 - v.0).length() < 2.6));
+            if !weiter {
+                laeufe.push(Vec::new());
+            }
+            if let (Some(w), Some(v)) = (w, laeufe.last_mut()) {
+                v.push(w);
+            }
+        }
+        // (its ends in small steps right up to what stops them)
+        for v in &mut laeufe {
+            let (Some(a), Some(e)) = (v.first().copied(), v.last().copied()) else { continue };
+            let neben = |w: &(Vec3, f64, f64)| (w.0 - q.p).dot(q.links);
+            let bis = |w: (Vec3, f64, f64), z: f64| (1..6).map_while(|j| schnitt(neben(&w) + z * 0.18 * j as f64).filter(|n| (n.0 - w.0).length() < 1.6)).last();
+            if let Some(w) = bis(a, -1.0) { v.insert(0, w); }
+            if let Some(w) = bis(e, 1.0) { v.push(w); }
+        }
+        // (one that begins far beside the bridge is not the bridge's)
+        let nah = |v: &[(Vec3, f64, f64)]| v.iter().any(|w| (w.0 - q.p).dot(q.links).abs() < s.halb + 1.0);
+        for mut v in laeufe.into_iter().filter(|v| v.len() > 2 && nah(v)) {
+            // (even along its top, down to the bank at its ends beside the bridge)
+            let n = v.len();
+            // (the bank was felt for in steps of 0.4 m: its line and its top run smoothly through them, its ends stay where they stop)
+            for _ in 0..4 {
+                let alt = v.clone();
+                for i in 1..n - 1 {
+                    v[i].0 = (alt[i - 1].0 + alt[i].0 * 2.0 + alt[i + 1].0) * 0.25;
+                    v[i].1 = 0.25 * (alt[i - 1].1 + 2.0 * alt[i].1 + alt[i + 1].1);
+                    v[i].2 = alt[i].2.min(0.5 * (alt[i - 1].2 + alt[i + 1].2));
+                }
+            }
+            let hoehen: Vec<f64> = (0..n).map(|i| { let (a, c) = (i.saturating_sub(1), (i + 1).min(n - 1)); (v[a].1 + v[i].1 + v[c].1) / 3.0 }).collect();
+            for (i, w) in v.iter_mut().enumerate() {
+                let aus = (i == 0 || i + 1 == n) && (w.0 - q.p).dot(q.links).abs() > s.halb + 1.5 && !l.kais.stein(w.0.x as f32, w.0.z as f32, 1.6);
+                w.1 = hoehen[i] - if aus { 0.5 } else { 0.0 };
+            }
+            let dick = vor * -0.5;
+            let mut weg = 0.0;
+            for w in v.windows(2) {
+                let [(p, o, u), (p1, o1, u1)] = [w[0], w[1]];
+                let d = sqrt((p1.x - p.x) * (p1.x - p.x) + (p1.z - p.z) * (p1.z - p.z));
+                let an = |p: Vec3, y: f64| Vec3::new(p.x, y, p.z);
+                let (x0, x1) = (weg / 2.4, (weg + d) / 2.4);
+                b.viereck(stein, Wann::Immer, [an(p, u), an(p1, u1), an(p1, o1), an(p, o)], vor, [[x0, u / 2.4], [x1, u1 / 2.4], [x1, o1 / 2.4], [x0, o / 2.4]]);
+                b.viereck(stein, Wann::Immer, [an(p, o), an(p1, o1), an(p1 + dick, o1), an(p + dick, o)], Vec3::new(0.0, 1.0, 0.0), [[x0, 0.0], [x1, 0.0], [x1, 0.21], [x0, 0.21]]);
+                b.viereck(stein, Wann::Immer, [an(p + dick, o), an(p1 + dick, o1), an(p1 + dick, o1 - 0.8), an(p + dick, o - 0.8)], vor * -1.0, [[x0, 0.0], [x1, 0.0], [x1, 0.33], [x0, 0.33]]);
+                weg += d;
+            }
+            for (w, k) in [(v[0], -1.0), (v[n - 1], 1.0)] {
+                let (p, o, u) = w;
+                let e = p + dick;
+                b.viereck(stein, Wann::Immer, [Vec3::new(p.x, u, p.z), Vec3::new(e.x, u, e.z), Vec3::new(e.x, o, e.z), Vec3::new(p.x, o, p.z)], q.links * k, [[0.0, u / 2.4], [0.21, u / 2.4], [0.21, o / 2.4], [0.0, o / 2.4]]);
+            }
+        }
+    }
 }
 
 /// the way over it, its raised edges, its parapets where they are solid, joints at its ends
@@ -207,6 +301,18 @@ fn fahrbahn(s: &Sicht, b: &mut Bau) {
         // ---- solid parapets: stone, and concrete on some
         if stein || massiv(s) && !bahn {
             let (hoch, mehr) = (bh, if stein { 0.07 } else { 0.0 });
+            // ---- a post at each of its ends, a stone or a cap over it
+            for (t, z) in [(a, -1.0), (a, 1.0), (e, -1.0), (e, 1.0)] {
+                let ende = t < 0.1 || t > s.lang - 0.1;
+                if !ende || s.brust(t, 1.0, 0.0, z) < 0.9 {
+                    continue;
+                }
+                let q = s.an(if t < 0.1 { t + 0.26 } else { t - 0.26 });
+                let x = [s.vor(t), Vec3::Y, q.links];
+                let m = q.an(z * (s.halb - 0.5 * bw), 0.0);
+                quader(b, seite, I, m + Vec3::new(0.0, 0.5 * (hoch + 0.16) - 0.1, 0.0), x, [0.27, 0.5 * (hoch + 0.16) + 0.1, 0.5 * bw + 0.09], 4.0);
+                quader(b, seite, I, m + Vec3::new(0.0, hoch + 0.21, 0.0), x, [0.33, 0.05, 0.5 * bw + 0.15], 4.0);
+            }
             for z in [-1.0, 1.0] {
                 let (i, a) = (z * (s.halb - bw), z * s.halb);
                 let q = [(i, kappe), (i, hoch - 0.12), (i - z * mehr, hoch - 0.12), (i - z * mehr, hoch), (a + z * mehr, hoch), (a + z * mehr, hoch - 0.12), (a, hoch - 0.12), (a, -0.02)];
@@ -233,7 +339,7 @@ fn fahrbahn(s: &Sicht, b: &mut Bau) {
         } else {
             // (the cap's outer half under the rail)
             for z in [-1.0, 1.0] {
-                let q = [(z * (s.halb - bw), kappe), (z * s.halb, kappe), (z * s.halb, -0.02)];
+                let q = [(z * (s.halb - bw), kappe), (z * (s.halb + 0.07), kappe), (z * (s.halb + 0.07), -0.30), (z * s.halb, -0.36)];
                 zug(b, seite, I, &v, &if z < 0.0 { let mut q = q; q.reverse(); q } else { q }, 4.0);
             }
         }
@@ -358,6 +464,16 @@ fn beton(s: &Sicht, g: &Grund, b: &mut Bau, stuetzen: &[Stuetze]) {
             for (i, z) in [(0, -1.0), (1, 1.0)] {
                 deckel(b, st::BETON, I, &v[i], hin * z, &q[..6], 6.0);
             }
+            // (what it lies on: a block under each girder)
+            if traeger == 1 && s.halb <= 8.0 && s.b.art != Brueckenart::Schraegseil {
+                let n = max((2.0 * s.halb / 2.4) as i32 as f64, 2.0) as i32;
+                for i in 0..n {
+                    let m = -s.halb + 2.0 * s.halb * (i as f64 + 0.5) / n as f64;
+                    if m.abs() < k {
+                        quader(b, st::STAHL_GRAU, I, o + quer * m + Vec3::new(0.0, oben - 0.04, 0.0), [hin, Vec3::Y, quer], [0.22, 0.05, 0.24], 1.0);
+                    }
+                }
+            }
         }
     }
     widerlager(s, g, b, st::BETON);
@@ -411,15 +527,36 @@ fn widerlager(s: &Sicht, g: &Grund, b: &mut Bau, stoff: Stoff) {
         // (its face towards the water, the seat of the girders)
         let e = [q.an(-h, tief - y), q.an(h, tief - y), q.an(h, -0.05), q.an(-h, -0.05)];
         b.viereck(stoff, I, e, vor, [[0.0, 0.0], [2.0 * h / 6.0, 0.0], [2.0 * h / 6.0, (y - tief) / 6.0], [0.0, (y - tief) / 6.0]]);
+        // (the seat under its girders: a bench along the wall, bearings on it)
+        let bau = s.b.bauhoehe() as f64;
+        if stoff == st::BETON && !matches!(s.b.art, Brueckenart::Platte | Brueckenart::Durchlass) && y - bau - 0.5 > tief {
+            let x = [vor, Vec3::Y, q.links];
+            quader(b, stoff, I, q.an(0.0, -bau - 0.26) + vor * 0.30, x, [0.32, 0.18, h - 0.05], 6.0);
+            let n = max((2.0 * s.halb / 2.4) as i32 as f64, 2.0) as i32;
+            for i in 0..n {
+                let m = -s.halb + 2.0 * s.halb * (i as f64 + 0.5) / n as f64;
+                quader(b, st::STAHL_GRAU, I, q.an(m, -bau - 0.04) + vor * 0.32, x, [0.20, 0.045, 0.24], 1.0);
+            }
+        }
         // (the wings: back along the way, their lower edge up the bank)
-        let lang = (1.3 * (y - tief)).clamp(2.0, 11.0);
+        let ganz = (1.1 * (y - tief)).clamp(2.0, 7.0);
         for k in [-1.0, 1.0] {
+            // (not across a street that joins right behind it, nor across its pavement)
+            let frei = |d: f64| { let p = q.p - vor * d + q.links * (k * (h + 0.25)); g.w.l.wege.an(p.x as f32, p.z as f32).is_none() };
+            let lang = (0..=(ganz / 0.5) as i32).map(|i| 0.5 * i as f64).take_while(|d| frei(*d + 0.5)).last().unwrap_or(0.0);
+            if lang < 1.0 {
+                continue;
+            }
             let f = |d: f64, ab: f64, hoch: f64| q.p - vor * d + q.links * (k * (h + ab)) + Vec3::new(0.0, hoch, 0.0);
             let oben = 0.02;
             let (a, c) = ([f(0.0, 0.0, tief - y), f(lang, 0.0, -0.9)], [f(0.0, 0.0, oben), f(lang, 0.0, oben)]);
             haut(b, stoff, I, &a, &c, |_| q.links * k, 6.0);
-            // (its thickness)
+            // (its thickness; on stone and concrete slabs that stand out a little)
             haut(b, stoff, I, &c, &[f(0.0, -0.35, oben), f(lang, -0.35, oben)], |_| Vec3::Y, 6.0);
+            if stoff != st::HOLZWAND {
+                let m = (f(0.0, -0.17, oben) + f(lang, -0.17, oben)) * 0.5;
+                quader(b, stoff, I, m + Vec3::new(0.0, 0.02, 0.0), [vor, Vec3::Y, q.links], [0.5 * lang + 0.05, 0.07, 0.26], 6.0);
+            }
             b.viereck(stoff, I, [f(0.0, 0.0, tief - y), f(0.0, -0.5, tief - y), f(0.0, -0.5, oben), f(0.0, 0.0, oben)], vor, [[0.0; 2], [0.1, 0.0], [0.1, 0.5], [0.0, 0.5]]);
         }
     }
@@ -439,7 +576,13 @@ fn stein(s: &Sicht, g: &Grund, b: &mut Bau, stuetzen: &[Stuetze]) {
         let (da, de) = (if a < 0.5 { 0.9 } else { dick(a) }, if e > s.lang - 0.5 { 0.9 } else { dick(e) });
         let (u, o) = (a + da, e - de);
         let weit = o - u;
-        if weit < 1.5 {
+        if weit < 2.6 {
+            // (too narrow for a vault: a wall from the pier to the bank)
+            for z in [-1.0, 1.0] {
+                let q = [s.an(a), s.an(e)];
+                let tief = min(g.an(q[0].an(z * h, 0.0)), g.an(q[1].an(z * h, 0.0))) - 0.7;
+                wand(b, &q.map(|q| { let p = q.an(z * h, 0.0); Vec3::new(p.x, tief, p.z) }), &q.map(|q| q.an(z * h, 0.0)), q[0].links * z);
+            }
             continue;
         }
         let m = s.an(0.5 * (u + o));
@@ -459,7 +602,8 @@ fn stein(s: &Sicht, g: &Grund, b: &mut Bau, stuetzen: &[Stuetze]) {
         let auf = |t: f64, ab: f64, y: f64| { let q = s.an(t); Vec3::new(q.p.x + q.links.x * ab, y, q.p.z + q.links.z * ab) };
         let mitte = auf(0.5 * (u + o), 0.0, scheitel - r);
         // ---- the vault from below
-        let (l, re): (Vec<Vec3>, Vec<Vec3>) = (punkte.iter().map(|p| auf(p.0, h, p.1)).collect(), punkte.iter().map(|p| auf(p.0, -h, p.1)).collect());
+        // (out to the ring's own face: no gap between them)
+        let (l, re): (Vec<Vec3>, Vec<Vec3>) = (punkte.iter().map(|p| auf(p.0, h + 0.05, p.1)).collect(), punkte.iter().map(|p| auf(p.0, -h - 0.05, p.1)).collect());
         haut(b, st::STEIN, I, &l, &re, |q| { let d = mitte - q; let v = s.vor(0.5 * (u + o)); (v * d.dot(v) + Vec3::new(0.0, d.y, 0.0)).normalize_or_zero() }, 4.0);
         // ---- its walls: from the ring up to the way
         for z in [-1.0, 1.0] {
@@ -537,11 +681,14 @@ fn steinpfeiler(b: &mut Bau, o: Vec3, hin: Vec3, quer: Vec3, unten: f64, oben: f
         seite(b, [e(-fuss[0], z * fuss[1], unten), e(fuss[0], z * fuss[1], unten), e(halb[0], z * halb[1], oben), e(-halb[0], z * halb[1], oben)], quer * z);
         if let Some(y) = nass {
             let k = min(y + 1.5, oben);
+            // (the pier grows thinner upwards: the cutwater's edges lie on its own)
+            let oben_k = |i: usize| fuss[i] + (halb[i] - fuss[i]) * ((k - unten) / max(oben - unten, 0.1)).clamp(0.0, 1.0);
+            let kopf = [oben_k(0), oben_k(1)];
             let r = 1.25 * fuss[0];
             for a in [-1.0, 1.0] {
                 let n = (quer * z * 0.8 + hin * a).normalize_or_zero();
-                seite(b, [e(a * fuss[0], z * fuss[1], unten), e(0.0, z * (fuss[1] + r), unten), e(0.0, z * (fuss[1] + r), k), e(a * fuss[0], z * fuss[1], k)], n);
-                let d = [e(a * fuss[0], z * fuss[1], k), e(0.0, z * (fuss[1] + r), k), e(0.0, z * halb[1], k + 0.9), e(0.0, z * halb[1], k + 0.9)];
+                seite(b, [e(a * fuss[0], z * fuss[1], unten), e(0.0, z * (fuss[1] + r), unten), e(0.0, z * (fuss[1] + r), k), e(a * kopf[0], z * kopf[1], k)], n);
+                let d = [e(a * kopf[0], z * kopf[1], k), e(0.0, z * (fuss[1] + r), k), e(0.0, z * halb[1], k + 0.9), e(0.0, z * halb[1], k + 0.9)];
                 seite(b, d, (Vec3::Y * 1.3 + n).normalize_or_zero());
             }
         }
@@ -817,6 +964,32 @@ fn bruch(s: &Sicht, g: &Grund, b: &mut Bau) {
     }
 }
 
+/// a lantern on a bridge's wall: a foot, a slender post, a lamp with a hood (old), or a post with an arm over the way
+fn laterne(b: &mut Bau, o: Vec3, vor: Vec3, links: Vec3, alt: bool) {
+    let x = [vor, Vec3::Y, links];
+    let auf = |h: f64| o + Vec3::new(0.0, h, 0.0);
+    let eisen = if alt { st::STAHL_GRUEN } else { st::STAHL_GRAU };
+    quader(b, eisen, I, auf(0.09), x, [0.13, 0.09, 0.13], 1.0);
+    saeule(b, eisen, I, auf(0.18), auf(0.55).y, [0.085, 0.06], 8, 1.0);
+    let hoch = if alt { 2.5 } else { 3.4 };
+    saeule(b, eisen, I, auf(0.55), auf(hoch).y, [0.05, 0.038], 8, 1.0);
+    // (the lamp: glass between four bars, wider above than below, under a hood)
+    for (h, r) in [(0.9, 0.065), (hoch - 0.02, 0.085)] {
+        quader(b, eisen, I, auf(h), x, [r, 0.03, r], 1.0);
+    }
+    let ecke = |i: usize, r: f64, h: f64| { let (s, c) = physics::math::sincos((i as f64 + 0.5) * core::f64::consts::FRAC_PI_2); auf(h) + vor * (c * r) + links * (s * r) };
+    for i in 0..4 {
+        let e = [ecke(i, 0.15, hoch + 0.02), ecke(i + 1, 0.15, hoch + 0.02), ecke(i + 1, 0.24, hoch + 0.48), ecke(i, 0.24, hoch + 0.48)];
+        let m = (e[0] + e[1]) * 0.5 - auf(hoch + 0.02);
+        b.viereck(st::WEISS, I, e, m.normalize_or_zero(), [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]);
+        stab(b, eisen, I, e[0], e[3], 0.016);
+        let d = [ecke(i, 0.29, hoch + 0.48), ecke(i + 1, 0.29, hoch + 0.48), auf(hoch + 0.70), auf(hoch + 0.70)];
+        b.viereck(eisen, I, d, (m.normalize_or_zero() + Vec3::Y).normalize_or_zero(), [[0.0; 2], [0.4, 0.0], [0.2, 0.3], [0.2, 0.3]]);
+    }
+    quader(b, eisen, I, auf(hoch + 0.47), x, [0.21, 0.018, 0.21], 1.0);
+    stab(b, eisen, I, auf(hoch + 0.68), auf(hoch + 0.84), 0.02);
+}
+
 /// near by: rails, what sticks out of broken ends, what keeps people from driving into a gap
 pub fn fein(w: &Welt, b: &mut Bau, br: &Bruecke, ort: bool, z: &Zelle) {
     let hier = |p: Vec3| z.hat(p.x, p.z);
@@ -845,7 +1018,7 @@ pub fn fein(w: &Welt, b: &mut Bau, br: &Bruecke, ort: bool, z: &Zelle) {
                     }
                     let an = |k: usize, h: f64| p[k].an(q, if bahn { h } else { s.brust(p[k].s, h, fuss, z) });
                     balken(b, farbe, I, an(0, y), an(1, y), 0.09, 0.07, Vec3::Y, 1.0);
-                    for h in [0.33, 0.62] {
+                    for &h in if ort && !bahn { &[0.10][..] } else { &[0.33, 0.62] } {
                         let h = fuss + h * (y - fuss);
                         balken(b, farbe, I, an(0, h), an(1, h), 0.035, 0.05, Vec3::Y, 1.0);
                     }
@@ -856,7 +1029,40 @@ pub fn fein(w: &Welt, b: &mut Bau, br: &Bruecke, ort: bool, z: &Zelle) {
                     if !hier(t.p) || !bahn && s.brust(t.s, 1.0, 0.0, z) < 0.05 {
                         continue;
                     }
-                    balken(b, farbe, I, t.an(q, fuss - 0.02), t.an(q, if bahn { y } else { s.brust(t.s, y, fuss, z) }), 0.07, 0.07, s.vor(t.s), 1.0);
+                    let ende = !bahn && (i == 0 && a < 0.1 || i == n && e > s.lang - 0.1);
+                    balken(b, farbe, I, t.an(q, fuss - 0.02), t.an(q, if bahn { y } else { s.brust(t.s, y, fuss, z) + if ende { 0.09 } else { 0.0 } }), if ende { 0.13 } else { 0.07 }, if ende { 0.13 } else { 0.07 }, s.vor(t.s), 1.0);
+                    if ende {
+                        quader(b, farbe, I, t.an(q, y + 0.10), [s.vor(t.s), Vec3::Y, t.links], [0.085, 0.015, 0.085], 1.0);
+                    }
+                    // (in a place, where children walk: upright bars from post to post)
+                    if ort && !bahn && i < n {
+                        let je = (e - a - 0.2) / n as f64;
+                        let zahl = (je / 0.14) as usize;
+                        for k in 1..zahl {
+                            let t = s.an(t.s + je * k as f64 / zahl as f64);
+                            if s.brust(t.s, 1.0, 0.0, z) > 0.95 {
+                                stab(b, farbe, I, t.an(q, fuss + 0.10), t.an(q, y - 0.03), 0.009);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // ---- in a place: lanterns on its walls, one side and the other in turn; four on an old one, two by two
+    if ort && !bahn && s.halb > 3.2 && s.lang > 13.0 {
+        let alt = br.art == Brueckenart::Steinbogen;
+        let n = max((s.lang / if alt { 14.0 } else { 20.0 }) as i64 as f64, 1.0) as i64;
+        for i in 0..=n {
+            let t = 1.4 + (s.lang - 2.8) * i as f64 / n as f64;
+            for z in [-1.0, 1.0] {
+                if !alt && (z > 0.0) != (i % 2 == 0) || s.brust(t, 1.0, 0.0, z) < 0.95 || s.b.luecke.is_some_and(|l| t > l[0] as f64 - 1.5 && t < l[1] as f64 + 1.5) {
+                    continue;
+                }
+                let q = s.an(t);
+                let o = q.an(z * (s.halb - 0.5 * bw), bh + if alt || massiv(&s) { 0.02 } else { 0.08 });
+                if hier(o) {
+                    laterne(b, o, s.vor(t), q.links, alt);
                 }
             }
         }

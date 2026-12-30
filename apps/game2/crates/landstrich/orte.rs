@@ -44,6 +44,9 @@ impl Einzelart {
     }
 }
 
+/// so many times farther than a town is wide its longest arms may reach
+pub const AUSLAUF: f32 = 1.16;
+
 #[derive(Clone, Debug)]
 pub struct Ort {
     pub art: OrtArt,
@@ -188,6 +191,11 @@ impl Ort {
             OrtArt::Einzel => 0.7 * self.radius,
             _ => 0.8 * self.radius,
         }
+    }
+
+    /// so wide it is thought: a town stays back from this here and reaches beyond it there (Plan::rand), all of it within its radius
+    pub fn gedacht(&self) -> f32 {
+        if matches!(self.art, OrtArt::Grossstadt | OrtArt::Stadt) { self.radius / AUSLAUF } else { self.radius }
     }
 
     /// does a place of the region lie on its built up ground (inside Bestand::umriss)
@@ -568,7 +576,7 @@ pub fn waehlen<'a>(f: &'a Feld, w: &'a Wasser, l: &Landschaft, rng: &mut Rng, sa
         let mut v = b.orte;
         v.sort_by_key(|o| o.0);
         for (art, p, r) in v {
-            hin(&mut orte, art, p.0, p.1, r, rng);
+            hin(&mut orte, art, p.0, p.1, r * AUSLAUF, rng);
         }
     }
     // ---- the villages: near together round the cities and on rich soil, thin on sand and in the mountains, there in the valleys; the
@@ -584,7 +592,7 @@ pub fn waehlen<'a>(f: &'a Feld, w: &'a Wasser, l: &Landschaft, rng: &mut Rng, sa
                 continue;
             }
             let hinten = crate::tiefe(x) < crate::ROT[0];
-            let stadt = orte.iter().filter(|o| o.art == OrtArt::Grossstadt).map(|o| sqrt((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z)) - o.radius).fold(f32::MAX, f32::min);
+            let stadt = orte.iter().filter(|o| o.art == OrtArt::Grossstadt).map(|o| sqrt((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z)) - o.gedacht()).fold(f32::MAX, f32::min);
             let boden = l.boden(x, z);
             let gut = boden.guete;
             let eng = dicht * (1650.0 + 600.0 * smooth(3000.0, 14_000.0, stadt) + 1100.0 * (0.62 - gut).max(0.0) - 300.0 * (gut - 0.62).max(0.0) + 420.0 * grad(x / 9000.0, z / 9000.0, salz ^ 0x91)) * if hinten { 1.25 } else { 1.0 };
@@ -596,9 +604,9 @@ pub fn waehlen<'a>(f: &'a Feld, w: &'a Wasser, l: &Landschaft, rng: &mut Rng, sa
                     (OrtArt::Stuetzpunkt, _) => o.radius + 900.0,
                     (OrtArt::Grossstadt, true) => o.radius + 900.0,
                     (OrtArt::Grossstadt, false) => o.radius + 700.0,
-                    (OrtArt::Stadt, true) => o.radius + 0.72 * eng,
+                    (OrtArt::Stadt, true) => o.gedacht() + 0.72 * eng,
                     (_, true) => eng,
-                    (OrtArt::Stadt, false) => o.radius + 700.0,
+                    (OrtArt::Stadt, false) => o.gedacht() + 700.0,
                     (_, false) => 1050.0,
                 }
             };

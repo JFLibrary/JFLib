@@ -12,6 +12,7 @@ use render3d::{GroundMaterial, Material, MaterialDesc, Renderer, Sampling, Textu
 use rt::sync::SpinLock;
 
 use super::malen::*;
+use crate::bild_land::Fein;
 
 const N: usize = 512;
 
@@ -415,4 +416,19 @@ pub fn laden(r: &mut Renderer) -> gpu::Result<[Option<GroundMaterial>; GROUND_MA
 /// (probe.rs) a material's colours, its normals, its side in texels
 pub fn bild(nr: u8) -> Option<(Vec<u8>, Vec<u8>, usize)> {
     stoff(nr).map(|s| (s.farbe, s.normal, N))
+}
+
+/// the same as a finer pattern on a mesh whose texture covers `meter`: what lies beside such ground looks like it near by too
+pub fn als_fein(nr: u8, meter: f32) -> Option<Fein> {
+    let s = stoff(nr)?;
+    let hell: Vec<f32> = (0..256).map(|c| { let c = c as f32 / 255.0; if c <= 0.04045 { c / 12.92 } else { landstrich::math::powf((c + 0.055) / 1.055, 2.4) } }).collect();
+    let mut farbe = s.farbe;
+    for k in 0..3 {
+        let mitte = farbe.iter().skip(k).step_by(4).map(|c| hell[*c as usize]).sum::<f32>() / (N * N) as f32;
+        for c in farbe.iter_mut().skip(k).step_by(4) {
+            // (a half changes nothing)
+            *c = (hell[*c as usize] / mitte.max(0.002) * 127.5 + 0.5).min(255.0) as u8;
+        }
+    }
+    Some(Fein { n: N, farbe, normal: s.normal, mal: meter / s.weite, stark: 1.0, bis: [70.0, 190.0] })
 }

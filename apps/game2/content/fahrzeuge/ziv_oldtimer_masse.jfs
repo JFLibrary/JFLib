@@ -1,0 +1,54 @@
+// (Landstrich) Oldtimer: die Maße zum Fahren (FAHRZEUG.md, „Zivile Wagen“), geschrieben von tools/ziv_masse.py aus der Tabelle des Modells; nicht von Hand ändern.
+let NAME = "Oldtimer"
+let ANTRIEB = "rad"
+let ACHSEN_Z = [1.22, -1.18]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.31
+let ROLLE_Y = 0.31
+let AUS = 0.10
+let EIN = 0.08
+let SPUR = 0.665
+let SPUR_JE = [0.665, 0.665]
+let REIFEN = 0.155
+let KETTENBREITE = 0.155
+let LENKEN = [1.0, 0.0]
+let EINSCHLAG = 36
+let ANGETRIEBEN = [0, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+let DACH = 1.486
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let GELENKE = [
+  {name: "tuer vl", an: "wanne", ort: [0.767, 0.31, 0.735], achse: [0.0, -1.0, 0.0], art: "dreh", von: 0, bis: 66.0, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "tuer vr", an: "wanne", ort: [-0.767, 0.31, 0.735], achse: [0.0, 1.0, 0.0], art: "dreh", von: 0, bis: 66.0, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "haube", an: "wanne", ort: [0.0, 0.975, 0.87], achse: [-1.0, 0.0, 0.0], art: "dreh", von: 0, bis: 52.0, ruhe: 0, tempo: 50, nutzen: "haube"},
+  {name: "klappe", an: "wanne", ort: [0.0, 0.98, -1.03], achse: [1.0, 0.0, 0.0], art: "dreh", von: 0, bis: 72.0, ruhe: 0, tempo: 70, nutzen: "haube"},
+]
+let INSASSEN = [[0.31, 0.58, -0.1, 0], [-0.31, 0.58, -0.1, 0], [0.0, 0.595, -0.76, 0]]
+let SEHSCHLITZ = [0.31, 1.225, -0.08]
+let AUSSTIEG = [[1.39, 0, 0.05, 90], [-1.39, 0, 0.05, -90]]
+let LENKRAD = {ort: [0.31, 0.88, 0.43], neigung: 28.0, halbmesser: 0.2, uebersetzung: 15}
+let UHREN = {tacho: [0.385, 0.83, 0.66], dreh: [0.235, 0.83, 0.66], neigung: -3, von: -135, bis: 135, kmh: 240, umdrehungen: 8000}
+let LICHTER = {abblend: [[0.538, 0.66, 1.922]], schluss: [[0.606, 0.65, -1.872]], brems: [], rueckfahr: [], blink: [[0.548, 0.5, 1.929], [0.622, 0.545, -1.874]]}
+let WANNE_MITTE = [0.0, 0.631, 0.0]
+let WANNE_HALB = [0.775, 0.301, 2.01]
+let HAUS_MITTE = [0.0, 1.209, -0.23]
+let HAUS_HALB = [0.648, 0.277, 0.83]

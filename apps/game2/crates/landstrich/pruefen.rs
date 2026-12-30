@@ -42,6 +42,8 @@ pub fn alles(l: &Landstrich) -> Befund {
     einmuendungen(l, &mut b);
     haeuser(l, &mut b);
     hoehen(l, &mut b);
+    crate::boote::pruefen(l, &mut b);
+    crate::abgestellt::pruefen(l, &mut b);
     b
 }
 
@@ -272,7 +274,7 @@ pub fn spiel(l: &Landstrich) -> (Spielbefund, Befund) {
             s.bruecken[seite(p.0)] += 1;
         }
     }
-    for q in l.wasser.seen.iter().filter(|q| q.art != crate::seen::Seeart::Meer) {
+    for q in l.wasser.seen.iter().filter(|q| q.art != crate::seen::Seeart::Meer && !q.art.im_ort()) {
         s.seen[2] += 1;
         s.seen[0] += usize::from(q.flaeche > 5.0e4);
         s.seen[1] += usize::from(q.flaeche > 5.0e5);

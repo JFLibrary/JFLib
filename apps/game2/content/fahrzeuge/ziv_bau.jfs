@@ -88,6 +88,13 @@ fn coons(c0, c1, d0, d1, rund = 1.0) {
 
 fn stellen(a, b, n) { return [a + (b - a) * k / (n * 1.0) for k in 0..n + 1] }
 
+/// wie weit innen die Wand eines Radkastens steht: vorn hat das Rad auch voll eingeschlagen Platz (36 Grad wie in ziv_masse.jfs)
+fn kasten_x(W, a) {
+  let x = W.spur - 0.5 * W.radb - 0.055
+  let w = W.get("einschlag", 36.0)
+  return a == W.achsen[1] ? math.min(x, W.spur - W.rad * math.sin_deg(w) - 0.5 * W.radb * math.cos_deg(w) - 0.012) : x
+}
+
 /// die Form eines Wagens als Funktionen
 fn form(W) {
   // (in der Mitte geht er gerade durch: von rechts kommt dasselbe)
@@ -100,13 +107,25 @@ fn form(W) {
   let schulter = kurve(W.schulter)
   let such = fn(f, a0, e0, wert, steigt) { let a = a0; let e = e0; for k in 0..34 { let m = (a + e) / 2; if (f(m) < wert) == steigt { a = m } else { e = m } }; return (a + e) / 2 }
   let sz = fn(z) { return such(b.z, 0.0, b.l, z, false) }
+  // (je Stelle der Bahn nur einmal: die Haut fragt jede Spalte viele Male)
+  let da = {}
+  let stelle = fn(s) {
+    let k = str(s)
+    let r = da.get(k, nil)
+    if r == nil {
+      let q = Z.quer(b, math.clamp(s, 0.01, b.l - 0.01))
+      let n = [-q[0], -q[1]]
+      let wv = Z.weich((n[1] - 0.20) / 0.70)
+      let wh = Z.weich((-n[1] - 0.20) / 0.70)
+      r = [b.x(s), b.z(s), n[0], n[1], wv, wh, math.max(1.0 - wv - wh, 0.0)]
+      da[k] = r
+    }
+    return r
+  }
   let punkt = fn(s, y) {
-    let q = Z.quer(b, math.clamp(s, 0.01, b.l - 0.01))
-    let n = [-q[0], -q[1]]
-    let wv = Z.weich((n[1] - 0.20) / 0.70)
-    let wh = Z.weich((-n[1] - 0.20) / 0.70)
-    let t = V(y) * wv + H(y) * wh + S(y) * math.max(1.0 - wv - wh, 0.0)
-    return [math.max(b.x(s) - n[0] * t, 0.0), y, b.z(s) - n[1] * t]
+    let r = stelle(s)
+    let t = (r[4] > 0 ? V(y) * r[4] : 0.0) + (r[5] > 0 ? H(y) * r[5] : 0.0) + (r[6] > 0 ? S(y) * r[6] : 0.0)
+    return [math.max(r[0] - r[2] * t, 0.0), y, r[1] - r[3] * t]
   }
   // (die Oberkante läuft vorn um die Ecke mit herunter)
   let kante = fn(s) { return schulter(b.z(s)) }
@@ -237,6 +256,19 @@ fn band(add, F, D) {
     add(spiegeln(ab(h)), W.get("laufkante", "ziv_schwarz"), "karosse lauf")
     let dk = deckel.closest([[xi, W.rad + 0.1, a]])[0].normal.x < 0 ? deckel.flip() : deckel
     add(spiegeln(geom.merge(ab(e), dk)), "ziv_dunkel", "karosse radhaus")
+    // (von innen steht der Kasten im Raum, vorn, hinten und innen bis unter den Boden)
+    if D.bogen == 10 && W.get("innen", nil) != nil && a > W.innen.hinten && a - W.bogen < W.innen.vorn {
+      let tief = math.min(W.rad, W.grund + 0.10) - 0.02
+      let bei = fn(p, w, x, y) { return vec(p[0] + x, p[1] + y, a + (W.bogen + 0.030) * math.cos_deg(w)) }
+      let hinab = fn(l) { let q = l[len(l) - 1]; return [vec(l[0].x, math.min(l[0].y - 0.01, tief), l[0].z)] + l + [vec(q.x, math.min(q.y - 0.01, tief), q.z)] }
+      let rg = ring(xi, W.bogen + 0.01)
+      let k0 = hinab([bei(in1[i], ww[i], -0.004, 0.034) for i in 0..m + 1])
+      let k1 = hinab([bei(rg[i], ww[i], -0.012, 0.030) for i in 0..m + 1])
+      let k2 = [vec(xi - 0.014, tief - 0.004, k1[i].z + (i == 0 ? 0.004 : (i == m + 2 ? -0.004 : 0.0))) for i in 0..m + 3]
+      let km = cage.loft([k0, k1, k2], false).mesh(0)
+      let c = (k0[int(m / 2) + 1] + k1[int(m / 2) + 1]) / 2.0
+      add(spiegeln(km.closest([[c.x, c.y, c.z]])[0].normal.y < 0 ? km.flip() : km), "ziv_innen", "innen kasten")
+    }
   }
   return nil
 }
@@ -346,7 +378,9 @@ fn stufe(W, nr, add) {
   // ---- der Boden
   let y = W.grund + 0.02
   let bo = []
-  for z in stellen(W.umriss[len(W.umriss) - 1][1] + 0.12, W.umriss[0][1] - 0.12, nr == 2 ? 1 : 6) { let x = 0.86 * W.B; bo.push([vec(-x, y, z), vec(x, y, z)]) }
+  let bz = stellen(W.umriss[len(W.umriss) - 1][1] + 0.12, W.umriss[0][1] - 0.12, nr == 2 ? 1 : 6)
+  if nr < 2 { bz = boden_stellen(W, bz) }
+  for z in bz { let x = nr < 2 ? boden_breit(W, z, 0.86 * W.B) : 0.86 * W.B; bo.push([vec(-x, y, z), vec(x, y, z)]) }
   let bm = cage.loft(bo, false).mesh(0)
   add(bm.closest([[0, y, 0]])[0].normal.y > 0 ? bm.flip() : bm, "ziv_dunkel", "karosse boden")
   // ---- Räder
@@ -478,6 +512,17 @@ fn lampen(add, W, E) {
   }
 }
 
+/// die Stellen z eines Bodens mit den Sprüngen an den Radkästen; wie breit er dort sein darf (vor der Felge läge er sonst im Bild)
+fn boden_stellen(W, l, dazu = 0.0) {
+  let r = [z for z in l]
+  let a0 = math.min(l[0], l[len(l) - 1])
+  let a1 = math.max(l[0], l[len(l) - 1])
+  for a in W.get("lauf", W.achsen) { let R = W.bogen + dazu; for z in [a - R - 0.0005, a - R + 0.0005, a + R - 0.0005, a + R + 0.0005] { if z > a0 + 0.01 && z < a1 - 0.01 { r.push(z) } } }
+  r.sort()
+  return r
+}
+fn boden_breit(W, z, x, dazu = 0.0) { for a in W.get("lauf", W.achsen) { if math.abs(z - a) < W.bogen + dazu { return math.min(x, W.spur - 0.5 * W.radb - 0.056) } }; return x }
+
 /// innen: Verkleidung, Armaturenbrett, Sitze, Lenkrad
 fn innen(add, W, E) {
   let G = E.haus
@@ -492,13 +537,23 @@ fn innen(add, W, E) {
   zs.sort()
   for k in 0..len(zs) - 1 {
     if zs[k + 1] - zs[k] < 0.02 { continue }
-    let quer = fn(z) { return [vec(F.band(F.sz(z), F.kante(F.sz(z)))) - vec(0.035, 0.012, 0), vec(F.band(F.sz(z), 0.62)) - vec(0.11, 0, 0), vec(F.band(F.sz(z), 0.35)) - vec(0.12, 0, 0)] }
-    let w = cage.loft([quer(zs[k]), quer((zs[k] + zs[k + 1]) / 2), quer(zs[k + 1])], false).mesh(0)
+    // (über einem Rad nur bis an den Kasten hinab)
+    let quer = fn(z) {
+      let s = F.sz(z)
+      let u = 0.0
+      for a in W.get("lauf", W.achsen) { if math.abs(z - a) < W.bogen * 0.9998 { u = unterkante(F, s) + 0.014 } }
+      return [vec(F.band(s, F.kante(s))) - vec(0.035, 0.012, 0), vec(F.band(s, math.max(0.62, u + 0.02))) - vec(0.11, 0, 0), vec(F.band(s, math.max(0.35, u))) - vec(0.12, 0, 0)]
+    }
+    let sp = [zs[k], zs[k + 1]]
+    for a in W.get("lauf", W.achsen) { for d in [-1.002, -0.9995, -0.96, -0.80, -0.55, -0.28, 0.0, 0.28, 0.55, 0.80, 0.96, 0.9995, 1.002] { let z = a + W.bogen * d; if z > zs[k] + 0.01 && z < zs[k + 1] - 0.01 { sp.push(z) } } }
+    if len(sp) < 3 { sp.push((zs[k] + zs[k + 1]) / 2) }
+    sp.sort()
+    let w = cage.loft([quer(z) for z in sp], false).mesh(0).smooth(26)
     if w.closest([[W.B - 0.11, 0.62, (zs[k] + zs[k + 1]) / 2]])[0].normal.x > 0 { w = w.flip() }
     let q = tuer((zs[k] + zs[k + 1]) / 2)
     if q == "" { add(spiegeln(w), "ziv_innen", "innen wand") } else { add(w, "ziv_innen", "tuer ${q}l"); add(w.mirror("x"), "ziv_innen", "tuer ${q}r") }
   }
-  let bo = cage.loft([[vec(x, W.grund + 0.10, z) for x in [-W.B + 0.12, W.B - 0.12]] for z in [I.hinten, I.vorn]], false).mesh(0)
+  let bo = cage.loft([[vec(x * boden_breit(W, z, W.B - 0.12, 0.008), W.grund + 0.10, z) for x in [-1.0, 1.0]] for z in boden_stellen(W, [I.hinten, I.vorn], 0.008)], false).mesh(0)
   add(bo.closest([[0, W.grund + 0.10, 0]])[0].normal.y < 0 ? bo.flip() : bo, "ziv_innen", "innen boden")
   let hi = [[vec(E.dach(u, v)) - vec(0, 0.030, 0) for v in stellen(0.02, 0.98, 4)] for u in stellen(0.0, 0.94, 4)]
   let hm = cage.loft(hi, false).mesh(0)

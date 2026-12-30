@@ -71,6 +71,8 @@ pub struct Waffe {
     /// where it meets something (N s; 0: as much as a shell of its calibre, which is a fast one: the player's rounds are slow)
     pub scharf: f64,
     pub wucht: f64,
+    /// (the region) a fuse with a delay: it bursts so far (m) behind the first wall or roof of a building it met (0: at it)
+    pub verzug: f64,
 }
 
 /// what a guided weapon's eye takes for a target
@@ -174,6 +176,7 @@ pub(crate) const LEER: Waffe = Waffe {
     gleitet: false,
     scharf: 0.0,
     wucht: 0.0,
+    verzug: 0.0,
 };
 
 // ---- the tanks' guns
@@ -186,7 +189,7 @@ pub const A46_125: Waffe = Waffe { name: "125-mm-Kanone", munition: Munition::Pf
 pub const A46_125_ALT: Waffe = Waffe { name: "125-mm-Kanone", durchschlag: 520.0, abfall: 75.0, nachladen: 7.5, vorrat: 36, ..A46_125 };
 /// what modern tanks carry against houses, men and thin steel
 pub const SPRENG_120: Waffe = Waffe { name: "Sprenggranate", munition: Munition::Spreng, kaliber: 120.0, durchschlag: 45.0, abfall: 0.0, v0: 1000.0, nachladen: 6.0, vorrat: 14, rueckstoss: 22_000.0, splitter: 1.0, wirkung: 1.0, spreng: 7.0, ladung: 2.3, ..LEER };
-pub const PZH_155: Waffe = Waffe { name: "155-mm-Haubitze", munition: Munition::Spreng, kaliber: 155.0, durchschlag: 70.0, abfall: 0.0, v0: 945.0, nachladen: 7.5, vorrat: 60, rueckstoss: 46_000.0, splitter: 1.4, wirkung: 1.3, spreng: 16.0, ladung: 9.0, ..LEER };
+pub const PZH_155: Waffe = Waffe { name: "155-mm-Haubitze", munition: Munition::Spreng, kaliber: 155.0, durchschlag: 70.0, abfall: 0.0, v0: 945.0, nachladen: 7.5, vorrat: 60, rueckstoss: 46_000.0, splitter: 1.4, wirkung: 1.3, spreng: 16.0, ladung: 9.0, verzug: 3.0, ..LEER };
 /// the same on a trailer: loaded by hand, few rounds beside it, its legs take the kick
 pub const FELD_155: Waffe = Waffe { nachladen: 12.0, vorrat: 24, rueckstoss: 3_000.0, ..PZH_155 };
 
@@ -374,7 +377,7 @@ pub const IRIS_T: Waffe = Waffe { name: "IRIS-T", munition: Munition::Spreng, ka
 pub const METEOR: Waffe = Waffe { name: "Meteor", munition: Munition::Spreng, kaliber: 178.0, durchschlag: 50.0, v0: 760.0, magazin: 4, nachladen: 8.0, vorrat: 4, wirkung: 1.4, spreng: 11.0, ladung: 7.0, reichweite: 14_000.0, kegel: 0.88, sucht: Sucht::Luft, naehe: 6.0, ..LENK };
 /// against what drives: a missile, a bomb that finds its target by itself
 pub const BRIMSTONE: Waffe = Waffe { name: "Brimstone", kaliber: 178.0, durchschlag: 950.0, v0: 380.0, magazin: 6, nachladen: 8.0, vorrat: 6, ladung: 6.0, reichweite: 7_000.0, kegel: 0.94, sucht: Sucht::Boden, ..LENK };
-pub const LENKBOMBE: Waffe = Waffe { name: "Lenkbombe 227 kg", munition: Munition::Spreng, kaliber: 273.0, durchschlag: 120.0, v0: 0.0, magazin: 4, nachladen: 8.0, vorrat: 4, wirkung: 1.9, spreng: 22.0, ladung: 100.0, reichweite: 9_000.0, kegel: 0.92, sucht: Sucht::Boden, gleitet: true, ..LENK };
+pub const LENKBOMBE: Waffe = Waffe { name: "Lenkbombe 227 kg", munition: Munition::Spreng, kaliber: 273.0, durchschlag: 120.0, v0: 0.0, magazin: 4, nachladen: 8.0, vorrat: 4, wirkung: 1.9, spreng: 22.0, ladung: 100.0, reichweite: 9_000.0, kegel: 0.92, sucht: Sucht::Boden, gleitet: true, verzug: 9.0, ..LENK };
 
 // ---- (military wave 2) what the player's launchers fire on foot (werfer.rs; the speed at the muzzle is the weapon file's V0).  Slow rounds: each
 // pushes what it meets by its own momentum (wucht), not by its calibre, and arms only some way from the muzzle (scharf)

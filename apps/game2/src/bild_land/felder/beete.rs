@@ -6,9 +6,10 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use landstrich::noise::{hash2, unit};
+use landstrich::feldbau;
+use landstrich::noise::hash2;
 use game2_core::flugplatz;
-use landstrich::typen::{Decke, Feldstueck, Frucht};
+use landstrich::typen::{Decke, Feldstueck};
 use physics::Vec3;
 use render3d::{PlantBed, PlantKind, PlantLanes, Scene, PLANT_BED_CORNERS_MAX};
 
@@ -21,16 +22,6 @@ pub const TOENE: [[f32; 3]; 3] = [[1.0, 1.0, 1.0], [0.90, 0.92, 0.92], [1.08, 1.
 pub const GASSE: [f32; 3] = [24.0, 0.95, 0.18];
 /// the beds are chosen anew when the eye went so far (m)
 const SCHRITT: f64 = 60.0;
-
-/// a tractor drives over it again and again
-pub fn befahren(f: Frucht) -> bool {
-    f as usize <= Frucht::Rueben as usize || matches!(f, Frucht::Kartoffeln | Frucht::Stoppel | Frucht::Kohl)
-}
-
-/// where across the rows the first lane's middle lies, from the field's middle (mitte)
-pub fn erste_gasse(n: u32) -> f32 {
-    -24.0 * unit(hash2(n as i32, 3, 0x6C1), 0)
-}
 
 /// the middle of its corners
 pub fn mitte(e: &[(f32, f32)]) -> [f64; 2] {
@@ -76,26 +67,24 @@ fn umher(w: &Welt, x: f64, z: f64, weit: f64) -> u32 {
     m
 }
 
-fn beet(n: u32, f: &Feldstueck, e: &[(f32, f32)]) -> Option<PlantBed> {
-    pflanze(f.frucht)?;
+/// a field's beds: its headlands sown along its ends, what lies between them in convex pieces of one lattice (landstrich feldbau: the map paints the same)
+fn beet(n: u32, f: &Feldstueck, e: &[(f32, f32)], out: &mut Vec<PlantBed>) {
+    if e.len() < 3 || pflanze(f.frucht).is_none() {
+        return;
+    }
     let m = mitte(e);
-    let mut ecken: Vec<[f32; 2]> = e.iter().map(|p| [(p.0 as f64 - m[0]) as f32, (p.1 as f64 - m[1]) as f32]).collect();
-    // (more corners than a bed may have: those go that cut off least)
-    while ecken.len() > PLANT_BED_CORNERS_MAX {
-        let z = ecken.len();
-        let flaeche = |i: usize| { let (a, b, c) = (ecken[(i + z - 1) % z], ecken[i], ecken[(i + 1) % z]); ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])).abs() };
-        let i = (0..z).min_by(|a, b| flaeche(*a).total_cmp(&flaeche(*b))).unwrap_or(0);
-        ecken.remove(i);
+    let ecken: Vec<(f32, f32)> = e.iter().map(|p| ((p.0 as f64 - m[0]) as f32, (p.1 as f64 - m[1]) as f32)).collect();
+    for (i, b) in feldbau::beete(&ecken, f.reihe, feldbau::befahren(f.frucht)).into_iter().enumerate() {
+        // (all of one lattice: no seam where two pieces meet.  The furrow between two fields lies outside of their corners)
+        let seed = hash2(n as i32, 7 + i as i32, 0x6C2) & 0xffff;
+        let lanes = feldbau::befahren(f.frucht).then_some(PlantLanes { every: if b.kopf { 1.0e4 } else { GASSE[0] }, first: b.gasse, gauge: GASSE[1], wheel: GASSE[2] });
+        for t in if b.kopf { alloc::vec![b.ecken] } else { feldbau::konvex(&b.ecken, PLANT_BED_CORNERS_MAX) } {
+            let mut p = PlantBed::new(f.frucht as u32, m, t.into_iter().map(|q| [q.0, q.1]).collect(), [b.hin.0, b.hin.1]);
+            p.seed = seed;
+            p.lanes = lanes;
+            out.push(p);
+        }
     }
-    if ecken.len() < 3 {
-        return None;
-    }
-    let mut b = PlantBed::new(f.frucht as u32, m, ecken, [f.reihe.0, f.reihe.1]);
-    // (a furrow between two fields)
-    b.margin = 0.10;
-    b.seed = hash2(n as i32, 7, 0x6C2) & 0xffff;
-    b.lanes = befahren(f.frucht).then(|| PlantLanes { every: GASSE[0], first: erste_gasse(n), gauge: GASSE[1], wheel: GASSE[2] });
-    Some(b)
 }
 
 impl Beete {
@@ -120,10 +109,16 @@ impl Beete {
         let mut nr = l.fluren.korb.kasten(kasten);
         nr.sort_unstable();
         nr.dedup();
-        let beete: Vec<PlantBed> = nr.into_iter().filter_map(|n| {
+        let mut beete: Vec<PlantBed> = Vec::new();
+        for n in nr {
             let f = &l.fluren.felder[n as usize];
-            beet(n, f, l.fluren.ecken(f))
-        }).collect();
+            beet(n, f, l.fluren.ecken(f), &mut beete);
+        }
+        // (a great field reaches far beyond what one sees plants in)
+        beete.retain(|b| {
+            let k = b.corners.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |k, c| { let (x, z) = (b.at[0] + c[0] as f64, b.at[1] + c[1] as f64); [k[0].min(x), k[1].min(z), k[2].max(x), k[3].max(z)] });
+            k[0] < kasten[2] as f64 && k[2] > kasten[0] as f64 && k[1] < kasten[3] as f64 && k[3] > kasten[1] as f64
+        });
         self.zahl = beete.len();
         // ---- the kinds there are about here (each costs a look for its squares in every picture)
         let da = (umher(w, auge.x, auge.z, 560.0), beete.iter().fold(0u32, |m, b| m | 1 << b.crop));

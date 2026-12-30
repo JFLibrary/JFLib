@@ -1,0 +1,422 @@
+// (Landstrich) Die Karosserie eines Wagens aus seiner Tabelle, nah: jedes Blech für sich, mit Fugen (ziv_haut.jfs).  Die Flächen, an denen alles haftet, sind die
+// aus ziv_bau.jfs (band, haus, haube, dach); hier bekommen sie Sicken, Radläufe, runde Dachkanten und werden in Felder geteilt.
+//
+// Dazu in der Tabelle W (Meter; s zählt vom Bug in der Mitte links herum bis zum Heck, L die Länge des Wegs):
+//   zeilen     [[Ort, [y0 .. y11]], ...] zwölf Linien rings um den Wagen, an jedem Ort ihre Höhe; Ort: ["v", s] vom Bug aus, ["h", s] vom Heck aus, [z] an der
+//              Seite.  Dazwischen laufen sie weich.  0 der untere Rand, 1 die Oberkante des Schwellers, 11 die Schulter (von selbst); wo die übrigen liegen,
+//              sagt jeder Wagen: vorn an Einlass, Stoßfänger, Grill und Lampe, an der Seite an den Sicken, hinten an Stoßfänger, Schild und Leuchte
+//   felder     [[Name, Ort, Ort, k0, k1], ...] welche Felder zwischen zwei Orten und zwei Linien wie heißen; später Genanntes gilt
+//   falze      [{y: [[z, y], ...], h, oben, unten}, ...] Sicken an der Seite: so hoch (h), nach oben und unten auslaufend; h kleiner null: eine Kehle
+//   fehlt      [Name, ...] Felder, die nicht da sind (an einem ausgebrannten die Stoßfänger)
+//              (Namen: "tuer v|h", "klappe", "fluegel" eine Tür je Seite am Heck, "schiebetuer", "schweller", "stoss v|h", "loch ..": offen für das, was dort sitzt
+//              (ziv_licht.jfs), "loch einsatz": dunkler Kunststoff.  Säulen: bis "fluegel", "schiebetuer", "schwarz" ebenso)
+//   muskel     so weit treten die Radläufe heraus
+//   haus_h     die Höhen des Fensterhauses, an denen Rahmen und Scheibe enden (Vorgabe unten)
+let Z = import("zivil_teile.jfs")
+let H = import("ziv_haut.jfs")
+let bau = import("ziv_bau.jfs")
+let kurve = Z.kurve
+let gerade = Z.gerade
+let misch = Z.misch
+let weich = Z.weich
+let spiegeln = bau.spiegeln
+
+let K = 11
+let KANTE = 0.955              // so weit reichen die Türrahmen am Fensterhaus hinauf; darüber rundet sich der Dachrand
+
+/// die Flächen eines Wagens
+fn form(W) {
+  let F = bau.form(W)
+  let b = F.b
+  // ---- Sicken und Radläufe
+  let falze = [{y: gerade(f.y), h: f.h, oben: f.oben, unten: f.unten, von: f.y[0][0], bis: f.y[len(f.y) - 1][0]} for f in W.get("falze", [])]
+  let mu = W.get("muskel", 0.0)
+  let mb = W.get("muskel_breit", 0.30)
+  let ex = 2.3
+  let P = fn(s, y) {
+    let p = F.band(s, y)
+    let z = p[2]
+    // (nur an der Seite; um die Ecken läuft es aus)
+    let seite = weich((p[0] - 0.80 * W.B) / (0.12 * W.B))
+    if seite <= 0 { return p }
+    let d = 0.0
+    for f in falze {
+      if z < f.von || z > f.bis { continue }
+      let t = y - f.y(z)
+      let q = t > 0 ? 1.0 - t / f.oben : 1.0 + t / f.unten
+      if q > 0 { let aus = math.min(math.min(z - f.von, f.bis - z) / 0.22, 1.0); d += f.h * q * q * weich(aus) }
+    }
+    if mu > 0 {
+      for a in W.get("lauf", W.achsen) {
+        let u = math.abs(z - a) / W.bogen
+        let v = math.max(y - W.rad, 0.0) / W.bogen
+        let r = math.pow(math.pow(u, ex) + math.pow(v, ex), 1.0 / ex)
+        let q = 1.0 - (r - 1.0) / mb
+        if q > 0 { d += mu * weich(math.min(q, 1.0)) }
+      }
+    }
+    return [p[0] + d * seite, y, z]
+  }
+  let ort = fn(o) { return len(o) == 1 ? F.sz(o[0]) : (o[0] == "v" ? o[1] * 1.0 : F.l - o[1]) }
+  // ---- die Linien
+  let st = [[ort(q[0]), q[1]] for q in W.zeilen]
+  let linien = [kurve([[q[0], q[1][k]] for q in st]) for k in 1..K]
+  let zeilen = fn(s) {
+    let u = bau.unterkante(F, s)
+    let o = F.kante(s)
+    let r = [W.grund] + [math.min(l(s), o - 0.006) for l in linien] + [o]
+    // (nie so dicht, dass eine Fase über die nächste Linie hinausreicht)
+    for k in 1..K { let j = K - k; r[j] = math.min(r[j], r[j + 1] - 0.0085) }
+    // (über einem Radlauf rücken die unteren zwischen ihn und die nächste)
+    let m = 1
+    while m < K && r[m] < u + math.max(0.030, 0.0090 * m) { m += 1 }
+    return [j >= m ? r[j] : u + (r[m] - u) * j / (m * 1.0) for j in 0..K + 1]
+  }
+  F["P"] = P
+  F["ort"] = ort
+  F["zeilen"] = zeilen
+  return F
+}
+
+fn _sortiert(l, ab) {
+  l.sort()
+  let r = [l[0]]
+  for q in l { if q > r[len(r) - 1] + ab { r.push(q) } }
+  return r
+}
+
+/// die Spalten rings um den Wagen: die Grenzen aller Felder, die Radläufe, dazwischen so dicht, wie die Haut sich krümmt
+fn spalten(W, F, D) {
+  let fest = [0.0, F.l]
+  let ecken = []
+  for f in W.felder {
+    let bunt = f[0].starts_with("loch lampe") || f[0].starts_with("loch leuchte") || f[0].starts_with("loch grill")
+    if D.knapp < 0.09 || bunt { (bunt && D.knapp > 0.09 ? ecken : fest).push(F.ort(f[1])); (bunt && D.knapp > 0.09 ? ecken : fest).push(F.ort(f[2])) }
+  }
+  if D.knapp > 0.09 {
+    // (die Lampen zuerst, die Radläufe, die Wurzeln der Säulen; was zu nah an einem anderen liegt, fällt weg)
+    let nimm = fn(q) { for f in fest { if math.abs(f - q) < D.knapp { return nil } }; fest.push(q) }
+    if D.bogen > 0 { for q in W.saeulen { if len(q.u) == 2 && q.u[0] == "heck" && q.u[1] > 0.1 { nimm(F.l - q.u[1]) } } }
+    for a in W.get("lauf", W.achsen) { if D.bogen > 0 { fest.push(F.sz(a + W.bogen)); fest.push(F.sz(a - W.bogen)); fest.push(F.sz(a)); if D.bogen > 2 { fest.push(F.sz(a + 0.72 * W.bogen)); fest.push(F.sz(a - 0.72 * W.bogen)) } } }
+    for q in ecken { nimm(q) }
+    nimm(0.72 * W.B)
+    nimm(F.l - 0.72 * W.B)
+    nimm(F.sz(0.62 * W.L))
+    nimm(F.sz(-0.72 * W.L))
+    if D.bogen > 2 { nimm(F.sz(0.0)) }
+    return _sortiert(fest, 0.0012)
+  }
+  let lauf = W.get("lauf", W.achsen)
+  let bogen = []
+  for a in lauf {
+    for w in bau.bogenwinkel(D.bogen) { bogen.push(F.sz(a + W.bogen * 0.9995 * math.cos_deg(w))) }
+    if D.knapp < 0.01 { bogen.push(F.sz(a + W.bogen * 1.004)); bogen.push(F.sz(a - W.bogen * 1.004)) }
+  }
+  let nah = fn(q, l, e) { for f in l { if math.abs(f - q) < e { return true } }; return false }
+  let l = fest + [q for q in bogen if !nah(q, [f for f in fest if f > 0.01 && f < F.l - 0.01], 0.010)]
+  l = _sortiert(l, D.knapp)
+  l[len(l) - 1] = F.l
+  let r = [l[0]]
+  for i in 1..len(l) {
+    let a = l[i - 1]
+    let e = l[i]
+    let d = e - a
+    // (wie sehr sich der Grundriss dreht)
+    let q0 = Z.quer(F.b, math.max(a, 0.01))
+    let q1 = Z.quer(F.b, math.min(e, F.l - 0.01))
+    let dreh = math.acos(math.clamp(q0[0] * q1[0] + q0[1] * q1[1], -1.0, 1.0)) * 180.0 / math.pi
+    let n = int(math.max(math.ceil(d / D.lang), math.ceil(dreh / D.grad)))
+    if d < 0.03 || n < 1 { n = 1 }
+    for k in 1..n { r.push(a + d * k / n) }
+    r.push(e)
+  }
+  return r
+}
+
+// (nah; mittel: ohne Fugen; dann nur noch Umriss und Farben: fern; reihen: welche der zwölf Linien bleiben)
+let STUFE = [
+  {bogen: 10, lang: 0.17, grad: 11.0, haus: 1.0, haube: [5, 6], dachzahl: 5, knapp: 0.0012},
+  {bogen: 8, lang: 0.36, grad: 20.0, haus: 0.6, haube: [3, 4], dachzahl: 3, knapp: 0.020, reihen: [0, 1, 3, 5, 6, 7, 8, 9, 11]},
+  {bogen: 4, lang: 1.2, grad: 50.0, haus: 0.34, haube: [2, 3], dachzahl: 2, knapp: 0.10, reihen: [0, 3, 5, 7, 9, 11], haus_h: [-0.06, 0.04, 0.88, 1.0]},
+  {bogen: 2, lang: 3.0, grad: 90.0, haus: 0.01, haube: [1, 2], dachzahl: 1, knapp: 0.20, reihen: [0, 5, 7, 11], haus_h: [-0.06, 0.94, 1.0]},
+  {bogen: 0, lang: 9.0, grad: 180.0, haus: 0.01, haube: [1, 1], dachzahl: 1, knapp: 0.45, reihen: [0, 6, 11], haus_h: [-0.06, 1.0]},
+]
+/// von weitem: welche Farbe ein Loch der Haut hat
+fn loch_fern(n) {
+  let w = n.split(" ")[1]
+  return w == "lampe" ? "ziv_lampe_fern" : (w == "leuchte" ? "ziv_leuchte_fern" : (w == "einsatz" ? "ziv_schwarz" : "ziv_waben"))
+}
+
+/// das Raster des Bands
+fn band(W, F, D) {
+  let us = spalten(W, F, D)
+  let felder = [[f[0], math.min(F.ort(f[1]), F.ort(f[2])), math.max(F.ort(f[1]), F.ort(f[2])), f[3], f[4]] for f in W.felder]
+  if D.knapp > 0.15 { felder = [f for f in felder if !f[0].starts_with("loch") || f[0].starts_with("loch lampe") || f[0].starts_with("loch leuchte") || f[0].starts_with("loch grill")] }
+  let rn = D.get("reihen", nil)
+  let zeilen = F.zeilen
+  if rn != nil { zeilen = fn(s) { let z = F.zeilen(s); return [z[k] for k in rn] } }
+  let wer = fn(i, j, s, y) {
+    if D.knapp < 0.01 && us[i + 1] - us[i] < 0.0060 { return nil }
+    let k = rn == nil ? j * 1.0 : (rn[j] + rn[j + 1] - 1) / 2.0
+    let n = "seite"
+    for f in felder { if s > f[1] && s < f[2] && k >= f[3] - 0.6 * (rn == nil ? 0 : 1) && k < f[4] { n = f[0] } }
+    return n
+  }
+  return H.raster(F.P, us, zeilen, wer, [0.0, 0.5, W.get("mitte", 0.0)])
+}
+
+/// von weitem: Säulen, Scheiben, oben ein Streifen Blech
+fn _haus_fern(W, G, D) {
+  let S = W.saeulen
+  let us = []
+  let art = []
+  for i in 0..len(S) - 1 {
+    // (schmale Säulen gehören zur nächsten Scheibe)
+    let n = math.max(int(S[i].get("n", 1) * D.haus + 0.5), 1)
+    for k in 0..n { us.push(i + k / (n * 1.0)); art.push(S[i]["bis"]) }
+  }
+  us.push(len(S) - 1.0)
+  let hs = D.haus_h
+  let m = len(hs) - 1
+  let wer = fn(i, k, c, h) { return (art[i] == "v" || art[i] == "h" || art[i] == "l") && (m == 1 || (k < m - 1 && (m < 3 || k > 0))) ? "scheibe" : "lack" }
+  let R = H.raster(fn(c, h) { return G(c, h) }, us, fn(c) { return hs }, wer, [0.0, 0.9, W.get("hausmitte", -0.5)], {hu: 0.01, hv: 0.01})
+  return {G: G, R: R, hs: hs}
+}
+
+/// das Fensterhaus als Fläche und Raster: c zählt die Säulen, h von der Gürtellinie bis zum Dachrand
+fn haus(W, F, D) {
+  let G = bau.haus(W, F)
+  let S = W.saeulen
+  if D.knapp > 0.09 { return _haus_fern(W, G, D) }
+  let hs = D.knapp > 0.01 ? [-0.050, 0.030, 0.075, 0.45, 0.82, 0.895, KANTE] : W.get("haus_h", [-0.050, 0.030, 0.075, 0.30, 0.56, 0.82, 0.895, KANTE])
+  let us = []
+  let art = []
+  for i in 0..len(S) - 1 {
+    let a = S[i]["bis"]
+    let n = math.max(int(S[i].get("n", 1) * D.haus + 0.5), 1)
+    // (Scheiben: erst der Rahmen, dann Gummi, dann Glas)
+    if a == "v" || a == "h" || a == "l" {
+      let w = (vec(G(i + 1.0, 0.4)) - vec(G(i * 1.0, 0.4))).length()
+      let g = W.get("gummi", 0.020) / w
+      let r = S[i].get("rahmen", [0.0, 0.0])
+      let t = [r[0] / w, r[0] / w + g, 1.0 - r[1] / w - g, 1.0 - r[1] / w]
+      // (in der Mitte der Front und des Hecks geht die Scheibe durch)
+      if i == 0 { t[0] = 0.0; t[1] = 0.0 }
+      if i == len(S) - 2 { t[2] = 1.0; t[3] = 1.0 }
+      let l = [0.0]
+      for q in [t[0], t[1]] { if q > 0.001 { l.push(q) } }
+      for k in 1..n { l.push(t[1] + (t[2] - t[1]) * k / (n * 1.0)) }
+      for q in [t[2], t[3]] { if q < 0.999 { l.push(q) } }
+      for q in l { us.push(i + q); art.push([a, q < t[0] - 0.0001 || q >= t[3] - 0.0001 ? "rahmen" : (q < t[1] - 0.0001 || q >= t[2] - 0.0001 ? "gummi" : "glas"), i]) }
+    } else { for k in 0..n { us.push(i + k / (n * 1.0)); art.push([a, a, i]) } }
+  }
+  us.push(len(S) - 1.0)
+  // (über Front- und Heckscheibe geht das Blech bis an die Kante des Dachs)
+  let m = len(hs) - 1
+  hs = hs + [1.0]
+  let wer = fn(i, k, c, h) {
+    let a = art[i]
+    let s = S[a[2]]
+    if k == m { return a[0] == "v" || a[0] == "h" ? "kopf ${a[0]}" : (a[0] == "fluegel" ? "kopf h" : nil) }
+    if a[0] == "v" || a[0] == "h" || a[0] == "l" {
+      let nr = a[0] == "l" ? "l${s.get("tuer", "")}" : a[0]
+      if a[1] == "rahmen" || k == 0 || k == m - 1 { return a[0] == "l" ? "rahmen ${s.get("tuer", "")}" : "saum ${a[0]}" }
+      if a[1] == "gummi" || k == 1 || k == m - 2 { return "gummi ${nr}" }
+      return "glas ${nr}"
+    }
+    return s.get("name", a[0])
+  }
+  let R = H.raster(fn(c, h) { return G(c, h) }, us, fn(c) { return hs }, wer, [0.0, 0.9, W.get("hausmitte", -0.5)], {hu: 0.01, hv: 0.01})
+  return {G: G, R: R, hs: hs}
+}
+
+/// das Dach samt seinem runden Rand, an der Seite bis hinunter an die Türrahmen
+fn dach(W, F, HA, D) {
+  let S = W.saeulen
+  let G = HA.G
+  let nv = -1
+  let nh = -1
+  for i in 0..len(S) { if nv < 0 && S[i].bis != "v" { nv = i }; if nh < 0 && S[i].bis == "h" { nh = i } }
+  if nh < 0 { nh = len(S) - 2 }
+  let dm = kurve(W.dach)
+  let rand = fn(c) { return G(c, 1.0) }
+  let zv = S[0].o[2]
+  let zh = S[len(S) - 1].o[2]
+  let e = len(S) - 1.0
+  let za = rand(nv * 1.0)[2]
+  let zb = rand(nh * 1.0)[2]
+  let cv = fn(v) { return v <= 0.0 ? nv * 1.0 : (v >= 1.0 ? nh * 1.0 : F.such(fn(c) { return rand(c)[2] }, nv * 1.0, nh * 1.0, za + (zb - za) * v, false)) }
+  let A = bau.coons(fn(u) { return rand(nv * u) }, fn(u) { return rand(e + (nh - e) * u) }, fn(v) { return [0.0, v <= 0.0 ? rand(0.0)[1] : (v >= 1.0 ? rand(e)[1] : dm(v)), zv + (zh - zv) * v] }, fn(v) { return rand(cv(v)) }, W.get("dachrund", 1.9))
+  // (die Spalten der Säulen und Scheiben gehen im Dachrand weiter)
+  let vs = [0.0]
+  if D.knapp < 0.01 { for c in HA.R.U { if c > nv + 0.0001 && c < nh - 0.0001 { vs.push((rand(c)[2] - za) / (zb - za)) } } } else { for k in 1..(D.haus > 0.4 ? 4 : (D.haus > 0.1 ? 2 : 1)) { vs.push(k / (D.haus > 0.4 ? 4.0 : 2.0)) } }
+  vs.push(1.0)
+  let ue = W.get("dachrand", 0.86)
+  let quer = fn(v) {
+    let c = cv(v)
+    let a = vec(G(c, KANTE))
+    let k = vec(rand(c))
+    let o = vec(A(ue, v))
+    let l = []
+    if D.knapp > 0.09 { return [k] + [vec(A(1.0 - i / (D.dachzahl * 1.0), v)) for i in 1..D.dachzahl + 1] }
+    for t in D.knapp > 0.01 ? [0.0, 0.42, 1.0] : [0.0, 0.18, 0.38, 0.62, 1.0] { l.push(a * ((1 - t) * (1 - t)) + k * (2 * t * (1 - t)) + o * (t * t)) }
+    for i in 1..D.dachzahl + 1 { l.push(vec(A(ue * (1.0 - i / (D.dachzahl * 1.0)), v))) }
+    return l
+  }
+  return {A: A, vs: vs, quer: quer, nv: nv, nh: nh, cv: cv}
+}
+
+/// eine Fläche von Rand zu Rand, die in der Mitte durchgeht: C(u, v) mit u von 0 (Mitte) bis 1 (links) -> P(u, v) mit u von -1 bis 1
+fn beidseits(C) { return fn(u, v) { let p = C(math.abs(u), v); return u < 0 ? [-p[0], p[1], p[2]] : p } }
+
+/// die Haube oder der Kofferdeckel: ein Blech mit Falten.  o: {v: [von, bis], u: so weit nach außen, falten: [[u, v0, v1, h, breit], ...]}
+fn deckel(W, F, D, H0, vorn, o) {
+  let C = beidseits(bau.haube(F, H0, vorn))
+  let fa = H0.get("falten", [])
+  let P = fn(u, v) {
+    let p = C(u, v)
+    let d = 0.0
+    for f in fa { let q = 1.0 - math.abs(math.abs(u) - misch(f[0], f[1], v)) / f[3]; if q > 0 { d += f[2] * q * q * weich(math.min(v, 1.0 - v) / 0.18) } }
+    return d == 0.0 ? p : [p[0], p[1] + d, p[2]]
+  }
+  let nu = D.haube[0]
+  let us = [0.0]
+  for k in 1..nu + 1 { us.push(k / (nu * 1.0)) }
+  if D.knapp < 0.01 { for f in fa { us.push(misch(f[0], f[1], 0.5)) } }
+  us = _sortiert(us, 0.05)
+  us[len(us) - 1] = 1.0
+  us = [-us[len(us) - 1 - k] for k in 0..len(us) - 1] + us
+  let v0 = o.get("v0", 0.0)
+  let v1 = o.get("v1", 1.0)
+  let vs = [v0 + (v1 - v0) * k / (D.haube[1] * 1.0) for k in 0..D.haube[1] + 1]
+  let R = H.raster(P, us, fn(u) { return vs }, fn(i, k, u, v) { return "x" }, [0.0, -2.0, 0.0], {hu: 0.004, hv: 0.004})
+  return {P: P, R: R}
+}
+
+/// eine Haube, deren Rand ein Stück nach unten geht: so bleibt daneben kein Spalt
+fn _mit_rand(R, nr) { return nr > 3 ? H.grund(R, "x", 0.0, 0.0) : H.platte(R, "x", {luft: 0.0, fase: 0.0, kehle: 0.05}) }
+
+/// die Karosserie einer Stufe ab der mittleren: dieselben Flächen, ohne Fugen; Türen, Haube, Klappe für sich, solange sie noch schwingen (Stufe 1)
+fn _einfach(W, add, nr) {
+  let D = STUFE[nr]
+  let F = form(W)
+  let B = band(W, F, D)
+  let HA = haus(W, F, D)
+  let DA = dach(W, F, HA, D)
+  let an = W.get("stoffe", {})
+  let stoff = {lack: "ziv_lack", schwarz: "ziv_schwarz", glanz: "ziv_schwarzglanz", chrom: "ziv_chrom"}
+  let mat = fn(n) { return stoff[an.get(n, "lack")] }
+  let teile = {}
+  let zu = fn(g, m, x) { let k = "${g}|${m}"; if teile.get(k, nil) == nil { teile[k] = [] }; teile[k].push(x) }
+  let paar = fn(g, m, x) { zu(g, m, x); zu(g, m, x.mirror("x")) }
+  let tuer = fn(t, m, x) { if nr == 1 { zu("tuer ${t}l", m, x); zu("tuer ${t}r", m, x.mirror("x")) } else { paar("karosse", m, x) } }
+  let klappe = nr == 1 && W.get("klappe", nil) != nil
+  for n in H.namen(B) {
+    let w = n.split(" ")
+    if w[0] == "loch" { if nr > 1 || w[1] == "einsatz" { paar("karosse", loch_fern(n), H.grund(B, n, 0.0, 0.0)) }; continue }
+    if W.get("fehlt", []).contains(w[0]) { continue }
+    let m = H.grund(B, n, 0.0, 0.0)
+    if w[0] == "tuer" { tuer(w[1], mat("tuer"), m) } else if w[0] == "fluegel" && nr == 1 { tuer("h", "ziv_lack", m) } else { paar(w[0] == "klappe" && klappe ? "klappe" : "karosse", mat(w[0]), m) }
+  }
+  let R = HA.R
+  for n in H.namen(R) {
+    let w = n.split(" ")
+    let m = H.grund(R, n, 0.0, 0.0)
+    if w[0] == "scheibe" { paar("karosse", "ziv_scheibe", m); continue }
+    if w[0] == "glas" { if w[1].starts_with("l") { zu("scheibe ${w[1]}", "ziv_glas", m); zu("scheibe r${w[1].slice(1)}", "ziv_glas", m.mirror("x")) } else { paar("scheibe ${w[1]}", "ziv_glas", m) }; continue }
+    let hinten = klappe && W.get("deckel", nil) == nil && (n == "saum h" || n == "gummi h")
+    if w[0] == "gummi" { let t = w[1].starts_with("l") ? w[1].slice(1) : ""; if t != "" { tuer(t, "ziv_dichtung", m) } else { paar(hinten ? "klappe" : "karosse", "ziv_dichtung", m) }; continue }
+    if w[0] == "rahmen" && len(w) > 1 && w[1] != "" { tuer(w[1], mat("rahmen"), m); continue }
+    if w[0] == "fluegel" && nr == 1 { tuer("h", "ziv_lack", m); continue }
+    if w[0] == "schwarz" { paar("karosse", "ziv_schwarzglanz", m); continue }
+    if w[0] == "fluegel" || w[0] == "schiebetuer" { paar("karosse", "ziv_lack", m); continue }
+    paar(hinten ? "klappe" : "karosse", w[0] == "lack" || w[0] == "kopf" ? "ziv_lack" : mat("${w[0]} ${len(w) > 1 ? w[1] : ""}"), m)
+  }
+  let q = [DA.quer(v) for v in DA.vs]
+  let nq = len(q[0])
+  let ganz = [r + [vec(-r[nq - 2 - k].x, r[nq - 2 - k].y, r[nq - 2 - k].z) for k in 0..nq - 1] for r in q]
+  let dm = cage.loft(ganz, false).mesh(0)
+  let mi = ganz[int(len(ganz) / 2)][nq - 1]
+  if dm.closest([[mi.x, mi.y, mi.z]])[0].normal.y < 0 { dm = dm.flip() }
+  zu("karosse", "ziv_lack", dm)
+  // (Haube und Deckel bis an ihren Rand)
+  let HB = deckel(W, F, D, W.haube, true, {v0: nr == 1 ? 0.03 : 0.0, v1: 1.0})
+  zu(nr == 1 ? "haube" : "karosse", "ziv_lack", _mit_rand(HB.R, nr))
+  let KD = nil
+  if W.get("deckel", nil) != nil { KD = deckel(W, F, D, W.deckel, false, {v0: nr == 1 ? 0.02 : 0.0, v1: 1.0}); zu(nr == 1 ? "klappe" : "karosse", "ziv_lack", _mit_rand(KD.R, nr)) }
+  for k in teile.keys() { let w = k.split("|"); add(H.naht(teile[k], nr == 1 ? 38 : 48), w[1], w[0]) }
+  return {F: F, B: B, HA: HA, DA: DA, HB: HB, KD: KD, D: D, nr: nr}
+}
+
+/// die ganze Karosserie einer Stufe -> {F, B, HA, DA, HB, KD}; add(mesh, material, name)
+fn bauen(W, add, nr = 0) {
+  if nr > 0 { return _einfach(W, add, nr) }
+  let D = STUFE[nr]
+  let F = form(W)
+  let B = band(W, F, D)
+  let HA = haus(W, F, D)
+  let DA = dach(W, F, HA, D)
+  let stoff = {lack: "ziv_lack", schwarz: "ziv_schwarz", glanz: "ziv_schwarzglanz", chrom: "ziv_chrom"}
+  let an = W.get("stoffe", {})
+  let mat = fn(n) { return stoff[an.get(n, "lack")] }
+  let lose = {}
+  // ---- was in der Mitte anstößt (links und rechts dasselbe Blech)
+  let mitte = fn(x) { return x == "rand v" || x == "rand h" }
+  let beide = fn(m) { return H.mittig(m) }
+  for n in H.namen(B) {
+    let w = n.split(" ")
+    if w[0] == "loch" { if w[1] == "einsatz" { add(beide(H.platte(B, n, {stumpf: mitte, tief: 0.004})), "ziv_schwarz", "karosse") }; continue }
+    if W.get("fehlt", []).contains(w[0]) { continue }
+    let g = w[0] == "tuer" ? "tuer ${w[1]}" : (w[0] == "klappe" ? "klappe" : "karosse")
+    let o = {stumpf: mitte, kehle: w[0] == "tuer" || w[0] == "klappe" ? 0.030 : 0.016}
+    if w[0] == "fluegel" { let k = H.platte(B, n, {kehle: 0.030, stumpf: fn(x) { return x == "rand o" }}); add(k, "ziv_lack", "tuer hl"); add(k.mirror("x"), "ziv_lack", "tuer hr"); continue }
+    if w[0] == "schiebetuer" { let k = H.platte(B, n, {kehle: 0.030, stumpf: fn(x) { return x == "rand o" }}); add(k, "ziv_lack", "schiebetuer l"); add(k.mirror("x"), "ziv_lack", "schiebetuer r"); continue }
+    if w[0] == "seite" || w[0] == "schweller" { o["stumpf"] = fn(x) { return mitte(x) || x == "rand o" } }
+    let m = H.platte(B, n, o)
+    if w[0] == "tuer" { add(m, mat(w[0]), "tuer ${w[1]}l"); add(m.mirror("x"), mat(w[0]), "tuer ${w[1]}r") } else { add(beide(m), mat(w[0]), g) }
+  }
+  // ---- das Fensterhaus
+  let R = HA.R
+  let blech = []
+  for n in H.namen(R) {
+    let w = n.split(" ")
+    if w[0] == "glas" {
+      let m = H.grund(R, n, 0.0, 0.006)
+      if w[1].starts_with("l") { add(m, "ziv_glas", "scheibe ${w[1]}"); add(m.mirror("x"), "ziv_glas", "scheibe r${w[1].slice(1)}") } else { add(beide(m), "ziv_glas", "scheibe ${w[1]}") }
+      continue
+    }
+    if w[0] == "gummi" {
+      let m = H.platte(R, n, {luft: 0.0, fase: 0.0015, kehle: 0.012, tief: 0.002, stumpf: mitte})
+      let t = w[1].starts_with("l") ? w[1].slice(1) : ""
+      if t != "" { add(m, "ziv_dichtung", "tuer ${t}l"); add(m.mirror("x"), "ziv_dichtung", "tuer ${t}r") } else { add(beide(m), "ziv_dichtung", w[1] == "h" && W.get("klappe", nil) != nil && W.get("deckel", nil) == nil ? "klappe" : "karosse") }
+      continue
+    }
+    if w[0] == "rahmen" && len(w) > 1 && w[1] != "" {
+      let m = H.platte(R, n, {kehle: 0.030, fase: 0.0018, luft: 0.0018})
+      add(m, mat("rahmen"), "tuer ${w[1]}l")
+      add(m.mirror("x"), mat("rahmen"), "tuer ${w[1]}r")
+      continue
+    }
+    if w[0] == "fluegel" || w[0] == "schiebetuer" { let k = H.platte(R, n, {kehle: 0.030, stumpf: fn(x) { return x == "rand u" }}); let g = w[0] == "fluegel" ? "tuer h" : "schiebetuer "; add(k, "ziv_lack", "${g}l"); add(k.mirror("x"), "ziv_lack", "${g}r"); continue }
+    if w[0] == "schwarz" { add(spiegeln(H.platte(R, n, {})), "ziv_schwarzglanz", "karosse"); continue }
+    if w[0] == "kopf" { blech.push(H.platte(R, n, {stumpf: fn(x) { return mitte(x) || x == "rand o" || x == "" }})); continue }
+    if w[0] == "lack" { blech.push(H.platte(R, n, {stumpf: fn(x) { return x == "" || x == "rand o" || x == "rand u" || x.starts_with("kopf") }})); continue }
+    let m = H.platte(R, n, {stumpf: mitte})
+    let hinten = W.get("klappe", nil) != nil && W.get("deckel", nil) == nil && (n == "saum h" || w[0] == "klappe")
+    add(beide(m), w[0] == "klappe" ? "ziv_lack" : mat("${w[0]} ${len(w) > 1 ? w[1] : ""}"), hinten ? "klappe" : "karosse")
+  }
+  // ---- das Dach mit seinem Rand, die Säulen daran
+  let q = [DA.quer(v) for v in DA.vs]
+  let nq = len(q[0])
+  let ganz = [r + [vec(-r[nq - 2 - k].x, r[nq - 2 - k].y, r[nq - 2 - k].z) for k in 0..nq - 1] for r in q]
+  let dm = cage.loft(ganz, false).mesh(0)
+  let mi = ganz[int(len(ganz) / 2)][nq - 1]
+  if dm.closest([[mi.x, mi.y, mi.z]])[0].normal.y < 0 { dm = dm.flip() }
+  add(H.naht([dm] + blech + [b.mirror("x") for b in blech], 40), "ziv_lack", "karosse")
+  // ---- Haube, Kofferdeckel
+  let HB = deckel(W, F, D, W.haube, true, {v0: 0.055, v1: 0.995})
+  add(H.platte(HB.R, "x", {kehle: 0.020}), "ziv_lack", "haube")
+  let KD = nil
+  if W.get("deckel", nil) != nil { KD = deckel(W, F, D, W.deckel, false, {v0: 0.045, v1: 0.995}); add(H.platte(KD.R, "x", {kehle: 0.020}), "ziv_lack", "klappe") }
+  return {F: F, B: B, HA: HA, DA: DA, HB: HB, KD: KD, D: D, nr: nr}
+}

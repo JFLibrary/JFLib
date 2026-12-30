@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Fixed
+
+- (game 2, houses) A figure on a stair or a slope no longer stands still for good at an edge that leans, such as the rim of a ceiling's opening or the side of the slope itself: it moves on along the crease of the ground and that surface
+
 ## [0.2.3] - 2026-12-30
 
 ### Added

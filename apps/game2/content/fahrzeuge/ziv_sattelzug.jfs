@@ -1,0 +1,79 @@
+// (Landstrich) Ein Sattelzug: Zugmaschine mit Hochdach, Auflieger mit Planenaufbau auf drei Achsen, Stützen, Palettenkasten, Ersatzrad.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+let L = import("ziv_lkw.jfs")
+let A = import("ziv_kasten.jfs")
+
+let HAUS = {b: 1.22, z0: 6.06, z1: 8.16, av: 6.80, rad: 0.51, hoch: 0.86, heckscheibe: false}
+let UNTEN = {z0: 2.35, z1: 7.30, achsen: [["v", 6.80, false], ["m", 3.10, true]], rad: 0.51, radb: 0.30, y: 0.98, b: 1.22, tank: [4.90, 1.10], heck: false}
+
+let teile = fn(K) {
+  L.fahrerhaus(K, HAUS)
+  L.fahrgestell(K, UNTEN)
+  L.kotfluegel(K, 3.10, 0.51, 0.625, 0.66, 1.23, 10.0, 170.0, {lappen: true})
+  // Windleitbleche, Schläuche, Sattelplatte
+  T.platte(K, "ziv_lack", [[5.60, 1.10], [5.52, 3.10], [6.08, 3.20], [6.08, 1.00]], 1.12, 1.16, {s: true, bis: 2})
+  for i in 0..3 { T.rohr(K, ["ziv_rot", "ziv_gelb", "ziv_schwarz"][i], [[-0.20 + 0.10 * i, 1.70, 6.02], [-0.22 + 0.11 * i, 1.24, 5.72], [-0.20 + 0.10 * i, 1.50, 5.34]], 0.013, {rund: 0.16, bis: 0}) }
+  T.drehung(K, "ziv_rohstahl", [[0.0, 0.0], [0.46, 0.0], [0.46, 0.09], [0.0, 0.09]], "y", [0, 1.02, 3.30], {bis: 1})
+
+  // ==== der Auflieger
+  K["gruppe"] = "gelenk auflieger"
+  let z0 = -8.12
+  let z1 = 5.36
+  T.raeder(K, {rad: 0.51, radb: 0.34, felge: 0.56, felgen: "stahl"}, [["h", -4.10, 1.03], ["n", -5.42, 1.03], ["o", -6.74, 1.03]])
+  for z in [-4.10, -5.42, -6.74] {
+    T.stab(K, "ziv_dunkel", [-0.90, 0.51, z], [0.90, 0.51, z], 0.070, {bis: 1})
+    L.kotfluegel(K, z, 0.51, 0.60, 0.82, 1.24, 25.0, 155.0, {})
+    T.kiste(K, "ziv_dunkel", 0.46, 0.50, z - 0.34, 0.58, 0.94, z + 0.10, {s: true, bis: 0, f: 0.02})
+  }
+  T.kiste(K, "ziv_dunkel", 0.40, 0.92, z0 + 0.10, 0.52, 1.20, 3.90, {s: true, bis: 3})
+  T.kiste(K, "ziv_dunkel", 0.40, 1.10, 3.90, 0.52, 1.20, z1 - 0.1, {s: true, bis: 2})
+  T.kiste(K, "ziv_dunkel", -1.22, 1.19, z0, 1.22, 1.32, z1, {f: 0.01, wichtig: 1.6})
+  if K.nr == 0 { for z in T.stellen(z0 + 0.4, 3.6, 16) { T.kiste(K, "ziv_dunkel", -1.18, 1.08, z - 0.03, 1.18, 1.19, z + 0.03) } }
+  // ---- der Planenaufbau: Stirnwand, Plane mit Spannern, Rungen als Schatten, Dach, Hecktüren
+  let y0 = 1.32
+  let y1 = 3.96
+  T.kiste(K, "ziv_lack_weiss", -1.25, y0, z1 - 0.06, 1.25, y1, z1, {f: 0.015, bis: 2})
+  let zs = T.stellen(z0 + 0.10, z1 - 0.06, [40, 14, 4, 2, 1][K.nr])
+  let ys = T.stellen(0.0, 1.0, [6, 3, 1, 1, 1][K.nr])
+  let P = fn(u, v) { let bau = 0.010 * math.sin(math.pi * v) * (1.0 + math.cos(u * 2.0 * math.pi / 0.615)) + 0.012 * math.sin(math.pi * v) * math.sin(u * 0.9); return [1.255 + bau, y0 - 0.06 + (y1 - 0.06 - y0) * v, u] }
+  let plane = T.gitter(P, zs, ys, [0.0, 2.6, 0.0])
+  T.zu(K, "ziv_lack_blau", plane, {s: true})
+  T.koerper(K, "ziv_lack_weiss", [[[-1.26, y1 - 0.12, z0], [1.26, y1 - 0.12, z0], [1.26, y1 - 0.12, z1], [-1.26, y1 - 0.12, z1]], [[-1.27, y1 - 0.02, z0], [1.27, y1 - 0.02, z0], [1.27, y1 - 0.02, z1], [-1.27, y1 - 0.02, z1]], [[-1.20, y1 + 0.02, z0 + 0.02], [1.20, y1 + 0.02, z0 + 0.02], [1.20, y1 + 0.02, z1 - 0.02], [-1.20, y1 + 0.02, z1 - 0.02]]], {glatt: 20, wichtig: 2.0})
+  T.kiste(K, "ziv_blech", 1.225, y0 - 0.14, z0, 1.265, y0 - 0.03, z1, {s: true, bis: 2, f: 0.008})
+  if K.nr == 0 {
+    let sp = []
+    let ga = []
+    let n = 21
+    for i in 0..n { let z = z0 + 0.34 + (z1 - z0 - 0.7) * i / (n - 1.0); ga.push(geom.box(0.006, 0.30, 0.045).move(1.268, y0 - 0.06, z)); sp.push(geom.box(0.030, 0.075, 0.055).move(1.274, y0 - 0.10, z)) }
+    T.zu(K, "ziv_schwarz", geom.merge(ga), {s: true})
+    T.zu(K, "ziv_stahl", geom.merge(sp), {s: true})
+  }
+  A.hecktuer(K, 1.25, y0, y1 - 0.06, z0 + 0.03, {stoff: "ziv_lack_weiss"})
+  T.kiste(K, "ziv_blech", 1.17, y0, z0, 1.26, y1 - 0.05, z0 + 0.10, {s: true, f: 0.012, bis: 2})
+  // ---- Seitenschutz, Palettenkasten, Stützen, Ersatzrad
+  for y in [0.56, 0.84] { T.kiste(K, "ziv_blech", 1.18, y, -3.30, 1.21, y + 0.10, -0.60, {s: true, bis: 2, f: 0.006}) }
+  T.kiste(K, "ziv_schwarz", 0.56, 0.52, -0.40, 1.20, 1.14, 1.80, {s: true, bis: 2, f: 0.02})
+  if K.nr == 0 { for z in [0.30, 1.10] { T.kiste(K, "ziv_fuge", 1.198, 0.56, z - 0.004, 1.2025, 1.10, z + 0.004, {s: true}) } }
+  K["gruppe"] = "gelenk stuetzen"
+  for s in [1.0, -1.0] {
+    T.kiste(K, "ziv_dunkel", s * 0.94 - 0.06, 0.58, 2.02, s * 0.94 + 0.06, 1.20, 2.14, {bis: 1, f: 0.008})
+    T.kiste(K, "ziv_rohstahl", s * 0.94 - 0.045, 0.30, 2.035, s * 0.94 + 0.045, 0.60, 2.125, {bis: 1})
+    T.kiste(K, "ziv_rohstahl", s * 0.94 - 0.12, 0.27, 1.96, s * 0.94 + 0.12, 0.30, 2.20, {bis: 1})
+  }
+  T.balken(K, "ziv_dunkel", [-0.94, 0.86, 2.08], [0.94, 0.86, 2.08], 0.05, 0.05, {bis: 1})
+  K["gruppe"] = "gelenk auflieger"
+  // ---- hinten: Unterfahrschutz, Leuchten
+  T.kiste(K, "ziv_blech", -1.18, 0.46, z0 + 0.10, 1.18, 0.60, z0 + 0.20, {f: 0.012, bis: 2})
+  for s in [1.0, -1.0] { T.kiste(K, "ziv_dunkel", s * 0.44 - 0.03, 0.56, z0 + 0.14, s * 0.44 + 0.03, 1.20, z0 + 0.22, {bis: 1}) }
+  T.kiste(K, "ziv_dunkel", -1.22, 1.02, z0 - 0.01, 1.22, 1.32, z0 + 0.10, {bis: 1, f: 0.01})
+  T.heckleuchten(K, 1.18, 1.16, z0 - 0.022, 0.50, 0.12)
+  T.kennzeichen(K, 0.0, 1.16, z0 - 0.016)
+  if K.nr == 0 { for i in 0..4 { T.kiste(K, i % 2 == 0 ? "ziv_rot" : "ziv_weiss", -1.12 + 0.56 * i, 0.50, z0 + 0.094, -0.56 + 0.56 * i, 0.56, z0 + 0.101) } }
+  K["gruppe"] = "karosse"
+}
+let M = L.masse(HAUS, UNTEN, {dach: 3.98, kmh: 95, gelenke: [["auflieger", [0.0, 1.10, 3.30], [0, 1, 0], "dreh", -70, 70, 0, 40, "anhaenger"], ["stuetzen", [0.0, 0.60, 2.08], [0, 1, 0], "schub", 0, 0.27, 0, 0.1, "stuetzen"]],
+  haus: [[0.0, 2.64, -1.38], [1.25, 1.32, 6.74]],
+  koerper: [[-1.25, 1.25, [[-8.12, 1.20], [-8.12, 3.96], [5.36, 3.96], [5.36, 1.20]], ["Hecktür", "Dachplane", "Stirnwand", "Ladeboden"], [3, 1, 2, 28], 1, "Plane"]]})
+G.bauen({L: 8.18, B: 1.28, H: 3.98, felge: 0.22, gross: 4.6, teile: teile, masse: M}, "Sattelzug")

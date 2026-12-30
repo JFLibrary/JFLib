@@ -59,13 +59,13 @@ fn grundfarbe(g: Grund, natur: bool) -> [f32; 3] {
         G::Sportplatz | G::Tennisplatz => if natur { [92.0, 138.0, 76.0] } else { [112.0, 178.0, 96.0] },
         G::Spielplatz => [200.0, 186.0, 140.0],
         G::Friedhof => [126.0, 146.0, 118.0],
-        G::Pflaster | G::Platten | G::Hof | G::Kies => if natur { [146.0, 138.0, 124.0] } else { [206.0, 198.0, 180.0] },
-        G::Asphalt | G::Parkplatz | G::Beton | G::Exerzierplatz | G::Startbahn | G::Landeplatz => if natur { [112.0, 112.0, 112.0] } else { [176.0, 176.0, 180.0] },
+        G::Pflaster | G::Platten | G::Hof | G::Kies | G::Verbund | G::Badplatten => if natur { [146.0, 138.0, 124.0] } else { [206.0, 198.0, 180.0] },
+        G::Asphalt | G::Parkplatz | G::Beton | G::Ladezone | G::Vorfeld | G::Exerzierplatz | G::Startbahn | G::Landeplatz => if natur { [112.0, 112.0, 112.0] } else { [176.0, 176.0, 180.0] },
         G::Gleisschotter | G::Lagerplatz => [150.0, 142.0, 134.0],
         G::Abraum => [118.0, 112.0, 106.0],
         G::Brache => [160.0, 156.0, 116.0],
         G::Acker => [158.0, 130.0, 98.0],
-        G::Teich | G::Becken => if natur { SEE_NATUR } else { [92.0, 136.0, 176.0] },
+        G::Teich | G::Becken | G::Klaerbecken => if natur { SEE_NATUR } else { [92.0, 136.0, 176.0] },
     }
 }
 

@@ -1,0 +1,273 @@
+// (Landstrich) Der Rumpf eines Boots aus seiner Tabelle: Haut (glatt, in Knicken oder in Klinkergängen), Kiel und Steven, Spiegel, Innenhaut, Spanten, Deck, Scheuerleiste.
+// y = 0 ist die Wasserlinie, vorn +z.
+//
+//   form(R)   R: {L: halbe Länge, breit: [[u, halbe Breite am Bord], ..], bord: [[u, y], ..], kiel: [[u, y], ..], bauch: [[u, a, b, c, d], ..] (die Querschnitte: Bezier vom
+//             Kiel (kb, k) über (a B, k + d T) und (b B, k + c T) zum Bord), kb: halbe Breite des Kiels, vorn: [[y, dz], ..] der Steven, hinten: [[y, dz], ..] der Spiegel}
+//             u: -1 der Spiegel .. 1 der Steven.   -> F {P(u, t): die linke Haut, t 0 am Kiel .. 1 am Bord; b(u), s(u), k(u); hoehe(u, y): das t in dieser Höhe; x(z, y), u(z)}
+//   haut(K, F, o)     o: {gaenge: Klinkergänge (0: glatt), knicke: [t, ..] scharfe Kanten, n: Stellen längs, m: Stellen hoch}
+//   kiel(K, F, o)     Kiel und Steven (dick, tief, stoff)        spiegel(K, F, o)   die Platte am Heck (stoff: innen; loch)
+//   innen(K, F, o)    die Innenhaut von u0 bis u1 über der Höhe y (stoff, dick, spanten: Abstand)
+//   deck(K, F, o)     ein Deck: von u0 bis u1, `unter` dem Bord, `wolb`, stoff, loch: [z0, z1, b vorn, b hinten] eine Plicht, rand: so weit vom Bord
+//   leiste(K, F, stoff, t oder fn(u), breit, hoch, o)  eine Leiste auf der Haut: Scheuerleiste, Dollbord (oben: true), Sprayleisten
+//   fender(K, F, z, r, l, o)     klampe(K, x, y, z, gier)     ring(K, ort)      reling(K, F, u0, u1, hoch, o)
+//   anker(K, ort, g)   rettungsring(K, ort, r, lage)    positionslicht
+let T = import("ziv_teil.jfs")
+let dreh = import("ziv_dreh.jfs")
+let H = import("ziv_haut.jfs")
+let kl = import("ziv_klein.jfs")
+
+fn form(R) {
+  let b = T.kurve(R.breit)
+  let s = T.kurve(R.bord)
+  let k = T.kurve(R.kiel)
+  let ba = [T.kurve([[q[0], q[i]] for q in R.bauch]) for i in 1..5]
+  let v = T.kurve(R.get("vorn", [[-1.0, 0.0], [1.0, 0.0]]))
+  let h = T.kurve(R.get("hinten", [[-1.0, 0.0], [1.0, 0.0]]))
+  let kb = R.get("kb", 0.02)
+  // (je Stelle längs einmal gerechnet)
+  let da = {}
+  let bei = fn(u) {
+    let n = int(u * 100000.0 + 200000.5)
+    let q = da.get(n, nil)
+    if q == nil {
+      let B = math.max(b(u), 0.0)
+      let g = math.min(kb, 0.6 * B)
+      let a = math.clamp((u - 0.35) / 0.65, 0.0, 1.0)
+      let c = math.clamp((-u - 0.55) / 0.45, 0.0, 1.0)
+      q = [B, k(u), s(u) - k(u), g, math.max(ba[0](u) * B, g), ba[1](u) * B, ba[2](u), ba[3](u), a * a, c * c]
+      da[n] = q
+    }
+    return q
+  }
+  let P = fn(u, t) {
+    let q = bei(u)
+    let e = 1.0 - t
+    let w0 = 3.0 * e * e * t
+    let w1 = 3.0 * e * t * t
+    let w2 = t * t * t
+    let y = q[1] + q[2] * (w0 * q[7] + w1 * q[6] + w2)
+    return [q[3] * e * e * e + w0 * q[4] + w1 * q[5] + w2 * q[0], y, u * R.L + (q[8] > 0 ? v(y) * q[8] : 0.0) - (q[9] > 0 ? h(y) * q[9] : 0.0)]
+  }
+  let hoehe = fn(u, y) {
+    let a = 0.0
+    let c = 1.0
+    for i in 0..12 { let m = 0.5 * (a + c); if P(u, m)[1] < y { a = m } else { c = m } }
+    return 0.5 * (a + c)
+  }
+  let nach = fn(z, y) {
+    let a = -1.0
+    let c = 1.0
+    for i in 0..12 { let m = 0.5 * (a + c); if P(m, hoehe(m, y))[2] < z { a = m } else { c = m } }
+    return 0.5 * (a + c)
+  }
+  return {R: R, P: P, b: b, s: s, k: k, hoehe: hoehe, u: nach, x: fn(z, y) { let u = nach(z, y); return P(u, hoehe(u, y))[0] }, bord: fn(z) { let u = z / R.L; return s(math.clamp(u, -1.0, 1.0)) }}
+}
+
+fn _n(K, l) { return l[K.nr] }
+
+/// die Stellen längs, zum Bug hin dichter
+fn laengs(K, n, u0 = -1.0, u1 = 1.0) {
+  let o = []
+  let m = math.max(3, int(n * [1.0, 0.65, 0.42, 0.28, 0.2][K.nr] + 0.5))
+  for i in 0..m + 1 { let t = i / (m * 1.0); o.push(u0 + (u1 - u0) * (u1 > 0.9 ? (0.62 * t + 0.38 * (1.0 - (1.0 - t) * (1.0 - t))) : t)) }
+  return o
+}
+
+fn _innen(F, u) { return [0.0, 0.6 * F.s(u) + 0.4 * F.k(u), F.P(u, 1.0)[2]] }
+
+/// die Normale der linken Haut, nach außen
+fn normale(F, u, t) { let q = math.clamp(u, -0.995, 0.985); let n = H.normale(F.P, q, math.clamp(t, 0.01, 0.99), _innen(F, 0.0)); return n }
+
+fn haut(K, F, o = {}) {
+  let us = laengs(K, o.get("n", 26))
+  let gaenge = K.nr < 2 ? o.get("gaenge", 0) : 0
+  let stoff = o.get("stoff", "ziv_rumpf")
+  // (ein flacher Boden zwischen den Kimmen)
+  if F.R.get("kb", 0.02) > 0.1 && K.nr < 4 { T.zu(K, stoff, H.netz(fn(u, v) { let p = F.P(u, 0.0); return [p[0] * v, p[1], p[2]] }, laengs(K, 10), [-1.0, 1.0], [0.0, 5.0, 0.0], 40)) }
+  if gaenge > 0 {
+    let l = []
+    let v = o.get("vor", 0.016)
+    for g in 0..gaenge {
+      let t0 = g / (gaenge * 1.0)
+      let t1 = (g + 1) / (gaenge * 1.0)
+      let tm = 0.5 * (t0 + t1)
+      let P = fn(u, w) {
+        let n = normale(F, u, w < 1.5 ? t0 : t1)
+        let p = vec(F.P(u, w < 0.5 ? t0 : (w < 1.5 ? t0 : (w < 2.5 ? tm : t1))))
+        return p + n * (w < 0.5 ? 0.0 : (w < 1.5 ? v : (w < 2.5 ? 0.55 * v : 0.001)))
+      }
+      l.push(H.netz(P, us, g == 0 || K.nr > 0 ? [1.0, 3.0] : [0.0, 1.0, 2.0, 3.0], [0.0, 0.5, 0.0], 28))
+    }
+    T.zu(K, stoff, geom.merge(l), {s: true})
+    return nil
+  }
+  let kn = [0.0] + o.get("knicke", []) + [1.0]
+  let l = []
+  for i in 0..len(kn) - 1 {
+    let m = math.max(1, int(o.get("m", 10) * (kn[i + 1] - kn[i]) * [1.0, 0.7, 0.5, 0.3, 0.2][K.nr] + 0.6))
+    l.push(H.netz(F.P, us, T.stellen(kn[i], kn[i + 1], m), [0.0, 0.5, 0.0], o.get("glatt", 50)))
+  }
+  T.zu(K, stoff, geom.merge(l), {s: true})
+}
+
+fn kiel(K, F, o = {}) {
+  if K.nr > 2 { return nil }
+  let d = o.get("dick", 0.028)
+  let t = o.get("tief", 0.07)
+  let vor = o.get("vor", 0.045)
+  let n = [14, 8, 5][K.nr]
+  let u = []
+  let i = []
+  for q in T.stellen(-1.0, 0.92, n) { let p = F.P(q, 0.0); u.push([p[2], p[1] - t]); i.push([p[2], p[1] + 0.004]) }
+  for q in T.stellen(0.0, 1.0, [9, 5, 3][K.nr]) { let p = F.P(1.0, q); u.push([p[2] + vor, p[1] + (q == 0.0 ? -t * 0.5 : 0.0) + (q == 1.0 ? o.get("ueber", 0.04) : 0.0)]); i.push([p[2] - 0.05, p[1] + (q == 1.0 ? o.get("ueber", 0.04) : 0.0)]) }
+  let r = []
+  for k in 0..len(i) { r.push(i[len(i) - 1 - k]) }
+  T.platte(K, o.get("stoff", "ziv_rumpf"), u + r, -d, d, {f: 0.008})
+}
+
+fn spiegel(K, F, o = {}) {
+  let n = [10, 7, 5, 3, 2][K.nr]
+  let ts = T.stellen(0.0, 1.0, n)
+  let Q = fn(ab, vor) { return cage.loft([[vec(-math.max(F.P(-1.0, t)[0] - ab, 0.004), F.P(-1.0, t)[1], F.P(-1.0, t)[2] + vor), vec(math.max(F.P(-1.0, t)[0] - ab, 0.004), F.P(-1.0, t)[1], F.P(-1.0, t)[2] + vor)] for t in ts], false).mesh(0).smooth(20) }
+  let richtig = fn(m, vz) { let p = F.P(-1.0, 0.6); return m.closest([[0.0, p[1], p[2]]])[0].normal.z * vz < 0 ? m.flip() : m }
+  T.zu(K, o.get("aussen", "ziv_rumpf"), richtig(Q(0.0, 0.0), -1.0))
+  if o.get("stoff", nil) != nil { T.zu(K, o.stoff, richtig(Q(0.02, o.get("dick", 0.03)), 1.0)) }
+}
+
+fn innen(K, F, o = {}) {
+  let d = o.get("dick", 0.02)
+  let u0 = o.get("u0", -1.0)
+  let u1 = o.get("u1", 0.97)
+  let us = laengs(K, o.get("n", 20), u0, u1)
+  let y = o.get("y", 0.0)
+  let P = fn(u, v) { let a = F.hoehe(u, y); let t = a + (1.0 - a) * v; return vec(F.P(u, t)) - normale(F, u, t) * d }
+  let m = H.netz(P, us, T.stellen(0.0, 1.0, [6, 4, 2, 1, 1][K.nr]), [0.0, 0.5, 0.0], 40)
+  T.zu(K, o.get("stoff", "ziv_planken"), m.flip(), {s: true})
+  let je = o.get("spanten", 0.0)
+  if je > 0 && K.nr == 0 {
+    let L = F.R.L
+    let n = int((u1 - u0) * L / je)
+    let l = []
+    for i in 1..n {
+      let u = u0 + (u1 - u0) * i / (n * 1.0)
+      let e = o.get("spant", [0.022, 0.018])
+      l.push(kl.balken([P(u, q) for q in T.stellen(0.0, 0.97, 6)], fn(i) { let q = normale(F, u, 0.4 + 0.1 * i); return [-q.x, -q.y, -q.z] }, e[0], e[1], true))
+    }
+    T.zu(K, o.get("spantstoff", "ziv_planken"), geom.merge(l), {s: true})
+  }
+}
+
+/// ein Deck; x läuft von -1 bis 1 über seine Breite
+fn deck(K, F, o = {}) {
+  let u0 = o.get("u0", -1.0)
+  let u1 = o.get("u1", 1.0)
+  let unter = o.get("unter", 0.0)
+  let w = o.get("wolb", 0.02)
+  let rand = o.get("rand", 0.0)
+  let us = laengs(K, o.get("n", 18), u0, u1)
+  let y = fn(u) { return F.s(u) - unter }
+  let x = fn(u) { return math.max(F.P(u, F.hoehe(u, y(u)))[0] - rand, 0.004) }
+  let z = fn(u) { return F.P(u, F.hoehe(u, y(u)))[2] }
+  let P = fn(u, v) { return [x(u) * v, y(u) + w * (1.0 - v * v), z(u)] }
+  let m = K.nr == 0 ? 6 : (K.nr == 1 ? 4 : 2)
+  let q = H.netz(P, us, T.stellen(-1.0, 1.0, m), [0.0, -9.0, 0.0], 40)
+  T.zu(K, o.get("stoff", "ziv_planken"), q, {g: o.get("g", K.gruppe)})
+}
+
+/// ein Seitendeck: der Streifen zwischen dem Bord und einem Umriss innen (fn(u) -> halbe Breite)
+fn seitendeck(K, F, u0, u1, innen, o = {}) {
+  let unter = o.get("unter", 0.0)
+  let y = fn(u) { return F.s(u) - unter }
+  let P = fn(u, v) { let a = F.P(u, F.hoehe(u, y(u))); let i = math.min(innen(u), a[0] - 0.002); return [i + (a[0] - i) * v, y(u) + o.get("wolb", 0.01) * (1.0 - v), a[2]] }
+  T.zu(K, o.get("stoff", "ziv_planken"), H.netz(P, laengs(K, o.get("n", 12), u0, u1), [0.0, 1.0], [0.0, -9.0, 0.0], 40), {s: true})
+}
+
+/// eine Leiste entlang der Haut
+fn leiste(K, F, stoff, wo, breit, hoch, o = {}) {
+  let u0 = o.get("u0", -1.0)
+  let u1 = o.get("u1", 1.0)
+  if !T.da(K, 2.0 * F.R.L, breit, hoch, o) { return nil }
+  let us = laengs(K, o.get("n", 24), u0, u1)
+  let t = type(wo) == "fn" || type(wo) == "function" ? wo : fn(u) { return wo }
+  let p = [vec(F.P(u, t(u))) + normale(F, u, t(u)) * o.get("vor", 0.0) + vec(0, o.get("auf", 0.0), 0) for u in us]
+  let n = fn(i) { if o.get("oben", false) { return [0.0, 1.0, 0.0] }; let q = normale(F, us[i], t(us[i])); return [q.x, q.y, q.z] }
+  T.zu(K, stoff, kl.balken(p, n, breit, hoch, K.nr == 0), {s: true, g: o.get("g", K.gruppe)})
+}
+
+/// ein Fender an seinem Tampen, außen am Bord
+fn fender(K, F, z, r, l, o = {}) {
+  let y1 = F.bord(z)
+  let ym = y1 - o.get("tief", 0.10) - l / 2.0 - r
+  for s in o.get("seiten", [1.0, -1.0]) {
+    let x = math.max(F.x(z, ym), F.x(z, ym + l / 2.0)) + r + 0.01
+    if o.get("reifen", false) {
+      T.zu(K, "ziv_gummi", (K.nr == 0 ? geom.torus(r * 1.0, r * 0.42, 18, 8) : geom.torus(r, r * 0.42, 9, 4)).rotate_z(90).move(s * (F.x(z, ym) + 0.40 * r), ym, z), {bis: 2})
+      T.stab(K, "ziv_tau", [s * F.x(z, y1), y1, z], [s * (F.x(z, ym) + 0.40 * r), ym + r, z], 0.010, {bis: 0})
+      continue
+    }
+    let e = K.nr == 0 ? [[0.0, 0.0], [r * 0.45, 0.004], [r * 0.85, r * 0.40], [r, r * 0.95], [r, l - r * 0.95], [r * 0.85, l - r * 0.40], [r * 0.45, l - 0.004], [r * 0.30, l + 0.03], [0.0, l + 0.035]] : [[0.0, 0.0], [r, r * 0.6], [r, l - r * 0.6], [0.0, l]]
+    T.drehung(K, o.get("stoff", "ziv_weiss"), e, "y", [s * x, ym - l / 2.0, z], {wichtig: 1.3, bis: 3})
+    if K.nr == 0 { T.drehung(K, "ziv_streifen", [[r * 0.46, 0.0], [r * 0.87, r * 0.41], [r * 0.80, r * 0.50]], "y", [s * x, ym - l / 2.0 - 0.001, z]) }
+    T.stab(K, "ziv_tau", [s * x, ym + l / 2.0, z], [s * (F.P(F.u(z, y1 - 0.02), 1.0)[0] - 0.01), y1 + 0.02, z], 0.006, {bis: 1})
+  }
+}
+
+/// eine Klampe: zwei Hörner auf einem Fuß
+fn klampe(K, x, y, z, gier, g = 0.10, o = {}) {
+  if K.nr > 1 { return nil }
+  let hin = fn(m) { return m.rotate_y(gier).move(x, y, z) }
+  let e = {hin: hin, s: o.get("s", true)}
+  T.balken(K, "ziv_chrom", [0, 0.026 * g / 0.1, -g], [0, 0.026 * g / 0.1, g], 0.018 * g / 0.1, 0.014 * g / 0.1, {hin: hin, s: o.get("s", true), f: 0.004})
+  T.kiste(K, "ziv_chrom", -0.011 * g / 0.1, 0, -0.035 * g / 0.1, 0.011 * g / 0.1, 0.022 * g / 0.1, 0.035 * g / 0.1, e)
+}
+
+/// Poller an Deck: zwei dicke Stummel auf einer Platte
+fn poller(K, x, y, z, g, o = {}) {
+  let e = {s: o.get("s", true)}
+  T.kiste(K, "ziv_rohstahl", x - 0.8 * g, y, z - 2.0 * g, x + 0.8 * g, y + 0.10 * g, z + 2.0 * g, e)
+  for q in [-1.0, 1.0] { T.drehung(K, o.get("stoff", "ziv_schwarz"), [[0.5 * g, 0.0], [0.5 * g, 1.6 * g], [0.62 * g, 1.7 * g], [0.62 * g, 1.9 * g], [0.0, 1.95 * g]], "y", [x, y, z + q * 1.1 * g], e) }
+  T.stab(K, "ziv_schwarz", [x, y + 1.1 * g, z - 1.9 * g], [x, y + 1.1 * g, z + 1.9 * g], 0.16 * g, e)
+}
+
+/// eine Reling von u0 bis u1 am Bord entlang, beide Seiten; vorn zusammen, wenn u1 = 1
+fn reling(K, F, u0, u1, hoch, o = {}) {
+  let n = math.max(2, int((u1 - u0) * F.R.L / o.get("je", 1.0)))
+  let p = [vec(F.P(u, 1.0)) + vec(-o.get("ein", 0.05), o.get("auf", 0.0), u >= 0.999 ? -o.get("ein", 0.05) : 0.0) for u in T.stellen(u0, u1, n)]
+  let q = [vec(math.max(v.x, 0.0), v.y, v.z) for v in p]
+  T.gelaender(K, o.get("stoff", "ziv_chrom"), q, hoch, {r: o.get("r", 0.0125), je: 9.0, holme: o.get("holme", [0.5, 1.0]), s: true, bis: o.get("bis", 9)})
+}
+
+/// ein Rettungsring mit seinen Bändern, vorn +z, durch `lage` an seinen Platz
+fn rettungsring(K, r, lage, o = {}) {
+  let d = r * 0.24
+  if !T.da(K, 2.0 * r, 2.0 * r, d, {wichtig: 1.5}) { return nil }
+  let n = K.nr == 0 ? 20 : (K.nr == 1 ? 12 : 8)
+  let t = geom.torus(r - d, d, n, K.nr == 0 ? 8 : 4).move(0, -d, 0).rotate_x(90)
+  T.zu(K, "ziv_orange", lage(t), {g: K.gruppe})
+  if K.nr == 0 { for w in [45.0, 135.0, 225.0, 315.0] { T.zu(K, "ziv_weiss", lage(dreh.um_x([[d * 1.06, -d * 0.45], [d * 1.06, d * 0.45]], 8, 60).move(0, r - d, 0).rotate_z(w))) } }
+}
+
+fn anker(K, ort, g, o = {}) {
+  let v = vec(ort)
+  T.balken(K, "ziv_blech", v, v + vec(0, -0.10 * g, -0.95 * g), 0.06 * g, 0.05 * g, {bis: 2})
+  for s in [-1.0, 1.0] {
+    T.balken(K, "ziv_blech", v + vec(0, 0, 0.0), v + vec(s * 0.30 * g, -0.28 * g, -0.22 * g), 0.10 * g, 0.05 * g, {bis: 2})
+    T.balken(K, "ziv_blech", v + vec(s * 0.30 * g, -0.28 * g, -0.22 * g), v + vec(s * 0.20 * g, -0.10 * g, -0.55 * g), 0.14 * g, 0.03 * g, {bis: 1})
+  }
+}
+
+/// die Maße eines Bootes zum Fahren.  o: {l, b, tief: Tiefgang, deck: Höhe des Decks, dach, rad: das Steuerrad wie bei T.lenkrad [ort, neigung, r], uhr: Mitte der Uhren, uw:
+/// ihre Neigung, sitz: [x, y, z], auge, mit: weitere Plätze, aus: wo man von Bord geht (y, z), kmh, ruder: der Drehpunkt [z, y], gruppe: "ruder" | "aussenborder" | "" }
+fn masse(o) {
+  let g = o.get("gruppe", "ruder")
+  let r = o.get("rad", [[0.0, o.deck + 0.8, 0.0], 30.0, 0.2])
+  let u = o.get("uhr", [r[0][0], r[0][1] + 0.05, r[0][2] + 0.3])
+  return {
+    antrieb: "boot", achsen: [0.5 * o.l, -0.5 * o.l], rad: 0.1, spuren: [0.5 * o.b, 0.5 * o.b], reifen: 0.1, lenken: [0.0, 1.0], einschlag: 35, angetrieben: [0, 1], dach: o.dach, kmh: o.kmh,
+    gelenke: g == "" ? [] : [[g, [0.0, o.ruder[1], o.ruder[0]], [0, 1, 0], "dreh", -35, 35, 0, 40, "ruder"]],
+    insassen: [o.sitz + [0]] + [p + [0] for p in o.get("mit", [])], auge: o.auge, ausstieg: [[o.b + 0.9, o.aus[0], o.aus[1], 90], [-o.b - 0.9, o.aus[0], o.aus[1], -90]],
+    lenkrad: [r[0], r[1], r[2], o.get("umlauf", 12)], uhren: [[u[0] + 0.07, u[1], u[2]], [u[0] - 0.07, u[1], u[2]], o.get("uw", 60)],
+    lichter: {}, wanne: [[0.0, 0.5 * (o.deck - o.tief), 0.0], [o.b, 0.5 * (o.deck + o.tief), o.l]], haus: [[0.0, 0.5 * (o.deck + o.dach), 0.0], [0.7 * o.b, 0.5 * (o.dach - o.deck), 0.4 * o.l]],
+    koerper: [[-o.b, o.b, [[-o.l, -0.4 * o.tief], [-o.l, o.deck], [0.55 * o.l, o.deck], [o.l, o.deck], [0.6 * o.l, -o.tief]], ["Heck", "Deck", "Deck", "Bug", "Boden"], o.get("dick", [3, 3, 3, 4, 4]), 3, "Bordwand"]], module: o.get("module", []),
+  }
+}

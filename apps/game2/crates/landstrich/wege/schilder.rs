@@ -118,7 +118,10 @@ pub fn tafeln(l: &Landstrich, werk: &Werk) -> Vec<Tafel> {
                 let r = { let r = e.richtung(s); if a.hinten { mal(r, -1.0) } else { r } };
                 (s, sichtbar(l, hin(plus(e.um, e.ort(s, 0.0)), innen(mal(r, -1.0)), e.breite(s)[0] + 1.7), r))
             };
-            let s = [7.0f32, 14.0, 21.0, 30.0, 40.0].into_iter().map(bei).find(|b| b.1).unwrap_or(bei(7.0)).0;
+            // (nor before a level crossing's barrier and cross)
+            let frei = |s: f32| e.bahn.iter().all(|b| (b.s - s).abs() > 24.0 + b.neben);
+            let v = [7.0f32, 14.0, 21.0, 30.0, 40.0, 52.0, 66.0].map(bei);
+            let s = v.iter().find(|b| b.1 && frei(b.0)).or(v.iter().find(|b| frei(b.0))).unwrap_or(&v[0]).0;
             // (out along it; who comes in has the board on his right)
             let r = { let r = e.richtung(s); if a.hinten { mal(r, -1.0) } else { r } };
             if e.oben(s) {

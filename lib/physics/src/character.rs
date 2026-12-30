@@ -1122,7 +1122,14 @@ impl Mover<'_> {
             }
             if planes[..np].iter().any(|q| q.dot(cn) > 0.99) {
                 // the same plane again (rounding): push off it a little
-                vel = clip(vel, cn) + cn * NUDGE;
+                let v = clip(vel, cn) + cn * NUDGE;
+                // (up or down a slope along something that leans, the edge of a hole in the ceiling over a stair, the
+                // slope's own side: as a vertical wall it lets the figure go on into it, and it would stand still for good.
+                // So along the crease of the ground and the surface as it is)
+                vel = match planes[0].cross(n).try_normalize() {
+                    Some(d) if on_ground && v.dot(n) < -VEL_EPS => d * d.dot(vel) + cn * NUDGE,
+                    _ => v,
+                };
                 continue;
             }
             if np == MAX_PLANES {

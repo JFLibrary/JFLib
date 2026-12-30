@@ -1,0 +1,7 @@
+// (Landstrich) Fähre: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -3.7, bis: 3.7, punkte: [[-9.6, -0.24], [-9.6, 0.68], [9.6, 0.68], [5.76, -0.6]],
+   platten: ["Heck", "Deck", "Bug", "Boden"], dicke: [6, 6, 6, 6], seite: 3, seitenname: "Bordwand"},
+]
+let MODULE = [
+]

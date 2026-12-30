@@ -145,6 +145,7 @@ pub fn scenario_tests(c: &mut Ctx) {
     jump_tests(c);
     stair_tests(c);
     slope_tests(c);
+    stairwell_tests(c);
     wall_tests(c);
     corner_tests(c);
     crouch_tests(c);
@@ -356,6 +357,56 @@ fn slope_tests(c: &mut Ctx) {
             });
         }
     }
+}
+
+/// a flight of stairs as a slope of boxes, a ceiling with a hole of its breadth over it: up along the hole's edge, off over the slope's side.  Both edges
+/// lean, on the ground they count as vertical walls, and neither may hold the figure
+fn stairwell_tests(c: &mut Ctx) {
+    let ctrl = CharacterController::new(CharacterParams { radius: 0.28, height: 1.8, max_slope_deg: 40.0, step_height: 0.4, ..CharacterParams::default() });
+    let mut rng = Rng::new(77);
+    let (mut oben, mut runter, mut inside) = (0usize, 0usize, 0.0f64);
+    let n = c.n(300);
+    for case in 0..n {
+        let (rise, run) = (rng.range(1.4, 2.0), 2.7);
+        let l = sqrt(rise * rise + run * run);
+        let turn = Quat::from_axis_angle(Vec3::Y, rng.range(-3.1, 3.1));
+        let mut w = World::new();
+        let mut dazu = |half: Vec3, at: Vec3, q: Quat| {
+            w.add(Shape::cuboid(half), Iso::new(turn.rotate(at), turn.mul(q)));
+        };
+        dazu(Vec3::new(9.0, 0.5, 9.0), Vec3::new(0.0, -0.5, 0.0), Quat::IDENTITY);
+        // (up along z from 0)
+        let q = Quat::from_axis_angle(Vec3::X, -math::atan2(rise, run));
+        dazu(Vec3::new(0.5, 0.1, 0.5 * l), Vec3::new(0.0, 0.5 * rise, 0.5 * run) - q.rotate(Vec3::Y) * 0.1, q);
+        dazu(Vec3::new(1.5, 0.1, 1.0), Vec3::new(0.0, rise - 0.1, run + 1.0), Quat::IDENTITY);
+        for s in [-1.0, 1.0] {
+            dazu(Vec3::new(1.0, 0.12, 3.0), Vec3::new(1.5 * s, rise + 0.9, run - 2.0), Quat::IDENTITY);
+        }
+        // ---- up it, straight on, somewhere between its sides
+        let x = rng.range(-0.45, 0.45);
+        let mut st = settle(&ctrl, &w, turn.rotate(Vec3::new(x, 0.02, -0.6)));
+        for _ in 0..240 {
+            st = ctrl.step(&st, &w, &ALL, &input(turn.rotate(Vec3::new(0.0, 0.0, 1.0)), case % 2 == 0), DT).0;
+            inside = max(inside, depth(&ctrl, &w, &ALL, &st));
+            if st.position.y > rise - 0.05 {
+                break;
+            }
+        }
+        oben += (st.position.y > rise - 0.05) as usize;
+        // ---- from its lower end off to a side, any way but back up
+        let von = Vec3::new(rng.range(-0.3, 0.3), 0.0, rng.range(0.15, 0.5));
+        let mut st = settle(&ctrl, &w, turn.rotate(Vec3::new(von.x, von.z * rise / run + 0.15, von.z)));
+        let a = rng.range(-2.9, 2.9);
+        let hin = turn.rotate(Vec3::new(math::sin(a), 0.0, -math::cos(a)));
+        let start = st.position;
+        for _ in 0..90 {
+            st = ctrl.step(&st, &w, &ALL, &input(hin, case % 2 == 0), DT).0;
+            inside = max(inside, depth(&ctrl, &w, &ALL, &st));
+        }
+        runter += (horiz(st.position - start) > 0.8) as usize;
+    }
+    c.check(oben == n && runter == n && inside <= 1e-9, || format!("a stairwell: {oben} of {n} got up, {runter} off its side, overlap {inside}"));
+    out(&format!("  character: in a stairwell {oben} of {n} walks go up along the hole's edge, {runter} off over the slope's side\n"));
 }
 
 trait Radians {

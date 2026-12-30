@@ -158,7 +158,7 @@ impl Uferplan {
                     }
                     let o = plus(m, q, 1.0);
                     let art = l.wasser.ufer(o[0] as f32, o[1] as f32).map_or(Ufer::Boeschung, |u| u.0);
-                    let ort = im_ort(plus(m, q, 6.0));
+                    let ort = im_ort(plus(m, q, 6.0)) && !s.art.im_ort();
                     // (pieces of 14 m)
                     let n = (e / 14.0) as usize + 1;
                     for k in 0..n {
@@ -605,6 +605,8 @@ pub fn brocken(b: &mut Bau, stoff: Stoff, o: Vec3, r: f64, los: i64) {
 
 pub fn fein(w: &Welt, b: &mut Bau, z: &Zelle) {
     let l = w.l;
+    // (no reeds where a boat or a jetty is)
+    let boote = landstrich::boote::kaesten(l, [z.ecke[0] as f32, z.ecke[1] as f32, (z.ecke[0] + super::feines::SEITE) as f32, (z.ecke[1] + super::feines::SEITE) as f32]);
     in_quadrat(w, z.ecke, super::feines::SEITE, true, &mut |s, n| {
         let e = weit(s.a, s.b);
         let r = [(s.b[0] - s.a[0]) / e.max(1e-6), (s.b[1] - s.a[1]) / e.max(1e-6)];
@@ -625,7 +627,7 @@ pub fn fein(w: &Welt, b: &mut Bau, z: &Zelle) {
                             continue;
                         }
                         let g = boden(l, p[0], p[1]);
-                        if g > y + 0.8 || g < y - 1.3 || w.plan.nah(p[0], p[1]) < 1.5 || l.kais.stein(p[0] as f32, p[1] as f32, 0.9) {
+                        if g > y + 0.8 || g < y - 1.3 || w.plan.nah(p[0], p[1]) < 1.5 || l.kais.stein(p[0] as f32, p[1] as f32, 2.6) || landstrich::boote::liegt_da(&boote, p[0] as f32, p[1] as f32, 0.7) {
                             continue;
                         }
                         let hoch = (1.35 + 0.95 * v(2)) * if s.schmal { 0.8 } else { 1.0 } + (y - g).max(0.0);
@@ -677,6 +679,10 @@ pub fn fein(w: &Welt, b: &mut Bau, z: &Zelle) {
         for i in 0..zahl {
             let v = |j: i64| wurf(n as i64 * 32 + i, j, 0x98);
             let o = plus(plus(p, r, e * v(0)), links(r), halb * 1.8 * (v(1) - 0.5));
+            // (none where boats go; in a broad river they lie along its banks)
+            if l.wasser.schiffbar(o[0] as f32, o[1] as f32) || halb > 9.0 && (v(1) - 0.5).abs() < 0.36 {
+                continue;
+            }
             let g = boden(l, o[0], o[1]);
             let gross = (0.16 + 0.5 * v(2) * v(2)) * min(1.0, 0.55 + 0.25 * halb);
             brocken(b, st::FELS, v3(o, max(g, f.y[0] as f64 - 0.8 * gross)), gross, n as i64 * 32 + i + 7);

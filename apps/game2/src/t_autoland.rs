@@ -1,6 +1,7 @@
 // t_autoland -- (the region) game2 --landstrich-bilder DIR --nur autos_..: the cars that were left behind, where they stand
 //
 //   autos_strasse_N      streets with many parked cars, from a driver's height; autos_luft_N from low above; with --messen what a picture costs there
+//   autos_van_N          a blue van at the kerb from six metres up; autos_platz_N_6, _30, _150 a car park from so far away
 //   autos_dorf_N, autos_hof_N, autos_gewerbe_N     where other kinds stand
 //   autos_film_N_KK      a Leopard drives over one in a street: twelve moments, from a fixed place; autos_rest_N what is left
 //   autos_zaun_N         the same through a garden's fence or wall
@@ -33,6 +34,7 @@ struct Parkt {
     ort: Vec3,
     hin: [f64; 2],
     art: Wagenart,
+    farbe: u8,
     nachbarn: usize,
     stadt: OrtArt,
 }
@@ -43,9 +45,9 @@ fn alle(land: Land) -> Vec<Parkt> {
     for o in &l.orte {
         let d: Vec<&landstrich::typen::Ding> = o.bestand.dinge.iter().filter(|d| autos::von_ding(o, d).is_some()).collect();
         for a in &d {
-            let Some((art, _, lage)) = land_boden::wagen(land, o, a) else { continue };
+            let Some((art, farbe, lage)) = land_boden::wagen(land, o, a) else { continue };
             let nachbarn = d.iter().filter(|b| (b.x - a.x).abs() < 40.0 && (b.z - a.z).abs() < 40.0).count();
-            out.push(Parkt { ort: lage.pos, hin: [a.hin.0 as f64, a.hin.1 as f64], art, nachbarn, stadt: o.art });
+            out.push(Parkt { ort: lage.pos, hin: [a.hin.0 as f64, a.hin.1 as f64], art, farbe, nachbarn, stadt: o.art });
         }
     }
     out
@@ -67,13 +69,13 @@ fn frei(land: Land, von: Vec3, d: [f64; 2], a: f64, b: f64, breit: f64) -> bool 
 }
 
 pub fn lauf(st: &mut Studio, f: &mut Foto, g: &Gelaende, land: Land) -> Result<(), String> {
-    if !["autos_strasse", "autos_luft", "autos_dorf", "autos_hof", "autos_gewerbe", "autos_bahn", "autos_planke", "autos_brand", "autos_kosten", "autos_film", "autos_zaun", "autos_truck"].iter().any(|n| f.nur.is_some_and(|l| l.iter().any(|x| n.starts_with(x.as_str()) || x.starts_with(n)))) {
+    if !["autos_strasse", "autos_luft", "autos_van", "autos_platz", "autos_dorf", "autos_hof", "autos_gewerbe", "autos_bahn", "autos_planke", "autos_brand", "autos_kosten", "autos_film", "autos_zaun", "autos_truck"].iter().any(|n| f.nur.is_some_and(|l| l.iter().any(|x| n.starts_with(x.as_str()) || x.starts_with(n)))) {
         return Ok(());
     }
     let mut alle = alle(land);
     let zahl = |a: OrtArt| alle.iter().filter(|p| p.stadt == a).count();
     crate::out(&format!("  {} stehengelassene Fahrzeuge: {} in Großstädten, {} in Städten, {} in Dörfern\n", alle.len(), zahl(OrtArt::Grossstadt), zahl(OrtArt::Stadt), zahl(OrtArt::Dorf)));
-    let mut je = [0usize; 18];
+    let mut je = [0usize; Wagenart::ZAHL];
     alle.iter().for_each(|p| je[p.art as usize] += 1);
     crate::out(&format!("  {}\n", Wagenart::ALLE.iter().map(|a| format!("{} {}", a.mass().name.trim_start_matches("zivil_"), je[*a as usize])).collect::<Vec<_>>().join(", ")));
     alle.sort_by(|a, b| b.nachbarn.cmp(&a.nachbarn).then(a.ort.x.total_cmp(&b.ort.x)));
@@ -130,6 +132,35 @@ pub fn lauf(st: &mut Studio, f: &mut Foto, g: &Gelaende, land: Land) -> Result<(
             crate::t_landstrich::messen(st, &format!("autos_luft_{n}"))?;
         }
         n += 1;
+    }
+    // ---- a blue van from above, a car park from near and far
+    let mut da: Vec<Vec3> = Vec::new();
+    for p in alle.iter().filter(|p| p.art == Wagenart::Van && matches!(p.farbe % autos::LACKE, 5 | 10) && matches!(p.stadt, OrtArt::Grossstadt | OrtArt::Stadt)) {
+        if da.len() >= 3 || da.iter().any(|d| (*d - p.ort).length() < 700.0) {
+            continue;
+        }
+        let q = [-p.hin[1], p.hin[0]];
+        let Some(s) = [1.0, -1.0].into_iter().find(|s| frei(land, p.ort, [q[0] * s, q[1] * s], 0.0, 8.0, 1.0)) else { continue };
+        f.von(st, &format!("autos_van_{}", da.len()), hoch(p.ort, p.hin[0] * 5.5 + q[0] * s * 6.5, p.hin[1] * 5.5 + q[1] * s * 6.5, 6.0), p.ort + Vec3::new(0.0, 0.7, 0.0), 58.0)?;
+        da.push(p.ort);
+    }
+    // (a car park: three stand side by side, looking the same way)
+    let mut da: Vec<Vec3> = Vec::new();
+    for p in &alle {
+        if da.len() >= 3 || da.iter().any(|d| (*d - p.ort).length() < 700.0) {
+            continue;
+        }
+        let q = [-p.hin[1], p.hin[0]];
+        let daneben = alle.iter().filter(|b| { let e = b.ort - p.ort; (e.x * p.hin[0] + e.z * p.hin[1]).abs() < 0.8 && (e.x * q[0] + e.z * q[1]).abs() < 9.0 }).count();
+        let Some(v) = [1.0, -1.0].into_iter().find(|v| frei(land, p.ort, [p.hin[0] * v, p.hin[1] * v], 3.0, 8.0, 1.5)) else { continue };
+        if daneben < 4 {
+            continue;
+        }
+        for (weit, y) in [(6.0, 1.9), (30.0, 11.0), (150.0, 48.0)] {
+            let name = format!("autos_platz_{}_{weit:.0}", da.len());
+            f.von(st, &name, hoch(p.ort, p.hin[0] * v * weit * 0.9 + q[0] * weit * 0.42, p.hin[1] * v * weit * 0.9 + q[1] * weit * 0.42, y), p.ort + Vec3::new(0.0, 0.6, 0.0), 55.0)?;
+        }
+        da.push(p.ort);
     }
     // ---- other places
     for (name, wo) in [("autos_dorf", &(|p: &Parkt| p.stadt == OrtArt::Dorf && !matches!(p.art, Wagenart::Traktor | Wagenart::Anhaenger)) as &dyn Fn(&Parkt) -> bool), ("autos_hof", &|p| matches!(p.art, Wagenart::Traktor)), ("autos_gewerbe", &|p| matches!(p.art, Wagenart::Koffer | Wagenart::Kastenwagen | Wagenart::Pritsche | Wagenart::Stadtbus | Wagenart::Reisebus | Wagenart::Bagger))] {
@@ -279,4 +310,23 @@ pub fn lauf(st: &mut Studio, f: &mut Foto, g: &Gelaende, land: Land) -> Result<(
         }
     }
     Ok(())
+}
+
+/// cars in towns' streets, some way from one another: the driver's side free, whom somebody can drive (t_fahrbilder.rs)
+pub fn strassenwagen(g: &Gelaende, land: Land) -> Vec<(Vec3, physics::Iso, Wagenart)> {
+    let mut v = alle(land);
+    v.sort_by(|a, b| b.nachbarn.cmp(&a.nachbarn).then(a.ort.x.total_cmp(&b.ort.x)));
+    let mut da: Vec<(Vec3, physics::Iso, Wagenart)> = Vec::new();
+    for p in v.iter().filter(|p| matches!(p.stadt, OrtArt::Grossstadt | OrtArt::Stadt) && matches!(p.art, Wagenart::Kompakt | Wagenart::Kombi | Wagenart::Limousine | Wagenart::Gelaendewagen)) {
+        let gier = physics::math::atan2(p.hin[0], p.hin[1]);
+        let l = physics::Iso::new(Vec3::new(p.ort.x, p.ort.y.max(g.hoehe(p.ort.x, p.ort.z)), p.ort.z), physics::Quat::from_axis_angle(Vec3::Y, gier));
+        let q = l.rot.rotate(Vec3::X);
+        if da.iter().all(|d| (d.0 - p.ort).length() > 900.0) && frei(land, p.ort, [q.x, q.z], 0.0, 5.0, 1.0) {
+            da.push((p.ort, l, p.art));
+            if da.len() == 6 {
+                break;
+            }
+        }
+    }
+    da
 }

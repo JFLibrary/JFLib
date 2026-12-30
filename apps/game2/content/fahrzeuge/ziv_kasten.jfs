@@ -1,0 +1,40 @@
+// (Landstrich) Kastenaufbauten: ein Kasten zwischen Eckprofilen, glatt oder mit Sicken, Umrissleuchten, Nieten (Koffer-Lkw, Kühlwagen, Sattelauflieger, Rettungswagen).
+let T = import("ziv_teil.jfs")
+
+/// von x = -x .. x, y0 .. y1, z0 .. z1.  o: stoff, profil, rippen (Abstand der Sicken, 0: glatt), leuchten
+fn kasten(K, x, y0, y1, z0, z1, o = {}) {
+  let m = o.get("stoff", "ziv_lack_weiss")
+  let p = o.get("profil", "ziv_blech")
+  T.kiste(K, m, -x + 0.015, y0, z0 + 0.015, x - 0.015, y1 - 0.015, z1 - 0.015, {wichtig: 2.0})
+  if K.nr > 1 { return nil }
+  let d = o.get("dick", 0.055)
+  for z in [z0, z1] { for s in [1.0, -1.0] { T.kiste(K, p, s * x - (s > 0 ? d : 0), y0, z - (z > z0 ? d : 0), s * x + (s > 0 ? 0 : d), y1, z + (z > z0 ? 0 : d), {f: 0.014}) } }
+  for s in [1.0, -1.0] { for y in [y0, y1 - d] { T.kiste(K, p, s * x - (s > 0 ? d : 0), y, z0, s * x + (s > 0 ? 0 : d), y + d, z1, {f: 0.014}) } }
+  for z in [z0, z1 - d] { for y in [y0, y1 - d] { T.kiste(K, p, -x, y, z, x, y + d, z + d, {f: 0.014}) } }
+  if K.nr > 0 { return nil }
+  let je = o.get("rippen", 0.0)
+  if je > 0 {
+    let n = int((z1 - z0 - 0.2) / je)
+    T.zu(K, m, geom.merge([geom.box(0.014, y1 - y0 - 0.14, 0.055).move(x - 0.010, y0 + 0.07, z0 + 0.12 + (z1 - z0 - 0.24) * (i + 0.5) / n) for i in 0..n]), {s: true})
+  }
+  if !o.get("leuchten", true) { return nil }
+  for s in [1.0, -1.0] { T.leuchte(K, "dach", s * (x - 0.09), y1 - 0.03, z1 + 0.004, 0.10, 0.035, {vorn: true}); T.leuchte(K, "schluss", s * (x - 0.09), y1 - 0.03, z0 - 0.004, 0.10, 0.035, {vorn: false}) }
+  let n = int((z1 - z0) / 1.3)
+  for i in 0..n + 1 { let z = z0 + 0.2 + (z1 - z0 - 0.4) * i / n; T.kiste(K, "ziv_orange", x - 0.002, y0 + 0.005, z - 0.05, x + 0.014, y0 + 0.045, z + 0.05, {s: true, f: 0.005}) }
+}
+
+/// eine zweiflügelige Hecktür bei z (nach hinten) mit Drehstangen, Bändern, Dichtung
+fn hecktuer(K, x, y0, y1, z, o = {}) {
+  let m = o.get("stoff", "ziv_lack_weiss")
+  T.kiste(K, m, -x + 0.05, y0 + 0.05, z - 0.030, x - 0.05, y1 - 0.05, z + 0.02, {f: 0.006, bis: 1})
+  if K.nr > 0 { return nil }
+  T.kiste(K, "ziv_dichtung", -0.012, y0 + 0.05, z - 0.034, 0.012, y1 - 0.05, z - 0.02)
+  for s in [1.0, -1.0] {
+    for q in [0.16, x * 0.62] {
+      T.stab(K, "ziv_blech", [s * q, y0 + 0.02, z - 0.055], [s * q, y1 - 0.02, z - 0.055], 0.014)
+      for y in T.stellen(y0 + 0.12, y1 - 0.12, 3) { T.kiste(K, "ziv_blech", s * q - 0.035, y - 0.03, z - 0.062, s * q + 0.035, y + 0.03, z - 0.030, {f: 0.005}) }
+      T.balken(K, "ziv_blech", [s * q, y0 + 0.62, z - 0.066], [s * (q + 0.30), y0 + 0.60, z - 0.066], 0.012, 0.030, {})
+    }
+    for y in T.stellen(y0 + 0.22, y1 - 0.22, 3) { T.kiste(K, "ziv_blech", s * (x - 0.17), y - 0.035, z - 0.040, s * (x - 0.005), y + 0.035, z - 0.028, {f: 0.004}); T.stab(K, "ziv_stahl", [s * (x - 0.012), y - 0.06, z - 0.030], [s * (x - 0.012), y + 0.06, z - 0.030], 0.014) }
+  }
+}

@@ -54,7 +54,9 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
         dx * dx + dz * dz < 900.0 && wie(&b) && l.feld.neigung(x, z, 30.0) < 0.12
     };
     let orte: Vec<(&str, Option<(f64, f64)>)> = {
+        use landstrich::lichtungen::Lichtart as L;
         use Baumart as B;
+        let licht = |a: L| l.fluren.lichtungen.iter().find(|q| q.art == a && q.r > 38.0 && q.r < 60.0).map(|q| (q.mitte.0 as f64, q.mitte.1 as f64));
         let b = |a: B, alter: Alter| finden(&|x, z| mitten(x, z, &|b| b.arten[0].0 == a && b.arten[0].1 > 0.6 && b.alter == alter));
         let feld = |fr: Frucht| finden(&|x, z| matches!(l.fluren.decke(x, z), Decke::Feld | Decke::Wiese) && l.fluren.feld(x, z).is_some_and(|f| f.frucht == fr && landstrich::geo::flaeche(l.fluren.ecken(f)).abs() > 12_000.0) && l.netz.nah(x, z, 0.0) > 20.0);
         alloc::vec![
@@ -68,7 +70,12 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
             ("wald_moor", finden(&|x, z| mitten(x, z, &|b| b.boden == landstrich::baeume::Waldboden::Bruch && b.arten[0].0 != B::Erle && b.alter >= Alter::Baumholz))),
             ("wald_erlen", b(B::Erle, Alter::Baumholz)),
             ("wald_misch", finden(&|x, z| mitten(x, z, &|b| b.arten[0].0.nadel() != b.arten[1].0.nadel() && b.arten[1].1 > 0.3 && b.alter == Alter::Altholz))),
-            ("wald_wind", finden(&|x, z| mitten(x, z, &|b| b.wind))),
+            ("wald_wind", licht(L::Windwurf)),
+            ("licht_wiese", licht(L::Wildwiese)),
+            ("licht_kuppe", licht(L::Kuppe)),
+            ("licht_moorauge", licht(L::Moorauge)),
+            ("licht_schlag", licht(L::Kahlschlag)),
+            ("licht_kultur", licht(L::Kultur)),
             ("feld_mais", feld(Frucht::Mais)),
             ("feld_raps", feld(Frucht::Raps)),
             ("feld_weizen", feld(Frucht::Weizen)),
@@ -171,7 +178,7 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
         zeigen(&mut st, &mut f, &format!("luft_{name}_weit"), hoch(x - v * 2500.0 * sx, z - v * 2500.0 * sz, 700.0), hoch(x + v * 2500.0 * sx, z + v * 2500.0 * sz, 0.0), 60.0)?;
     }
     // ---- a parish with hedges; places with their gardens, streets, parks
-    if let Some((x, z)) = finden(&|x, z| (0..9).all(|i| { let p = (x + ((i % 3) - 1) as f32 * 260.0, z + ((i / 3) - 1) as f32 * 260.0); matches!(l.fluren.decke(p.0, p.1), Decke::Feld | Decke::Wiese) && l.fluren.gemarkung(p.0, p.1).is_some_and(|g| g.hecken > 0.5) })) {
+    if let Some((x, z)) = finden(&|x, z| (0..9).all(|i| { let p = (x + ((i % 3) - 1) as f32 * 260.0, z + ((i / 3) - 1) as f32 * 260.0); matches!(l.fluren.decke(p.0, p.1), Decke::Feld | Decke::Wiese) && landstrich::flur::hecken(&l.landschaft, l.salz, p.0, p.1) > 0.5 })) {
         zeigen(&mut st, &mut f, "feld_hecken", hoch(x - 60.0, z + 330.0, 55.0), hoch(x, z, 0.0), 60.0)?;
     }
     for (name, art) in [("ort_dorf", OrtArt::Dorf), ("ort_stadt", OrtArt::Stadt)] {

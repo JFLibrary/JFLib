@@ -6,7 +6,7 @@ use landstrich::typen::{Zaun, Zaunart, P};
 
 use super::farben::{self, Fach};
 use super::form::{wurzel, Bauplatz, Muster, V};
-use super::stoffe::{BRUCH, GLATT, LAUBWERK, ZAUNBILD, ZIEGEL};
+use super::stoffe::{BALKEN, BETON, BRUCH, GLATT, LAUBWERK, PUTZ, ZAUNBILD, ZIEGEL};
 use super::Stufe;
 use crate::bild_land::Stoff;
 
@@ -35,7 +35,8 @@ fn mauer(bp: &mut Bauplatz, p: &[V], s: Stoff, m: Muster, halb: f32, unten: f32,
             bp.wand(s, m, &[e(a, qa, halb * z, -unten), e(b, qb, halb * z, -unten), e(b, qb, halb * z, oben), e(a, qa, halb * z, oben)], nn, &[[weg, 0.0], [weg + l, 0.0], [weg + l, unten + oben], [weg, unten + oben]]);
         }
         let (f, d, h) = match deckel { Some((f, d)) => (Some(f), halb + d, 0.09), None => (None, halb, 0.0) };
-        let (st, mu) = match f { Some(f) => (GLATT, Muster::Farbe(f)), None => (s, m) };
+        // (the coping stones; from afar in a colour as the wall is)
+        let (st, mu) = match (f, m) { (Some(f), Muster::Meter(_)) => (BETON, Muster::Meter(f)), (Some(f), _) => (GLATT, Muster::Farbe(f)), _ => (s, m) };
         bp.wand(st, mu, &[e(a, qa, -d, oben + h), e(b, qb, -d, oben + h), e(b, qb, d, oben + h), e(a, qa, d, oben + h)], [0.0, 1.0, 0.0], &[[weg, 0.0], [weg + l, 0.0], [weg + l, 2.0 * d], [weg, 2.0 * d]]);
         if deckel.is_some() {
             for z in [1.0f32, -1.0] {
@@ -75,25 +76,14 @@ pub(super) fn blatt(bp: &mut Bauplatz, p: &[V], reihe: usize, je: f32, unten: f3
 
 /// poles every 34 m or so, two arms with their insulators, the wires hanging between them (near by; farther out only the poles)
 fn freileitung(bp: &mut Bauplatz, p: &[V], h: f32, nah: bool) {
-    let weg = |a: V, b: V| wurzel((b[0] - a[0]) * (b[0] - a[0]) + (b[2] - a[2]) * (b[2] - a[2]));
-    let ganz: f32 = p.windows(2).map(|w| weg(w[0], w[1])).sum();
-    if ganz < 12.0 {
-        return;
-    }
-    let zahl = ((ganz / 34.0 + 0.5) as usize).max(1);
-    let an = |s: f32| -> (V, P) {
-        let mut s = s;
-        for w in p.windows(2) {
-            let l = weg(w[0], w[1]);
-            if s <= l || w[1] == p[p.len() - 1] {
-                let t = (s / l.max(1e-3)).min(1.0);
-                return (super::form::mitte(w[0], w[1], t), ((w[1][0] - w[0][0]) / l.max(1e-3), (w[1][2] - w[0][2]) / l.max(1e-3)));
-            }
-            s -= l;
-        }
-        (p[0], (1.0, 0.0))
-    };
-    let mast: Vec<(V, P)> = (0..=zahl).map(|i| an(ganz * i as f32 / zahl as f32)).collect();
+    // (each of its points is a pole: landstrich masten.rs says where one stands)
+    let zu = |a: V, b: V| { let l = wurzel((b[0] - a[0]) * (b[0] - a[0]) + (b[2] - a[2]) * (b[2] - a[2])).max(1e-3); ((b[0] - a[0]) / l, (b[2] - a[2]) / l) };
+    let mast: Vec<(V, P)> = (0..p.len()).map(|i| {
+        let (a, b) = (zu(p[i.max(1) - 1], p[i.max(1)]), zu(p[i.min(p.len() - 2)], p[(i + 1).min(p.len() - 1)]));
+        let (x, z) = (a.0 + b.0, a.1 + b.1);
+        let l = wurzel(x * x + z * z).max(1e-3);
+        (p[i], (x / l, z / l))
+    }).collect();
     for (o, r) in &mast {
         bp.rohr(GLATT, farben::HOLZ_DUNKEL, [o[0], o[1] - 0.3, o[2]], [o[0], o[1] + h, o[2]], [0.13, 0.09], if nah { 7 } else { 3 });
         if nah {
@@ -129,21 +119,68 @@ pub fn netz(bp: &mut Bauplatz, a: V, c: V, hoch: f32) {
 
 /// posts every `je` m along the line
 fn pfosten(bp: &mut Bauplatz, p: &[V], f: Fach, je: f32, dick: f32, hoch: f32) {
+    // (of wood or concrete one sees the grain; thin steel is a colour)
+    let stoff = if matches!(f, farben::HOLZ | farben::HOLZ_GRAU) { BALKEN } else if f == farben::BETON { BETON } else { GLATT };
+    let mut einer = |q: V, r: P| {
+        if stoff == GLATT {
+            bp.stab(GLATT, f, [q[0], q[1] - 0.3, q[2]], [q[0], q[1] + hoch, q[2]], dick);
+        } else {
+            bp.kasten(stoff, Muster::Meter(f), q, r, (r.1, -r.0), [0.5 * dick; 2], [-0.3, hoch], false);
+        }
+    };
+    let mut richtung = (1.0, 0.0);
     let mut rest = 0.0f32;
     for w in p.windows(2) {
         let (a, b) = (w[0], w[1]);
         let l = wurzel((b[0] - a[0]) * (b[0] - a[0]) + (b[2] - a[2]) * (b[2] - a[2]));
+        richtung = ((b[0] - a[0]) / l.max(1e-4), (b[2] - a[2]) / l.max(1e-4));
         let mut s = rest;
         while s < l {
             let t = s / l;
-            let q = super::form::mitte(a, b, t);
-            bp.stab(GLATT, f, [q[0], q[1] - 0.3, q[2]], [q[0], q[1] + hoch, q[2]], dick);
+            einer(super::form::mitte(a, b, t), richtung);
             s += je;
         }
         rest = s - l;
     }
     if let Some(q) = p.last() {
-        bp.stab(GLATT, f, [q[0], q[1] - 0.3, q[2]], [q[0], q[1] + hoch, q[2]], dick);
+        einer(*q, richtung);
+    }
+}
+
+/// on a quay's face over the water (`w`: which way that looks): iron ladders down to it, rings to moor at between them
+fn kaileitern(bp: &mut Bauplatz, p: &[V], w: &[P]) {
+    let (mut weg, mut naechste, mut nr) = (0.0f32, 6.0f32, 0u32);
+    for i in 1..p.len() {
+        let (a, b) = (p[i - 1], p[i]);
+        let l = wurzel((b[0] - a[0]) * (b[0] - a[0]) + (b[2] - a[2]) * (b[2] - a[2])).max(1e-4);
+        let (r, aus) = (((b[0] - a[0]) / l, (b[2] - a[2]) / l), w[i]);
+        while naechste < weg + l {
+            let o = super::form::mitte(a, b, (naechste - weg) / l);
+            let q = |x: f32, y: f32, z: f32| [o[0] + r.0 * x + aus.0 * z, o[1] + y, o[2] + r.1 * x + aus.1 * z];
+            if nr.is_multiple_of(4) {
+                for x in [-0.22f32, 0.22] {
+                    bp.stab(GLATT, farben::STAHL_DUNKEL, q(x, -3.6, 0.12), q(x, 0.16, 0.12), 0.035);
+                    bp.stab(GLATT, farben::STAHL_DUNKEL, q(x, 0.16, 0.12), q(x, 0.20, -0.35), 0.035);
+                    for y in [-3.2f32, -1.6, -0.2] {
+                        bp.stab(GLATT, farben::STAHL_DUNKEL, q(x, y, -0.05), q(x, y, 0.12), 0.03);
+                    }
+                }
+                for k in 0..12 {
+                    let y = -3.45 + 0.30 * k as f32;
+                    bp.stab(GLATT, farben::STAHL_DUNKEL, q(-0.22, y, 0.12), q(0.22, y, 0.12), 0.024);
+                }
+            } else {
+                // (a ring in its plate, hanging down)
+                bp.kasten(GLATT, Muster::Farbe(farben::STAHL_DUNKEL), q(0.0, -0.95, 0.0), r, aus, [0.09, 0.03], [-0.09, 0.09], true);
+                let ring = |t: f32| { let (s, c) = landstrich::noise::sin_cos(t * core::f32::consts::TAU / 8.0); q(0.13 * s, -1.08 + 0.13 * c, 0.06) };
+                for t in 0..8 {
+                    bp.stab(GLATT, farben::STAHL_DUNKEL, ring(t as f32), ring(t as f32 + 1.0), 0.026);
+                }
+            }
+            nr += 1;
+            naechste += 9.0;
+        }
+        weg += l;
     }
 }
 
@@ -190,14 +227,20 @@ fn liegt(bp: &mut Bauplatz, z: &Zaun, p: &[V], stufe: Stufe, wurf: u32) {
     }
 }
 
+/// a wall about a yard or a garden: bricks, or plaster that nobody has painted for years (never the white of a house's front: in the sun that is a line
+/// one sees from everywhere)
+fn gartenmauer(wurf: u32) -> (Stoff, Fach) {
+    use landstrich::typen::Fassade;
+    if wurf & 1 == 0 { (ZIEGEL, farben::wand(Fassade::Backstein, (wurf >> 2) as u8, 0)) } else { (PUTZ, farben::wand(Fassade::Putz, [13, 15, 13, 3, 13, 9][(wurf >> 2) as usize % 6], 1)) }
+}
+
 /// what is left of a wall a tank went through: its stones in a low heap along the line
 pub fn truemmer(bp: &mut Bauplatz, z: &Zaun, p: &[V], stufe: Stufe, wurf: u32) {
     if !matches!(z.art, Zaunart::Mauer | Zaunart::Bruchsteinmauer) {
         return liegt(bp, z, p, stufe, wurf);
     }
     let (s, f) = match z.art {
-        Zaunart::Mauer if wurf & 3 == 0 => (ZIEGEL, farben::wand(landstrich::typen::Fassade::Backstein, (wurf >> 2) as u8, 0)),
-        Zaunart::Mauer => (GLATT, farben::STEIN),
+        Zaunart::Mauer => gartenmauer(wurf),
         _ => (BRUCH, farben::wand(landstrich::typen::Fassade::Bruchstein, 4, wurf)),
     };
     let mut n = wurf;
@@ -225,6 +268,35 @@ pub fn truemmer(bp: &mut Bauplatz, z: &Zaun, p: &[V], stufe: Stufe, wurf: u32) {
     }
 }
 
+/// a builders' hoarding: panels of 3.5 m, each a frame of tubes with a mesh in it, their posts in feet of concrete
+fn bauzaun(bp: &mut Bauplatz, p: &[V], h: f32) {
+    let weg = |a: V, b: V| wurzel((b[0] - a[0]) * (b[0] - a[0]) + (b[2] - a[2]) * (b[2] - a[2]));
+    for w in p.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        let l = weg(a, b);
+        if l < 0.4 {
+            continue;
+        }
+        let zahl = (l / 3.5 + 0.7).max(1.0) as usize;
+        let u = ((b[0] - a[0]) / l, (b[2] - a[2]) / l);
+        for i in 0..zahl {
+            let an = |t: f32, y: f32| { let m = super::form::mitte(a, b, (i as f32 + t) / zahl as f32); [m[0], m[1] + y, m[2]] };
+            let e = 0.04 * zahl as f32 / l;
+            let (x0, x1) = (e, 1.0 - e);
+            blatt(bp, &[an(x0, 0.0), an(x1, 0.0)], 1, 1.6, 0.16, h - 0.03);
+            for x in [x0, x1] {
+                bp.rohr(GLATT, farben::STAHL_HELL, an(x, 0.02), an(x, h), [0.021, 0.021], 6);
+            }
+            for y in [0.15, 0.5 * h, h - 0.02] {
+                bp.rohr(GLATT, farben::STAHL_HELL, an(x0, y), an(x1, y), [0.017, 0.017], 5);
+            }
+            // (one foot under two posts)
+            bp.kasten(GLATT, Muster::Farbe(farben::BETON), an(0.0, 0.0), (-u.1, u.0), u, [0.36, 0.115], [-0.05, 0.13], false);
+        }
+        bp.kasten(GLATT, Muster::Farbe(farben::BETON), b, (-u.1, u.0), u, [0.36, 0.115], [-0.05, 0.13], false);
+    }
+}
+
 /// `p`: its line on the ground in the Bauplatz, a point every few metres
 pub fn zaun(bp: &mut Bauplatz, z: &Zaun, p: &[V], stufe: Stufe, wurf: u32) {
     if p.len() < 2 {
@@ -244,6 +316,7 @@ pub fn zaun(bp: &mut Bauplatz, z: &Zaun, p: &[V], stufe: Stufe, wurf: u32) {
             blatt(bp, p, 1, 1.6, 0.04, h);
             pfosten(bp, p, farben::TUER_GRUEN, 2.5, 0.05, h + 0.05);
         }
+        Zaunart::Bauzaun => bauzaun(bp, p, h),
         Zaunart::Stacheldraht => {
             blatt(bp, p, 1, 1.6, 0.04, h - 0.35);
             blatt(bp, p, 2, 1.6, h - 0.35, h + 0.05);
@@ -263,10 +336,28 @@ pub fn zaun(bp: &mut Bauplatz, z: &Zaun, p: &[V], stufe: Stufe, wurf: u32) {
             }
         }
         Zaunart::Mauer => {
-            let (s, f) = if wurf & 3 == 0 { (st(ZIEGEL), farben::wand(landstrich::typen::Fassade::Backstein, (wurf >> 2) as u8, 0)) } else { (GLATT, farben::wand(landstrich::typen::Fassade::Putz, [0, 1, 3, 4, 13, 1][(wurf >> 2) as usize % 6], 1)) };
-            mauer(bp, p, s, if s == ZIEGEL { mu(f) } else { Muster::Farbe(f) }, 0.13, 0.5, h - 0.09, nah.then_some((farben::STEIN, 0.06)));
+            let (s, f) = gartenmauer(wurf);
+            let s = st(s);
+            mauer(bp, p, s, mu(f), 0.13, 0.5, h - 0.09, nah.then_some((farben::STEIN, 0.06)));
         }
-        Zaunart::Bruchsteinmauer => mauer(bp, p, st(BRUCH), mu(farben::wand(landstrich::typen::Fassade::Bruchstein, 4, wurf)), (0.12 + 0.12 * h).min(0.55), 0.6, h, None),
+        Zaunart::Bruchsteinmauer => {
+            let f = farben::wand(landstrich::typen::Fassade::Bruchstein, 4, wurf);
+            let halb = (0.12 + 0.12 * h).min(0.55);
+            mauer(bp, p, st(BRUCH), mu(f), halb, 0.6, h - if nah { 0.09 } else { 0.0 }, nah.then_some((farben::STEIN, 0.05)));
+            // ---- where a churchyard's has its gate: a pillar at each end
+            let (a, b) = (p[0], p[p.len() - 1]);
+            if (1.3..1.7).contains(&h) && stufe != Stufe::Fern && (a[0] - b[0]).abs() + (a[2] - b[2]).abs() > 1.0 {
+                for (v, w) in [(a, p[1]), (b, p[p.len() - 2])] {
+                    let d = super::form::einheit([w[0] - v[0], 0.0, w[2] - v[2]]);
+                    let (u, q) = ((d[0], d[2]), (-d[2], d[0]));
+                    let k = halb + 0.12;
+                    bp.kasten(st(BRUCH), mu(f), v, u, q, [k, k], [-0.6, h + 0.32], !nah);
+                    if nah {
+                        super::bogen::fiale(bp, [v[0], v[1] + h + 0.32, v[2]], u, k + 0.02, [0.10, 0.30], (super::stoffe::WERKSTEIN, Muster::Meter(farben::STEIN)), true);
+                    }
+                }
+            }
+        }
         Zaunart::Hecke => hecke(bp, p, h, nah),
         Zaunart::Freileitung => freileitung(bp, p, h, nah),
         Zaunart::Kaimauer => {
@@ -275,6 +366,9 @@ pub fn zaun(bp: &mut Bauplatz, z: &Zaun, p: &[V], stufe: Stufe, wurf: u32) {
             let w = quer(p);
             let hinaus = |m: f32, y: f32| -> Vec<V> { p.iter().zip(&w).map(|(v, q)| [v[0] + q.0 * m, v[1] + y, v[2] + q.1 * m]).collect() };
             mauer(bp, &hinaus(0.5 * (see - land), 0.0), st(BRUCH), mu(farben::STEIN), 0.5 * (land + see), 4.5, 0.10, Some((farben::STEIN, 0.08)));
+            if nah {
+                kaileitern(bp, &hinaus(see + 0.05, 0.0), &w);
+            }
             if nah && h > 1.0 {
                 let q = hinaus(see - 0.25, 0.18);
                 blatt(bp, &q, 3, 1.6, 0.0, 1.0);
@@ -345,6 +439,17 @@ fn hecke(bp: &mut Bauplatz, p: &[V], h: f32, nah: bool) {
             let um = super::form::punkt(n, m.1[a as usize]) + super::form::punkt(n, m.1[a as usize + 1]) < 0.0;
             m.3.extend(if um { [a, a + 1, c, c, a + 1, c + 1] } else { [a, c, a + 1, a + 1, c, c + 1] });
         }
+    }
+    if !nah {
+        // (farther off its ends are closed with the points that are there: three pixels of leaves)
+        for (r, d) in [(ab, super::form::minus(p[0], p[1])), (ab + 5 * (ringe - 1), super::form::minus(p[p.len() - 1], p[p.len() - 2]))] {
+            for (a, b, c) in [(0u32, 1u32, 2u32), (0, 2, 3), (0, 3, 4)] {
+                let t = [a, b, c].map(|i| m.0[(r + i) as usize]);
+                let n = super::form::kreuz(super::form::minus(t[1], t[0]), super::form::minus(t[2], t[0]));
+                m.3.extend(if n[0] * d[0] + n[2] * d[2] < 0.0 { [r + a, r + c, r + b] } else { [r + a, r + b, r + c] });
+            }
+        }
+        return;
     }
     for (v, w, q) in [(p[0], p[1], q[0]), (p[p.len() - 1], p[p.len() - 2], q[p.len() - 1])] {
         let d = super::form::einheit([v[0] - w[0], 0.0, v[2] - w[2]]);

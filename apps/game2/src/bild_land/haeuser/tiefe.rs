@@ -49,14 +49,7 @@ const GESIMS: [[f32; 2]; 6] = [[0.0, 0.0], [0.06, 0.02], [0.10, 0.075], [0.17, 0
 impl Fluegel<'_> {
     /// how far back a window of this kind lies in its wall (m)
     pub fn rueckt(&self, art: Art) -> f32 {
-        match art {
-            Art::Hoch => 0.27,
-            // (in a timbered wall it stands nearly at its face)
-            Art::Klein | Art::Stall => if matches!(self.t.fassade, Fassade::Bruchstein | Fassade::Sandstein) { 0.32 } else if self.t.fassade == Fassade::Fachwerk { 0.055 } else { 0.21 },
-            Art::Platte | Art::Band => 0.13,
-            Art::Loggia => 1.10,
-            _ => 0.17,
-        }
+        self.plan().rueckt(art)
     }
 
     /// how high something may reach that stands `vor` before the wall under this roof's eaves
@@ -74,7 +67,7 @@ impl Fluegel<'_> {
 
     /// is the wall n a front with ornament: a town house's of 1890 to the street
     pub(super) fn reich(&self, n: usize) -> bool {
-        self.schau[n & 3] && self.stil.art == Art::Hoch && matches!(self.t.fassade, Fassade::Putz | Fassade::Backstein | Fassade::Klinker | Fassade::Sandstein)
+        self.plan().reich(n)
     }
 
     /// the cornice under the eaves: a board at a plain house; at a rich one two steps on brackets
@@ -424,9 +417,7 @@ impl Fluegel<'_> {
 
     /// in which bay of its front a town house has balconies to the street
     pub(super) fn strassenbalkone(&self, s: &Rahmen, n: usize) -> Option<u32> {
-        let t = self.t;
-        let zahl = self.felder(s, n, 1).1;
-        (n == 0 && self.haus.art == Hausart::Stadthaus && self.reich(0) && t.geschosse >= 3 && t.ab <= 0.05 && !t.hat(merkmal::ERKER) && wuerfel(self.haus.wurf, 611) <= 0.24 && zahl >= 3).then_some(zahl / 2)
+        self.plan().strassenbalkone(s.a, n)
     }
 
     /// balconies to the street, one over the other in one bay, on brackets of stone behind iron: at some town houses of 1890
@@ -440,42 +431,42 @@ impl Fluegel<'_> {
         const VOR: f32 = 0.92;
         let stein = farben::STEIN_HELL;
         for g in 1..(t.geschosse as i32 - 1).min(4) {
-            let y = y0 + g as f32 * self.hoch + 0.12;
-            if self.stufe != Stufe::Nah {
-                // (its slab and its rail as one tray)
-                let m = Muster::Farbe(farben::STAHL_DUNKEL);
-                self.stueck(bp, s, (GLATT, m), k, [y - 0.14, y + 0.95], VOR);
-                bp.wand(GLATT, Muster::Farbe(farben::STEIN), &[s.p(k[0], y - 0.14, 0.0), s.p(k[1], y - 0.14, 0.0), s.p(k[1], y - 0.14, VOR), s.p(k[0], y - 0.14, VOR)], [0.0, -1.0, 0.0], &[[0.0; 2]; 4]);
-                continue;
-            }
-            self.leiste(bp, s, k, [y - 0.16, y], VOR, stein);
-            for e in [k[0] + 0.12, k[1] - 0.30] {
-                let m = Muster::Farbe(stein);
-                let (e1, u, v) = (e + 0.18, y - 0.62, 0.72);
-                bp.wand(GLATT, m, &[s.p(e, u, 0.05), s.p(e1, u, 0.05), s.p(e1, y - 0.16, v), s.p(e, y - 0.16, v)], s.d(0.0, -0.7, 0.7), &[[0.0; 2]; 4]);
-                for (x, d) in [(e, -1.0f32), (e1, 1.0)] {
-                    bp.wand(GLATT, m, &[s.p(x, u, 0.0), s.p(x, y - 0.16, v), s.p(x, y - 0.16, 0.0)], s.d(d, 0.0, 0.0), &[[0.0; 2]; 3]);
+            bp.als_koerper(s.d(0.0, 0.0, 1.0), |bp| {
+                let y = y0 + g as f32 * self.hoch + 0.12;
+                if self.stufe != Stufe::Nah {
+                    // (its slab and its rail as one tray)
+                    let m = Muster::Farbe(farben::STAHL_DUNKEL);
+                    self.stueck(bp, s, (GLATT, m), k, [y - 0.14, y + 0.95], VOR);
+                    bp.wand(GLATT, Muster::Farbe(farben::STEIN), &[s.p(k[0], y - 0.14, 0.0), s.p(k[1], y - 0.14, 0.0), s.p(k[1], y - 0.14, VOR), s.p(k[0], y - 0.14, VOR)], [0.0, -1.0, 0.0], &[[0.0; 2]; 4]);
+                    return;
                 }
-            }
-            let f = farben::STAHL_DUNKEL;
-            let e = [s.p(k[0] + 0.05, y, 0.0), s.p(k[0] + 0.05, y, VOR - 0.05), s.p(k[1] - 0.05, y, VOR - 0.05), s.p(k[1] - 0.05, y, 0.0)];
-            super::zaun::blatt(bp, &e, 3, 1.6, 0.04, 0.95);
-            let hoch = |p: [f32; 3], h: f32| [p[0], p[1] + h, p[2]];
-            for w in e.windows(2) {
-                bp.stab(GLATT, f, hoch(w[0], 0.97), hoch(w[1], 0.97), 0.055);
-            }
-            for p in [e[1], e[2]] {
-                bp.stab(GLATT, f, p, hoch(p, 1.02), 0.05);
-            }
-            self.auf_balkon(bp, s, k, y - 0.05, VOR, g as u32 * 7 + 3);
+                self.leiste(bp, s, k, [y - 0.16, y], VOR, stein);
+                for e in [k[0] + 0.12, k[1] - 0.30] {
+                    let m = Muster::Farbe(stein);
+                    let (e1, u, v) = (e + 0.18, y - 0.62, 0.72);
+                    bp.wand(GLATT, m, &[s.p(e, u, 0.05), s.p(e1, u, 0.05), s.p(e1, y - 0.16, v), s.p(e, y - 0.16, v)], s.d(0.0, -0.7, 0.7), &[[0.0; 2]; 4]);
+                    for (x, d) in [(e, -1.0f32), (e1, 1.0)] {
+                        bp.wand(GLATT, m, &[s.p(x, u, 0.0), s.p(x, y - 0.16, v), s.p(x, y - 0.16, 0.0)], s.d(d, 0.0, 0.0), &[[0.0; 2]; 3]);
+                    }
+                }
+                let f = farben::STAHL_DUNKEL;
+                let e = [s.p(k[0] + 0.05, y, 0.0), s.p(k[0] + 0.05, y, VOR - 0.05), s.p(k[1] - 0.05, y, VOR - 0.05), s.p(k[1] - 0.05, y, 0.0)];
+                super::zaun::blatt(bp, &e, 3, 1.6, 0.04, 0.95);
+                let hoch = |p: [f32; 3], h: f32| [p[0], p[1] + h, p[2]];
+                for w in e.windows(2) {
+                    bp.stab(GLATT, f, hoch(w[0], 0.97), hoch(w[1], 0.97), 0.055);
+                }
+                for p in [e[1], e[2]] {
+                    bp.stab(GLATT, f, p, hoch(p, 1.02), 0.05);
+                }
+                self.auf_balkon(bp, s, k, y - 0.05, VOR, g as u32 * 7 + 3);
+            });
         }
     }
 
     /// a bay's middle along the wall, half its window's breadth: for whatever is set over, under or before a window
     pub fn achse(&self, s: &Rahmen, n: usize, i: u32) -> (f32, f32) {
-        let (art, zahl) = self.felder(s, n, 1);
-        let (m, feld) = (masse(art), 2.0 * s.a / zahl as f32);
-        (-s.a + (i as f32 + 0.5) * feld, (m.halb * feld).min(m.halb * m.feld * 1.12))
+        self.plan().achse(s.a, n, i)
     }
 }
 

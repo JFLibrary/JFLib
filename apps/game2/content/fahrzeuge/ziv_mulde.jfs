@@ -1,0 +1,57 @@
+// (Landstrich) Eine Absetzmulde voll Bauschutt: schräge Stirnen, Rippen, vier Zapfen für die Ketten; darin Ziegelbruch, Bretter, Säcke, ein altes Waschbecken.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+fn zufall(i, s) { let v = math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - math.floor(v) }
+let teile = fn(K) {
+  let st = "ziv_lack"
+  let u = [[-1.02, 0.10], [-1.78, 1.10], [-1.78, 1.36], [1.78, 1.36], [1.78, 1.10], [1.02, 0.10]]
+  // ---- die Wanne: außen, innen, Boden, Kufen
+  let b = 0.86
+  T.platte(K, st, u, b - 0.012, b + 0.004, {s: true, wichtig: 2.0})
+  let blatt = fn(a, c, x) { return T.gitter(fn(p, q) { return [x * p, a[1] + (c[1] - a[1]) * q, a[0] + (c[0] - a[0]) * q] }, [-1.0, 1.0], [0.0, 1.0], [0, 0.9, 0], 20) }
+  for s in [1.0, -1.0] {
+    for q in [[[1.02, 0.10], [1.78, 1.10]], [[1.78, 1.10], [1.78, 1.36]]] {
+      let g = blatt([s * q[0][0], q[0][1]], [s * q[1][0], q[1][1]], b)
+      T.zu(K, st, g, {})
+      if K.nr < 3 { T.zu(K, st, g.flip().move(0, 0, -s * 0.010), {}) }
+    }
+  }
+  T.kiste(K, st, -b, 0.09, -1.02, b, 0.115, 1.02, {})
+  for x in [0.40] { T.kiste(K, st, x - 0.05, 0.0, -1.00, x + 0.05, 0.10, 1.00, {s: true, f: 0.008, bis: 2}) }
+  // Randprofil, Rippen, Zapfen, Haken
+  T.rohr(K, st, [[b, 1.36, 1.78], [-b, 1.36, 1.78], [-b, 1.36, -1.78], [b, 1.36, -1.78]], 0.034, {zu: true, bis: 2, wichtig: 2.0})
+  for z in [-0.98, 0.0, 0.98] { T.platte(K, st, [[z - 0.035, 0.12], [z - 0.035, 1.34], [z + 0.035, 1.34], [z + 0.035, 0.12]], b, b + 0.050, {s: true, f: 0.006, bis: 2}) }
+  for z in [-1.30, 1.30] { T.drehung(K, "ziv_rohstahl", [[0.0, -0.02], [0.034, -0.02], [0.034, 0.10], [0.050, 0.10], [0.050, 0.125], [0.0, 0.125]], "x", [b, 1.14, z], {s: true, bis: 1}); T.kiste(K, st, b, 1.04, z - 0.10, b + 0.014, 1.24, z + 0.10, {s: true, bis: 1, f: 0.004}) }
+  for z in [-1.79, 1.79] { let v = z > 0 ? 1.0 : -1.0; T.warnstreifen(K, -0.80, -0.44, 1.14, 1.30, z, {vorn: v > 0}); T.warnstreifen(K, 0.44, 0.80, 1.14, 1.30, z, {vorn: v > 0}) }
+  // ---- der Schutt: ein Hügel, darauf Brocken
+  let n = [[14, 9], [8, 5], [5, 3], [3, 2], [2, 2]][K.nr]
+  let hoch = fn(x, z) { let e = 1.0 - math.pow(math.abs(x) / 0.86, 3.0); let f = 1.0 - math.pow(math.abs(z) / 1.78, 4.0); return 1.10 + 0.42 * e * f + 0.09 * math.sin(3.7 * x + 5.1 * z) * e * f + 0.05 * math.sin(9.0 * z - 6.0 * x) * e * f }
+  T.zu(K, "ziv_ladung", T.gitter(fn(x, z) { return [x, hoch(x, z), z] }, T.stellen(-0.845, 0.845, n[1]), T.stellen(-1.765, 1.765, n[0]), [0, 0, 0], 40))
+  if K.nr < 3 {
+    let zahl = [64, 26, 9][K.nr]
+    let l = {ziv_rotbraun: [], ziv_lack_grau_alt: [], ziv_beige: []}
+    for i in 0..zahl {
+      let x = (zufall(i, 1) * 2 - 1) * 0.70
+      let z = (zufall(i, 2) * 2 - 1) * 1.60
+      let g = 0.6 + 0.9 * zufall(i, 3)
+      let m = i % 3 == 2 ? geom.box(0.22 * g, 0.09 * g, 0.26 * g) : geom.box(0.24, 0.071, 0.115)
+      if i % 3 != 2 && zufall(i, 4) > 0.5 { m = geom.box(0.13, 0.071, 0.115) }
+      m = m.move(0, -0.035, 0).rotate_x(50.0 * (zufall(i, 5) - 0.5)).rotate_z(50.0 * (zufall(i, 6) - 0.5)).rotate_y(360.0 * zufall(i, 7)).move(x, hoch(x, z) + 0.02, z)
+      l[i % 3 == 2 ? "ziv_lack_grau_alt" : (i % 5 == 1 ? "ziv_beige" : "ziv_rotbraun")].push(m)
+    }
+    for k in l.keys() { if len(l[k]) > 0 { T.zu(K, k, geom.merge(l[k])) } }
+    // Bretter, eine Rohrleitung, Säcke
+    for q in [[-0.2, 1.62, -1.2, 0.5, 1.50, 0.7], [0.1, 1.50, -1.0, 0.75, 1.62, 0.2], [-0.62, 1.36, 0.2, -0.1, 1.66, 1.62]] { T.balken(K, "ziv_holz", [q[0], q[1], q[2]], [q[3], q[4], q[5]], 0.12, 0.026, {bis: 1}) }
+    T.rohr(K, "ziv_blech", [[-0.55, 1.46, -1.50], [-0.30, 1.72, -0.90], [-0.36, 1.70, -0.55]], 0.030, {rund: 0.1, bis: 1})
+    let sack = fn(z, b2, h) { return [[-b2, 0.02, z], [0.0, 0.0, z], [b2, 0.02, z], [b2 * 0.9, h, z], [0.0, h * 1.15, z], [-b2 * 0.9, h, z]] }
+    let keep = K.lage
+    for q in [[0.42, -0.95, 24.0], [-0.30, 0.80, -40.0]] { K["lage"] = fn(m) { return m.rotate_y(q[2]).move(q[0], hoch(q[0], q[1]) - 0.03, q[1]) }; T.koerper(K, "ziv_lack_weiss_alt", [sack(-0.32, 0.10, 0.05), sack(-0.26, 0.19, 0.12), sack(0.0, 0.21, 0.15), sack(0.24, 0.19, 0.13), sack(0.31, 0.11, 0.05)], {glatt: 60, bis: 1}) }
+    K["lage"] = keep
+  }
+}
+let M = {
+  antrieb: "keiner", achsen: [0.9, -0.9], rad: 0.1, spuren: [0.7, 0.7], reifen: 0.1, lenken: [0.0, 0.0], einschlag: 0, angetrieben: [0, 0], dach: 1.6, kmh: 0,
+  gelenke: [], insassen: [], auge: [0, 2.0, 0], ausstieg: [], lichter: {}, wanne: [[0.0, 0.6, 0.0], [0.86, 0.5, 1.30]], haus: [[0.0, 1.25, 0.0], [0.86, 0.15, 1.78]],
+  koerper: [[-0.86, 0.86, [[-1.02, 0.10], [-1.78, 1.10], [-1.78, 1.36], [1.78, 1.36], [1.78, 1.10], [1.02, 0.10]], ["Stirn", "Stirn", "offen", "Stirn", "Stirn", "Boden"], [4, 4, 0.1, 4, 4, 5], 4, "Wand"]], module: [],
+}
+G.bauen({L: 1.82, B: 0.96, H: 1.70, felge: 0.0, gross: 1.8, teile: teile, masse: M}, "Absetzmulde")

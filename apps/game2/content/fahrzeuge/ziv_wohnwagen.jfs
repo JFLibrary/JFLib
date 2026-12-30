@@ -1,61 +1,93 @@
-// (Landstrich) Ein Wohnwagen: ein leichter Kasten mit runden Kanten, Fenstern, Tür und Deichsel.
-let mat = import("ziv_material.jfs")
-let bau = import("ziv_bau.jfs")
-mat.all()
-
-let W = {L: 2.60, B: 1.12, hoch: 2.58}
-W["eigen"] = fn(add, nr) {
-  let sp = bau.spiegeln
-  let n = [22, 12, 8][nr]
-  // der Umriss von der Seite: [z, y]; vorn schräg, die Ecken rund
-  let u = [[-2.52, 0.42], [-2.56, 0.90], [-2.50, 2.20], [-2.38, 2.46], [-2.15, 2.56], [1.30, 2.56], [1.60, 2.48], [1.80, 2.26], [1.98, 1.50], [2.02, 0.90], [1.94, 0.42]]
-  if nr == 2 { u = [u[0], u[2], u[4], u[5], u[7], u[10]] }
-  let B = 1.12
-  let k = 0.05
-  let P = [[vec(-B, q[1], q[0]) for q in u], [vec(B, q[1], q[0]) for q in u]]
-  if nr == 0 {
-    // (die Längskanten gefast)
-    let innen = [[q[0] * 0.988, q[1] < 0.5 ? q[1] : 1.5 + (q[1] - 1.5) * 0.97] for q in u]
-    P = [[vec(-B, q[1], q[0]) for q in innen], [vec(-B + k, q[1], q[0]) for q in u], [vec(B - k, q[1], q[0]) for q in u], [vec(B, q[1], q[0]) for q in innen]]
+// (Landstrich) Ein Wohnwagen: gewölbter Kasten aus Glattblech auf einer Achse, große Fenster, Tür rechts, Deichsel mit Gaskasten, Stützrad, Eckstützen, Markise.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+let W = {rad: 0.33, radb: 0.20, felge: 0.62, felgen: "stahl"}
+let teile = fn(K) {
+  let x = 1.10
+  let w = "ziv_lack_weiss"
+  T.raeder(K, W, [["h", -0.55, 0.98]])
+  T.stab(K, "ziv_dunkel", [-0.90, 0.33, -0.55], [0.90, 0.33, -0.55], 0.040, {bis: 1})
+  let rund = K.nr == 0 ? 6 : (K.nr < 3 ? 3 : 1)
+  let bo = fn(z, y, r, a, c) { return [[z + r * math.cos_deg(q), y + r * math.sin_deg(q)] for q in T.stellen(a, c, rund)] }
+  // (unten der Radausschnitt; weit weg ohne)
+  let lauf = K.nr < 3 ? [[-0.55 + 0.41 * math.cos_deg(q), 0.33 + 0.41 * math.sin_deg(q)] for q in T.stellen(161.5, 18.5, K.nr == 0 ? 10 : 4)] : []
+  let u = [[1.62, 0.46], [1.80, 1.02]] + bo(1.44, 2.06, 0.46, 8.0, 90.0) + bo(-2.18, 2.08, 0.44, 90.0, 172.0) + [[-2.68, 1.10], [-2.56, 0.46]] + lauf
+  T.wangen(K, w, [0.0, x - 0.10, x - 0.03, x], fn(a) {
+    let e = a > x - 0.01 ? 0.09 : (a > x - 0.05 ? 0.028 : 0.0)
+    let m = [-0.44, 1.5]
+    return [[p[0] + (m[0] - p[0]) * e / 2.2, p[1] + (m[1] - p[1]) * e / 1.0] for p in u]
+  }, {glatt: 45, wichtig: 2.0})
+  // Radlauf, Schürze, Kederschienen, Zierstreifen
+  let b = fn(r, a, c) { return [[-0.55 + r * math.cos_deg(q), 0.33 + r * math.sin_deg(q)] for q in T.stellen(a, c, K.nr == 0 ? 10 : 4)] }
+  T.platte(K, "ziv_dunkel", b(0.44, 16.0, 164.0), 0.70, 0.80, {s: true, bis: 2, glatt: 50})
+  T.platte(K, "ziv_lack_grau", b(0.47, 14.0, 166.0) + b(0.41, 166.0, 14.0), x - 0.05, x + 0.020, {s: true, bis: 1, glatt: 50})
+  for q in [[-2.52, -1.04], [-0.06, 1.58]] { T.kiste(K, "ziv_blech", x - 0.04, 0.36, q[0], x + 0.004, 0.50, q[1], {s: true, bis: 2, f: 0.008}) }
+  for y in [1.00, 1.075] { T.kiste(K, y > 1.05 ? "ziv_streifen" : "ziv_lack_grau", x - 0.02, y, -2.64, x + 0.0025, y + (y > 1.05 ? 0.045 : 0.055), 1.78, {s: true, bis: 2, wichtig: 1.6}) }
+  if K.nr == 0 { for y in [0.62, 0.70, 0.78, 0.86, 0.94] { for q in T.stuecke(-2.58, 1.66, y < 0.80 ? [[-1.02, -0.08]] : []) { T.kiste(K, "ziv_blech", x - 0.004, y, q[0], x + 0.004, y + 0.010, q[1], {s: true}) } }; T.rohr(K, "ziv_blech", [[x - 0.045, p[1], p[0]] for p in bo(-2.18, 2.08, 0.445, 172.0, 90.0) + bo(1.44, 2.06, 0.465, 90.0, 8.0)], 0.012, {s: true}) }
+  // ---- Fenster: seitlich, vorn drei, hinten eins
+  let fe = fn(sx, z0, z1, y0, y1) {
+    let v = sx > 0 ? 1.0 : -1.0
+    T.kiste(K, "ziv_schwarz", sx - 0.03 * v, y0, z0, sx + 0.014 * v, y1, z1, {f: 0.012, bis: 1})
+    T.kiste(K, "ziv_scheibe", sx - 0.03 * v, y0 + 0.032, z0 + 0.032, sx + 0.022 * v, y1 - 0.032, z1 - 0.032, {f: 0.008, bis: 2, wichtig: 1.4})
+    if K.nr == 0 { for q in [0.28, 0.72] { T.kiste(K, "ziv_schwarz", sx + 0.018 * v, y0 + 0.028, z0 + (z1 - z0) * q - 0.04, sx + 0.032 * v, y0 + 0.052, z0 + (z1 - z0) * q + 0.04, {f: 0.003}) } }
   }
-  add(bau.blatt(P, [0, 1.4, 0]), "ziv_weiss", "karosse huelle")
-  let rand = P[0]
-  for s in [1, -1] {
-    let seite = geom.region([[[p.z, p.y] for p in rand]], 0.004).rotate_y(-90)
-    add(s > 0 ? seite.mirror("x").move(B, 0, 0) : seite.move(-B, 0, 0), "ziv_weiss", "karosse seite")
+  fe(x, -2.30, -1.44, 1.32, 1.88)
+  fe(x, -0.90, 0.06, 1.32, 1.88)
+  fe(x, 0.66, 1.46, 1.32, 1.88)
+  fe(-x, -2.30, -1.44, 1.32, 1.88)
+  fe(-x, 0.72, 1.46, 1.32, 1.88)
+  let quer = fn(z, ne, xa, xb, y0, y1, mat, t) { T.zu(K, mat, (K.nr == 0 ? geom.box(xb - xa, y1 - y0, 0.03).bevel(0.010, 1) : geom.box(xb - xa, y1 - y0, 0.03)).move(0, -(y1 - y0) / 2.0, 0).rotate_x(ne).move((xa + xb) / 2.0, (y0 + y1) / 2.0, z + t), {}) }
+  if K.nr < 3 {
+    for q in [[-0.96, -0.52], [-0.46, 0.46], [0.52, 0.96]] { quer(1.848, 5.0, q[0], q[1], 1.26, 1.86, K.nr < 2 ? "ziv_schwarz" : "ziv_scheibe", 0.004); if K.nr < 2 { quer(1.848, 5.0, q[0] + 0.032, q[1] - 0.032, 1.292, 1.828, "ziv_scheibe", 0.011) } }
+    quer(-2.655, 3.5, -0.62, 0.62, 1.34, 1.90, K.nr < 2 ? "ziv_schwarz" : "ziv_scheibe", -0.004)
+    if K.nr < 2 { quer(-2.655, 3.5, -0.588, 0.588, 1.372, 1.868, "ziv_scheibe", -0.011) }
   }
-  // ein Streifen, Fenster, die Tür rechts
-  add(sp(geom.box(0.012, 0.16, 3.90).move(B, 1.02, -0.30)), "ziv_lack", "karosse streifen")
-  let glas = "ziv_scheibe"
-  let fe = fn(h, l, z, y) { return nr == 0 ? geom.box(0.024, h, l).bevel(0.010, 1).move(B + 0.004, y, z) : geom.box(0.024, h, l).move(B + 0.004, y, z) }
-  add(geom.merge(fe(0.62, 1.10, 0.75, 1.34), fe(0.62, 0.86, -1.35, 1.34)), glas, "scheibe l")
-  add(geom.merge(fe(0.62, 0.90, -1.45, 1.34), fe(0.44, 0.34, 0.62, 1.60)).mirror("x"), glas, "scheibe r")
-  add(geom.box(1.60, 0.62, 0.024).rotate_x(-12.5).move(0, 1.42, 2.000), glas, "scheibe v")
-  add(geom.box(1.50, 0.56, 0.024).rotate_x(2.6).move(0, 1.46, -2.545), glas, "scheibe h")
-  // der Boden, das Fahrgestell, die Deichsel mit dem Kasten, das Stützrad
-  add(geom.merge(geom.box(2.10, 0.06, 4.40).move(0, 0.39, -0.30), sp(geom.sweep([[-0.03, -0.05], [0.03, -0.05], [0.03, 0.05], [-0.03, 0.05]], [[0.62, 0.38, 1.70], [0.05, 0.42, 2.52]])), geom.box(0.10, 0.10, 0.16).move(0, 0.40, 2.52)), "ziv_dunkel", "karosse rahmen")
-  add(nr == 0 ? geom.box(1.10, 0.40, 0.44).bevel(0.05, 2).move(0, 0.48, 2.18) : geom.box(1.10, 0.40, 0.44).move(0, 0.48, 2.18), "ziv_blech", "karosse kasten")
-  for s in [["l", 1], ["r", -1]] {
-    let g = bau.um_x([[0.0, -0.09], [0.22, -0.09], [0.29, -0.095], [0.33, -0.06], [0.33, 0.06], [0.29, 0.095], [0.22, 0.08]], n, 40)
-    let f = bau.um_x([[0.0, 0.05], [0.06, 0.05], [0.10, 0.02], [0.19, 0.03], [0.22, 0.085]], n, 40)
-    let hin = fn(m) { return (s[1] > 0 ? m : m.mirror("x")).move(s[1] * 0.99, 0.33, -0.20) }
-    add(hin(g), "ziv_gummi", "rad h${s[0]}")
-    add(hin(f), "ziv_felge", "rad h${s[0]}")
+  // die Tür rechts, Vorzeltleuchte, Markise, Klappen
+  if K.nr < 2 {
+    N.versetzt(K, fn(m) { return m.mirror("x") }, fn() {
+      for z in [-0.08, 0.56] { T.kiste(K, "ziv_fuge", x - 0.03, 0.54, z - 0.006, x + 0.0035, 2.22, z + 0.006, {bis: 0}) }
+      for y in [0.54, 2.22] { T.kiste(K, "ziv_fuge", x - 0.03, y - 0.006, -0.08, x + 0.0035, y + 0.006, 0.56, {bis: 0}) }
+      T.kiste(K, "ziv_schwarz", x - 0.03, 1.50, 0.02, x + 0.010, 2.08, 0.46, {f: 0.01, bis: 1})
+      T.kiste(K, "ziv_scheibe", x - 0.03, 1.53, 0.05, x + 0.016, 2.05, 0.43, {bis: 1})
+      T.kiste(K, "ziv_schwarz", x - 0.004, 1.16, 0.45, x + 0.026, 1.28, 0.53, {f: 0.008, bis: 0})
+      T.kiste(K, "ziv_blech", x - 0.30, 0.30, -0.02, x + 0.02, 0.32, 0.50, {bis: 0})
+      T.kiste(K, "ziv_klarglas", x - 0.01, 2.06, 0.60, x + 0.03, 2.16, 0.78, {f: 0.01, bis: 0})
+      T.kiste(K, "ziv_lack_grau", x - 0.01, 2.24, -2.0, x + 0.09, 2.36, 0.90, {f: 0.03, bis: 1})
+    })
+    for f in [[0.60, 0.92, 0.94, 1.40], [0.66, 0.92, -2.20, -1.90], [1.40, 1.76, 0.22, 0.50]] { T.kiste(K, "ziv_fuge", x - 0.03, f[0], f[2], x + 0.0035, f[1], f[3], {bis: 0}); T.kiste(K, w, x - 0.03, f[0] + 0.008, f[2] + 0.008, x + 0.007, f[1] - 0.008, f[3] - 0.008, {bis: 0}) }
   }
-  let m = nr == 0 ? 8 : 4
-  add(sp(bau.blatt([[vec(1.00, 0.36 + 0.40 * math.sin_deg(180.0 * i / m), -0.20 + 0.42 * math.cos_deg(180.0 * i / m)), vec(1.135, 0.36 + 0.40 * math.sin_deg(180.0 * i / m), -0.20 + 0.42 * math.cos_deg(180.0 * i / m)), vec(1.135, 0.40 + 0.46 * math.sin_deg(180.0 * i / m), -0.20 + 0.48 * math.cos_deg(180.0 * i / m))] for i in 0..m + 1], [1.0, 0.36, -0.20])), "ziv_schwarz", "karosse radlauf")
-  add(sp(geom.box(0.14, 0.34, 0.03).move(0.96, 0.72, -2.565)), "ziv_rot", "karosse licht h")
-  if nr > 0 { return nil }
-  let l = [geom.box(0.012, 1.86, 0.010).move(-B - 0.002, 0.46, z) for z in [0.28, 0.96]] + [geom.box(0.012, 0.010, 0.68).move(-B - 0.002, y, 0.62) for y in [0.46, 2.32]]
-  add(geom.merge(l), "ziv_fuge", "karosse tuer")
-  add(geom.box(0.03, 0.04, 0.12).move(-B - 0.015, 1.28, 0.86), "ziv_schwarz", "karosse griff")
-  add(geom.box(0.30, 0.04, 0.44).move(-B - 0.10, 0.26, 0.62), "ziv_schwarz", "karosse stufe")
-  add(sp(geom.merge([geom.box(0.010, 0.010, 4.30).move(B + 0.001, y, -0.28) for y in [0.66, 0.80, 1.26, 2.12]])), "ziv_blech", "karosse sicken")
-  add(geom.merge(geom.cylinder(0.022, 0.50, 8).move(0.16, 0.14, 2.42), bau.um_x([[0.0, -0.03], [0.09, -0.03], [0.09, 0.03], [0.0, 0.03]], 12, 30).move(0.16, 0.09, 2.42)), "ziv_stahl", "karosse stuetzrad")
-  add(geom.merge(geom.box(0.44, 0.10, 0.44).bevel(0.03, 1).move(0, 2.55, -0.60), geom.box(0.36, 0.08, 0.36).bevel(0.02, 1).move(0.30, 2.55, 0.80)), "ziv_himmel", "karosse dachluken")
-  add(geom.box(0.52, 0.11, 0.012).move(0, 0.56, -2.555), "ziv_schild", "karosse schild")
-  add(sp(geom.box(0.10, 0.07, 0.034).move(0.96, 0.84, -2.567)), "ziv_orange", "karosse licht h")
-  add(geom.merge([geom.box(0.05, 0.36, 0.05).move(x, 0.04, z) for x in [-0.92, 0.92] for z in [-2.35, 1.55]]), "ziv_stahl", "karosse stuetzen")
-  return nil
+  // ---- die Deichsel mit Gaskasten, Kupplung, Stützrad, Rangiergriffen
+  T.balken(K, "ziv_blech", [0.66, 0.42, 1.10], [0.05, 0.42, 2.92], 0.05, 0.09, {s: true, bis: 3, wichtig: 1.8})
+  T.wangen(K, w, [0.0, 0.62, 0.72], fn(a) { let e = a > 0.65 ? 0.05 : 0.0; return [[1.62, 0.50], [1.74, 1.02 - e], [2.14 - e, 0.94 - e], [2.24 - e, 0.80], [2.22 - e, 0.50]] }, {glatt: 40, wichtig: 1.4})
+  if K.nr == 0 { T.kiste(K, "ziv_schwarz", -0.05, 0.70, 2.222, 0.05, 0.74, 2.246, {f: 0.006}) }
+  T.kiste(K, "ziv_dunkel", -0.07, 0.38, 2.72, 0.07, 0.48, 2.98, {f: 0.015, bis: 1})
+  T.drehung(K, "ziv_schwarz", [[0.0, -0.05], [0.048, -0.05], [0.055, 0.0], [0.045, 0.05], [0.0, 0.06]], "y", [0, 0.44, 3.02], {bis: 1})
+  T.balken(K, "ziv_schwarz", [0.0, 0.50, 2.94], [0.0, 0.62, 2.62], 0.035, 0.030, {bis: 0})
+  T.balken(K, "ziv_blech", [0.07, 0.50, 2.58], [0.08, 0.78, 2.34], 0.030, 0.030, {bis: 0})
+  T.stab(K, "ziv_blech", [-0.14, 0.74, 2.62], [-0.14, 0.14, 2.62], 0.024, {bis: 1})
+  T.drehung(K, "ziv_gummi", [[0.0, -0.035], [0.09, -0.035], [0.10, 0.0], [0.09, 0.035], [0.0, 0.035]], "x", [-0.14, 0.10, 2.62], {bis: 1})
+  if K.nr == 0 { T.stab(K, "ziv_schwarz", [-0.14, 0.76, 2.62], [-0.05, 0.78, 2.62], 0.010); T.rohr(K, "ziv_schwarz", [[0.05, 0.50, 2.30], [0.10, 0.36, 2.60], [0.04, 0.50, 2.96]], 0.008, {rund: 0.1}) }
+  // Rahmen, Eckstützen
+  T.balken(K, "ziv_blech", [0.68, 0.42, 1.14], [0.68, 0.42, -2.40], 0.05, 0.10, {s: true, bis: 1})
+  for z in [1.36, -2.30] { T.balken(K, "ziv_blech", [0.84, 0.44, z], [0.96, 0.02, z + 0.02], 0.035, 0.045, {s: true, bis: 1}); T.kiste(K, "ziv_blech", 0.88, 0.0, z - 0.06, 1.04, 0.02, z + 0.08, {s: true, bis: 0}) }
+  for s in [1.0, -1.0] { for z in [1.62, -2.58] { T.rohr(K, "ziv_schwarz", [[s * 0.98, 0.76, z + (z > 0 ? 0.12 : -0.06)], [s * 0.98, 0.76, z + (z > 0 ? 0.20 : -0.14)], [s * 0.72, 0.76, z + (z > 0 ? 0.20 : -0.14)], [s * 0.72, 0.76, z + (z > 0 ? 0.12 : -0.06)]], 0.012, {rund: 0.03, bis: 0}) } }
+  // ---- hinten: Leuchtenträger; Dachhauben, Antenne
+  T.kiste(K, "ziv_lack_grau", -1.02, 0.50, -2.70, 1.02, 0.86, -2.54, {f: 0.03, bis: 2})
+  T.heckleuchten(K, 0.98, 0.68, -2.712, 0.36, 0.11)
+  T.kennzeichen(K, 0.0, 0.66, -2.708)
+  for q in [[-0.05, -0.90, 0.36], [0.30, 0.70, 0.22], [-0.30, -1.95, 0.22]] {
+    let r = fn(e, y) { return [[q[0] - q[2] + e, y, q[1] - q[2] + e], [q[0] + q[2] - e, y, q[1] - q[2] + e], [q[0] + q[2] - e, y, q[1] + q[2] - e], [q[0] - q[2] + e, y, q[1] + q[2] - e]] }
+    T.koerper(K, "ziv_blech", [r(0.0, 2.49), r(0.02, 2.56)], {glatt: 20, bis: 1})
+    T.koerper(K, "ziv_scheibe", [r(0.04, 2.55), r(0.05, 2.585), r(0.12, 2.61)], {glatt: 40, bis: 2})
+  }
+  T.stab(K, "ziv_blech", [0.60, 2.50, -1.20], [0.60, 2.94, -1.20], 0.012, {bis: 0})
 }
-bau.bauen(W, "Wohnwagen")
+let M = {
+  antrieb: "keiner", achsen: [-0.55, -0.55], rad: 0.33, spuren: [0.98, 0.98], reifen: 0.20, lenken: [0.0, 0.0], einschlag: 0, angetrieben: [0, 0], dach: 2.55, kmh: 80,
+  gelenke: [], insassen: [], auge: [0, 1.6, 0], ausstieg: [],
+  lichter: {schluss: [[0.93, 0.68, -2.74]], blink: [[0.83, 0.68, -2.74]], brems: [[0.74, 0.68, -2.74]], rueckfahr: [[0.65, 0.68, -2.74]]},
+  wanne: [[0.0, 0.90, -0.44], [1.10, 0.44, 2.20]], haus: [[0.0, 1.92, -0.40], [1.10, 0.58, 2.10]],
+  koerper: [[-1.10, 1.10, [[-2.56, 0.46], [-2.64, 1.90], [-2.18, 2.52], [1.44, 2.52], [1.86, 1.90], [1.62, 0.46]], ["Heck", "Dach", "Dach", "Dach", "Bug", "Boden"], [1, 1, 1, 1, 1, 2], 1, "Wand"]], module: [],
+}
+G.bauen({L: 2.86, B: 1.12, H: 2.62, felge: 0.18, gross: 2.8, teile: teile, masse: M}, "Wohnwagen")

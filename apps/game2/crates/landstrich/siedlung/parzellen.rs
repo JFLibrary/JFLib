@@ -179,8 +179,9 @@ impl Baufeld {
                 if tief > 0.0 {
                     let o = &self.seiten[anders];
                     let kante = if hinten { (o.p[0], o.p[1]) } else { (o.p[o.p.len() - 2], o.p[o.p.len() - 1]) };
-                    let mut t = 0.0;
-                    while t < s.lang {
+                    // (round an open corner no farther than that one's side wall comes along here)
+                    let mut t = if skalar(eigen, fremd) > 0.1 { tief * kreuz(eigen, fremd).abs() + 0.05 } else { 0.0 };
+                    while t < s.lang && skalar(eigen, fremd) <= 0.1 {
                         let p = an_stelle(&s.p, if hinten { s.lang - t } else { t }).0;
                         let ab = kreuz(einheit(minus(kante.1, kante.0)), minus(p, kante.0)).abs();
                         if ab >= tief - 0.05 {

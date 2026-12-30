@@ -1,0 +1,6 @@
+#!args --check --teil landrad
+#!timeout 1200
+#!independent
+# game2 --check, the part "landrad" (main.rs TEILE), in the console -- the region made from a seed on wheels and on foot: into its houses and halls, every kind of car and lorry.
+# What needs the baked training area (game2-munster beside the program) says SKIP without it.
+# Groups: landstrich (its pieces betreten einsteigen wagenstrasse wagenacker wagensteil wagenwasser wagenhalle kachel)

@@ -1,0 +1,193 @@
+// (Landstrich) Die Haut eines zivilen Wagens als echte Bleche: eine Fläche P(u, v) wird von einem Raster in Felder geteilt, Felder mit demselben Namen
+// sind ein Blech.  Wo zwei verschiedene aneinanderstoßen, bleibt eine Fuge: jedes Blech endet kurz davor, bricht seine Kante und biegt nach innen um.
+// So bekommt jede Tür, jede Klappe, jedes Loch für Lampe und Grill seinen Rand, ohne dass jemand ihn zeichnet.
+//
+//   raster(P, us, zeilen, wer, innen)    us: Spalten; zeilen(u): die Höhen v jeder Reihe an dieser Spalte; wer(i, k, u, v): der Name eines Felds (nil: keins)
+//                                  innen: ein Punkt im Wagen -> {P, N, U, V, T, n, m}
+//   platte(R, name, o)             das Blech dieses Namens, eine Vorderseite.  o: luft (halbe Fuge), fase (gebrochene Kante), kehle (so tief biegt der Rand um),
+//                                  tief (so weit liegt das ganze Blech unter der Fläche), stumpf: fn(name) wo keine Fuge ist, glatt (Grad), ein (die Kehle läuft
+//                                  so weit nach innen, unter das Blech), rand: false ohne Umbiegung
+//   ring(R, name, l, o)            ein Band um ein Loch herum (Dichtung, Lampentopf): l = [[Abstand vom Rand ins Feld, Tiefe], ...]
+//   netz(P, us, vs)                ein Blatt ohne Rand
+let F0 = {luft: 0.0022, fase: 0.0022, kehle: 0.014, tief: 0.0, glatt: 36.0}
+
+/// die Normale von P bei (u, v), weg von `innen`
+fn normale(P, u, v, innen, hu = 0.003, hv = 0.003) {
+  let n = (vec(P(u + hu, v)) - vec(P(u - hu, v))).cross(vec(P(u, v + hv)) - vec(P(u, v - hv)))
+  let l = n.length()
+  let r = vec(P(u, v)) - vec(innen)
+  if l < 0.000000000001 { return r.normalized() }
+  n = n / l
+  return n.dot(r) < 0 ? -n : n
+}
+
+fn raster(P, us, zeilen, wer, innen, o = {}) {
+  let V = [zeilen(u) for u in us]
+  let n = len(us) - 1
+  let m = len(V[0]) - 1
+  let T = [[wer(i, k, (us[i] + us[i + 1]) / 2.0, (V[i][k] + V[i + 1][k] + V[i][k + 1] + V[i + 1][k + 1]) / 4.0) for k in 0..m] for i in 0..n]
+  let hu = o.get("hu", 0.003)
+  let hv = o.get("hv", 0.003)
+  return {P: P, U: us, V: V, T: T, n: n, m: m, innen: innen, hu: hu, hv: hv, N: fn(u, v) { return normale(P, u, v, innen, hu, hv) }}
+}
+
+/// die Namen eines Rasters
+fn namen(R) {
+  let l = []
+  let da = {}
+  for i in 0..R.n { for k in 0..R.m { let t = R.T[i][k]; if t != nil && da.get(t, 0) == 0 { da[t] = 1; l.push(t) } } }
+  return l
+}
+
+/// der Rand der Felder eines Namens: je Ecke, wohin es ins Feld geht, und die Ketten von Ecken (das Feld links)
+fn _rand(R, t, stumpf) {
+  let w = R.m + 1
+  let du = {}
+  let dv = {}
+  let folgt = {}
+  let kommt = {}
+  let da = fn(i, k) { return i >= 0 && k >= 0 && i < R.n && k < R.m ? R.T[i][k] : "rand ${i < 0 ? "v" : (i >= R.n ? "h" : (k < 0 ? "u" : "o"))}" }
+  let kante = fn(a, b, u, v) {
+    for q in [a, b] { if u != 0 { du[str(q)] = u }; if v != 0 { dv[str(q)] = v } }
+    folgt[str(a)] = b
+    kommt[str(b)] = a
+  }
+  let i0 = R.n
+  let i1 = 0
+  let k0 = R.m
+  let k1 = 0
+  for i in 0..R.n {
+    for k in 0..R.m {
+      if R.T[i][k] != t { continue }
+      i0 = math.min(i0, i)
+      i1 = math.max(i1, i + 1)
+      k0 = math.min(k0, k)
+      k1 = math.max(k1, k + 1)
+      let a = i * w + k
+      let fuge = fn(x) { return x != t && !stumpf(x == nil ? "" : x) }
+      if fuge(da(i, k - 1)) { kante(a, a + w, 0, 1) }
+      if fuge(da(i + 1, k)) { kante(a + w, a + w + 1, -1, 0) }
+      if fuge(da(i, k + 1)) { kante(a + w + 1, a + 1, 0, -1) }
+      if fuge(da(i - 1, k)) { kante(a + 1, a, 1, 0) }
+    }
+  }
+  // ---- die Ketten
+  let ketten = []
+  let weg = {}
+  let laufen = fn(a) {
+    let l = [a]
+    weg[str(a)] = 1
+    let q = folgt.get(str(a), nil)
+    while q != nil && weg.get(str(q), 0) == 0 { l.push(q); weg[str(q)] = 1; q = folgt.get(str(q), nil) }
+    ketten.push({l: l, zu: q != nil && q == a})
+  }
+  for a in folgt.keys() { if kommt.get(a, nil) == nil { laufen(int(a)) } }
+  for a in folgt.keys() { if weg.get(a, 0) == 0 { laufen(int(a)) } }
+  return {du: du, dv: dv, ketten: ketten, box: [i0, i1, k0, k1], w: w}
+}
+
+/// der Punkt einer Ecke, so weit vom Rand ins Feld gerückt, so tief unter der Fläche
+fn _punkt(R, B, q, ab, tief) {
+  let i = int(q / B.w)
+  let k = q - i * B.w
+  let u = R.U[i]
+  let v = R.V[i][k]
+  if ab != 0 {
+    let a = B.du.get(str(q), 0)
+    let b = B.dv.get(str(q), 0)
+    if a != 0 { u = u + a * ab * 2.0 * R.hu / math.max((vec(R.P(u + R.hu, v)) - vec(R.P(u - R.hu, v))).length(), 0.000001) }
+    if b != 0 { v = v + b * ab * 2.0 * R.hv / math.max((vec(R.P(u, v + R.hv)) - vec(R.P(u, v - R.hv))).length(), 0.000001) }
+  }
+  let p = vec(R.P(u, v))
+  if tief != 0 { p = p - R.N(u, v) * tief }
+  // (in der Mitte des Wagens genau in der Mitte: dort stößt das Spiegelbild an)
+  return math.abs(p.x) < 0.0004 ? vec(0.0, p.y, p.z) : p
+}
+
+/// das Band entlang der Ketten durch Ringe [[Abstand, Tiefe], ...]; seine Vorderseite zeigt vom Feld weg (herum: ins Feld)
+fn _band(R, B, ringe, herum) {
+  let l = []
+  for c in B.ketten {
+    if len(c.l) < 2 { continue }
+    let r = [[_punkt(R, B, q, g[0], g[1]) for q in c.l] for g in ringe]
+    if c.zu { r = [z + [z[0]] for z in r] }
+    let m = cage.loft(r, false).weld(0.00005).mesh(0)
+    // (rechts von der Richtung ist außen)
+    let j = int(len(r[0]) / 2)
+    let e = len(r) - 1
+    let a = (r[e - 1][j - 1] + r[e - 1][j] + r[e][j - 1] + r[e][j]) / 4.0
+    let i = int(c.l[j - 1] / B.w)
+    let n = (r[e][j] - r[e][j - 1]).cross(R.N(R.U[i], R.V[i][c.l[j - 1] - i * B.w]))
+    let g = m.closest([[a.x, a.y, a.z]])[0].normal.dot(n) * (R.links ? -1.0 : 1.0)
+    l.push((g < 0) != herum ? m.flip() : m)
+  }
+  return l
+}
+
+/// geht (u, v, außen) links herum?  (eine Haube von hinten nach vorn)
+fn _links(R) {
+  let i = int(R.n / 2)
+  let k = int(R.m / 2)
+  let u = (R.U[i] + R.U[i + 1]) / 2.0
+  let v = (R.V[i][k] + R.V[i][k + 1]) / 2.0
+  return (vec(R.P(u + R.hu, v)) - vec(R.P(u - R.hu, v))).cross(vec(R.P(u, v + R.hv)) - vec(R.P(u, v - R.hv))).dot(R.N(u, v)) < 0
+}
+
+fn blatt(R, B, t, ab, tief) {
+  let b = B.box
+  let P = [[_punkt(R, B, i * B.w + k, ab, tief) for k in b[2]..b[3] + 1] for i in b[0]..b[1] + 1]
+  let c = cage.loft(P, false)
+  let z = b[3] - b[2]
+  let f = []
+  for i in b[0]..b[1] { for k in b[2]..b[3] { if R.T[i][k] == t { f.push((i - b[0]) * z + k - b[2]) } } }
+  let m = c.tag(f, "x").mesh(0, "x")
+  let i = b[0] + int(f[int(len(f) / 2)] / z)
+  let k = b[2] + f[int(len(f) / 2)] % z
+  let u = (R.U[i] + R.U[i + 1]) / 2.0
+  let v = (R.V[i][k] + R.V[i + 1][k + 1]) / 2.0
+  let q = vec(R.P(u, v)) - R.N(u, v) * tief
+  return m.closest([[q.x, q.y, q.z]])[0].normal.dot(R.N(u, v)) < 0 ? m.flip() : m
+}
+
+fn _o(o, n) { return o.get(n, F0[n]) }
+
+fn platte(R, t, o = {}) {
+  if R.get("links", nil) == nil { R["links"] = _links(R) }
+  let st = o.get("stumpf", fn(x) { return false })
+  let B = _rand(R, t, st)
+  let luft = _o(o, "luft")
+  let fase = _o(o, "fase")
+  let tief = _o(o, "tief")
+  let k = _o(o, "kehle")
+  let l = [blatt(R, B, t, luft + fase, tief)]
+  if o.get("rand", true) { l = l + _band(R, B, (fase > 0 ? [[luft + fase, tief]] : []) + [[luft, tief + fase], [luft + o.get("ein", 0.0), tief + k]], false) }
+  return geom.merge(l).weld(0.00005).smooth(_o(o, "glatt"))
+}
+
+fn ring(R, t, l, o = {}) {
+  if R.get("links", nil) == nil { R["links"] = _links(R) }
+  let B = _rand(R, t, o.get("stumpf", fn(x) { return false }))
+  return geom.merge(_band(R, B, l, o.get("herum", true))).weld(0.00005).smooth(_o(o, "glatt"))
+}
+
+/// das Feld selbst noch einmal, so weit vom Rand, so tief: ein Glas, ein Grund
+fn grund(R, t, ab, tief, o = {}) {
+  let B = _rand(R, t, o.get("stumpf", fn(x) { return false }))
+  return blatt(R, B, t, ab, tief).smooth(_o(o, "glatt"))
+}
+
+/// Blätter, die aneinanderstoßen, als eines: ihre Normalen laufen durch
+fn naht(l, glatt = 36.0) { return geom.merge(l).weld(0.00012).smooth(glatt) }
+
+/// ein Blatt samt seinem Spiegelbild, in der Mitte eins
+fn mittig(m, glatt = 36.0) { return geom.merge(m, m.mirror("x")).weld(0.00002).smooth(glatt) }
+
+fn netz(P, us, vs, innen, glatt = 40) {
+  let g = [[vec(P(u, v)) for v in vs] for u in us]
+  let m = cage.loft(g, false).mesh(0).smooth(glatt)
+  let i = int((len(us) - 1) / 2)
+  let k = int((len(vs) - 1) / 2)
+  let a = (g[i][k] + g[i + 1][k] + g[i][k + 1] + g[i + 1][k + 1]) / 4.0
+  let q = m.closest([[a.x, a.y, a.z]])[0]
+  return q.normal.dot(q.point - vec(innen)) < 0 ? m.flip() : m
+}

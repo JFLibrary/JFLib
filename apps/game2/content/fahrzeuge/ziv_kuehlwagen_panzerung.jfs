@@ -1,0 +1,13 @@
+// (Landstrich) Kühlwagen: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -1.2, bis: 1.2, punkte: [[2.08, 0.88], [2.1, 2.79], [3.51, 2.79], [3.86, 1.8], [3.96, 0.98], [3.96, 0.4], [3.58, 0.4]],
+   platten: ["Rückwand", "Dach", "Scheibe", "Front", "Stoßfänger", "Stoßfänger", "Einstieg"], dicke: [2, 1.5, 0.1, 1.5, 3, 3, 2], seite: 1.5, seitenname: "Tür"},
+  {gruppe: "wanne", art: "zy", von: -0.46, bis: 0.46, punkte: [[-3.9, 0.72], [-3.9, 0.98], [3.1, 0.98], [3.1, 0.72]],
+   platten: ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], dicke: [8, 8, 8, 8], seite: 8, seitenname: "Rahmen"},
+  {gruppe: "wanne", art: "zy", von: -1.27, bis: 1.27, punkte: [[-3.94, 1.08], [-3.94, 3.6], [1.86, 3.6], [1.86, 1.08]],
+   platten: ["Hecktür", "Kofferdach", "Kofferwand", "Kofferboden"], dicke: [40, 40, 40, 40], seite: 40, seitenname: "Kofferwand"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.36, 0.44, 2.0], hi: [0.36, 1.05, 3.2]},
+  {name: "tank", gruppe: "wanne", lo: [0.62, 0.44, 0.5], hi: [1.12, 0.88, 1.4]},
+]

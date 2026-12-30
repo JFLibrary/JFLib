@@ -1,5 +1,5 @@
 // t_strassen -- junctions anywhere in the region, many at once: game2 --landstrich-bilder DIR --landstrich SEED --kreuzungen [--je N] [--wurf W]
-// [--art gross,stadt,dorf,land,ufer,bruecke,rampe,ende,ampel,kreisel,bahn,eingang] [--sicht luft,fahrer,mensch]
+// [--art gross,stadt,dorf,land,ufer,bruecke,rampe,ende,ampel,kreisel,bahn,bahnort,steg,stadtsteg,eingang] [--sicht luft,fahrer,mensch]
 //
 // For each kind N junctions by chance (W: other ones), each from 38 m above and from where a driver sits before it.  build/bogen.py puts them together.
 
@@ -31,15 +31,57 @@ pub fn bilder(dir: &str) -> Result<u32, String> {
     let mut rng = landstrich::rng::Rng::new(l.seed ^ wurf << 24 ^ 0x5712);
     let netz = &l.wege;
     // (level crossings are no junctions)
-    if arten.iter().any(|a| a == "bahn") && !l.netz.uebergaenge.is_empty() {
+    let im_ort = |p: (f32, f32)| l.orte.iter().any(|o| matches!(o.art, OrtArt::Grossstadt | OrtArt::Stadt) && (o.x - p.0) * (o.x - p.0) + (o.z - p.1) * (o.z - p.1) < o.radius * o.radius);
+    for (art, orte) in [("bahn", false), ("bahnort", true)] {
+        let gut: Vec<_> = l.netz.uebergaenge.iter().filter(|u| !orte || im_ort(u.ort)).collect();
+        if !arten.iter().any(|a| a == art) || gut.is_empty() {
+            continue;
+        }
         for i in 0..je {
-            let u = &l.netz.uebergaenge[(rng.next_u64() >> 13) as usize % l.netz.uebergaenge.len()];
+            let u = gut[(rng.next_u64() >> 13) as usize % gut.len()];
             let o = Vec3::new(u.ort.0 as f64, u.y as f64, u.ort.1 as f64);
             let d = Vec3::new(u.hin.0 as f64, 0.0, u.hin.1 as f64);
+            let q = Vec3::new(-d.z, 0.0, d.x);
             let auf = |v: Vec3, y: f64| Vec3::new(v.x, g.hoehe(v.x, v.z).max(o.y - 1.0) + y, v.z);
-            out(&format!("  bahn_{i:02}: {:.1},{:.1}\n", o.x, o.z));
-            f.von(&mut st, &format!("bahn_{i:02}_a"), auf(o + d * 24.0, 26.0), o, 62.0)?;
-            f.von(&mut st, &format!("bahn_{i:02}_b"), auf(o - d * 26.0 + Vec3::new(-d.z, 0.0, d.x) * 1.8, 2.6), o + Vec3::new(0.0, 0.8, 0.0), 66.0)?;
+            out(&format!("  {art}_{i:02}: {:.1},{:.1}\n", o.x, o.z));
+            f.von(&mut st, &format!("{art}_{i:02}_a"), auf(o + d * 24.0, 26.0), o, 62.0)?;
+            f.von(&mut st, &format!("{art}_{i:02}_b"), auf(o - d * 26.0 + q * 1.8, 2.6), o + Vec3::new(0.0, 0.8, 0.0), 66.0)?;
+            f.von(&mut st, &format!("{art}_{i:02}_c"), auf(o - d * 7.0 + q * (u.halb as f64 + 2.5), 1.7), o + d * 1.0, 66.0)?;
+        }
+    }
+    // (bridges over water: from above, from the water, from where one comes)
+    for (art, orte) in [("steg", false), ("stadtsteg", true)] {
+        if !arten.iter().any(|a| a == art) {
+            continue;
+        }
+        let mitte = |b: &landstrich::typen::Bruecke| b.an(0.5 * b.lang());
+        let gut: Vec<&landstrich::typen::Bruecke> = l.netz.bruecken.iter().chain(&l.wege.bruecken).filter(|b| { let (p, _, _) = mitte(b); im_ort(p) == orte && l.wasser.fluss(p.0, p.1).is_some_and(|w| w[0] < 0.0 && w[2] > 1.5) }).collect();
+        if gut.is_empty() {
+            continue;
+        }
+        for i in 0..je {
+            let b = gut[(rng.next_u64() >> 13) as usize % gut.len()];
+            let (p, y, hin) = mitte(b);
+            let w = l.wasser.fluss(p.0, p.1).unwrap_or([0.0; 3]);
+            let o = Vec3::new(p.0 as f64, y as f64, p.1 as f64);
+            let (d, lang) = (Vec3::new(hin.0 as f64, 0.0, hin.1 as f64), b.lang() as f64);
+            let q = Vec3::new(-d.z, 0.0, d.x);
+            out(&format!("  {art}_{i:02}: {:.1},{:.1} {:?} {:?} {:.0} m, Wasser halb {:.1}, licht {:.1}\n", o.x, o.z, b.klasse, b.art, lang, w[2], y - b.bauhoehe() - w[1]));
+            let auf = |v: Vec3, h: f64| Vec3::new(v.x, g.hoehe(v.x, v.z).max(w[1] as f64) + h, v.z);
+            f.von(&mut st, &format!("{art}_{i:02}_a"), auf(o + q * (12.0 + 0.6 * lang) + d * (0.35 * lang), 14.0 + 0.3 * lang), o, 62.0)?;
+            // (along the river as it runs there)
+            let mut s = p;
+            let mut weg = 0.0;
+            while weg < b.halb + 9.0 + 0.3 * lang as f32 {
+                let Some((q, _, [_, t, _])) = l.wasser.lauf(s.0, s.1) else { break };
+                let r = landstrich::math::sqrt((q.b.0 - q.a.0) * (q.b.0 - q.a.0) + (q.b.1 - q.a.1) * (q.b.1 - q.a.1)).max(0.1);
+                s = (q.a.0 + (q.b.0 - q.a.0) * t + (q.b.0 - q.a.0) / r, q.a.1 + (q.b.1 - q.a.1) * t + (q.b.1 - q.a.1) / r);
+                weg += 1.0;
+            }
+            let hoch = l.wasser.fluss(s.0, s.1).map_or(w[1], |f| f[1]) as f64;
+            f.von(&mut st, &format!("{art}_{i:02}_b"), Vec3::new(s.0 as f64, hoch + 1.7, s.1 as f64), o - Vec3::new(0.0, 1.5, 0.0), 66.0)?;
+            let vor = o - d * (0.5 * lang + 12.0) + q * (b.halb as f64 * 0.5);
+            f.von(&mut st, &format!("{art}_{i:02}_c"), auf(vor, 1.9), o + Vec3::new(0.0, 0.4, 0.0), 66.0)?;
         }
     }
     for art in &arten {

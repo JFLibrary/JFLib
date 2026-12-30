@@ -65,6 +65,12 @@ impl Blatt {
         ((self.ecke[0] + ((i % N) as f64 + 0.5) * self.je as f64) as f32, (self.ecke[1] + ((i / N) as f64 + 0.5) * self.je as f64) as f32)
     }
 
+    /// does a box (in the tile's own metres) lie in it at all
+    pub fn trifft(&self, k: [f32; 4]) -> bool {
+        let w = N as f32 * self.je;
+        k[0] < w && k[2] > 0.0 && k[1] < w && k[3] > 0.0
+    }
+
     #[inline]
     pub fn mische(&mut self, i: usize, c: Farbe, a: f32) {
         let f = &mut self.farbe[i];

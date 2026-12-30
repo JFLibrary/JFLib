@@ -327,7 +327,11 @@ arten!(crate::typen::Gassenart: Hauptstrasse, Allee, Strasse, Gasse, Zufahrt, Fu
 arten!(crate::typen::Frucht: Weizen, Gerste, Roggen, Hafer, Mais, Raps, Rueben, Kartoffeln, Sonnenblumen, Klee, Wiese, Weide, Heu, Stoppel, Acker, Brache, Wein, Hopfen, Obstwiese,
     Spargel, Kohl, Lavendel, Heide, Moor);
 arten!(crate::typen::Grund: Garten, Nutzgarten, Rasen, Wiese, Park, Obst, Sportplatz, Tennisplatz, Friedhof, Spielplatz, Pflaster, Asphalt, Parkplatz, Hof, Kies, Beton,
-    Gleisschotter, Brache, Lagerplatz, Teich, Becken, Acker, Exerzierplatz, Startbahn, Landeplatz, Platten, Abraum);
+    Gleisschotter, Brache, Lagerplatz, Teich, Becken, Acker, Exerzierplatz, Startbahn, Landeplatz, Platten, Abraum, Klaerbecken, Verbund, Badplatten, Ladezone, Vorfeld);
+arten!(crate::typen::Anlagenart: Wohnblock, Zeilen, Hochhaus, City, Hotels, Speicher, Gewerbe, Kirchplatz, Kloster, Schule, Kindergarten, Friedhof, Sport, Stadion, Freibad, Park,
+    Supermarkt, Kleingarten, Theater, Museum, Feuerwehr, Klaerwerk, Umspannwerk, Kraftwerk, Markthalle, Polizei, Klinik, Kaufhaus, Parkhaus, Gaertnerei, Fabrik, Hafen, Einkauf,
+    Campus, Kasernenblock, Gruen, Markt, Bahnhofsplatz, Bahnhof, Gleisfeld, Wallgruen, Dom, Burg, Schloss, Schlossgarten, Kurpark, Werk, Zeche, Kaserne, Halde, Tankstelle, Autohaus,
+    Campingplatz, Parkplatz, Bauhof, Schrottplatz, Baustoffhof, Spedition, Hallenbad, Wasserwerk, Kieswerk, Saegewerk, Steinbruch);
 arten!(crate::typen::Belag: Asphalt, Pflaster, Kopfstein, Platten, Kies, Erde);
 arten!(crate::typen::Hausart: Wohnhaus, Doppelhaus, Reihenhaus, Stadthaus, Villa, Mehrfamilienhaus, Zeile, Punkthaus, Plattenbau, Hochhaus, Bauernhaus, Scheune, Stall, Silo,
     Schuppen, Garage, Gewaechshaus, Biogas, Laden, Gasthof, Hotel, Buero, Bank, Supermarkt, Kaufhaus, Tankstelle, Parkhaus, Markthalle, Kirche, Kapelle, Kloster, Rathaus, Schloss,
@@ -337,20 +341,26 @@ arten!(crate::typen::Hausart: Wohnhaus, Doppelhaus, Reihenhaus, Stadthaus, Villa
     Munitionsbunker, Ruine);
 arten!(crate::typen::Dachform: Sattel, Walm, Krueppelwalm, Mansarde, Pult, Flach, Shed, Zelt, Kuppel, Tonne, Ohne);
 arten!(crate::typen::Fassade: Putz, Fachwerk, Backstein, Klinker, Sandstein, Bruchstein, Holz, Schindeln, Platte, Beton, Glas, Blech);
-arten!(crate::typen::Zaunart: Latten, Maschen, Mauer, Bruchsteinmauer, Hecke, Stadtmauer, Stacheldraht, Gelaender, Weidezaun, Kaimauer, Freileitung);
+arten!(crate::typen::Zaunart: Latten, Maschen, Mauer, Bruchsteinmauer, Hecke, Stadtmauer, Stacheldraht, Gelaender, Weidezaun, Kaimauer, Freileitung,
+    Bauzaun);
 arten!(crate::typen::Dingart: Laterne, Bank, Brunnen, Denkmal, Schild, Ortsschild, Haltestelle, Litfasssaeule, Telefonzelle, Muelleimer, Container,
     Fahnenmast, Auto, Lieferwagen, Traktor, Anhaenger, Bagger, Gabelstapler, Boot, Strohballen, Holzstapel, Palettenstapel, Fass, Rohre, Kabeltrommel,
     Muellcontainer, Strommast, Leitungsmast, Oberleitungsmast, Signal, Prellbock, Schranke, Gueterwagen, Kesselwagen, Flachwagen, Lokomotive, Marktstand,
     Sonnenschirm, Grabstein, Wegkreuz, Bildstock, Hochsitz, Futterkrippe, Picknicktisch, Wegweiser, Felsblock, Panzersperre, Sandsaecke, Wachhaus,
     Zielscheibe, Muelltonnen, Waescheleine, Waeschespinne, Gartenmoebel, Schaukel, Rutsche, Sandkasten, Klettergeruest, Trampolin, Tischtennis, Kompost,
     Gewaechshaus, Hochbeet, Teppichstange, Misthaufen, Schuettgut, Fahrraeder, Stromkasten, Briefkasten, Hydrant, Poller, Kiosk, Blumenkuebel, Zapfsaeule,
-    Einkaufswagen, Schuttmulde, Baukran, Baustoffe, Wohnwagen, Zelt, Steg, Lastwagen, Bus);
+    Einkaufswagen, Schuttmulde, Baukran, Baustoffe, Wohnwagen, Zelt, Steg, Lastwagen, Bus, Bauwagen, Toilettenhaus,
+    Steinpalette, Baustahl, Schalholz, Sandhaufen, Erdhaufen, Bauschild,
+    Rundbecken, Belebung, Absetzbecken, Sandfang, Faulturm, Gasblase, Rohrleitung, Umspanner, Schaltfeld, Schwimmbecken, Planschbecken, Sprungturm, Wasserrutsche,
+    Fussbecken, Liegen, Haufen, Schuettbox, Schrotthaufen, Wagenbox, Parkschranke, Parkautomat, Tafel, Ladesaeule, Gitterboxen, Reifenstapel, Wrackstapel,
+    Stahllager, Betonteile, Ballen, Kleintank, Buerocontainer, Foerderband, Siebanlage, Lichtmast, Containerstapel, Schiffspoller, Zapfinsel, Preistafel,
+    Trainerbank, Spielstand, Bandbruecke, Pflanztisch, Folientunnel, Grab, Kuehlaggregat, Loeschteich, Uebungsturm, Auslauf);
 arten!(crate::typen::Baumart: Linde, Kastanie, Ahorn, Eiche, Buche, Birke, Erle, Weide, Pappel, Esche, Apfel, Birne, Kirsche, Fichte, Tanne, Kiefer, Laerche, Eibe, Strauch, Hasel,
     Latsche, Wacholder);
 arten!(crate::orte::OrtArt: Platz, Stuetzpunkt, Grossstadt, Stadt, Dorf, Weiler, Einzel);
 arten!(crate::orte::Einzelart: Berghuette, Jagdhuette, Forsthaus, Schutzhuette, Aussichtsturm, Burgruine, Kapelle, Saegewerk, Steinbruch, Muehle, Hof, Umspannwerk, Windrad,
     Sendemast, Alm, Biwak);
-arten!(crate::seen::Seeart: Meer, See, Maar, Bergsee, Moorsee, Altarm, Stausee, Teich);
+arten!(crate::seen::Seeart: Meer, See, Maar, Bergsee, Moorsee, Altarm, Stausee, Teich, Weiher, Zierbecken);
 arten!(crate::wasser::Gewaesser: Strom, Fluss, Bach, Nebenarm, Kanal, Graben);
 arten!(crate::wasser::Ufer: Boeschung, Sand, Kies, Schilf, Fels, Mauer);
 arten!(crate::wasser::Wallart: Deich, Erddamm, Staumauer);
@@ -359,9 +369,9 @@ arten!(crate::landschaft::Grundplan: Kaemme, Massiv, Stufenland, Graben, Vulkanl
 arten!(crate::landschaft::Form: Massiv, Kaemme, Stufe, Graben, Schild, Alpen, Bogen, Kuppen, Sander, Tafel, Rumpf, Huegel, Ring, Moor, Duenen, Loess, Senke, Ruecken);
 arten!(crate::landschaft::Gestein: Schwemmland, Sand, Geschiebe, Loess, Ton, Kalk, Sandstein, Schiefer, Granit, Basalt, Torf);
 arten!(crate::landschaft::Raumart: Boerde, Gaeu, Huegelland, Waldberge, Moraenen, Heide, Niederung, Platte);
-arten!(crate::flur::Flurart: Gewanne, Streifen, Bloecke, Gross, Hufen);
 arten!(crate::wege::Art: Autobahn, Haupt, Neben, Rampe, Weg, Feldweg, Waldweg, Strich, Asphalt, Pflaster, Kopfstein, Platten, Kies, Erde);
 arten!(crate::wege::Knotenart: Uebergang, Einmuendung, Kreuzung, Kreisverkehr, Ueberweg, Wende, Ende);
+arten!(crate::lichtungen::Lichtart: Wildwiese, Kuppe, Moorauge, Kahlschlag, Kultur, Windwurf);
 arten!(crate::Zone: Mitteleuropa);
 
 ablegbar!(crate::form::Feld { nx, nz, schritt, v });
@@ -386,13 +396,15 @@ ablegbar!(crate::gelaende::Gegend { name, art, x, z, hin, l, b, hoch });
 ablegbar!(crate::orte::Ort { art, x, z, radius, name, einfahrten, zufahrten, gleise, bestand, einzel, typ, korb });
 ablegbar!(crate::netz::Netz { strassen, stuecke, korb, bruecken, tunnel, uebergaenge, knoten, ein });
 ablegbar!(crate::netz::Strasse { klasse, halb, gleise, knoten, punkte, y, bruecke, tunnel, rampe, keil });
-ablegbar!(crate::netz::Stueck { a, b, y, klasse, halb, bruecke, tunnel, strasse, mund });
+ablegbar!(crate::netz::Stueck { a, b, y, klasse, halb, bruecke, tunnel, strasse, mund, kopf, innen });
 ablegbar!(crate::netz::Uebergang { ort, hin, y, halb });
-ablegbar!(crate::typen::Bestand { flaechen, gassen, haeuser, trakte, zaeune, dinge, baeume, kaserne, umriss, gleise, bruecken, landwege, rampen, typ });
-ablegbar!(crate::typen::Bruecke { klasse, art, linie, halb, pfeiler, luecke, traegt, offen });
+ablegbar!(crate::typen::Bestand { flaechen, gassen, haeuser, trakte, zaeune, dinge, baeume, fahrten, kaserne, umriss, gleise, bruecken, landwege, rampen, typ, anlagen, lage, gebrannt });
+ablegbar!(crate::typen::Anlagenort { art, ecken });
+ablegbar!(crate::typen::Bruecke { klasse, art, linie, halb, pfeiler, strom, luecke, tief, traegt, offen });
 ablegbar!(crate::typen::Tunnel { klasse, linie, halb, strasse, anfang, ende, trifft, offen });
 ablegbar!(crate::typen::Flaeche { ecken, art });
 ablegbar!(crate::typen::Gasse { punkte, halb, gehweg, gruen, mitte, parken, belag, art, markiert });
+ablegbar!(crate::typen::Fahrt { punkte, halb, strasse });
 ablegbar!(crate::typen::Haus { art, erster, zahl, x, z, r, wurf });
 ablegbar!(crate::typen::Trakt { x, z, hin, breit, tief, ab, geschosse, hoch, dach, dachhoch, laengs, fassade, farbe, dachfarbe, merkmale });
 ablegbar!(crate::typen::Zaun { punkte, art, hoch });
@@ -403,9 +415,9 @@ ablegbar!(crate::typen::Ortsbruecke { gasse, linie, halb, art });
 ablegbar!(crate::typen::Rampe { x, z, hin, lang, breit, hoch, auf });
 ablegbar!(crate::typen::Feldstueck { erster, zahl, frucht, reihe });
 ablegbar!(crate::typen::Pfad { klasse, punkte });
-ablegbar!(crate::wege::Kante { um, punkte, y, s, profil, art, klasse, gasse, rang, ort, nr, anfang, knoten, ab, ende, quer, keil, hoch, unter, quert, offen, zebra, spur, gesperrt, durch });
+ablegbar!(crate::wege::Kante { um, punkte, y, s, profil, art, klasse, gasse, rang, ort, nr, anfang, knoten, ab, ende, quer, keil, hoch, unter, quert, offen, zebra, spur, weit, bahn, gesperrt, durch });
 ablegbar!(crate::wege::Profil { halb, seite, bord, gruen, mitte, parken });
 ablegbar!(crate::wege::Quert { s, halb, rechts, kante });
+ablegbar!(crate::wege::Bahnstelle { s, von, bis, gleis, y, steigt, neben, folgt, vor });
 ablegbar!(crate::wege::Arm { kante, hinten, mit });
-ablegbar!(crate::flur::Gemarkung { mitte, ecken, dreh, art, ziel, streifen, hecken, samen, mischung });
 ablegbar!(crate::Verzeichnis { nx, nz, je, ab, was });

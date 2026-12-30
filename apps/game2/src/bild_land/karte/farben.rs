@@ -96,6 +96,12 @@ pub fn kronenradius(a: Baumart, w: Wuchs, hoch: f32) -> f32 {
 /// what one sees between the crowns: undergrowth and dead leaves in deep shade
 pub const DUNKEL: Farbe = [0.030, 0.034, 0.016];
 
+/// how much sun the ground between the crowns has (0 ..= 1) when they cover so much of it: in a closed wood none, among the lone pines of a moor and at the
+/// tree line nearly all
+pub fn lichte(deckt: f32) -> f32 {
+    ((0.52 - deckt) / 0.34).clamp(0.0, 1.0)
+}
+
 /// a stand from above as one colour, how much of its ground is under crowns
 pub fn bestandsfarbe(b: &Bestand) -> (Farbe, f32) {
     let mut c = [0.0f32; 3];
@@ -109,7 +115,7 @@ pub fn bestandsfarbe(b: &Bestand) -> (Farbe, f32) {
     // (crowns push each other aside: they overlap less than thrown ones would)
     let dicht = 3.1416 * r * r / (b.je * b.quer).max(1.0) * (1.0 - b.luecken) * if b.gasse > 1 { 1.0 - 1.0 / b.gasse as f32 } else { 1.0 };
     let deckt = (1.0 - landstrich::math::exp(-1.25 * dicht)).clamp(0.12, 0.97);
-    let unten = if b.alter == Alter::Kultur { [0.115, 0.135, 0.050] } else { DUNKEL };
+    let unten = misch(DUNKEL, [0.115, 0.135, 0.050], if b.alter == Alter::Kultur { 1.0 } else { lichte(deckt) });
     // (among crowns each lies in another's shade a little)
     // (a thicket's crowns are small and close: they shade each other more)
     let hell = if b.alter <= Alter::Dickung { 0.62 } else { 0.86 };

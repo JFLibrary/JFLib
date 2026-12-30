@@ -9,6 +9,8 @@ use alloc::vec::Vec;
 
 /// so far behind the wall the ground is raised, from .. to it comes down to what it was
 const TIEF: [f32; 2] = [10.0, 17.0];
+/// so high over the water a quay is at most
+const HOECHSTENS: f32 = 5.8;
 /// over the last metres of a wall the ground comes down to the bank beside it
 const ENDE: f32 = 3.5;
 /// a quay is a broad block of stone about its line: so far to the land, so far out over the water (picture: bild_land/haeuser/zaun.rs, body:
@@ -59,7 +61,8 @@ impl Kais {
                     let auf = |t: f32| { let e = hin(*q, innen(d), land * t); l.hoehe(e.0, e.1) };
                     let w = hin(*q, innen(d), -land * 4.0);
                     let spiegel = l.wasser.spiegel(w.0, w.1).unwrap_or(auf(0.5) - 0.8);
-                    auf(12.0).min(auf(16.0)).clamp(spiegel + 0.7, spiegel + 2.6)
+                    // (beside a bridge the street climbs: so does the wall)
+                    auf(12.0).min(auf(16.0)).max(auf(4.0)).clamp(spiegel + 0.7, spiegel + HOECHSTENS)
                 }).collect();
                 for _ in 0..12 {
                     let alt = y.clone();
@@ -67,7 +70,13 @@ impl Kais {
                         y[i] = 0.25 * alt[i - 1] + 0.5 * alt[i] + 0.25 * alt[i + 1];
                     }
                 }
-                let mut s = 0.0;
+                // (where it comes to a bridge it ends at that one's wall, as high as before: no slope down beside it)
+                let rand = |q: P| {
+                    let region = l.netz.bruecken.iter().filter(|b| { let (m, _, _) = b.an(0.5 * b.lang()); abstand(m, q) < 0.5 * b.lang() + b.halb + 6.0 }).map(|b| { let v: Vec<P> = b.linie.iter().map(|x| x.0).collect(); an_linie(&v, q).0 - b.halb }).fold(f32::MAX, f32::min);
+                    l.wege.brueckenrand(q).min(region) < 4.5
+                };
+                let mehr = [rand(p[0]), rand(p[p.len() - 1])].map(|r| if r { ENDE } else { 0.0 });
+                let (mut s, ganz) = (mehr[0], ganz + mehr[0] + mehr[1]);
                 for i in 1..p.len() {
                     stuecke.push(Stueck { a: p[i - 1], b: p[i], y: [y[i - 1], y[i]], s, ganz, land });
                     s += abstand(p[i - 1], p[i]);
@@ -87,6 +96,32 @@ impl Kais {
             let see = kreuz(minus(t.b, t.a), minus((x, z), t.a)) * t.land < 0.0;
             let bis = r + if see { BLOCK[1] } else { BLOCK[0] };
             q[0] < bis * bis
+        })
+    }
+
+    /// (on a quay's stone) the nearest place of its wall's line: the stone's top lies a hand's breadth over the ground there
+    pub fn fuss(&self, x: f32, z: f32) -> Option<P> {
+        let mut best: (f32, Option<P>) = (f32::MAX, None);
+        for &n in self.korb.an(x, z) {
+            let t = &self.stuecke[n as usize];
+            let q = lot(x, z, t.a.0, t.a.1, t.b.0, t.b.1);
+            let see = kreuz(minus(t.b, t.a), minus((x, z), t.a)) * t.land < 0.0;
+            let bis = if see { BLOCK[1] } else { BLOCK[0] };
+            if q[0] < best.0.min(bis * bis) {
+                best = (q[0], Some(mi(t.a, t.b, q[1].clamp(0.0, 1.0))));
+            }
+        }
+        best.1
+    }
+
+    /// is a place in a quay's block itself, `r` m within its long sides; its ends are cut off square
+    pub fn im_stein(&self, x: f32, z: f32, r: f32) -> bool {
+        self.korb.an(x, z).iter().any(|&n| {
+            let t = &self.stuecke[n as usize];
+            let (d, p) = (minus(t.b, t.a), minus((x, z), t.a));
+            let lang = laenge(d).max(0.01);
+            let (weit, quer) = (skalar(d, p) / lang, kreuz(d, p) / lang * t.land);
+            weit > 0.0 && weit < lang && quer < BLOCK[0] - r && quer > r - BLOCK[1]
         })
     }
 

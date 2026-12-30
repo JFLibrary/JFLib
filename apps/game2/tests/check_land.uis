@@ -2,6 +2,6 @@
 #!timeout 1200
 #!independent
 # game2 --check, the part "land" (main.rs TEILE), in the console -- the region made from a seed: its map, places, net of ways, tunnels, bridges, the cars left in it.
-# The long rides along its roads are in check_landweg.uis.
+# The long rides along its roads are in check_landweg.uis, the battle for a town and its ruins in check_landkampf.uis, cars, lorries and rooms in check_landrad.uis.
 # What needs the baked training area (game2-munster beside the program) says SKIP without it.
-# Groups: landstrich (all its pieces but strasse damm auffahrt) autos
+# Groups: landstrich (all its pieces but those of these three) autos

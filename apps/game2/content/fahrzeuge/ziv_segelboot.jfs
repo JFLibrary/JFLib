@@ -1,0 +1,90 @@
+// (Landstrich) Eine Segeljacht, 7,4 m: Rumpf mit Kiel und Ruder ("gelenk ruder", Pinne), Kajüte mit langen Fenstern, Plicht mit Bänken, Mast mit Wanten und Salingen, das
+// Großsegel unter seiner Persenning auf dem Baum, die Fock aufgerollt am Vorstag.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let B = import("ziv_boot.jfs")
+let F = B.form({
+  L: 3.45, kb: 0.02,
+  breit: [[-1.0, 0.70], [-0.6, 0.98], [-0.1, 1.17], [0.2, 1.13], [0.55, 0.83], [0.85, 0.34], [1.0, 0.025]],
+  bord: [[-1.0, 0.70], [-0.3, 0.68], [0.3, 0.76], [1.0, 0.98]],
+  kiel: [[-1.0, 0.06], [-0.6, -0.28], [0.0, -0.44], [0.6, -0.28], [0.9, -0.04], [1.0, 0.10]],
+  bauch: [[-1.0, 0.70, 1.0, 0.50, 0.06], [0.0, 0.78, 1.04, 0.46, 0.05], [0.7, 0.55, 0.90, 0.50, 0.12], [1.0, 0.4, 0.7, 0.55, 0.2]],
+  vorn: [[0.0, -0.10], [0.10, 0.0], [0.98, 0.22]], hinten: [[0.0, -0.06], [0.70, 0.18]],
+})
+let weiss = "ziv_lack_weiss"
+let MAST = 0.55
+let teile = fn(K) {
+  B.haut(K, F, {n: 28, m: 12, glatt: 55})
+  B.spiegel(K, F, {stoff: weiss, dick: 0.04})
+  B.leiste(K, F, "ziv_planken", 0.985, 0.040, 0.020, {})
+  // der Kiel mit seiner Bombe
+  T.platte(K, "ziv_rumpf", [[-0.62, -0.36], [0.62, -0.38], [0.30, -1.10], [-0.52, -1.10]], -0.045, 0.045, {f: 0.03, bis: 1})
+  // Deck, Kajüte, Plicht
+  let kaj = [[0.72, -0.55], [0.76, 0.0], [0.66, 0.9], [0.36, 1.62]]
+  let kob = [[0.62, -0.50], [0.66, 0.0], [0.55, 0.85], [0.27, 1.38]]
+  let yd = fn(z) { return F.bord(z) + 0.02 }
+  B.deck(K, F, {u0: 0.40, u1: 1.0, unter: 0.004, wolb: 0.035, stoff: weiss, n: 12})
+  let b = T.gerade([[-3.4, 0.46], [-0.6, 0.62], [-0.55, 0.70], [0.0, 0.74], [0.9, 0.64], [1.65, 0.30]])
+  B.seitendeck(K, F, -0.985, 0.44, fn(u) { return b(u * 3.45) }, {unter: 0.004, stoff: weiss, n: 16})
+  T.aufbau(K, {stoff: weiss, unten: kaj, oben: kob, y0: fn(z) { return F.bord(z) - 0.03 }, y1: fn(z) { return 1.20 - 0.055 * z }, dick: 0.025, f: 0.006,
+    seite: [{z: [-0.30, -0.04], y: [0.86, 1.05], r: 0.05, rahmen: "ziv_silber"}, {z: [0.08, 0.80], y: [0.87, 1.04], r: 0.06, rahmen: "ziv_silber"}],
+    dach: {stoff: weiss, ueber: 0.012, dick: 0.03, wolb: 0.075}})
+  // (Niedergang, Schiebeluk, Luk vorn)
+  T.kiste(K, "ziv_planken", -0.27, 0.42, -0.575, 0.27, 1.20, -0.545, {bis: 2})
+  T.kiste(K, weiss, -0.33, 1.285, -0.52, 0.33, 1.335, 0.12, {f: 0.015, bis: 1})
+  T.kiste(K, "ziv_schwarzglanz", -0.22, 1.255, 0.86, 0.22, 1.285, 1.24, {f: 0.012, bis: 1, rx: 3.0})
+  T.stab(K, "ziv_planken", [0.42, 1.285, -0.30], [0.36, 1.265, 0.72], 0.014, {s: true, bis: 0})
+  // Plicht: Boden, Bänke, Sülle
+  T.kiste(K, weiss, -0.28, 0.17, -3.10, 0.28, 0.20, -0.55, {})
+  T.kiste(K, weiss, 0.28, 0.12, -2.55, 0.62, 0.47, -0.55, {s: true})
+  T.kiste(K, weiss, 0.28, 0.40, -3.12, 0.60, 0.47, -2.55, {s: true})
+  T.kiste(K, "ziv_planken", 0.285, 0.47, -3.10, 0.61, 0.490, -0.58, {s: true, f: 0.005})
+  T.balken(K, weiss, [0.49, 0.72, -3.28], [0.67, 0.74, -0.58], 0.045, 0.20, {s: true, f: 0.012})
+  T.balken(K, weiss, [-0.50, 0.63, -3.30], [0.50, 0.63, -3.30], 0.05, 0.16, {f: 0.01})
+  // ---- der Mast mit allem
+  let d = [0.0, 1.24, MAST]
+  let top = 9.20
+  T.drehung(K, "ziv_blech", [[0.0, 0.0], [0.075, 0.0], [0.070, 0.05], [0.056, 0.06], [0.056, 7.6], [0.036, 7.95], [0.0, 7.96]], "y", d, {wichtig: 4.0})
+  T.balken(K, "ziv_blech", [0.0, 1.98, MAST - 0.07], [0.0, 1.92, -2.62], 0.075, 0.105, {f: 0.02, wichtig: 1.6})
+  // (das Segel in Falten unter dem Tuch)
+  let tuch = [[-2.55, 1.98, 0.045, 0.05], [-2.0, 2.03, 0.085, 0.10], [-1.2, 2.08, 0.110, 0.14], [-0.4, 2.14, 0.125, 0.18], [0.20, 2.24, 0.125, 0.25], [MAST - 0.08, 2.42, 0.10, 0.40], [MAST + 0.06, 2.46, 0.085, 0.42]]
+  T.koerper(K, "ziv_tuch", [[vec(q[2] * p[0] * (1.0 + 0.05 * ((i * 3 + 1) % 3)), q[1] + q[3] * p[1], q[0]) for p in [[1.0, -0.7], [0.92, 0.2], [0.35, 0.95], [-0.35, 0.95], [-0.92, 0.2], [-1.0, -0.7]]] for i in 0..len(tuch) for q in [tuch[i]]], {glatt: 50, wichtig: 1.3})
+  if K.nr == 0 { for z in [-2.2, -1.5, -0.8, -0.1] { T.rohr(K, "ziv_tau", [[0.10, 1.95, z], [0.02, 1.89, z], [-0.10, 1.95, z]], 0.005, {rund: 0.03}) } }
+  let wt = "ziv_stahl"
+  let sal = 5.6
+  T.stab(K, "ziv_blech", [0.0, sal, MAST], [0.62, sal + 0.05, MAST - 0.10], 0.014, {s: true, bis: 2})
+  let w = 0.0045
+  T.rohr(K, wt, [[1.06, 0.74, MAST - 0.12], [0.62, sal + 0.05, MAST - 0.10], [0.03, top - 0.35, MAST]], w, {s: true, bis: 1, wichtig: 3.0})
+  T.rohr(K, wt, [[1.05, 0.74, MAST + 0.22], [0.03, sal - 0.05, MAST]], w, {s: true, bis: 1, wichtig: 3.0})
+  T.rohr(K, wt, [[0.45, 0.74, -3.42], [0.02, 4.6, -2.0], [0.0, top, MAST - 0.02]], w, {s: true, bis: 1, wichtig: 3.0})
+  for z in [MAST - 0.12, MAST + 0.22] { T.stab(K, "ziv_chrom", [1.06, 0.72, z], [1.05, 0.94, z], 0.009, {s: true, bis: 0}) }
+  // die Fock aufgerollt am Vorstag
+  T.stab(K, "ziv_segel", [0.0, 1.22, 3.40], [0.0, 7.9, MAST + 0.36], 0.048, {r2: 0.020, wichtig: 2.0})
+  T.stab(K, wt, [0.0, 1.02, 3.50], [0.0, top - 0.3, MAST + 0.05], 0.006, {bis: 1, wichtig: 3.0})
+  T.drehung(K, "ziv_schwarz", [[0.0, 0.0], [0.085, 0.0], [0.085, 0.015], [0.05, 0.02], [0.05, 0.10], [0.085, 0.105], [0.085, 0.12], [0.0, 0.12]], "y", [0.0, 1.10, 3.455], {bis: 1})
+  // Pinne und Ruder
+  K["gruppe"] = "gelenk ruder"
+  T.platte(K, "ziv_rumpf", [[-3.62, 0.62], [-3.36, 0.60], [-3.25, -0.10], [-3.18, -0.78], [-3.46, -0.80], [-3.55, -0.10]], -0.022, 0.022, {f: 0.012, bis: 2})
+  T.balken(K, "ziv_holz", [0.0, 0.86, -3.52], [0.0, 0.98, -2.42], 0.034, 0.040, {f: 0.012, bis: 2})
+  K["gruppe"] = "karosse"
+  // Bugkorb, Heckkorb, Reling mit Durchzügen
+  let ko = "ziv_chrom"
+  T.rohr(K, ko, [[0.62, 0.88, 2.10], [0.60, 1.42, 2.12], [0.30, 1.48, 3.10], [0.0, 1.50, 3.62], [-0.30, 1.48, 3.10], [-0.60, 1.42, 2.12], [-0.62, 0.88, 2.10]], 0.0125, {rund: 0.15, bis: 2, wichtig: 1.5})
+  T.stab(K, ko, [0.26, 0.96, 3.02], [0.28, 1.48, 3.10], 0.011, {s: true, bis: 0})
+  T.rohr(K, ko, [[0.86, 0.72, -2.45], [0.84, 1.26, -2.50], [0.62, 1.28, -3.42], [0.0, 1.28, -3.52], [-0.62, 1.28, -3.42], [-0.84, 1.26, -2.50], [-0.86, 0.72, -2.45]], 0.0125, {rund: 0.12, bis: 2, wichtig: 1.5})
+  T.stab(K, ko, [0.58, 0.72, -3.38], [0.62, 1.28, -3.42], 0.011, {s: true, bis: 0})
+  for z in [-1.05, 0.40, 1.45] { let x = F.x(z, F.bord(z) - 0.02) - 0.05; T.stab(K, ko, [x, F.bord(z), z], [x, F.bord(z) + 0.54, z], 0.0105, {s: true, bis: 1}) }
+  for h in [0.27, 0.53] { T.rohr(K, wt, [[0.85, 0.72 + h, -2.48]] + [[F.x(z, F.bord(z) - 0.02) - 0.05, F.bord(z) + h, z] for z in [-1.05, 0.40, 1.45]] + [[0.61, 0.89 + h, 2.11]], 0.0035, {s: true, bis: 1, wichtig: 3.0}) }
+  // Winschen, Klampen, Anker, Fender, Leinen
+  for z in [-1.30] { T.drehung(K, ko, [[0.0, 0.0], [0.062, 0.0], [0.045, 0.03], [0.045, 0.09], [0.060, 0.115], [0.0, 0.12]], "y", [0.70, F.bord(z) + 0.01, z], {s: true, bis: 1}) }
+  B.klampe(K, 0.66, F.bord(-2.9), -2.90, 0.0, 0.09)
+  B.klampe(K, 0.24, F.bord(2.75) + 0.02, 2.75, 8.0, 0.09)
+  B.anker(K, [0.0, 1.03, 3.62], 0.42)
+  for z in [-1.7, 0.75] { B.fender(K, F, z, 0.085, 0.46, {tief: 0.04}) }
+  if K.nr == 0 {
+    T.taurolle(K, [0.0, 1.03, 2.55], 0.13, 0.014, 4)
+    T.taurolle(K, [0.45, 0.492, -1.0], 0.12, 0.012, 3)
+    B.rettungsring(K, 0.30, fn(m) { return m.rotate_y(180).move(0.42, 1.02, -3.55) })
+  }
+}
+G.bauen({L: 3.70, B: 1.22, H: 1.60, gross: 4.6, teile: teile, masse: B.masse({l: 3.70, b: 1.22, tief: 0.45, deck: 0.90, dach: 1.60, rad: [[0.0, 0.98, -2.42], 80.0, 0.05], uhr: [0.0, 1.2, -1.2], sitz: [0.62, 0.86, -2.30], auge: [0.60, 1.60, -2.28], mit: [[-0.62, 0.86, -2.30], [0.62, 0.86, -1.60]], aus: [0.9, -1.8], kmh: 10, ruder: [-3.42, 0.6], umlauf: 1})}, "Segelboot")

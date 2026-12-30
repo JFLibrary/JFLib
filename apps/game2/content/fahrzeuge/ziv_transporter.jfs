@@ -1,0 +1,24 @@
+// (Landstrich) Der Bug der großen Transporter: Kastenwagen und Pritsche haben dieselbe Kabine.  Die gemeinsamen Teile ihrer Tabellen (ziv_karosse.jfs, ziv_licht.jfs).
+let SEITE = [[0.20, 0.075], [0.30, 0.028], [0.46, 0.008], [0.62, 0.0], [0.78, 0.0], [0.95, 0.010], [1.10, 0.014], [1.22, 0.018], [1.35, 0.028]]
+let BUG = [[0.20, 0.11], [0.30, 0.040], [0.42, 0.006], [0.62, 0.0], [0.82, 0.014], [0.96, 0.042], [1.05, 0.085], [1.14, 0.160]]
+let ZEILEN = [
+  [["v", 0.0],  [0, 0.290, 0.360, 0.430, 0.550, 0.665, 0.780, 0.885, 0.900, 0.915, 0.931, 0]],
+  [["v", 0.60], [0, 0.295, 0.360, 0.430, 0.560, 0.690, 0.800, 0.905, 0.920, 0.935, 0.951, 0]],
+  [["v", 1.16], [0, 0.330, 0.410, 0.500, 0.640, 0.780, 0.900, 1.005, 1.020, 1.035, 1.050, 0]],
+  [[1.52],      [0, 0.385, 0.480, 0.580, 0.690, 0.800, 0.890, 0.970, 1.030, 1.080, 1.130, 0]],
+]
+let FELDER = [
+  ["stoss v", ["v", 0.0], ["v", 1.19], 0, 5], ["front v", ["v", 0.0], ["v", 0.62], 5, 11],
+  ["loch einlass", ["v", 0.0], ["v", 0.70], 1, 3], ["loch grill", ["v", 0.0], ["v", 0.57], 5, 7], ["loch lampe v", ["v", 0.62], ["v", 1.14], 5, 7],
+]
+let SCHEINWERFER = {loch: "lampe v", tief: 0.075, art: "spiegel", linsen: [[0.26, 0.34, 0.058], [0.62, 0.42, 0.050]], blinker: [[0.30, 0.86], [0.88, 0.90]], blink_breit: 0.030}
+let GRILL = [{loch: "grill", art: "balken", zahl: 3, tief: 0.050, breit: 0.016, mat: "ziv_schwarzglanz", rahmen: "ziv_schwarz"}, {loch: "einlass", art: "waben", zahl: 1, tief: 0.050}]
+let HAUBE = [[0.0, 1.270], [0.30, 1.245], [0.65, 1.165], [0.90, 1.045], [1.0, 0.955]]
+let SPIEGEL = {ort: [0.960, 1.250, 1.620], b: 0.215, h: 0.340, t: 0.130, mat: "ziv_schwarz"}
+/// der Innenraum: zwei Sitze, die Rückwand bei `hinten`
+fn innen(hinten, rueckwand = nil) {
+  return {
+    vorn: 2.00, scheibe: 2.06, hinten: hinten, rueckwand: rueckwand, boden: 0.500, brett: 1.235, tief: 0.50, lenkrad: [1.170, 1.450, 34.0], lenkrad_x: 0.46, schirm: false,
+    sitze: [[0.46, 0.940, 0.900, 0.52, 0.64, 11.0]], gurt: [0.870, 1.86, 0.62], arm: 1.010, matten: true,
+  }
+}

@@ -107,9 +107,15 @@ impl Autowolken {
                     }
                 }
                 // ---- it is shoved along: its tyres and sills take the ground with them
-                let v = (l.lage.pos - e.lage.pos) * (1.0 / dt.max(1e-3));
+                let mut v = (l.lage.pos - e.lage.pos) * (1.0 / dt.max(1e-3));
+                // (one that somebody drives rolls: only as far as it slides across, bild_panzer.rs has its wheels' dust)
+                let faehrt = l.haltung.as_ref().is_some_and(|h| h.besetzt);
+                if faehrt {
+                    let q = l.lage.rot.rotate(Vec3::X);
+                    v = q * v.dot(q);
+                }
                 let tempo = sqrt(v.x * v.x + v.z * v.z);
-                if dt > 0.0 && tempo > 0.8 && tempo < 40.0 {
+                if dt > 0.0 && tempo > if faehrt { 2.5 } else { 0.8 } && tempo < 40.0 {
                     let (ton, viel) = boden_staub(g, l.lage.pos.x, l.lage.pos.z);
                     let hinten = l.lage.pos - v * (0.8 / tempo);
                     let mut q = Dose::towards(hinten.to_array(), (Vec3::Y * 0.6 - v * (0.5 / tempo)).to_array()).along(e.lage.pos.to_array()).sized(1.1).strong(clamp(0.10 * tempo, 0.0, 0.7) * (0.25 + 0.75 * viel)).tinted(ton);

@@ -125,10 +125,12 @@ pub enum Ton {
     /// (the region) a car's sheet metal gives way; its panes break
     Blech,
     Glas,
+    /// ... its horn: 0 a small one's, 1 an ordinary one's, 2 a van's, 3 a lorry's
+    Autohupe(u8),
 }
 
 impl Ton {
-    pub const ALLE: [Ton; 75] = [
+    pub const ALLE: [Ton; 79] = [
         Ton::Schritt(Grund::Pflaster),
         Ton::Schritt(Grund::Platten),
         Ton::Schritt(Grund::Kies),
@@ -205,6 +207,10 @@ impl Ton {
         Ton::Raketenstart,
         Ton::Blech,
         Ton::Glas,
+        Ton::Autohupe(0),
+        Ton::Autohupe(1),
+        Ton::Autohupe(2),
+        Ton::Autohupe(3),
     ];
 
     /// its place in ALLE
@@ -281,6 +287,10 @@ impl Ton {
             Ton::Raketenstart => ("raketenstart", "eine Rakete verlässt ihr Rohr: ein Fauchen, das sich entfernt", 1900, 3),
             Ton::Blech => ("blech", "das Blech eines Autos gibt nach: es knautscht, knackt und ächzt", 900, 5),
             Ton::Glas => ("glas", "die Scheiben eines Autos brechen: ein Schlag, die Krümel rieseln", 1100, 4),
+            Ton::Autohupe(0) => ("autohupe_klein", "die Hupe eines kleinen Wagens: ein einzelner heller Ton", 420, 1),
+            Ton::Autohupe(1) => ("autohupe", "die Hupe eines Wagens: zwei Töne, eine Terz auseinander", 460, 1),
+            Ton::Autohupe(2) => ("autohupe_transporter", "die Hupe eines Transporters: zwei Töne, tiefer", 480, 1),
+            Ton::Autohupe(_) => ("autohupe_laster", "das Horn eines Lastwagens: drei tiefe Töne aus Luft", 720, 1),
             Ton::Kanone => ("kanone", "die Kanone des Tigers: der Knall, der Druck, das Grollen zwischen den Häusern", 3200, 2),
             Ton::Einschlag => ("einschlag", "das Geschoss schlägt ein: der Schlag, Steine fallen", 2300, 2),
             Ton::Mg => ("mg", "ein Schuss des Maschinengewehrs: trocken und hell, ein kurzes Echo", 260, 5),
@@ -862,6 +872,28 @@ fn bau(t: Ton, variante: u32) -> Vec<f32> {
             let z = 400.0 + 30.0 * v;
             b.rausch(Rausch { at: z, len: 170.0, was: Was::Band, f0: 900.0, f1: 1500.0, q: 0.7, an: 40.0, ab: 1.0, g: 0.16 });
             b.gleit(Gleit { at: z, len: 120.0, f0: f * 1.42, f1: f * 1.5, ober: 0.6, an: 25.0, ab: 1.0, g: 0.06 });
+        }
+        Ton::Autohupe(n) => {
+            // (a membrane that a coil or air beats against its seat: a hard buzz with many overtones; a lorry's come up more slowly out of their pipes)
+            let (toene, lang, an, ab): (&[f64], f64, f64, f64) = match n {
+                0 => (&[466.0], 400.0, 60.0, 14.0),
+                1 => (&[415.0, 523.0], 440.0, 60.0, 14.0),
+                2 => (&[349.0, 440.0], 460.0, 50.0, 13.0),
+                _ => (&[155.0, 196.0, 233.0], 700.0, 14.0, 9.0),
+            };
+            let zahl = proben(lang);
+            for (k, f) in toene.iter().enumerate() {
+                let mut ph = 0.13 * k as f64;
+                let mut r = [Resonator::default(); 2];
+                for i in 0..zahl {
+                    let u = i as f64 / zahl as f64;
+                    let a = sanft(u * an) * sanft((1.0 - u) * ab);
+                    ph += f * (1.0 - 0.012 * sanft(1.0 - u * an)) / SR;
+                    ph -= ph as i64 as f64;
+                    let x = weich(4.5 * sinus(ph) + 1.2 * sinus(2.0 * ph + 0.2));
+                    b.v[i] += a * (0.30 * x + 0.9 * r[0].band(x, 1650.0, 0.3) + 0.5 * r[1].band(x, 2900.0, 0.25)) / toene.len() as f64;
+                }
+            }
         }
         Ton::Kanone => {
             // (the crack, the blast that falls in pitch, the rumble off the houses, the case thrown out)

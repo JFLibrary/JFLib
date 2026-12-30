@@ -57,25 +57,25 @@ pub fn schuetten(f: &mut Feld, w: &Wasser, netz: &Netz, orte: &[Ort], salz: u32)
     let mut out: Vec<Vec<Halde>> = alloc::vec![Vec::new(); orte.len()];
     for (nr, o) in orte.iter().enumerate() {
         let gross = o.art == OrtArt::Grossstadt;
-        let zahl = match (o.typ, gross) { (Some(Ortstyp::Zechenstadt), true) => 3, (Some(Ortstyp::Zechenstadt), false) => 2, (Some(Ortstyp::Werkstadt), true) => 1, _ => 0 };
+        let zahl = match (o.typ, gross) { (Some(Ortstyp::Zechenstadt), true) => 3, (Some(Ortstyp::Zechenstadt), false) => 2, _ => 0 };
         for i in 0..zahl {
             let h = |k: i32| unit(hash2(nr as i32 * 64 + i, k, salz ^ 0x4A1D), 0);
-            let hoch = if gross { 52.0 + 34.0 * h(1) } else { 34.0 + 24.0 * h(1) };
+            let hoch = if gross { 38.0 + 22.0 * h(1) } else { 24.0 + 14.0 * h(1) };
             let b = hoch / STEIL + 14.0 + 26.0 + 22.0 * h(2);
             let lang = b * (1.0 + 0.9 * h(3));
             let mut best: Option<(f32, Halde)> = None;
             for k in 0..160 {
                 let q = |j: i32| unit(hash2(nr as i32 * 64 + i, 100 + 4 * k + j, salz ^ 0x4A1D), 0);
                 let (s, c) = sin_cos(core::f32::consts::TAU * q(0));
-                let d = o.radius * (0.50 + 0.42 * q(1));
+                let d = o.gedacht() * (0.50 + 0.42 * q(1));
                 let (us, uc) = sin_cos(core::f32::consts::PI * q(2));
                 let e = Halde { m: (c * d, s * d), u: (uc, us), a: lang, b, hoch };
-                if e.ring(12.0, 16).iter().any(|p| p.0 * p.0 + p.1 * p.1 > 0.9 * o.radius * o.radius) || out[nr].iter().any(|v| { let (x, y) = (v.m.0 - e.m.0, v.m.1 - e.m.1); x * x + y * y < (v.a + e.a + 30.0) * (v.a + e.a + 30.0) }) {
+                if e.ring(28.0, 16).iter().any(|p| p.0 * p.0 + p.1 * p.1 > 0.9 * o.gedacht() * o.gedacht()) || out[nr].iter().any(|v| { let (x, y) = (v.m.0 - e.m.0, v.m.1 - e.m.1); x * x + y * y < (v.a + e.a + 30.0) * (v.a + e.a + 30.0) }) {
                     continue;
                 }
                 let welt = |p: P| (o.x + p.0, o.z + p.1);
                 let (mut lo, mut hi) = (f32::MAX, f32::MIN);
-                let gut = [e.ring(34.0, 28), e.ring(-0.4 * b, 16), e.ring(-0.8 * b, 10)].iter().flatten().all(|p| {
+                let gut = [e.ring(48.0, 28), e.ring(-0.4 * b, 16), e.ring(-0.8 * b, 10)].iter().flatten().all(|p| {
                     let (x, z) = welt(*p);
                     let y = f.spline(x, z);
                     (lo, hi) = (lo.min(y), hi.max(y));
@@ -85,7 +85,7 @@ pub fn schuetten(f: &mut Feld, w: &Wasser, netz: &Netz, orte: &[Ort], salz: u32)
                     continue;
                 }
                 // (as far out as the town reaches, near another of its kind)
-                let wert = -0.05 * (hi - lo) - (d / o.radius - 0.78).abs() + 0.2 * q(3) - out[nr].first().map_or(0.0, |v| { let (x, y) = (v.m.0 - e.m.0, v.m.1 - e.m.1); 0.3 * (crate::math::sqrt(x * x + y * y) / o.radius) });
+                let wert = -0.05 * (hi - lo) - (d / o.gedacht() - 0.78).abs() + 0.2 * q(3) - out[nr].first().map_or(0.0, |v| { let (x, y) = (v.m.0 - e.m.0, v.m.1 - e.m.1); 0.3 * (crate::math::sqrt(x * x + y * y) / o.gedacht()) });
                 if best.is_none_or(|b| wert > b.0) {
                     best = Some((wert, e));
                 }

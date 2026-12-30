@@ -1,0 +1,67 @@
+// (Landstrich) Ein Volldrehpflug mit vier Scharen: der schräge Rahmen trägt oben und unten je vier Körper, Vorschäler, Stützrad, Turm zum Ankuppeln; abgestellt auf der Stütze.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let A = import("ziv_acker.jfs")
+
+let Y = 0.80
+fn koerper(K, x, z, v) {
+  // v = 1: unten (steht im Boden), v = -1: der gewendete oben
+  let hin = fn(m) { return (v > 0 ? m : m.rotate_z(180)).move(x, Y, z) }
+  let o = {hin: hin, bis: 2, wichtig: 1.8}
+  // Grindel, Anlage, Streichblech mit Dralung, Schar
+  let g = fn(y, a, b) { return [[-0.035, y, a], [0.035, y, a], [0.035, y, b], [-0.035, y, b]] }
+  T.koerper(K, "ziv_lack", [g(-0.02, -0.10, 0.07), g(-0.26, -0.13, 0.03), g(-0.50, -0.06, 0.08), g(-0.62, 0.02, 0.14)], {glatt: 25, hin: hin, bis: 2, wichtig: 1.8})
+  if K.nr > 2 { return nil }
+  let us = T.stellen(0.0, 1.0, K.nr == 0 ? 7 : 3)
+  let vs = T.stellen(0.0, 1.0, K.nr == 0 ? 5 : 2)
+  let P = fn(d) { return fn(u, w) {
+    // u: von der Spitze nach hinten, w: von der Schneide nach oben; oben dreht es sich nach außen
+    let y = -0.72 + 0.44 * w + 0.05 * u * w
+    let dr = u * (0.30 + 0.36 * w * w) - 0.10 * w * (1.0 - u)
+    return [-0.05 - 0.40 * u - 0.16 * u * w * w + 0.05 * w * (1 - u), y, 0.30 - 0.66 * u + 0.10 * w * u - 0.14 * w * (1.0 - u) + 0.20 * dr * w + d]
+  } }
+  let q = [0.3, -0.4, 1.2]
+  T.zu(K, "ziv_rohstahl", T.gitter(P(0.012), us, vs, [-0.2, -0.45, -1.2], 60), o)
+  T.zu(K, "ziv_rohstahl", T.gitter(P(-0.004), us, vs, [-0.2, -0.45, 1.6], 60), o)
+  if K.nr == 0 {
+    T.koerper(K, "ziv_stahl", [[[-0.03, -0.74, 0.36], [-0.06, -0.62, 0.24], [-0.06, -0.62, 0.21], [-0.03, -0.75, 0.30]], [[-0.47, -0.74, -0.30], [-0.46, -0.62, -0.36], [-0.46, -0.62, -0.39], [-0.46, -0.75, -0.36]]], {hin: hin, glatt: 20})
+    T.kiste(K, "ziv_rohstahl", 0.0, -0.74, -0.42, 0.018, -0.60, 0.22, {hin: hin, f: 0.004})
+    T.schrauben(K, [[-0.10 - 0.09 * i, -0.60, 0.16 - 0.14 * i] for i in 0..4], 0.011, [0, 0, 1], {hin: hin})
+    // der Vorschäler
+    T.balken(K, "ziv_lack", [0.02, 0.0, 0.42], [0.02, -0.40, 0.50], 0.030, 0.055, {hin: hin})
+    T.koerper(K, "ziv_rohstahl", [[[0.03, -0.52, 0.62], [0.02, -0.36, 0.55], [0.01, -0.36, 0.54], [0.02, -0.52, 0.60]], [[-0.20, -0.50, 0.40], [-0.24, -0.32, 0.36], [-0.25, -0.32, 0.345], [-0.21, -0.50, 0.385]]], {hin: hin, glatt: 20})
+  }
+}
+let teile = fn(K) {
+  K["gruppe"] = "gelenk rahmen"
+  // ---- der Rahmen: ein Vierkantrohr, schräg über die Arbeitsbreite
+  let a = [-0.62, Y, 1.16]
+  let b = [0.72, Y, -1.78]
+  T.balken(K, "ziv_lack", a, b, 0.14, 0.14, {f: 0.012, wichtig: 2.5})
+  for k in 0..4 { let t = (k + 0.55) / 4.0; let x = a[0] + (b[0] - a[0]) * t; let z = a[2] + (b[2] - a[2]) * t; for v in [1.0, -1.0] { koerper(K, x, z, v) } }
+  // ---- Turm, Drehwerk mit Zylinder
+  A.dreipunkt(K, 0.62, 1.66, 0.58)
+  T.drehung(K, "ziv_dunkel", [[0.0, -0.30], [0.12, -0.30], [0.12, 0.10], [0.17, 0.10], [0.17, 0.20], [0.0, 0.20]], "z", [0.0, 0.84, 1.42], {bis: 2, wichtig: 1.5})
+  T.balken(K, "ziv_lack", [0.0, 0.84, 1.20], [-0.60, Y, 1.10], 0.12, 0.14, {bis: 2, f: 0.01, wichtig: 1.5})
+  T.zylinder(K, [0.28, 1.12, 1.52], [-0.14, 0.86, 1.30], 0.032, {bis: 1})
+  T.zylinder(K, [0.02, 0.98, 1.10], [0.10, 0.92, 0.10], 0.034, {bis: 1})
+  if K.nr == 0 { for i in 0..4 { T.rohr(K, "ziv_schwarz", [[0.05 - 0.04 * i, 0.92, 1.36], [0.10 - 0.04 * i, 1.26, 1.56], [0.12 - 0.05 * i, 1.10, 1.86]], 0.009, {rund: 0.12}) } }
+  // ---- das Stützrad hinten
+  let r = 0.27
+  T.balken(K, "ziv_lack", [0.60, Y, -1.30], [0.98, 0.62, -1.42], 0.07, 0.09, {bis: 2, f: 0.006})
+  T.balken(K, "ziv_lack", [0.98, 0.64, -1.42], [0.98, r, -1.46], 0.05, 0.08, {bis: 2, f: 0.006})
+  T.drehung(K, "ziv_gummi", [[0.13, 0.06], [0.24, 0.075], [r, 0.05], [r, -0.05], [0.24, -0.075], [0.13, -0.06]], "x", [0.87, r, -1.46], {bis: 3, wichtig: 1.5})
+  T.drehung(K, "ziv_lack_grau", [[0.14, 0.05], [0.11, 0.02], [0.04, 0.03], [0.0, 0.04]], "x", [0.87, r, -1.46], {bis: 1})
+  // ---- die Abstellstütze, Warntafel, Leuchten
+  T.balken(K, "ziv_blech", [-0.34, 0.94, 1.18], [-0.34, 0.04, 1.18], 0.05, 0.05, {bis: 1})
+  T.kiste(K, "ziv_blech", -0.42, 0.0, 1.10, -0.26, 0.015, 1.26, {bis: 1})
+  T.kiste(K, "ziv_dunkel", 0.66, 0.92, -1.86, 0.70, 1.20, -1.82, {bis: 0})
+  T.warnstreifen(K, 0.50, 0.92, 1.12, 1.40, -1.86, {vorn: false})
+}
+let M = {
+  antrieb: "keiner", achsen: [1.20, -1.46], rad: 0.27, spuren: [0.6, 0.87], reifen: 0.12, lenken: [0.0, 0.0], einschlag: 0, angetrieben: [0, 0], dach: 1.5, kmh: 0,
+  gelenke: [["rahmen", [0.0, 0.62, 1.69], [1, 0, 0], "dreh", 0, 30, 0, 14, "hub"]], insassen: [], auge: [0, 1.5, 2.4], ausstieg: [],
+  lichter: {}, wanne: [[0.0, 0.80, -0.10], [0.70, 0.20, 1.70]], haus: [[0.0, 0.90, 1.50], [0.40, 0.30, 0.25]],
+  koerper: [[-0.62, 0.72, [[-1.85, 0.70], [-1.85, 0.90], [1.30, 0.90], [1.30, 0.70]], ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], [8, 8, 8, 8], 8, "Rahmen"]], module: [],
+}
+G.bauen({L: 1.90, B: 1.02, H: 1.56, felge: 0.0, gross: 1.9, teile: teile, masse: M}, "Drehpflug")

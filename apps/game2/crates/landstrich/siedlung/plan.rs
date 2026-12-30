@@ -136,7 +136,7 @@ pub fn teile_wo(l: &[P], je: f32, gut: &dyn Fn(P) -> bool) -> Vec<Vec<P>> {
 impl<'a> Plan<'a> {
     pub fn neu(a: &'a Auftrag<'a>, b: &'a Boden<'a>, mut rng: Rng) -> Plan<'a> {
         let c = Charakter::neu(a, b, &mut rng);
-        let r = 0.92 * a.radius;
+        let r = 0.92 * a.radius / crate::orte::AUSLAUF;
         // ---- the direction: along its two main roads, else along the water, else any
         let mut achse = (f32::MAX, richtung(rng.range_f32(0.0, TAU)));
         for (i, e) in a.einfahrten.iter().enumerate() {
@@ -183,6 +183,32 @@ impl<'a> Plan<'a> {
                 q = zu(&q);
             } else {
                 glaetten(&mut q, 2, false);
+            }
+            // (smoothed so, it would cut across the end of a brook: there it goes round that; the grid is too coarse to tell where a narrow one begins)
+            let nah = 0.7 * self.ufer_ab;
+            let tief = |x: f32, z: f32| (self.a.wasser)(x, z);
+            if gleichmaessig(&q, 5.0).iter().any(|p| tief(p.0, p.1) < nah) {
+                // (from the line as it was: pushed out of the water, a smoothed one ends up on both sides of the brook, not round it)
+                let mut fein = gleichmaessig(&l, 5.0);
+                for _ in 0..5 {
+                    for p in &mut fein {
+                        let w = tief(p.0, p.1);
+                        if w < nah {
+                            let d = (tief(p.0 + 2.0, p.1) - tief(p.0 - 2.0, p.1), tief(p.0, p.1 + 2.0) - tief(p.0, p.1 - 2.0));
+                            if laenge(d) > 0.4 {
+                                *p = hin(*p, einheit(d), 0.4 * self.ufer_ab);
+                            }
+                        }
+                    }
+                    let e = fein.len() - 1;
+                    if ring {
+                        fein[e] = fein[0];
+                    }
+                    // (the points beside the one that went come after it)
+                    glaetten(&mut fein, 1, false);
+                    fein = gleichmaessig(&fein, 5.0);
+                }
+                q = fein;
             }
             let q = duenn(&q, 0.8);
             for t in teile_wo(&q, 15.0, &|p| laenge(p) < 0.985 * self.a.radius) {
@@ -458,6 +484,20 @@ impl<'a> Plan<'a> {
                 *e = (e.0 + r.range_f32(-0.03, 0.03) * lang, e.1 + r.range_f32(-0.03, 0.03) * lang);
             }
         }
+        // (the railway was there first: no square lies on its tracks, it moves aside)
+        for s in &self.schienen {
+            let c = schwerpunkt(&p);
+            let (weit, wo) = an_linie(&s.l, c);
+            if weit > 0.8 * lang + 20.0 {
+                continue;
+            }
+            let (q, d) = an_stelle(&s.l, wo);
+            let n = if skalar(innen(d), minus(c, q)) < 0.0 { mal(innen(d), -1.0) } else { innen(d) };
+            let fehlt = p.iter().map(|e| super::bahnstreifen::HALB + 9.0 - skalar(minus(*e, q), n)).fold(0.0f32, f32::max);
+            for e in &mut p {
+                *e = hin(*e, n, fehlt.min(80.0));
+            }
+        }
         let s = schwerpunkt(&p);
         self.marke(p, Marke::Markt, u, MARKT);
         s
@@ -636,7 +676,8 @@ impl<'a> Plan<'a> {
         let wall = if gross { self.rng.range_f32(46.0, 74.0) } else { self.rng.range_f32(28.0, 46.0) };
         let schief = |r: &mut Rng, u: P, w: f32| gedreht(u, r.range_f32(-w, w));
         for h in self.a.halden {
-            let p = richtig(h.ring(9.0, 24));
+            // (its foot lies in a belt of trees: no house stands right below it)
+            let p = richtig(h.ring(26.0, 24));
             self.suche.sperren(&gleich_einruecken(&p, -14.0).unwrap_or(p.clone()), 500.0);
             self.wege.push((zu(&p), GRENZE));
             self.marken.push((p, Marke::Halde, h.u));
@@ -1254,34 +1295,32 @@ impl<'a> Plan<'a> {
 
     /// how far it is built up: further along its roads, less where it is steep or wet
     fn rand(&mut self) {
-        let n = 96;
+        let n = if self.c.gross { 192usize } else { 120 };
         let salz = self.c.salz ^ 0x99;
         let gross = self.c.gross;
         let (form, weit) = self.c.g.map_or((Umriss::Frei, 1.0), |g| (g.umriss, g.weit * self.a.weite));
         // (along its grid; a river's bank, unless its great road made it)
         let band = match form { Umriss::Band(_) if self.c.typ != Ortstyp::Marktstrasse => am_wasser(self.b, 0.7 * self.r).map_or(self.c.achse, |w| innen(einheit(w.2))), _ => self.c.achse };
         let doerfer: Vec<P> = self.kerne.iter().map(|k| schwerpunkt(k)).collect();
-        let mut r: Vec<f32> = Vec::with_capacity(n);
-        let mut kante: Vec<f32> = Vec::with_capacity(n);
-        let wege: Vec<P> = self.wege.iter().filter(|w| w.1 <= SAMMEL && w.1 != MARKT).flat_map(|w| gleichmaessig(&w.0, 40.0)).filter(|p| laenge(*p) > 0.6 * self.r).map(einheit).collect();
-        for i in 0..n {
-            let d = richtung(i as f32 * TAU / n as f32);
-            let nah = wege.iter().map(|w| skalar(*w, d)).fold(-1.0f32, f32::max);
+        let wege: Vec<P> = self.wege.iter().filter(|w| w.1 <= SAMMEL && w.1 != MARKT).flat_map(|w| gleichmaessig(&w.0, 40.0)).filter(|p| laenge(*p) > 0.6 * self.r).collect();
+        // ---- as its kind is thought: so wide in this direction, how near a road out is (in directions, and in metres at its edge)
+        let gedacht = |d: P| -> (f32, f32) {
+            let nah = wege.iter().map(|w| skalar(einheit(*w), d)).fold(-1.0f32, f32::max);
             let frei = if gross { 0.70 + 0.34 * grad(2.1 * d.0 + 2.0, 2.1 * d.1 + 8.0, salz) + 0.16 * grad(5.2 * d.0, 5.2 * d.1, salz ^ 1) + 0.22 * smooth(0.975, 0.999, nah) } else { 0.78 + 0.26 * grad(1.9 * d.0 + 2.0, 1.9 * d.1 + 8.0, salz) + 0.12 * grad(5.0 * d.0, 5.0 * d.1, salz ^ 1) + 0.17 * smooth(0.96, 0.998, nah) };
             let rau = 0.07 * grad(2.6 * d.0 + 2.0, 2.6 * d.1 + 8.0, salz) + 0.05 * grad(6.0 * d.0, 6.0 * d.1, salz ^ 1);
             let v = match form {
-                Umriss::Frei => (weit * frei).clamp(0.46, 0.97),
+                Umriss::Frei => (weit * frei).max(0.46),
                 // (a small one: short along its fields, out along its roads)
                 Umriss::Dicht if !gross => {
                     let lappen = 0.17 * grad(1.7 * d.0 + 4.0, 1.7 * d.1 + 2.0, salz ^ 3) + 0.09 * grad(4.1 * d.0, 4.1 * d.1, salz ^ 1);
                     // (a garden city's open side)
                     let zu = self.offen.map_or(1.0, |(v, n, weg)| { let s = sektor(v, d, n); if s == weg { 0.62 } else if s == (weg + 1) % n { 0.80 } else { 1.0 } });
-                    (weit * zu * (0.84 + lappen + 0.24 * smooth(0.95, 0.997, nah))).max(1.06 * self.c.kern / self.r * zu).clamp(0.4, 0.97)
+                    (weit * zu * (0.84 + lappen + 0.24 * smooth(0.95, 0.997, nah))).max(1.06 * self.c.kern / self.r * zu).max(0.4)
                 }
-                Umriss::Dicht => (weit * (0.9 + rau + 0.10 * smooth(0.97, 0.998, nah))).clamp(0.4, 0.97),
-                Umriss::Band(s) => { let (a, b) = (skalar(d, band), kreuz(d, band) * s); (weit * (0.97 + rau) / laenge((a, b))).clamp(0.30, 0.97) }
-                Umriss::Eckig => { let (a, b) = (skalar(d, band).abs(), kreuz(d, band).abs()); { let halb = if self.c.typ == Ortstyp::Planstadt { (weit * 0.80).max(1.16 * self.c.kern / self.r) } else { weit * 0.80 }; (halb / a.max(b)).clamp(0.4, 0.97) } }
-                Umriss::Finger => (weit * (0.52 + 1.6 * rau + 0.46 * smooth(0.93, 0.996, nah))).clamp(0.38, 0.97),
+                Umriss::Dicht => (weit * (0.9 + rau + 0.10 * smooth(0.97, 0.998, nah))).max(0.4),
+                Umriss::Band(s) => { let (a, b) = (skalar(d, band), kreuz(d, band) * s); (weit * (0.97 + rau) / laenge((a, b))).max(0.30) }
+                Umriss::Eckig => { let (a, b) = (skalar(d, band).abs(), kreuz(d, band).abs()); { let halb = if self.c.typ == Ortstyp::Planstadt { (weit * 0.80).max(1.16 * self.c.kern / self.r) } else { weit * 0.80 }; (halb / a.max(b)).max(0.4) } }
+                Umriss::Finger => (weit * (0.52 + 1.6 * rau + 0.46 * smooth(0.93, 0.996, nah))).max(0.38),
                 // (the far side of the circle round each village it looks through)
                 Umriss::Doerfer => {
                     let mut v = 0.26f32;
@@ -1292,12 +1331,15 @@ impl<'a> Plan<'a> {
                             v = v.max(t + crate::math::sqrt(k * k - q * q));
                         }
                     }
-                    v.clamp(0.26, 0.97)
+                    v
                 }
             };
-            // (as far as one can build; across a river only if the town is large)
-            let (mut s, mut bis, mut nass) = (0.0f32, 0.0f32, false);
-            while s < v * self.r {
+            (v, 0.9 * self.r * crate::math::sqrt((1.0 - nah * nah).max(0.0)) + if nah < 0.0 { self.r } else { 0.0 })
+        };
+        // ---- as far as one can build; across a river only if the town is large.  `zaeh`: a slope, a wet meadow is more way than it is long
+        let bis_wo = |d: P, v: f32, zaeh: bool| -> (f32, bool) {
+            let (mut s, mut bis, mut nass, mut weg) = (0.0f32, 0.0f32, false, 0.0f32);
+            while weg < v * self.r && s < 0.965 * self.a.radius {
                 let p = mal(d, s);
                 if self.b.frei(p) {
                     if nass && !gross && self.c.typ != Ortstyp::Doppelstadt && s > 0.8 * v * self.r {
@@ -1311,13 +1353,13 @@ impl<'a> Plan<'a> {
                     }
                 }
                 s += 10.0;
+                weg += if zaeh && s > 1.2 * self.c.kern { 10.0 * (1.0 + 7.0 * (laenge(self.b.gefaelle(p)) - 0.05).clamp(0.0, 0.15) + 0.8 * smooth(45.0, 15.0, self.b.wasser(p))) } else { 10.0 };
             }
-            // (a town by the water reaches to its quay)
-            let am = if nass && !gross && matches!(self.c.typ, Ortstyp::Hafenstadt | Ortstyp::Kurort) { let mut s = 0.0; while s < v * self.r + 40.0 && self.b.wasser(mal(d, s)) > 0.0 { s += 6.0; } if s < v * self.r + 40.0 { s + 8.0 } else { 0.0 } } else { 0.0 };
-            kante.push(am);
-            r.push(bis.max(0.24 * self.r).max(am));
-        }
-        // (round the large sites)
+            (bis, nass)
+        };
+        let richtungen: Vec<P> = (0..n).map(|i| richtung(i as f32 * TAU / n as f32)).collect();
+        let weite: Vec<(f32, f32)> = richtungen.iter().map(|d| gedacht(*d)).collect();
+        // ---- round the large sites, no spikes
         let marken: Vec<Vec<P>> = self.marken.iter().map(|m| gleichmaessig(&zu(&m.0), 14.0)).collect();
         let herum = |r: &mut Vec<f32>, luft: f32| {
             for q in marken.iter().flatten() {
@@ -1328,22 +1370,75 @@ impl<'a> Plan<'a> {
                 }
             }
         };
-        herum(&mut r, 26.0);
-        // (no spikes)
-        for _ in 0..n {
-            for i in 0..n {
-                r[i] = r[i].min(1.16 * r[(i + 1) % n]).min(1.16 * r[(i + n - 1) % n]);
+        let geglaettet = |mut r: Vec<f32>| -> Vec<f32> {
+            herum(&mut r, 26.0);
+            for _ in 0..n {
+                for i in 0..n {
+                    r[i] = r[i].min(1.16 * r[(i + 1) % n]).min(1.16 * r[(i + n - 1) % n]);
+                }
             }
-        }
-        for _ in 0..3 {
-            let alt = r.clone();
-            for i in 0..n {
-                r[i] = alt[i].max(0.25 * alt[(i + n - 1) % n] + 0.5 * alt[i] + 0.25 * alt[(i + 1) % n]) * 0.5 + 0.5 * (0.25 * alt[(i + n - 1) % n] + 0.5 * alt[i] + 0.25 * alt[(i + 1) % n]);
+            for _ in 0..3 {
+                let alt = r.clone();
+                for i in 0..n {
+                    r[i] = alt[i].max(0.25 * alt[(i + n - 1) % n] + 0.5 * alt[i] + 0.25 * alt[(i + 1) % n]) * 0.5 + 0.5 * (0.25 * alt[(i + n - 1) % n] + 0.5 * alt[i] + 0.25 * alt[(i + 1) % n]);
+                }
             }
+            herum(&mut r, 14.0);
+            r
+        };
+        // (so much ground it has)
+        let flaeche = |r: &[f32]| r.iter().map(|r| r * r).sum::<f32>();
+        let soll = flaeche(&geglaettet(richtungen.iter().zip(&weite).map(|(d, v)| bis_wo(*d, v.0.min(0.97), false).0.max(0.24 * self.r)).collect()));
+        // ---- a town grows: out along its roads, over some fields and not over others; no two of its sides come to the same line
+        let (wellen, arme) = match form {
+            Umriss::Frei if gross => (0.55, 0.16),
+            Umriss::Dicht if gross => (1.45, 0.34),
+            Umriss::Band(_) | Umriss::Eckig if gross => (0.62, 0.24),
+            _ if gross => (1.10, 0.24),
+            Umriss::Eckig if self.c.typ == Ortstyp::Planstadt => (0.0, 0.06),
+            Umriss::Frei | Umriss::Eckig => (0.42, 0.13),
+            Umriss::Dicht => (0.30, 0.10),
+            _ => (0.22, 0.07),
+        };
+        let (schmal, breit) = if gross { (150.0, 480.0) } else { (50.0, 190.0) };
+        let wuchs: Vec<f32> = richtungen.iter().zip(&weite).map(|(d, (v, ab))| {
+            let g = |f: f32, x: f32, s: u32| grad(f * d.0 + x, f * d.1 + 2.0 * x, salz ^ s);
+            let w = 0.36 * g(1.5, 3.0, 11) + 0.30 * g(3.4, 5.0, 12) + 0.13 * g(8.0, 1.0, 13);
+            v * (1.0 + wellen * w + arme * (2.0 * smooth(breit, schmal, *ab) - 0.7)).max(0.45)
+        }).collect();
+        // (never along the circle about it: what would reach it stays back the more, here more than there)
+        let kappe: Vec<f32> = richtungen.iter().map(|d| 0.965 * self.a.radius / self.r * (0.93 + 0.12 * grad(4.3 * d.0 + 6.0, 4.3 * d.1 + 1.0, salz ^ 14)).min(1.0)).collect();
+        let kern = 1.10 * self.c.kern / self.r;
+        let mut mass = 1.0f32;
+        let mut r: Vec<f32> = Vec::new();
+        let mut nass = Vec::new();
+        for runde in 0..7 {
+            (r, nass) = (0..n).map(|i| {
+                let v = mass * wuchs[i];
+                let t = (v / kappe[i] - 0.80).max(0.0) / 0.20;
+                let v = if t > 0.0 { kappe[i] * (0.80 + 0.20 * t / (1.0 + t)) } else { v };
+                let (bis, nass) = bis_wo(richtungen[i], v.max(kern.min(weite[i].0)), true);
+                (bis.max(0.24 * self.r), nass)
+            }).unzip();
+            let da = flaeche(&geglaettet(r.clone()));
+            if runde == 6 || (da / soll - 1.0).abs() < 0.015 {
+                break;
+            }
+            mass = (mass * crate::math::sqrt(soll / da)).clamp(0.75, 1.5);
         }
-        herum(&mut r, 14.0);
+        // (a town by the water reaches to its quay)
+        let kante: Vec<f32> = (0..n).map(|i| if nass[i] && !gross && matches!(self.c.typ, Ortstyp::Hafenstadt | Ortstyp::Kurort) {
+            let v = weite[i].0.min(0.97);
+            let mut s = 0.0;
+            while s < v * self.r + 40.0 && self.b.wasser(mal(richtungen[i], s)) > 0.0 {
+                s += 6.0;
+            }
+            if s < v * self.r + 40.0 { s + 8.0 } else { 0.0 }
+        } else { 0.0 }).collect();
         r.iter_mut().zip(&kante).for_each(|(r, k)| *r = r.max(*k));
-        let p: Vec<P> = (0..n).map(|i| mal(richtung(i as f32 * TAU / n as f32), r[i].min(0.965 * self.a.radius))).collect();
+        let mut r = geglaettet(r);
+        r.iter_mut().zip(&kante).for_each(|(r, k)| *r = r.max(*k));
+        let p: Vec<P> = (0..n).map(|i| mal(richtungen[i], r[i].min(0.965 * self.a.radius))).collect();
         self.umriss = richtig(p);
     }
 
@@ -1361,9 +1456,8 @@ impl<'a> Plan<'a> {
             n.fest(&self.wege[i].0, self.wege[i].1);
         }
         for s in &self.schienen {
-            for (k, v) in [(0, 1.0f32), (1, -1.0)] {
-                let l: Vec<P> = daneben(&s.l, 1.0).iter().zip(&s.l).zip(&s.halb[k]).map(|((q, p), h)| hin(*p, einheit(minus(*q, *p)), v * h)).collect();
-                n.fest(&duenn(&l, 0.5), GLEIS);
+            for l in super::bahnstreifen::raender(&s.l, &s.halb) {
+                n.fest(&l, GLEIS);
             }
         }
         // ---- the streets, as they were thought of: each ends on one that was there before it
@@ -1413,10 +1507,36 @@ impl<'a> Plan<'a> {
         self.binden(&mut n);
         n.netz.verschmelzen(4.5, &|t| matches!(t, MARKT | GRENZE | RAND));
         n.maschen(&|t| t == MARKT);
+        // ---- the railway was there first
+        if !self.schienen.is_empty() {
+            let ein = |p: P| self.a.einfahrten.iter().any(|e| abstand(e.0, p) < 1.5);
+            let frei = |p: P| self.b.frei(p) && self.b.wasser(p) > 9.0 && !self.marken.iter().any(|m| !matches!(m.1, Marke::Wallgruen | Marke::Gleis) && drin(&m.0, p));
+            let halt = self.halt.map(|h| (h.schiene, h.s - 0.5 * h.lang - 40.0, h.s + 0.5 * h.lang + 40.0));
+            let mut bahn = super::bahnstreifen::Bahn { strecken: self.schienen.iter().map(|s| super::bahnstreifen::Strecke::neu(s.l.clone(), s.halb.clone())).collect(), tore: Vec::new(), gross: self.c.gross, halt, frei: &frei };
+            bahn.ordnen(&mut n, &ein);
+            n.netz.stutzen(&ein);
+        }
         self.durchfahrt(&mut n.netz);
         let mut n = n.netz;
+        self.boegen(&mut n, true);
+        // (every face closed again: one line across a site's edge without a corner there, and the site is none of its own any more)
+        n.verknoten();
+        n.schliessen(GRENZE, 14.0);
         n.verbinden(GRENZE, 2.0 * self.a.radius, self.achse);
         n
+    }
+
+    /// the streets of a graph bend as widely as they should (bogen.rs): `frei`ly before there are blocks, afterwards a few metres beside where they lay
+    pub fn boegen(&self, n: &mut Netz, frei: bool) {
+        let ein = |p: P| self.a.einfahrten.iter().position(|e| abstand(e.0, p) < 1.5).map(|i| (self.a.einwaerts.get(i).copied().unwrap_or(mal(einheit(p), -1.0)), super::bogen::der_strasse(self.a.einfahrten[i].1)));
+        // (a park's, a yard's corner is cut off, a building's site is not)
+        let darf = |p: P| self.b.wasser(p) > 7.0 && (!frei || !self.marken.iter().any(|m| match m.1 {
+            Marke::Wallgruen | Marke::Gleis => false,
+            Marke::Kurpark | Marke::Schlossgarten | Marke::Werk | Marke::Zeche | Marke::Kaserne | Marke::Platz => drin(&m.0, p) && rand_abstand(&m.0, p) > 9.0,
+            _ => drin(&m.0, p),
+        }));
+        let bahn: Vec<Vec<P>> = self.schienen.iter().map(|s| s.l.clone()).collect();
+        super::bogen::Bogen { ein: &ein, frei: &darf, wasser: self.a.wasser, bahn: &bahn, weit: if frei { 26.0 } else { 8.0 }, platz: frei }.runden(n);
     }
 
     /// what a wall, the railway or the river parts is tied together (a gate, a crossing, a bridge); no loose ends but where the region's roads come in

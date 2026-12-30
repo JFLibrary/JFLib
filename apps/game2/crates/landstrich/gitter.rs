@@ -839,7 +839,7 @@ impl<'a> Planer<'a> {
             let [a, b] = o.lager_bahn();
             return (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
         }
-        let r = match o.art { OrtArt::Grossstadt => 0.42 * o.radius, _ => 0.62 * o.radius };
+        let r = match o.art { OrtArt::Grossstadt => 0.42 * o.gedacht(), _ => 0.62 * o.gedacht() };
         let mut best = (f32::MAX, (o.x, o.z));
         for i in 0..16 {
             let (s, c) = crate::noise::sin_cos(i as f32 * core::f32::consts::TAU / 16.0);

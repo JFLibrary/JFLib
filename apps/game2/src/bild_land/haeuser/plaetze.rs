@@ -4,7 +4,7 @@
 use alloc::vec::Vec;
 
 use landstrich::math::{cos, sin};
-use landstrich::siedlung::geo::{drin, kasten};
+use landstrich::siedlung::geo::kasten;
 use landstrich::typen::{Grund, P};
 
 use super::form::wurzel;
@@ -71,19 +71,100 @@ pub fn striche(art: Grund, p: &[P], hin: &mut Hin) {
                 }
             }
         }
-        Grund::Parkplatz => {
-            // (as the crate parks the cars: siedlung/viertel.rs parkplatz)
-            let reihen = ((k.kurz / 8.2) as i32).max(1);
-            let plaetze = (k.lang / 2.7) as i32;
-            for r in 0..reihen {
-                let y = ((r as f32 + 0.5) / reihen as f32 - 0.5) * k.kurz;
-                for i in 0..=plaetze {
-                    let x = i as f32 * 2.7 - 0.5 * k.lang;
-                    let (a, b) = (o(x, y - 2.5), o(x, y + 2.5));
-                    if drin(p, a) && drin(p, b) {
-                        hin(a, b, breit, LINIE);
+        // ---- one row of bays: open at its first side (landstrich siedlung/parken.rs); 2.5 m each, a single one of 3.5 m is for a wheelchair, deep ones are a
+        // lorry's, 3.7 m
+        Grund::Parkplatz if p.len() == 4 => {
+            let d = |a: P, b: P| wurzel((b.0 - a.0) * (b.0 - a.0) + (b.1 - a.1) * (b.1 - a.1));
+            let (lang, tief) = (d(p[0], p[1]), d(p[0], p[3]));
+            let an = |t: f32, y: f32| {
+                let (a, b) = ((p[0].0 + (p[1].0 - p[0].0) * t, p[0].1 + (p[1].1 - p[0].1) * t), (p[3].0 + (p[2].0 - p[3].0) * t, p[3].1 + (p[2].1 - p[3].1) * t));
+                (a.0 + (b.0 - a.0) * y / tief, a.1 + (b.1 - a.1) * y / tief)
+            };
+            let sonder = (lang - landstrich::siedlung::parken::SONDER).abs() < 0.2;
+            let je = if sonder { lang } else if tief > 8.0 { 3.7 } else { landstrich::siedlung::parken::BUCHT };
+            let n = ((lang / je + 0.5) as i32).max(1);
+            for i in 0..=n {
+                let t = i as f32 / n as f32;
+                hin(an(t, 0.1), an(t, tief - 0.1), breit, LINIE);
+            }
+            if sonder {
+                // (blue, on it a wheel, a back, a head)
+                hin(an(0.5, 0.35), an(0.5, tief - 0.35), lang - 0.5, [0.16, 0.30, 0.52]);
+                let z = |x: f32, y: f32| an(0.5 + x / lang, 0.5 * tief - y);
+                ring(z(0.0, -0.35), 0.62, 0.13, 14, hin);
+                hin(z(-0.15, 0.0), z(-0.15, 0.85), 0.14, LINIE);
+                hin(z(-0.15, 0.1), z(0.5, 0.1), 0.14, LINIE);
+                hin(z(0.5, 0.1), z(0.75, -0.6), 0.14, LINIE);
+                hin(z(-0.25, 1.15), z(-0.05, 1.15), 0.24, LINIE);
+            }
+        }
+        Grund::Exerzierplatz => {
+            // ---- where to fall in: a line round it, two rows of short marks
+            let (a, b) = (0.5 * k.lang - 2.0, 0.5 * k.kurz - 2.0);
+            if a > 6.0 && b > 6.0 {
+                rechteck(hin, -a, a, -b, b);
+                for y in [-0.45f32, 0.0, 0.45] {
+                    let n = (2.0 * a / 3.0) as i32;
+                    for i in 1..n {
+                        let x = i as f32 * 3.0 - a;
+                        hin(o(x, y * b - 0.2), o(x, y * b + 0.2), breit, LINIE);
                     }
                 }
+            }
+        }
+        // ---- an airfield's concrete: a yellow line to taxi along; on the apron one along its first side, from it one into each stand with its bar, boxes
+        // of red lines between which nothing else stands, a road for lorries along the other side
+        Grund::Vorfeld if p.len() == 4 => {
+            const GELB: [f64; 3] = [0.82, 0.66, 0.16];
+            const ROT: [f64; 3] = [0.62, 0.16, 0.13];
+            if k.kurz < 30.0 {
+                hin(o(-0.5 * k.lang, 0.0), o(0.5 * k.lang, 0.0), 0.30, GELB);
+                return;
+            }
+            let d = |a: P, b: P| wurzel((b.0 - a.0) * (b.0 - a.0) + (b.1 - a.1) * (b.1 - a.1));
+            let (lang, tief) = (d(p[0], p[1]), d(p[0], p[3]));
+            let an = |x: f32, y: f32| (p[0].0 + (p[1].0 - p[0].0) * x / lang + (p[3].0 - p[0].0) * y / tief, p[0].1 + (p[1].1 - p[0].1) * x / lang + (p[3].1 - p[0].1) * y / tief);
+            let gasse = 24.0;
+            hin(an(6.0, gasse), an(lang - 6.0, gasse), 0.30, GELB);
+            for x in [0.25, 0.75] {
+                hin(an(x * lang, 0.0), an(x * lang, gasse), 0.30, GELB);
+            }
+            let n = ((lang - 8.0) / 46.0) as i32;
+            let (y0, y1) = (gasse + 22.0, tief - 24.0);
+            for i in 0..n {
+                let x = 0.5 * lang + (i as f32 + 0.5 - 0.5 * n as f32) * 46.0;
+                hin(an(x, gasse), an(x, y1 - 14.0), 0.30, GELB);
+                hin(an(x - 4.0, y1 - 14.0), an(x + 4.0, y1 - 14.0), 0.45, GELB);
+                for (a, b) in [((x - 21.0, y0), (x - 21.0, y1)), ((x - 21.0, y1), (x + 21.0, y1)), ((x + 21.0, y1), (x + 21.0, y0))] {
+                    hin(an(a.0, a.1), an(b.0, b.1), 0.20, ROT);
+                }
+            }
+            for y in [tief - 14.0, tief - 5.0] {
+                hin(an(4.0, y), an(lang - 4.0, y), 0.15, LINIE);
+            }
+            let mut x = 6.0;
+            while x + 3.0 < lang - 4.0 {
+                hin(an(x, tief - 9.5), an(x + 3.0, tief - 9.5), 0.12, LINIE);
+                x += 9.0;
+            }
+        }
+        // ---- before gates: a line round it, hatched where nothing may stand
+        Grund::Ladezone if p.len() == 4 => {
+            const GELB: [f64; 3] = [0.80, 0.66, 0.20];
+            for i in 0..4 {
+                hin(p[i], p[(i + 1) % 4], 0.14, GELB);
+            }
+            let (a, b) = (0.5 * k.lang - 0.2, 0.5 * k.kurz - 0.2);
+            for q in [-1.0f32, 1.0] {
+                let mut x = -a;
+                while x + 0.9 < a {
+                    hin(o(x, q * b), o(x + 0.9, q * (b - 0.9)), 0.13, GELB);
+                    x += 1.1;
+                }
+            }
+            for i in 1..(k.lang / 3.9) as i32 {
+                let x = i as f32 * k.lang / ((k.lang / 3.9) as i32) as f32 - a;
+                hin(o(x, -b + 1.0), o(x, b - 1.0), breit, LINIE);
             }
         }
         Grund::Becken => {

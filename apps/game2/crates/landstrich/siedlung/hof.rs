@@ -76,7 +76,7 @@ pub fn bauernhof(bau: &mut Bau, p: &Parzelle, form: Hofform, vor: f32) -> bool {
             scheuer.fluegel(u(-hb, hb), (hof_bis, hof_bis + bt), 1);
             if form == Hofform::Vierseit {
                 // (the gatehouse between them)
-                let q = scheuer.fluegel(u(-hb + hw + 4.6, hb - sw + 0.2), (0.0, 7.0), 1);
+                let q = scheuer.fluegel(u(-hb + hw + 4.6, hb - sw), (0.0, 7.0), 1);
                 q.hoch = 3.4;
                 q.dachhoch = 0.5 * 7.0 * ks.steil;
             }
@@ -85,7 +85,7 @@ pub fn bauernhof(bau: &mut Bau, p: &Parzelle, form: Hofform, vor: f32) -> bool {
             let hl = bau.z(13.0, 19.0).min(hof_bis - 1.0);
             haus.mit(u(-hb, -hb + hw), (0.0, hl), g, false).merkmale |= merkmal::TUER;
             if hof_bis - hl > 8.0 {
-                stall.mit(u(-hb, -hb + 0.85 * hw), (hl - 0.2, hof_bis + 0.2), 1, false);
+                stall.mit(u(-hb, -hb + 0.85 * hw), (hl, hof_bis), 1, false);
             }
             scheuer.fluegel(u(-hb, hb), (hof_bis, hof_bis + bt), 1);
             hof.1 = hb;
@@ -135,28 +135,50 @@ pub fn bauernhof(bau: &mut Bau, p: &Parzelle, form: Hofform, vor: f32) -> bool {
             }
         }
     }
-    // ---- a dung heap, a tree in the yard, tools, wood
+    // ---- a dung heap, a tree with a bench round it in the yard's middle, cobbles before the doors, what a farm needs along its walls
     let mitte = 0.5 * s * (hof.0 + hof.1);
     let quer = 0.5 * (hof.1 - hof.0).abs();
     if quer > 4.0 {
-        let m = ort(mitte + s * 0.4 * quer, vor + 0.72 * hof.3);
-        if !bau.im_haus(m, 2.5) {
+        let l = |x0: f32, x1: f32, d0: f32, d1: f32| richtig(vec![ort(x0, d0), ort(x1, d0), ort(x1, d1), ort(x0, d1)]);
+        if art != Grund::Pflaster {
+            bau.grund(l(mitte - s * quer, mitte - s * (quer - 2.2), vor + 1.0, vor + 0.7 * hof.3), Grund::Pflaster);
+            bau.grund(l(mitte - quer, mitte + quer, vor + hof.3 - 3.0, vor + hof.3), Grund::Pflaster);
+        }
+        let plaetze = [(0.55, 0.74), (-0.55, 0.74), (0.55, 0.5), (-0.55, 0.5), (0.6, 0.3), (-0.6, 0.3)].map(|(x, y)| ort(mitte + s * x * quer, vor + y * hof.3));
+        // (on a slope a gate has a drive up to it, up to four metres long: rather a place that leaves room for one)
+        let frei = |weit: f32| plaetze.into_iter().find(|m| !bau.im_haus(*m, 2.5) && !super::zufahrt::vor_neuem_tor(&bau.b, *m, 2.4, weit));
+        if let Some(m) = frei(8.5).or_else(|| frei(4.5)) {
             bau.grund(eckig(m, p.u(), 6.0, 5.6).to_vec(), Grund::Beton);
             bau.ding(m, p.hin, Dingart::Misthaufen);
         }
-        if bau.ja(0.5) {
-            let q = ort(mitte - s * 0.3 * quer, vor + 0.35 * hof.3);
+        if quer > 5.5 && hof.3 > 15.0 {
+            // (carts go round it)
+            let q = ort(mitte, vor + 0.40 * hof.3);
+            let r = (0.42 * quer).min(4.6);
+            bau.rund(q, r, if bau.b.haeuser.len() % 3 == 0 { Grund::Garten } else { Grund::Rasen });
             let h = bau.z(10.0, 16.0);
-            let a = bau.einer(&[Baumart::Linde, Baumart::Kastanie, Baumart::Eiche]);
+            let a = bau.einer(&[Baumart::Linde, Baumart::Kastanie, Baumart::Eiche, Baumart::Birne]);
             bau.baum(q, h, a);
+            bau.ding(hin(q, p.hin, 1.4), p.hin, Dingart::Bank);
+            if bau.ja(0.35) {
+                bau.ding(hin(q, p.u(), r + 1.4), p.hin, Dingart::Brunnen);
+            }
         }
-        for a in [Dingart::Traktor, Dingart::Anhaenger, Dingart::Holzstapel, Dingart::Strohballen] {
-            if bau.ja(0.33) {
-                let q = ort(mitte + bau.z(-0.7, 0.7) * quer, vor + bau.z(0.2, 0.9) * hof.3);
-                if !bau.im_haus(q, 1.6) {
-                    let h = if bau.ja(0.5) { p.hin } else { p.u() };
-                    bau.ding(q, h, a);
-                }
+        let satz = [Dingart::Traktor, Dingart::Anhaenger, Dingart::Holzstapel, Dingart::Strohballen, Dingart::Holzstapel, Dingart::Fass, Dingart::Anhaenger, Dingart::Kompost];
+        let ab = bau.wurf(8) as usize;
+        for i in 0..6 {
+            // (along the walls to both sides and before the barn)
+            let (x, d) = match i { 0 | 1 => (-(quer - 1.7), 0.35 + 0.3 * i as f32), 2 | 3 => (quer - 1.7, 0.2 + 0.25 * (i - 2) as f32), _ => (-0.4 * quer + 0.8 * quer * (i - 4) as f32, 0.90) };
+            let q = ort(mitte + s * x, vor + d * hof.3);
+            if bau.ja(0.72) && !bau.im_haus(q, 1.5) {
+                let h = if i < 4 { p.u() } else { p.hin };
+                bau.ding(q, h, satz[(ab + i) % 8]);
+            }
+        }
+        for (x, a) in [(-(quer - 0.9), Dingart::Bank), (-(quer - 0.9), Dingart::Blumenkuebel)] {
+            let q = ort(mitte + s * x, vor + if a == Dingart::Bank { 3.2 } else { 5.4 });
+            if !bau.im_haus(q, 0.5) {
+                bau.ding(q, p.u(), a);
             }
         }
     }
@@ -276,23 +298,28 @@ pub fn winzerhof(bau: &mut Bau, p: &Parzelle, reihe: u32) -> bool {
     }
     let s = if bau.ja(0.5) { 1.0f32 } else { -1.0 };
     let u = |a: f32, e: f32| ((s * a).min(s * e), (s * a).max(s * e));
-    let hb = 0.5 * b;
-    let hw = (b - 3.8).clamp(6.0, 12.0);
-    let mut x = Riss::neu(p.ort(0.0, 0.2), p.hin, k);
+    // (up to the walls beside it, a gateway left open at one end)
     let hl = bau.z(10.0, 14.0).min(p.tief - 2.0);
+    let Some(st) = bau.einpassen(p.e[0], p.e[1], 0.2, hl, (8.0, 7.0), (1.6, 1.6)) else { return false };
+    let (b, hl) = (st.breit, st.tief);
+    let hb = 0.5 * b;
+    let hw = (b - 3.8).clamp(6.0, 12.0).min(b);
+    let mut x = Riss::neu(st.o, st.hin, k);
     let giebel = hw < 9.5 && bau.ja(0.7);
     x.mit(u(-hb, -hb + hw), (0.0, hl), 2, !giebel).merkmale |= merkmal::TUER;
     let t = (p.tief - 1.0).min(30.0);
     if t > hl + 9.0 {
         let w = (0.62 * hw).max(4.5);
-        x.mit(u(-hb, -hb + w), (hl - 0.2, t - 7.0), 1, false).merkmale = merkmal::TUER;
-        x.fluegel(u(-hb, hb), (t - 8.0, t), 1).merkmale = merkmal::TORE;
+        // (the press house beside the wing, not behind it: its gate looks into the open yard)
+        x.mit(u(-hb, -hb + w), (hl - 0.2, t), 1, false).merkmale = merkmal::TUER;
+        x.fluegel(u(-hb + w - 0.2, hb), (t - 8.0, t), 1).merkmale = merkmal::TORE;
     }
+    bau.stutzen(&mut x, reihe);
     if !bau.haus(Hausart::Bauernhaus, &x.t, reihe, 0.0, 0.0) && !bau.haus(Hausart::Bauernhaus, &x.t[..1], reihe, 0.0, 0.0) {
         return false;
     }
-    bau.grund(flecken(p, (s * (hw - hb)).min(s * hb), (s * (hw - hb)).max(s * hb), 0.0, t), Grund::Hof);
-    bau.zaun(vec![p.ort(s * (hw - hb), 0.3), p.ort(s * hb, 0.3)], Zaunart::Mauer, 2.6);
+    bau.grund(richtig(vec![x.ort(s * (hw - hb), -st.vor), x.ort(s * hb, -st.vor), x.ort(s * hb, t), x.ort(s * (hw - hb), t)]), Grund::Hof);
+    bau.zaun(vec![x.ort(s * (hw - hb), 0.1), x.ort(s * hb, 0.1)], Zaunart::Mauer, 2.6);
     hinterland(bau, p, t + 1.0);
     true
 }
@@ -304,7 +331,9 @@ pub fn aussiedlerhof(bau: &mut Bau, p: &[P], o: P, h: P, lang: f32, tief: f32) {
     let ort = |x: f32, d: f32| hin(hin(o, u, x), h, -d);
     bau.grund(p.to_vec(), Grund::Wiese);
     let hof = eckig(ort(0.0, 0.5 * tief), u, 0.8 * lang, 0.72 * tief);
-    bau.grund(hof.to_vec(), Grund::Beton);
+    if hof.iter().all(|q| drin(p, *q)) {
+        bau.grund(hof.to_vec(), Grund::Lagerplatz);
+    }
     let c = bau.c;
     let x = eigenheim(&c, &mut bau.rng, 7, ort(-0.34 * lang, 5.0), h, 14.0);
     bau.stelle(p, Hausart::Wohnhaus, &x, 0, 1.0, 1.0);
@@ -327,13 +356,8 @@ pub fn aussiedlerhof(bau: &mut Bau, p: &[P], o: P, h: P, lang: f32, tief: f32) {
             bau.stelle(p, Hausart::Biogas, &x, 0, 1.0, 1.0);
         }
     }
-    for _ in 0..8 {
-        let q = ort(bau.z(-0.4, 0.4) * lang, bau.z(0.1, 0.95) * tief);
-        let a = bau.einer(&[Dingart::Strohballen, Dingart::Strohballen, Dingart::Traktor, Dingart::Anhaenger, Dingart::Palettenstapel]);
-        if drin(p, q) && !bau.im_haus(q, 2.0) {
-            bau.ding(q, u, a);
-        }
-    }
+    // (concrete before the gates, straw, machines, silage, green: betrieb.rs)
+    super::betrieb::hof(bau, if hof.iter().all(|q| drin(p, *q)) { &hof } else { p }, u, super::betrieb::Gewerk::Landwirt);
     bau.baeume_in(p, 26.0, 0);
 }
 
@@ -346,9 +370,30 @@ pub fn gut(bau: &mut Bau, p: &[P], m: P, u: P, lang: f32, tief: f32) {
     // ---- the yard in front, the house behind it, the park beyond
     let (hb, ht) = (0.72 * lang, 0.44 * tief);
     let hof = eckig(ort(0.0, 0.5 * ht + 4.0), u, hb, ht);
-    bau.grund(hof.to_vec(), Grund::Hof);
-    let rasen = eckig(ort(0.0, 0.5 * ht + 4.0), u, 0.4 * hb, 0.4 * ht);
-    bau.grund(rasen.to_vec(), Grund::Rasen);
+    // (grass, a drive of gravel round a lawn with a well and limes, cobbles along the barns)
+    bau.grund(hof.to_vec(), Grund::Rasen);
+    let mitte = ort(0.0, 0.5 * ht + 4.0);
+    bau.grund(eckig(mitte, u, 0.46 * hb + 9.0, 0.5 * ht + 9.0).to_vec(), Grund::Kies);
+    bau.grund(eckig(ort(0.0, 0.14 * ht + 2.0), u, 5.6, 0.28 * ht + 4.0).to_vec(), Grund::Kies);
+    bau.grund(eckig(mitte, u, 0.46 * hb, 0.5 * ht).to_vec(), Grund::Garten);
+    bau.ding(mitte, h, Dingart::Brunnen);
+    for (x, y) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+        let hh = bau.z(11.0, 16.0);
+        bau.baum(hin(hin(mitte, u, 0.17 * hb * x), h, 0.17 * ht * y), hh, Baumart::Linde);
+        bau.ding(hin(hin(mitte, u, 0.08 * hb * x), h, 0.12 * ht * y), mal(h, -y), Dingart::Bank);
+    }
+    let satz = [Dingart::Traktor, Dingart::Anhaenger, Dingart::Strohballen, Dingart::Holzstapel, Dingart::Strohballen, Dingart::Anhaenger, Dingart::Fass, Dingart::Misthaufen];
+    for s in [-1.0f32, 1.0] {
+        bau.grund(eckig(ort(s * (0.5 * hb - 4.0), 0.5 * ht + 4.0), u, 8.0, ht - 2.0).to_vec(), Grund::Pflaster);
+        bau.grund(eckig(ort(s * (0.25 * hb + 2.0), 0.5 * ht + 4.0), u, 0.5 * hb - 8.0, 4.4).to_vec(), Grund::Kies);
+        for i in 0..(ht / 7.5) as i32 {
+            if bau.ja(0.62) {
+                let a = satz[(i as usize + bau.wurf(3) as usize) % 8];
+                let q = ort(s * (0.5 * hb - bau.z(2.6, 6.0)), 6.0 + 7.5 * i as f32);
+                bau.ding(q, if i % 3 == 0 { u } else { h }, a);
+            }
+        }
+    }
     let reihe = bau.neue_reihe();
     let ks = scheune(&c, &mut bau.rng);
     for s in [-1.0f32, 1.0] {

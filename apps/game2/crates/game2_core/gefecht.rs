@@ -218,6 +218,8 @@ pub struct Gefecht {
     pub schirme: crate::fallschirm::Fallschirme,
     /// what a Pegasus in the air found for the player's side (aufklaerung.rs)
     pub aufklaerung: crate::aufklaerung::Aufklaerung,
+    /// (the region) orders to fire at an area: which guns, where they drive, what they do (feuerauftrag.rs)
+    pub feuer: crate::feuerauftrag::Artillerie,
     /// (drohnenflug.rs) the small drones in the air in this tick, which of them were hit in it
     pub drohnen: Vec<Luftziel>,
     pub(crate) drohne_getroffen: Vec<u32>,
@@ -240,6 +242,9 @@ pub struct Gefecht {
     pub uhr: u64,
     /// how fast a flying turret fell in the tick before
     faellt: Vec<f64>,
+    /// (the region) its damage while the shells fly through its buildings (Spiel lends it); what is left of them, for rays
+    pub(crate) truemmer: Option<crate::zerstoerung::Zerstoerung>,
+    pub(crate) reste: Option<Arc<crate::zerstoerung::Reste>>,
 }
 
 /// a small drone in the air, as a crew sees it and a shell meets it (drohnenflug.rs)
@@ -320,6 +325,7 @@ impl Gefecht {
             zielflug: None,
             schirme: Default::default(),
             aufklaerung: Default::default(),
+            feuer: Default::default(),
             drohnen: Vec::new(),
             drohne_getroffen: Vec::new(),
             kugel_nr: Vec::new(),
@@ -334,6 +340,8 @@ impl Gefecht {
             geburten: 0,
             uhr: 0,
             faellt: Vec::new(),
+            truemmer: None,
+            reste: None,
         }
     }
 
@@ -364,6 +372,26 @@ impl Gefecht {
         if let Some(p) = self.panzer.get_mut(i) {
             p.seite = seite;
         }
+    }
+
+    /// (gefahren.rs) one more line for a civil car at the end of the list; the last line off again; a number for the picture
+    pub(crate) fn zivil_zeile(&mut self, art: Art, steht: Standplatz, ki: Ki) {
+        self.aufstellung.push((art, steht, steht));
+        self.ki.push(ki);
+        self.faellt.push(0.0);
+    }
+
+    pub(crate) fn zeile_weg(&mut self) {
+        let n = self.panzer.len();
+        self.aufstellung.truncate(n);
+        self.ki.truncate(n);
+        self.faellt.truncate(n);
+        self.kugel_nr.truncate(n);
+    }
+
+    pub(crate) fn neue_geburt(&mut self) -> u32 {
+        self.geburten += 1;
+        self.geburten
     }
 
     fn stellen(&mut self, sim: &mut Simulation, dinge: &mut World, kampf: bool, ausser: Option<usize>) {
@@ -458,6 +486,7 @@ impl Gefecht {
             }
         }
         self.schwimm_neu(sim);
+        self.feuer.von_vorn();
         self.meldung = None;
         self.sieger = None;
     }
@@ -486,6 +515,9 @@ impl Gefecht {
             if let crate::container::Halt::Fahrzeug { k } | crate::container::Halt::Haken { k } | crate::container::Halt::Rahmen { k, .. } = a.halt {
                 v[k].last = Some(a.kasten());
             }
+        }
+        if let Some(z) = v.first_mut() {
+            z.reste = self.reste.clone();
         }
         v
     }
@@ -560,6 +592,8 @@ impl Gefecht {
         if !self.drohnen.is_empty() {
             self.kugel_nr.resize(self.panzer.len(), 0);
         }
+        self.feuer_tick(sim, spieler.is_some().then_some(self.mein));
+        self.flieger_starten(sim, spieler.is_some().then_some(self.mein));
         let mut ins_wasser: Vec<Vec3> = Vec::new();
         for i in 0..self.panzer.len() {
             let ich = spieler.filter(|_| i == self.mein);
@@ -575,6 +609,8 @@ impl Gefecht {
             let zeit = messe(Uhr::Besatzung);
             // (brueckenbau.rs) a bridge vehicle's crew on its way; the player in it watches
             let bau = self.falt_auftrag(sim, i).or_else(|| self.bau_auftrag(sim, i));
+            // (feuerauftrag.rs) one that has an order to fire
+            let bau = if ich.is_some() { bau } else { bau.or_else(|| self.feuer_auftrag(sim, i)) };
             let gefahren = ich.zip(bau).map(|(b, a)| Befehl { vor: a.vor, seite: a.seite, bremse: a.bremse, ..*b });
             let ich = gefahren.as_ref().or(ich);
             let will = ich.map(|b| (b.vor, b.seite, b.quer)).or(bau.map(|a| (a.vor, a.seite, false))).unwrap_or_default();
@@ -794,7 +830,7 @@ impl Gefecht {
             for k in (0..self.panzer.len()).filter(|&k| k != i) {
                 let q = &self.panzer[k];
                 let d = q.lage(sim).pos - hier;
-                if q.seite != seite || q.zerstoert() || q.fahrt.abs() > 0.6 || q.flug.as_ref().is_some_and(|f| f.luft) || d.length() > lang + q.bau.halb.z + 6.0 {
+                if q.zivil.is_some() || q.seite != seite || q.zerstoert() || q.fahrt.abs() > 0.6 || q.flug.as_ref().is_some_and(|f| f.luft) || d.length() > lang + q.bau.halb.z + 6.0 {
                     continue;
                 }
                 let q = &mut self.panzer[k];
@@ -958,6 +994,12 @@ impl Gefecht {
         }
     }
 
+    /// a bomb that is let go (feuerauftrag.rs)
+    pub(crate) fn fallen_lassen(&mut self, waffe: Waffe, von: usize, ort: Vec3, v: Vec3) {
+        self.geschoss += 1;
+        self.geschosse.push(Geschoss { nr: self.geschoss, waffe, von, ort, v, weit: -6000.0, durchschlag: waffe.durchschlag, prall: 0, ziel: None, koeder: None, leucht: false });
+    }
+
     /// a shell from nowhere, as if a tank had fired it (the tests, the pictures)
     pub fn einwurf(&mut self, von: usize, ort: Vec3, richtung: Vec3, durchschlag: f64) {
         let Some(&waffe) = self.panzer[von].bau.w.waffen.first() else { return };
@@ -1027,24 +1069,51 @@ impl Gefecht {
             let grenze = welt.as_ref().map_or(l, |(_, h)| h.t);
             // (a region: where no body is the ground its height is, and its houses'.  With no body in this step it counts right to the end of it: in the
             // next one the shell would be under the roof already)
-            let land = self.luftraum.and_then(|r| r.land).and_then(|k| crate::land_boden::strahl(k, g.ort, d, l)).filter(|t| welt.is_none() || t.0 < grenze - 0.6);
-            let grenze = land.map_or(grenze, |t| t.0);
+            let land = self.luftraum.and_then(|r| r.land).and_then(|k| crate::land_boden::strahl_mit(k, self.reste.as_deref(), g.ort, d, l)).filter(|t| welt.is_none() || t.0 < grenze - 0.6);
+            let mut land = land;
+            let mut grenze = land.map_or(grenze, |t| t.0);
             // (what a shell goes through falls with its way)
             let w = g.waffe;
             let pen = (g.durchschlag - w.abfall * g.weit * 0.001).max(5.0);
             // ((military wave 2) what bursts does so once it is armed: nearer the muzzle it meets what it meets as a plain shell)
             let scharf = w.spreng > 0.0 && (w.scharf <= 0.0 || g.weit >= w.scharf);
-            let mut erster: Option<(f64, usize, Ergebnis)> = None;
-            for (i, z) in ziele.iter().enumerate() {
-                if i == g.von && g.prall == 0 {
-                    continue;
-                }
-                let a = Anflug { von: g.ort, richtung: d, kaliber: w.kaliber, pfeil: w.pfeil(), durchschlag: pen, splitter: w.splitter, wirkung: w.wirkung, nr: g.nr * 4 + g.prall as u32 };
-                if let Some(e) = beschuss(z, &a) {
-                    let t = (e.ort - g.ort).dot(d);
-                    if t <= grenze && erster.as_ref().is_none_or(|x| t < x.0) {
-                        erster = Some((t, i, e));
+            let (von, ort, prall, nr) = (g.von, g.ort, g.prall, g.nr);
+            let suche = |grenze: f64, durchschlag: f64| {
+                let mut erster: Option<(f64, usize, Ergebnis)> = None;
+                for (i, z) in ziele.iter().enumerate() {
+                    if i == von && prall == 0 {
+                        continue;
                     }
+                    let a = Anflug { von: ort, richtung: d, kaliber: w.kaliber, pfeil: w.pfeil(), durchschlag, splitter: w.splitter, wirkung: w.wirkung, nr: nr * 4 + prall as u32 };
+                    if let Some(e) = beschuss(z, &a) {
+                        let t = (e.ort - ort).dot(d);
+                        if t <= grenze && erster.as_ref().is_none_or(|x| t < x.0) {
+                            erster = Some((t, i, e));
+                        }
+                    }
+                }
+                erster
+            };
+            let mut erster = suche(grenze, pen);
+            // (the region) a building in its way: through its windows, holes, thin walls, to where it stops or its fuse goes off, or out of it again
+            let mut hindurch: Option<(f64, f64)> = None;
+            if let (None, true, Some(l), Some(z)) = (&erster, w.kaliber >= crate::zerstoerung::KANONE && (land.is_some() || welt.is_some()), self.luftraum.and_then(|r| r.land), self.truemmer.as_mut()) {
+                let s = crate::zerstoerung::Schuss { kaliber: w.kaliber, durchschlag: pen, scharf, verzug: w.verzug };
+                let ende = z.weg(l, g.ort, d, grenze, &s);
+                let rest = match ende {
+                    Some(crate::zerstoerung::Flugende::Halt { t, normal }) => {
+                        (land, grenze) = (Some((t, normal)), t);
+                        pen
+                    }
+                    Some(crate::zerstoerung::Flugende::Durch { t, rest }) => {
+                        (hindurch, grenze) = (Some((t, rest)), t);
+                        rest
+                    }
+                    None => pen,
+                };
+                if ende.is_some() {
+                    // (a tank in it, behind its first wall)
+                    erster = suche(grenze, rest);
                 }
             }
             // (a small shell with a fuse bursts beside what flies; the player's grenade has none)
@@ -1118,6 +1187,12 @@ impl Gefecht {
                     }
                     _ => return false,
                 }
+            }
+            if let Some((t, rest)) = hindurch {
+                g.ort = g.ort + d * t;
+                g.weit += t;
+                g.durchschlag = g.durchschlag - pen + rest;
+                return g.weit < WEIT;
             }
             if let Some((t, n)) = land {
                 let p = g.ort + d * t;
@@ -1347,7 +1422,8 @@ impl Gefecht {
             }
             let aus = p.schaden.struktur <= 0.0;
             let (art, brennt) = (p.bau.art, p.schaden.brennt > 0.0 || stark > 0.5);
-            if i != von {
+            // (what the artillery fires at an area wakes nobody who is parked in it)
+            if i != von && !self.feuer.schiesst(von) {
                 self.an = true;
             }
             if aus {
@@ -1388,6 +1464,16 @@ impl Gefecht {
         let _zeit = messe(Uhr::Zustand);
         let (uhr, luftraum) = (self.uhr, self.luftraum);
         let p = &mut self.panzer[i];
+        // (a civil car has no crew that mends it and no ammunition: a shell that goes through it sets it on fire, the rest are its dents: gefahren.rs)
+        if p.zivil.is_some() {
+            if p.schaden.ende.take().is_some() || p.schaden.struktur <= 0.0 || p.schaden.brennt > 0.0 {
+                (p.schaden.struktur, p.schaden.brennt) = (1.0, 0.0);
+                if let Some(f) = p.zivil.as_mut() {
+                    (f.raus, f.zuendet) = (true, true);
+                }
+            }
+            return;
+        }
         let l = p.lage(sim);
         let mitte = l.transform_point(Vec3::new(0.0, p.bau.dach, p.bau.turm_z));
         // ---- the end goes its way

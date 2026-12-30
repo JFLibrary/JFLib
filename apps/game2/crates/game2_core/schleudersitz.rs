@@ -107,7 +107,8 @@ impl Spiel {
         let d = Vec3::new(s.v.x - wish.x, s.v.y, s.v.z - wish.z);
         s.v = s.v - d * (haelt * DT).min(0.5) - Vec3::new(0.0, 9.81 * DT, 0.0);
         let filter = Filter::mask(EBENE_WELT);
-        let land = self.karte.as_ref().and_then(|k| k.gelaende.land);
+        let karte = self.karte.as_ref();
+        let land = karte.and_then(|k| k.gelaende.land);
         // (the seat and the canopy fall on their own)
         for (o, v) in [(&mut s.sitz, &mut s.sitz_v), (&mut s.haube, &mut s.haube_v)] {
             if *v == Vec3::ZERO {
@@ -121,7 +122,7 @@ impl Spiel {
                 None => *o = *o + weg,
             }
             // (a region: they come down where no body is the ground)
-            if let Some(h) = land.filter(|_| flugplatz::draussen(o.x, o.z)).map(|l| crate::land_boden::fest(l, o.x, o.z)).filter(|h| o.y < *h) {
+            if let Some(h) = karte.filter(|_| land.is_some() && flugplatz::draussen(o.x, o.z)).map(|k| k.hoehe(o.x, o.z)).filter(|h| o.y < *h) {
                 (o.y, *v) = (h, Vec3::ZERO);
             }
             if o.y < -60.0 {

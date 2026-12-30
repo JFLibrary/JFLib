@@ -1,0 +1,213 @@
+// (Landstrich) Was in den Löchern der Haut sitzt: Scheinwerfer, Schlussleuchten, Grill und Einlässe, dazu Kennzeichen und runde Augen.
+//
+// In der Tabelle eines Wagens (a, b: im Loch von 0 bis 1, a nach hinten außen (vorn) oder zur Mitte (hinten), b nach oben):
+//   scheinwerfer  {loch, tief, linsen: [[a, b, r], ...], art: "linse" | "spiegel", band: [[a, b], ...] das Tagfahrlicht, breit, blinker: [[a, b], ...] ein zweites Band,
+//                 trenn: [[a, b], ...] dunkle Stege}
+//   leuchten      [{loch, tief, felder: [[Licht, a0, a1, b0, b1], ...]}, ...]; Licht: "schluss", "brems", "blink", "rueckfahr", "grund"
+//   grill         [{loch, tief, art: "waben" | "balken" | "stege", zahl, mat, rahmen: Material}, ...]
+//   augen         [{ort: [s, y], r, ring}, ...] runde Scheinwerfer, die auf der Haut sitzen
+//   runde         [{ort: [Ort, y], r, licht: Licht, ring: Material}, ...] runde Leuchten, irgendwo auf der Haut (Ort wie in den Feldern)
+//   schilder      {v: [y, vor], h: [y, vor]}
+let Z = import("zivil_teile.jfs")
+let H = import("ziv_haut.jfs")
+let ka = import("ziv_karosse.jfs")
+let bau = import("ziv_bau.jfs")
+let dreh = import("ziv_dreh.jfs")
+let kurve = Z.kurve
+let misch = Z.misch
+let spiegeln = bau.spiegeln
+let um_z = dreh.um_z
+let LICHT = {abblend: "ziv_linse", tag: "ziv_tagfahr", schluss: "ziv_rot", brems: "ziv_rot", rueckfahr: "ziv_klarglas", blink: "ziv_orange", grund: "ziv_rot"}
+
+/// ein Loch der Haut als eigene Fläche: P(a, b, vor)
+fn loch(E, W, name) {
+  let F = E.F
+  for f in W.felder {
+    if f[0] != "loch ${name}" { continue }
+    let s0 = F.ort(f[1])
+    let s1 = F.ort(f[2])
+    let y = fn(s) { let z = F.zeilen(s); return [z[f[3]], z[f[4]]] }
+    let P = fn(a, b) { let s = s0 + (s1 - s0) * a; let q = y(s); return F.P(s, q[0] + (q[1] - q[0]) * b) }
+    let N = fn(a, b) { return H.normale(P, math.clamp(a, 0.02, 0.98), math.clamp(b, 0.02, 0.98), [0, 0.5, 0], 0.02, 0.02) }
+    return {name: "loch ${name}", P: P, N: N, an: fn(a, b, vor) { return vec(P(a, b)) + N(a, b) * vor }, l: math.abs(s1 - s0), h: (vec(P(0.5, 1.0)) - vec(P(0.5, 0.0))).length()}
+  }
+  return nil
+}
+
+/// eine Leiste auf einem Loch entlang [[a, b], ...]: breit, hoch, so tief liegt ihr Rücken
+fn leiste(L, weg, breit, hoch, tief, n = 4) {
+  let p = []
+  for i in 0..len(weg) - 1 { for k in 0..n { p.push([misch(weg[i][0], weg[i + 1][0], k * 1.0 / n), misch(weg[i][1], weg[i + 1][1], k * 1.0 / n)]) } }
+  p.push(weg[len(weg) - 1])
+  let q = [L.an(w[0], w[1], -tief) for w in p]
+  let r = []
+  for i in 0..len(q) {
+    let d = (q[math.min(i + 1, len(q) - 1)] - q[math.max(i - 1, 0)]).normalized()
+    let nn = L.N(p[i][0], p[i][1])
+    let s = d.cross(nn).normalized() * (breit / 2)
+    r.push([q[i] - s, q[i] - s * 0.8 + nn * hoch, q[i] + s * 0.8 + nn * hoch, q[i] + s])
+  }
+  let m = cage.loft(r, false).mesh(0)
+  let i = int(len(r) / 2)
+  let c = (r[i][1] + r[i][2] + r[i - 1][1] + r[i - 1][2]) / 4.0
+  return (m.closest([[c.x, c.y, c.z]])[0].normal.dot(L.N(0.5, 0.5)) < 0 ? m.flip() : m).smooth(30)
+}
+
+/// ein Blech im Loch: von a0 bis a1, b0 bis b1, mit gebrochenem Rand
+fn feld(L, a0, a1, b0, b1, vor, o = {}) {
+  let na = o.get("na", int(math.max(math.ceil((a1 - a0) * L.l / 0.10), 1)))
+  let nb = o.get("nb", 1)
+  let R = H.raster(L.P, bau.stellen(a0, a1, na), fn(a) { return bau.stellen(b0, b1, nb) }, fn(i, k, a, b) { return "x" }, [0, 0.5, 0], {hu: 0.01, hv: 0.01})
+  return H.platte(R, "x", {luft: o.get("luft", 0.0015), fase: o.get("fase", 0.003), kehle: o.get("kehle", 0.012), tief: -vor})
+}
+
+fn scheinwerfer(add, W, E) {
+  let q = W.get("scheinwerfer", nil)
+  if q == nil { return nil }
+  let n = "loch ${q.loch}"
+  let L = loch(E, W, q.loch)
+  let t = q.get("tief", 0.065)
+  add(spiegeln(H.ring(E.B, n, [[0.0032, 0.0035], [0.0065, 0.007], [0.0085, t]])), "ziv_schwarzglanz", "karosse")
+  add(spiegeln(H.grund(E.B, n, 0.0085, t)), q.get("grund", "ziv_lampe"), "karosse")
+  let ringe = []
+  let gl = []
+  for l in q.linsen {
+    let c = L.an(l[0], l[1], -t)
+    let r = l[2]
+    let hin = fn(m) { return m.move(c + vec(0, 0, 0.004)) }
+    if q.get("art", "linse") == "linse" {
+      ringe.push(hin(um_z([[r * 1.55, 0.0], [r * 1.30, 0.012], [r * 1.18, 0.022], [r * 1.02, 0.020], [r * 1.0, 0.008]], 14, 35)))
+      gl.push(hin(um_z([[0, 0.034], [r * 0.45, 0.030], [r * 0.82, 0.018], [r * 1.02, 0.004]], 14, 50)))
+    } else {
+      // (ein Spiegel mit seiner Birne)
+      ringe.push(hin(um_z([[r * 1.25, 0.030], [r * 0.95, 0.010], [r * 0.60, -0.008], [r * 0.2, -0.016], [0, -0.016]], 14, 50)))
+      gl.push(hin(um_z([[0, 0.020], [r * 0.22, 0.016], [r * 0.22, -0.014]], 8, 50)))
+    }
+  }
+  add(spiegeln(geom.merge(ringe)), "ziv_reflektor", "karosse")
+  add(spiegeln(geom.merge(gl)), LICHT.abblend, "licht abblend")
+  if q.get("band", nil) != nil { add(spiegeln(leiste(L, q.band, q.get("breit", 0.012), 0.014, 0.030)), LICHT.tag, "licht tag") }
+  if q.get("blinker", nil) != nil { let m = leiste(L, q.blinker, q.get("blink_breit", 0.018), 0.012, 0.032); add(m, LICHT.blink, "licht blink_l"); add(m.mirror("x"), LICHT.blink, "licht blink_r") }
+  if q.get("stege", nil) != nil { add(spiegeln(geom.merge([leiste(L, w, 0.010, 0.026, 0.045) for w in q.stege])), "ziv_schwarzglanz", "karosse") }
+  add(spiegeln(H.grund(E.B, n, 0.0034, 0.0005)), "ziv_klar", "karosse")
+}
+
+fn leuchten(add, W, E) {
+  for q in W.get("leuchten", []) {
+    let n = "loch ${q.loch}"
+    let L = loch(E, W, q.loch)
+    add(spiegeln(H.ring(E.B, n, [[0.0028, 0.002], [0.0040, 0.030]])), "ziv_schwarzglanz", "karosse")
+    for f in q.felder {
+      let m = feld(L, f[1], f[2], f[3], f[4], q.get("vor", 0.0035) + (len(f) > 5 ? f[5] : 0.0), {luft: 0.0010, fase: 0.0035, kehle: 0.016})
+      if f[0] == "blink" { add(m, LICHT.blink, "licht blink_l"); add(m.mirror("x"), LICHT.blink, "licht blink_r") } else { add(spiegeln(m), f[0] == "schwarz" ? "ziv_schwarzglanz" : LICHT[f[0]], f[0] == "grund" || f[0] == "schwarz" ? "karosse" : "licht ${f[0]}") }
+    }
+  }
+}
+
+fn grill(add, W, E) {
+  for q in W.get("grill", []) {
+    let n = "loch ${q.loch}"
+    let L = loch(E, W, q.loch)
+    let t = q.get("tief", 0.040)
+    let mitte = fn(x) { return x == "rand v" }
+    let beide = fn(m) { return H.naht([m, m.mirror("x")]) }
+    let art = q.get("art", "waben")
+    add(beide(H.ring(E.B, n, [[0.003, 0.004], [0.006, t]], {stumpf: mitte})), "ziv_schwarz", "karosse")
+    add(beide(H.grund(E.B, n, 0.006, t, {stumpf: mitte})), art == "waben" ? "ziv_waben" : "ziv_dunkel", "karosse")
+    let z = q.get("zahl", 0)
+    let innen = q.get("mitte", true) ? 0.0 : 0.03
+    if art == "balken" || art == "waben" {
+      let l = [leiste(L, [[innen, (k + 1.0) / (z + 1.0)], [0.985, (k + 1.0) / (z + 1.0)]], q.get("breit", 0.012), 0.014, q.get("sitzt", 0.018), 5) for k in 0..z]
+      if z > 0 { add(beide(geom.merge(l)), q.get("mat", "ziv_schwarzglanz"), "karosse") }
+    }
+    if art == "stege" { add(beide(geom.merge([leiste(L, [[(k + 0.5) / z, 0.03], [(k + 0.5) / z, 0.97]], q.get("breit", 0.008), 0.016, 0.018, 1) for k in 0..z])), q.get("mat", "ziv_schwarzglanz"), "karosse") }
+    if q.get("rahmen", nil) != nil { add(beide(H.ring(E.B, n, [[-0.012, -0.0005], [-0.010, -0.0045], [0.001, -0.0045], [0.004, 0.004]], {stumpf: mitte, herum: false})), q.rahmen, "karosse") }
+    if q.get("zier", nil) != nil { add(beide(leiste(L, [[innen, q.zier], [0.985, q.zier]], 0.012, 0.010, 0.004, 6)), "ziv_chrom", "karosse") }
+  }
+}
+
+/// etwas aus der xy-Ebene (Blick +z) auf die Haut in der Mitte: vorn bei y, hinten bei y
+fn _mitte(E, hinten, y, vor, m) {
+  let F = E.F
+  let s = hinten ? F.l - 0.02 : 0.02
+  let p = F.P(s, y)
+  let a = F.P(s, y + 0.05)
+  let b = F.P(s, y - 0.05)
+  let nick = math.atan2(b[2] - a[2], 0.10) * 180.0 / math.pi * (hinten ? -1.0 : 1.0)
+  let q = m.rotate_x(-nick)
+  return hinten ? q.rotate_y(180).move(0, y, p[2] - vor) : q.move(0, y, p[2] + vor)
+}
+
+/// die Kennzeichen: ihr Rahmen, das Blech davor
+fn schilder(add, W, E) {
+  let S = W.get("schilder", {})
+  for w in ["v", "h"] {
+    let q = S.get(w, nil)
+    if q == nil { continue }
+    let hin = fn(m) { return _mitte(E, w == "h", q[0], q[1], m) }
+    let b = 0.52
+    let h = 0.112
+    let r = fn(d, z) { return [vec(-b / 2 - d, -h / 2 - d, z), vec(b / 2 + d, -h / 2 - d, z), vec(b / 2 + d, h / 2 + d, z), vec(-b / 2 - d, h / 2 + d, z)] }
+    add(hin(cage.loft([r(0.011, -0.030), r(0.010, 0.007), r(0.001, 0.009), r(-0.002, 0.004)], true).mesh(0).smooth(20)), "ziv_schwarz", w == "h" && W.get("schild_an", "karosse") == "klappe" ? "klappe" : "karosse")
+    let p = r(-0.0018, 0.0052)
+    let pm = cage.loft([[p[0], p[3]], [p[1], p[2]]], false).mesh(0)
+    if pm.closest([[0, 0, 0.0052]])[0].normal.z < 0 { pm = pm.flip() }
+    add(hin(pm), "ziv_schild", w == "h" && W.get("schild_an", "karosse") == "klappe" ? "klappe" : "karosse")
+  }
+}
+
+/// runde Scheinwerfer auf der Haut: Ring, Spiegel, gewölbtes Glas
+fn augen(add, W, E) {
+  for q in W.get("augen", []) {
+    let p = E.F.P(q.ort[0], q.ort[1])
+    let r = q.r
+    let hin = fn(m) { return m.rotate_y(q.get("gier", 0.0)).move(p[0], p[1], p[2] - q.get("tief", 0.02)) }
+    add(spiegeln(hin(um_z([[r * 1.30, -0.05], [r * 1.24, 0.012], [r * 1.14, 0.026], [r * 1.02, 0.022], [r, 0.010]], 22, 35))), q.get("ring", "ziv_chrom"), "karosse")
+    add(spiegeln(hin(um_z([[r, 0.010], [r * 0.7, -0.018], [r * 0.3, -0.034], [0, -0.036]], 18, 50))), "ziv_reflektor", "licht abblend")
+    add(spiegeln(hin(um_z([[r * 0.18, -0.034], [r * 0.18, -0.006], [0, -0.002]], 8, 40))), LICHT.abblend, "licht abblend")
+    add(spiegeln(hin(um_z([[r, 0.012], [r * 0.75, 0.024], [r * 0.4, 0.032], [0, 0.034]], 18, 60))), "ziv_streu", "karosse")
+  }
+}
+
+fn runde(add, W, E, nr) {
+  let F = E.F
+  for q in W.get("runde", []) {
+    if nr > 2 { continue }
+    let s = F.ort(q.ort[0])
+    let n = H.normale(F.P, s, q.ort[1], [0, 0.5, W.get("mitte", 0.0)])
+    let p = vec(F.P(s, q.ort[1]))
+    let r = q.r
+    let k = nr == 0 ? 16 : (nr == 1 ? 10 : 6)
+    let hin = fn(m) { return m.rotate_x(-math.asin(n.y) * 180.0 / math.pi).rotate_y(math.atan2(n.x, n.z) * 180.0 / math.pi).move(p) }
+    let g = nr > 0 ? "karosse" : "licht ${q.licht}"
+    let glas = hin(um_z(nr > 0 ? [[r * 1.1, 0.0], [r, 0.014], [0.0, 0.020]] : [[r, 0.002], [r * 0.96, 0.014], [r * 0.70, 0.022], [0.0, 0.027]], k, 45))
+    if q.licht == "blink" && nr == 0 { add(glas, LICHT.blink, "licht blink_l"); add(glas.mirror("x"), LICHT.blink, "licht blink_r") } else { add(spiegeln(glas), LICHT[q.licht], g) }
+    if nr == 0 { add(spiegeln(hin(um_z([[r * 1.20, -0.012], [r * 1.16, 0.008], [r * 1.06, 0.013], [r, 0.004]], k, 35))), q.get("ring", "ziv_chrom"), "karosse") }
+  }
+}
+
+/// von der mittleren Stufe an: die Bilder der Lampen und Gitter auf der Haut, die Kennzeichen, runde Augen als Scheiben
+fn fern(add, W, E, nr) {
+  runde(add, W, E, nr)
+  if nr == 1 { for n in H.namen(E.B) { if n.starts_with("loch") && !n.starts_with("loch einsatz") { let m = H.grund(E.B, n, 0.0, 0.004); add(H.naht([m, m.mirror("x")]), ka.loch_fern(n), "karosse") } } }
+  let S = W.get("schilder", {})
+  if nr < 3 { for w in ["v", "h"] { let q = S.get(w, nil); if q != nil { add(_mitte(E, w == "h", q[0], q[1] + 0.004, _platte(0.26, 0.056)), "ziv_schild", w == "h" && nr == 1 && W.get("schild_an", "karosse") == "klappe" ? "klappe" : "karosse") } } }
+  for q in W.get("augen", []) {
+    if nr > 3 { continue }
+    let p = E.F.P(q.ort[0], q.ort[1])
+    let r = q.r * 1.15
+    let n = nr == 1 ? 12 : 6
+    add(spiegeln(_scheibe(r, n).rotate_y(q.get("gier", 0.0)).move(p[0], p[1], p[2] + 0.012)), "ziv_auge_fern", "karosse")
+  }
+}
+fn _platte(b, h) {
+  let m = cage.loft([[vec(-b, -h, 0), vec(-b, h, 0)], [vec(b, -h, 0), vec(b, h, 0)]], false).mesh(0)
+  return m.closest([[0, 0, 0]])[0].normal.z < 0 ? m.flip() : m
+}
+fn _scheibe(r, n) {
+  let k = fn(q, z) { return [vec(q * math.cos_deg(360.0 * i / n), q * math.sin_deg(360.0 * i / n), z) for i in 0..n] }
+  let m = cage.loft([k(r, 0.0), k(r * 0.02, r * 0.18)], true).mesh(0).smooth(60)
+  return m.closest([[r * 0.5, 0, r * 0.1]])[0].normal.z < 0 ? m.flip() : m
+}
+
+fn alle(add, W, E) { runde(add, W, E, 0); scheinwerfer(add, W, E); leuchten(add, W, E); grill(add, W, E); schilder(add, W, E); augen(add, W, E) }

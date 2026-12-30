@@ -1,0 +1,9 @@
+// (Landstrich) Ausflugsschiff: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -2.7, bis: 2.7, punkte: [[-13.0, -0.38], [-13.0, 1.1], [13.0, 1.1], [7.8, -0.95]],
+   platten: ["Heck", "Deck", "Bug", "Boden"], dicke: [3, 3, 4, 4], seite: 3, seitenname: "Bordwand"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.9, -0.5, -8.5], hi: [0.9, 0.6, -6.0]},
+  {name: "tank", gruppe: "wanne", lo: [-1.6, -0.4, -5.8], hi: [1.6, 0.5, -4.6]},
+]

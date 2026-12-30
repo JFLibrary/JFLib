@@ -2,21 +2,25 @@
 //!
 //! Woods, heath, bog, wet meadows, rock follow the ground: a raster of 12.5 m says for every place what grows there by itself (`Grund`: slope, soil, wet,
 //! height, how near men live; waves of all sizes on top), so that a wood has bays and tongues, runs up a ravine and leaves a brook its meadow.  Men took the
-//! rest.  It lies in parishes (the land of a village, a hamlet, a manor), each with its own way of cutting its fields (`Flurart`): narrow strips, broad ones,
-//! blocks of every shape, the great fields of the plains, long holdings that begin at the road.  A parish is cut along its roads and brooks first, then
-//! across its pieces, until they are fields; the greater cuts are its tracks.  First the cover (the forest roads need it), after roads and places the
-//! fields and the tracks.
+//! rest, and their fields begin at their ways: what lies between roads, railways, brooks, woods and places is one piece (`flurnetz`), it is cut square to
+//! its sides until each part is a block one ploughs (`flurteilen`), the greater cuts are tracks.  Which way the land lies turns slowly over the kilometres
+//! (`Achsen`: roads and slopes say it).  First the cover (the forest roads need it), after roads and places the fields and the tracks; what a plough cannot
+//! turn in becomes grass, a copse, an orchard.
 
+use crate::flurnetz::{self, Linie, Mark, Rand};
+use crate::flurteilen::{self, Wunsch};
 use crate::form::Feld;
 use crate::gelaende::{Hoehenstufe, Landschaft};
 use crate::geo;
+use crate::lichtungen::{self, Lichtung};
 use crate::landschaft::{Gestein, Grundplan, Raumart};
 use crate::math::sqrt;
-use crate::netz::{Netz, Planer};
-use crate::noise::{fbm, floor_i, grad, hash2, rand01, sin_cos, smooth, sqrt_fast, unit};
+use crate::netz::Netz;
+use crate::noise::{fbm, floor_i, grad, hash2, sin_cos, smooth, sqrt_fast};
 use crate::orte::{Ort, OrtArt};
 use crate::rng::Rng;
 use crate::siedlung::geo::duenn;
+use crate::umriss::{innen, ring_runden, ringe};
 use crate::typen::*;
 use crate::wasser::Wasser;
 use crate::{vom_platz, Verzeichnis, Werk, OST, RAND, X0, X1, Z0, Z1};
@@ -26,48 +30,23 @@ use core::sync::atomic::{AtomicU8, Ordering::Relaxed};
 
 /// the raster of what covers the ground (m)
 pub const JE: f32 = 12.5;
-/// a bit of the raster: this grows by itself, whatever field lies there on paper
+/// bits of the raster: this grows by itself, whatever field lies there on paper; too wet or too steep for a plough; vines ripen there; (while the fields are
+/// made) a field lies there, afterwards: a clearing may reach there
 const NATUR: u8 = 0x80;
+const GRUEN: u8 = 0x40;
+const WEIN: u8 = 0x20;
+const DRIN: u8 = 0x10;
+const LICHT: u8 = 0x10;
+/// what of it says the cover
+const DECKE: u8 = 0x0F;
 
-/// how a parish cuts its land
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
-pub enum Flurart {
-    /// pieces of ten hectares or so, each in broad strips
-    Gewanne,
-    /// the same in narrow strips: the land was divided among all heirs again and again
-    Streifen,
-    /// small fields of every shape, hedges between them
-    Bloecke,
-    /// the plains' great fields
-    Gross,
-    /// long holdings side by side, each from the road to the parish's border
-    Hufen,
-}
-
-/// a parish
-#[derive(Clone, Debug)]
-pub struct Gemarkung {
-    pub mitte: P,
-    pub ecken: Vec<P>,
-    /// the way its land lies: along the road that goes by, or the slope
-    pub dreh: P,
-    pub art: Flurart,
-    /// so large its pieces are (m2), so broad its strips (m; the holdings of Hufen)
-    pub ziel: f32,
-    pub streifen: f32,
-    /// how many of its borders are hedges (0 .. 1)
-    pub hecken: f32,
-    pub samen: u32,
-    /// what it sows most: a mixture's number
-    pub mischung: u8,
-}
+/// how far a field stays from the middle of a track, of a strip of grass, from the furrow between two (m)
+pub(crate) const WEG_AB: f32 = 2.6;
+pub(crate) const RAIN_AB: f32 = 2.4;
+pub(crate) const GRENZE_AB: f32 = 0.5;
 
 #[derive(Default)]
 pub struct Fluren {
-    pub gemarkungen: Vec<Gemarkung>,
-    /// them by where they lie
-    pub gemarkungskorb: Verzeichnis,
     /// the fields; behind the last one of them those that stand for what grows by itself (no corners; `feld` gives them)
     pub felder: Vec<Feldstueck>,
     pub punkte: Vec<P>,
@@ -84,9 +63,12 @@ pub struct Fluren {
     nz: usize,
     raster: Vec<u8>,
     salz: u32,
+    /// the clearings of the woods
+    pub lichtungen: Vec<Lichtung>,
+    lichtkorb: Verzeichnis,
 }
 
-crate::ablage::ablegbar!(Fluren { gemarkungen, gemarkungskorb, felder, punkte, korb, pfade, pfadstuecke, pfadkorb, raine, rainkorb, nx, nz, raster, salz });
+crate::ablage::ablegbar!(Fluren { felder, punkte, korb, pfade, pfadstuecke, pfadkorb, raine, rainkorb, nx, nz, raster, salz, lichtungen, lichtkorb });
 
 /// what stands for the wild: in this order behind the fields
 const WILD: [(Decke, Frucht); 4] = [(Decke::Wiese, Frucht::Wiese), (Decke::Heide, Frucht::Heide), (Decke::Moor, Frucht::Moor), (Decke::Kahlschlag, Frucht::Brache)];
@@ -184,21 +166,6 @@ impl Grund {
     }
 }
 
-/// inside a small rectangle that some squares of `je` m have: a clearing men cut, a copse they left (its half sides, how many of 100 squares have one)
-fn fleck(x: f32, z: f32, je: f32, a: [f32; 2], b: [f32; 2], von100: f32, salz: u32) -> bool {
-    let (i, k) = (floor_i(x / je), floor_i(z / je));
-    if rand01(i, k, salz) * 100.0 >= von100 {
-        return false;
-    }
-    let h = hash2(i, k, salz ^ 0x77);
-    let m = ((i as f32 + 0.35 + 0.3 * unit(h, 0)) * je, (k as f32 + 0.35 + 0.3 * unit(h, 1)) * je);
-    let (s, c) = sin_cos(3.1416 * unit(h, 2));
-    let (dx, dz) = (x - m.0, z - m.1);
-    let (u, v) = ((dx * c + dz * s).abs(), (dz * c - dx * s).abs());
-    let t = unit(h, 3);
-    u < a[0] + (a[1] - a[0]) * t && v < b[0] + (b[1] - b[0]) * (1.0 - t)
-}
-
 /// what grows at a place by itself, or a field
 fn bewuchs(g: &Grund, w: &Wasser, lager: &[&Ort], salz: u32, x: f32, z: f32, schwelle: f32) -> u8 {
     // ---- the wood round the airfields' maps; behind the barracks grass, a group of trees here and there
@@ -256,7 +223,8 @@ fn bewuchs(g: &Grund, w: &Wasser, lager: &[&Ort], salz: u32, x: f32, z: f32, sch
         return Decke::Fels as u8;
     }
     let baum = |mehr: f32| {
-        let n = s.nadel + 0.20 * grad(x / 640.0, z / 640.0, salz ^ 0x399) + 0.10 * mittel + mehr;
+        // (one kind of wood passes into the next over some hundred metres, square by square)
+        let n = s.nadel + 0.20 * grad(x / 640.0, z / 640.0, salz ^ 0x399) + 0.10 * mittel + 0.09 * klein + 0.15 * (crate::noise::rand01((x / JE) as i32, (z / JE) as i32, salz ^ 0x3A9) - 0.5) + mehr;
         if n > 0.10 { Decke::Nadelwald } else if n > -0.05 { Decke::Mischwald } else { Decke::Laubwald }
     };
     if stufe >= Hoehenstufe::Almen {
@@ -282,25 +250,14 @@ fn bewuchs(g: &Grund, w: &Wasser, lager: &[&Ort], salz: u32, x: f32, z: f32, sch
     }
     // ---- vines
     let wein = s.wein + 0.4 * welle > 0.52 && s.nah > -20.0;
-    // ---- the woods; a copse left between the fields, a clearing in the wood
+    // ---- the woods (their clearings: lichtungen)
     let wald = s.wald + welle;
     if wald > schwelle && !wein && s.nah > 30.0 {
         // (on dunes heath between the pines)
         if s.heide > 0.45 && grad(x / 2100.0, z / 2100.0, salz ^ 0x38A) + 0.35 * gross + 0.2 * mittel > 0.40 {
             return Decke::Heide as u8 | NATUR;
         }
-        if wald > schwelle + 0.10 && s.steil < 0.42 {
-            if fleck(x + 9.0 * klein, z + 9.0 * mittel, 820.0, [60.0, 150.0], [45.0, 95.0], 15.0, salz ^ 0x39C) {
-                return Decke::Kahlschlag as u8 | NATUR;
-            }
-            if 0.6 * gross + 0.5 * grad(x / 130.0, z / 130.0, salz ^ 0x39D) + 0.3 * klein > 0.72 {
-                return Decke::Wiese as u8 | NATUR;
-            }
-        }
         return baum(0.0) as u8;
-    }
-    if s.nah > 170.0 && !wein && fleck(x + 22.0 * klein + 14.0 * mittel, z + 22.0 * grad(x / 66.0, z / 66.0, salz ^ 0x39E), 900.0, [28.0, 95.0], [18.0, 60.0], 13.0 + 20.0 * smooth(-0.4, 0.2, s.wald), salz ^ 0x39F) {
-        return baum(-0.12) as u8;
     }
     // ---- round a lake
     if let Some((d, _)) = w.see(x, z) {
@@ -313,201 +270,303 @@ fn bewuchs(g: &Grund, w: &Wasser, lager: &[&Ort], salz: u32, x: f32, z: f32, sch
         return Decke::Heide as u8 | NATUR;
     }
     if wein {
-        return Decke::Feld as u8;
+        return Decke::Feld as u8 | WEIN;
     }
-    // ---- too wet, too steep for a plough
-    if s.nass + 0.55 * welle > 0.66 || s.steil + 0.12 * welle > 0.135 {
+    // ---- too steep for any machine; too wet, too steep for a plough
+    if s.steil + 0.12 * welle > 0.30 {
         return Decke::Wiese as u8 | NATUR;
+    }
+    if s.nass + 0.55 * welle > 0.66 || s.steil + 0.12 * welle > 0.135 {
+        return Decke::Feld as u8 | GRUEN;
     }
     Decke::Feld as u8
 }
 
-// ---- the parishes' land in pieces
+// ---- the way the land lies
 
-/// a road or a brook where fields end: straight pieces of them
-struct Kanten {
-    v: Vec<(P, P)>,
-    korb: Verzeichnis,
+/// how men laid their fields out: as the roads by which they lie, as the slope, and where neither says anything as beyond.  A field has two ways square to each
+/// other, so the way is kept as four times its angle (there north and east are one); it turns slowly, over kilometres, and nowhere at a line
+struct Achsen {
+    nx: usize,
+    nz: usize,
+    v: Vec<P>,
 }
 
-impl Kanten {
-    fn neu(netz: &Netz, w: &Wasser) -> Kanten {
-        let mut v: Vec<(P, P)> = Vec::new();
-        let mut dazu = |p: &[P], tol: f32| {
-            for q in duenn(p, tol).windows(2) {
-                if weit(q[0], q[1]) > 70.0 {
-                    v.push((q[0], q[1]));
-                }
+const ACHSEN_M: f32 = 200.0;
+
+impl Achsen {
+    fn neu(netz: &Netz, f: &Feld, salz: u32, werk: &Werk) -> Achsen {
+        let (nx, nz) = (((X1 - X0 + 2.0 * RAND) / ACHSEN_M) as usize + 1, ((Z1 - Z0 + 2.0 * RAND) / ACHSEN_M) as usize + 1);
+        let vier = |r: P| { let q = (r.0 * r.0 - r.1 * r.1, 2.0 * r.0 * r.1); (q.0 * q.0 - q.1 * q.1, 2.0 * q.0 * q.1) };
+        // ---- what says so: the slope, more the steeper it is; the roads
+        let mut quelle: Vec<(P, f32)> = werk.alle(nz, &|j| {
+            let z = j as f32 * ACHSEN_M + Z0 - RAND;
+            (0..nx).map(|i| {
+                let x = i as f32 * ACHSEN_M + X0 - RAND;
+                let (dx, dz) = (f.spline(x + 90.0, z) - f.spline(x - 90.0, z), f.spline(x, z + 90.0) - f.spline(x, z - 90.0));
+                let l = sqrt_fast(dx * dx + dz * dz).max(1.0e-4);
+                let g = 1.5 * smooth(0.035, 0.12, l / 180.0);
+                let r = vier((dx / l, dz / l));
+                ((r.0 * g, r.1 * g), g)
+            }).collect::<Vec<_>>()
+        }).concat();
+        for t in netz.stuecke.iter().filter(|t| !t.tunnel) {
+            let l = weit(t.a, t.b);
+            if l < 0.5 {
+                continue;
             }
-        };
-        for s in netz.strassen.iter().filter(|s| matches!(s.klasse, Klasse::Autobahn | Klasse::Haupt | Klasse::Neben | Klasse::Weg | Klasse::Bahn) && !s.rampe) {
-            dazu(&s.punkte, 16.0);
+            let g = l / ACHSEN_M * match t.klasse { Klasse::Autobahn | Klasse::Haupt | Klasse::Neben => 1.6, Klasse::Weg => 1.2, Klasse::Bahn => 0.8, _ => 0.6 };
+            let r = vier(((t.b.0 - t.a.0) / l, (t.b.1 - t.a.1) / l));
+            let i = floor_i((0.5 * (t.a.0 + t.b.0) - X0 + RAND) / ACHSEN_M + 0.5).clamp(0, nx as i32 - 1) as usize;
+            let k = floor_i((0.5 * (t.a.1 + t.b.1) - Z0 + RAND) / ACHSEN_M + 0.5).clamp(0, nz as i32 - 1) as usize;
+            let q = &mut quelle[k * nx + i];
+            q.0 = (q.0.0 + g * r.0, q.0.1 + g * r.1);
+            q.1 += g;
         }
-        for b in w.baender.iter().filter(|b| b.halb.iter().any(|h| *h > 0.9)) {
-            dazu(&b.punkte, 30.0);
+        // ---- and what lies between takes it from its neighbours
+        let mut v: Vec<P> = (0..nx * nz).map(|k| {
+            let (s, c) = sin_cos(4.0 * 1.6 * grad((k % nx) as f32 / 45.0, (k / nx) as f32 / 45.0, salz ^ 0x3C2));
+            (0.2 * c, 0.2 * s)
+        }).collect();
+        for _ in 0..56 {
+            let alt = &v;
+            v = werk.alle(nz, &|j| {
+                (0..nx).map(|i| {
+                    let an = |a: usize, b: usize| alt[b * nx + a];
+                    let n = [an(i.saturating_sub(1), j), an((i + 1).min(nx - 1), j), an(i, j.saturating_sub(1)), an(i, (j + 1).min(nz - 1))];
+                    let q = quelle[j * nx + i];
+                    let s = n.iter().fold((q.0.0, q.0.1), |s, n| (s.0 + 0.25 * n.0, s.1 + 0.25 * n.1));
+                    (s.0 / (1.0 + q.1), s.1 / (1.0 + q.1))
+                }).collect::<Vec<_>>()
+            }).concat();
         }
-        let korb = Verzeichnis::neu(&v.iter().map(|k| [k.0.0.min(k.1.0), k.0.1.min(k.1.1), k.0.0.max(k.1.0), k.0.1.max(k.1.1)]).collect::<Vec<_>>());
-        Kanten { v, korb }
+        Achsen { nx, nz, v }
+    }
+
+    fn an(&self, p: P) -> P {
+        let gx = ((p.0 - X0 + RAND) / ACHSEN_M).clamp(0.0, (self.nx - 1) as f32 - 0.001);
+        let gz = ((p.1 - Z0 + RAND) / ACHSEN_M).clamp(0.0, (self.nz - 1) as f32 - 0.001);
+        let (i, j) = (gx as usize, gz as usize);
+        let (u, w) = (gx - i as f32, gz - j as f32);
+        let k = j * self.nx + i;
+        let m = |f: fn(&P) -> f32| (f(&self.v[k]) * (1.0 - u) + f(&self.v[k + 1]) * u) * (1.0 - w) + (f(&self.v[k + self.nx]) * (1.0 - u) + f(&self.v[k + self.nx + 1]) * u) * w;
+        let (s, c) = sin_cos(0.25 * crate::math::atan2(m(|q| q.1), m(|q| q.0)));
+        (c, s)
     }
 }
 
-/// how long a convex piece is along a way: from, to
-fn spanne(p: &[P], n: P) -> (f32, f32) {
-    p.iter().map(|q| q.0 * n.0 + q.1 * n.1).fold((f32::MAX, f32::MIN), |s, v| (s.0.min(v), s.1.max(v)))
+/// how many of the borders between fields are hedges or strips of grass about a place (0 .. 1): hardly any on the plains, most in the hills and by the sea.
+/// It changes over some kilometres
+pub fn hecken(l: &Landschaft, salz: u32, x: f32, z: f32) -> f32 {
+    let norden = matches!(l.plan.art, Grundplan::Kueste | Grundplan::Heide | Grundplan::Seenplatte);
+    let art: f32 = l.plan.raeume_an(x, z).map(|(r, w)| w * match r {
+        Raumart::Boerde => 0.04,
+        Raumart::Gaeu => 0.12,
+        Raumart::Huegelland => 0.38,
+        Raumart::Waldberge => 0.42,
+        Raumart::Moraenen => if norden { 0.85 } else { 0.45 },
+        Raumart::Heide => 0.45,
+        Raumart::Niederung => if norden { 0.70 } else { 0.25 },
+        Raumart::Platte => 0.16,
+    }).sum();
+    (art * (1.0 + 1.1 * grad(x / 5200.0, z / 5200.0, salz ^ 0x3C5))).clamp(0.02, 0.95)
 }
 
-/// the part of a line n . q = d inside a convex piece
-fn sehne(p: &[P], n: P, d: f32) -> Option<(P, P)> {
-    let mut s: Vec<P> = Vec::new();
-    for i in 0..p.len() {
-        let (a, b) = (p[i], p[(i + 1) % p.len()]);
-        let (da, db) = (n.0 * a.0 + n.1 * a.1 - d, n.0 * b.0 + n.1 * b.1 - d);
-        if (da < 0.0) != (db < 0.0) {
-            let t = da / (da - db);
-            s.push((a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t));
-        }
-    }
-    (s.len() == 2).then(|| (s[0], s[1]))
-}
-
-/// the way its longest side runs
-fn laengste(p: &[P]) -> P {
-    let mut best = (0.0f32, (1.0, 0.0));
-    for i in 0..p.len() {
-        let (a, b) = (p[i], p[(i + 1) % p.len()]);
-        let l = weit(a, b);
-        if l > best.0 {
-            best = (l, ((b.0 - a.0) / l, (b.1 - a.1) / l));
-        }
-    }
-    best.1
-}
-
-/// a parish cut up: its pieces (outline, the way its long side runs, a number), its tracks
-#[derive(Default)]
-struct Zerlegt {
-    stuecke: Vec<(Vec<P>, P, u32)>,
-    wege: Vec<(P, P, u32)>,
-}
-
-fn zerlegen(g: &Gemarkung, kanten: &Kanten) -> Zerlegt {
-    let mut out = Zerlegt::default();
-    let mut stapel: Vec<(Vec<P>, u32)> = vec![(g.ecken.clone(), 1)];
-    let schlank = match g.art { Flurart::Gewanne => 1.7, Flurart::Streifen => 2.1, Flurart::Bloecke => 1.15, Flurart::Gross => 1.45, Flurart::Hufen => 1.6 };
-    let krumm = match g.art { Flurart::Bloecke => 0.34, Flurart::Gross => 0.05, _ => 0.12 };
-    // (so large a piece is worth a track along the cut)
-    let mit_weg = match g.art { Flurart::Gross => 4.5e5, Flurart::Bloecke => 0.9e5, _ => 1.7e5 };
-    while let Some((p, nr)) = stapel.pop() {
-        let a = geo::flaeche(&p).abs();
-        if p.len() < 3 || a < 900.0 {
+/// a farm's meadow, a chapel's, a mast's in the open land has four sides, as the fields about it have (in a wood it stays the round clearing it was planned as)
+pub fn hofwiesen(orte: &mut [Ort], fluren: &Fluren) {
+    for o in orte.iter_mut().filter(|o| o.art == OrtArt::Einzel) {
+        let um = (o.x, o.z);
+        let Some(n) = o.bestand.flaechen.iter().position(|f| f.art == crate::typen::Grund::Wiese && f.ecken.len() > 10) else { continue };
+        let m = geo::mitte(&o.bestand.flaechen[n].ecken);
+        let r = sqrt(crate::umriss::flaeche(&o.bestand.flaechen[n].ecken).abs() / core::f32::consts::PI);
+        let frei = (0..12).filter(|i| { let (s, c) = sin_cos(*i as f32 * core::f32::consts::TAU / 12.0); fluren.zelle(um.0 + m.0 + 1.35 * r * c, um.1 + m.1 + 1.35 * r * s) & (NATUR | DECKE) == 0 }).count();
+        if frei < 7 {
             continue;
         }
-        let h = hash2(nr as i32, (nr >> 7) as i32, g.samen ^ 0x3A7);
-        // ---- first where a road or a brook runs through it: the one that cuts it best
-        let mut schnitt: Option<(f32, P, f32)> = None;
-        if a > 9000.0 {
-            let k = geo::kasten(&p);
-            for n in kanten.korb.kasten(k) {
-                let (u, v) = kanten.v[n as usize];
-                let l = weit(u, v);
-                let r = ((v.0 - u.0) / l, (v.1 - u.1) / l);
-                let n = (-r.1, r.0);
-                let d = n.0 * u.0 + n.1 * u.1;
-                let Some((s, t)) = sehne(&p, n, d) else { continue };
-                // (how much of the cut the road is really there)
-                let auf = |q: P| q.0 * r.0 + q.1 * r.1;
-                let (lo, hi) = (auf(s).min(auf(t)), auf(s).max(auf(t)));
-                let da = (auf(v).min(hi) - auf(u).max(lo)).max(0.0) / (hi - lo).max(1.0);
-                if da < 0.42 || schnitt.is_some_and(|b| b.0 >= da) {
-                    continue;
+        // (square to its yard; about everything that belongs to it)
+        let hof = o.bestand.flaechen.iter().filter(|f| f.ecken.len() == 4).max_by(|a, b| crate::umriss::flaeche(&a.ecken).abs().total_cmp(&crate::umriss::flaeche(&b.ecken).abs()));
+        let u = hof.map_or((1.0, 0.0), |f| { let (a, b) = (f.ecken[0], f.ecken[1]); let l = weit(a, b).max(0.1); ((b.0 - a.0) / l, (b.1 - a.1) / l) });
+        let v = (-u.1, u.0);
+        let mut k = [-0.90 * r, -0.86 * r, 0.90 * r, 0.86 * r];
+        for q in o.bestand.flaechen.iter().enumerate().filter(|(i, _)| *i != n).flat_map(|(_, f)| f.ecken.iter().copied()).chain(o.bestand.haeuser.iter().map(|h| (h.x, h.z))) {
+            let d = (q.0 - m.0, q.1 - m.1);
+            let (x, z) = (d.0 * u.0 + d.1 * u.1, d.0 * v.0 + d.1 * v.1);
+            k = [k[0].min(x - 4.0), k[1].min(z - 4.0), k[2].max(x + 4.0), k[3].max(z + 4.0)];
+        }
+        let e = |x: f32, z: f32| (m.0 + u.0 * x + v.0 * z, m.1 + u.1 * x + v.1 * z);
+        o.bestand.flaechen[n].ecken = alloc::vec![e(k[0], k[1]), e(k[2], k[1]), e(k[2], k[3]), e(k[0], k[3])];
+    }
+}
+
+/// everything a field ends at: roads and lanes with their verges, railways, brooks, places
+fn linien(netz: &Netz, f: &Feld, w: &Wasser, orte: &[Ort]) -> Vec<Linie> {
+    let mut out: Vec<Linie> = Vec::new();
+    for s in &netz.strassen {
+        // (what runs under the ground is no border)
+        let mut von = 0;
+        while von < s.punkte.len() {
+            while von < s.punkte.len() && s.tunnel[von] {
+                von += 1;
+            }
+            let mut bis = von;
+            while bis < s.punkte.len() && !s.tunnel[bis] {
+                bis += 1;
+            }
+            if bis - von >= 2 {
+                let p = &s.punkte[von..bis];
+                match s.klasse {
+                    // (its banks are as broad as it is high there)
+                    Klasse::Autobahn if !s.rampe => {
+                        for i in (0..p.len() - 1).step_by(14) {
+                            let q = &p[i..(i + 15).min(p.len())];
+                            let hoch = (i..i + q.len()).filter(|k| !s.bruecke[von + k]).map(|k| s.y[von + k] - f.spline(s.punkte[von + k].0, s.punkte[von + k].1)).fold(0.0, f32::max);
+                            out.push(Linie { p: duenn(q, 0.8), mark: Mark::neu(Rand::Bahn, damm_breit(s.halb, hoch) + 1.0), zu: false });
+                        }
+                    }
+                    k => {
+                        let mark = match k {
+                            Klasse::Autobahn => Mark::neu(Rand::Bahn, s.halb + 8.0),
+                            Klasse::Bahn => Mark::neu(Rand::Bahn, s.halb + 5.0),
+                            Klasse::Haupt => Mark::neu(Rand::Weg, s.halb + 4.9),
+                            Klasse::Neben => Mark::neu(Rand::Weg, s.halb + 3.6),
+                            _ => Mark::neu(Rand::Weg, s.halb + 2.6),
+                        };
+                        out.push(Linie { p: duenn(p, 0.8), mark, zu: false });
+                    }
                 }
-                let (x, y) = spanne(&p, n);
-                if (d - x).min(y - d) < 24.0 {
-                    continue;
-                }
-                schnitt = Some((da, n, d));
+            }
+            von = bis;
+        }
+    }
+    for b in w.baender.iter() {
+        let halb = b.halb.iter().copied().fold(0.0, f32::max);
+        if halb > 0.6 {
+            // (a strip along it is never ploughed)
+            for i in (0..b.punkte.len().saturating_sub(1)).step_by(24) {
+                let e = (i + 25).min(b.punkte.len());
+                let halb = b.halb[i..e].iter().copied().fold(0.0, f32::max);
+                out.push(Linie { p: duenn(&b.punkte[i..e], 1.5), mark: Mark::neu(Rand::Bach, halb + 5.5), zu: false });
             }
         }
-        let ziel = g.ziel * (0.62 + 0.95 * unit(h, 0));
-        let (n, d, weg) = if let Some((_, n, d)) = schnitt {
-            (n, d, false)
-        } else if a < 1.35 * ziel {
-            let r = laengste(&p);
-            out.stuecke.push((p, r, h));
-            continue;
-        } else {
-            // ---- across its longer way, square to its longest side, or nearly
-            let r = laengste(&p);
-            let (lang, quer) = { let (a, b) = (spanne(&p, r), spanne(&p, (-r.1, r.0))); (a.1 - a.0, b.1 - b.0) };
-            let n = if lang > schlank * quer || (lang > quer / schlank && unit(h, 1) < 0.5 && lang > quer) { r } else { (-r.1, r.0) };
-            let (s, c) = sin_cos(krumm * (unit(h, 2) - 0.5));
-            let n = (n.0 * c - n.1 * s, n.0 * s + n.1 * c);
-            let (lo, hi) = spanne(&p, n);
-            (n, lo + (hi - lo) * (0.36 + 0.28 * unit(h, 3)), true)
+    }
+    for o in orte {
+        // (a farm has no outline of its own: the greatest of its grounds is it)
+        let ring = if o.bestand.umriss.len() > 2 { &o.bestand.umriss } else {
+            match o.bestand.flaechen.iter().map(|f| &f.ecken).filter(|e| e.len() > 2).max_by(|a, b| crate::umriss::flaeche(a).abs().total_cmp(&crate::umriss::flaeche(b).abs())) { Some(e) => e, None => continue }
         };
-        if weg && a > mit_weg && let Some((s, t)) = sehne(&p, n, d) {
-            out.wege.push((s, t, h));
+        let p: Vec<P> = ring.iter().map(|p| (p.0 + o.x, p.1 + o.z)).collect();
+        out.push(Linie { p: geo::ring_duenn(&p, 1.6), mark: Mark::neu(Rand::Ort, 2.5), zu: true });
+        // (a yard's tracks, a siding, as far as they reach out of the town)
+        for g in o.bestand.gleise.iter().filter(|g| g.len() > 1) {
+            let p: Vec<P> = g.iter().map(|p| (p.0 + o.x, p.1 + o.z)).collect();
+            out.push(Linie { p: duenn(&p, 0.4), mark: Mark::neu(Rand::Bahn, GLEISRAND), zu: false });
         }
-        stapel.push((geo::halb(&p, n, d), nr.wrapping_mul(2)));
-        stapel.push((geo::halb(&p, (-n.0, -n.1), -d), nr.wrapping_mul(2) + 1));
     }
     out
 }
 
-/// long holdings: side by side along the road that goes through the parish, each as deep as the parish is; a track behind every few of them
-fn hufen(g: &Gemarkung, kanten: &Kanten) -> Option<Zerlegt> {
-    let k = [g.mitte.0 - 420.0, g.mitte.1 - 420.0, g.mitte.0 + 420.0, g.mitte.1 + 420.0];
-    let best = kanten.korb.kasten(k).into_iter().map(|n| kanten.v[n as usize]).filter(|k| weit(k.0, k.1) > 160.0).min_by(|a, b| { let d = |k: &(P, P)| crate::lot(g.mitte.0, g.mitte.1, k.0.0, k.0.1, k.1.0, k.1.1)[0]; d(a).total_cmp(&d(b)) })?;
-    let l = weit(best.0, best.1);
-    let r = ((best.1.0 - best.0.0) / l, (best.1.1 - best.0.1) / l);
-    let n = (-r.1, r.0);
-    let d = n.0 * best.0.0 + n.1 * best.0.1;
-    let mut out = Zerlegt::default();
-    for (q, s) in [(geo::halb(&g.ecken, n, d), 0i32), (geo::halb(&g.ecken, (-n.0, -n.1), -d), 1)] {
-        if q.len() < 3 {
-            continue;
-        }
-        let (lo, hi) = spanne(&q, r);
-        let mut rest = q;
-        let mut v = lo;
-        let mut i = 0;
-        while v < hi && rest.len() >= 3 {
-            i += 1;
-            let h = hash2(i, s, g.samen ^ 0x3B7);
-            v += g.streifen * (0.7 + 0.6 * unit(h, 0));
-            let (streifen, danach) = if v < hi - 30.0 { (geo::halb(&rest, r, v), geo::halb(&rest, (-r.0, -r.1), -v)) } else { (core::mem::take(&mut rest), Vec::new()) };
-            if i % 3 == 0 && v < hi - 30.0 && let Some((a, b)) = sehne(&rest, r, v) {
-                out.wege.push((a, b, h));
+/// so far from the middle of a yard's track a field ends (m); nearer to the line than that what lies between both is no field
+const GLEISRAND: f32 = 6.5;
+const GLEISNAH: f32 = 46.0;
+
+/// straight across from the tracks of the places' yards and sidings to the line beside them: whose, from there to there, every few metres
+fn zwischen_gleisen(netz: &Netz, orte: &[Ort]) -> Vec<(u32, P, P)> {
+    let bahn: Vec<(P, P)> = netz.stuecke.iter().filter(|t| t.klasse == Klasse::Bahn && !t.tunnel).map(|t| (t.a, t.b)).collect();
+    let r = GLEISNAH;
+    let korb = Verzeichnis::mit(100.0, &bahn.iter().map(|(a, b)| [a.0.min(b.0) - r, a.1.min(b.1) - r, a.0.max(b.0) + r, a.1.max(b.1) + r]).collect::<Vec<_>>());
+    let mut v = Vec::new();
+    for (nr, o) in orte.iter().enumerate() {
+        for w in o.bestand.gleise.iter().flat_map(|g| g.windows(2)) {
+            let (a, b) = ((w[0].0 + o.x, w[0].1 + o.z), (w[1].0 + o.x, w[1].1 + o.z));
+            let l = weit(a, b);
+            if l < 0.1 {
+                continue;
             }
-            rest = danach;
-            // (each in two or three lengths, the farther ones poorer)
-            let (a, b) = spanne(&streifen, n);
-            let teile = (((b - a) / 520.0) as i32 + 1).min(5);
-            let mut q = streifen;
-            for t in 1..=teile {
-                let c = a + (b - a) * (t as f32 + 0.25 * (unit(h, 1) - 0.5)) / teile as f32;
-                let (eins, mehr) = if t < teile { (geo::halb(&q, n, c), geo::halb(&q, (-n.0, -n.1), -c)) } else { (core::mem::take(&mut q), Vec::new()) };
-                if eins.len() >= 3 && geo::flaeche(&eins).abs() > 900.0 {
-                    out.stuecke.push((eins, n, hash2(t, h as i32, 0x3B8)));
+            let u = ((b.0 - a.0) / l, (b.1 - a.1) / l);
+            let n = (l / 5.0) as usize + 1;
+            for i in 0..n {
+                let s = l * (i as f32 + 0.5) / n as f32;
+                let p = (a.0 + u.0 * s, a.1 + u.1 * s);
+                let mut best = (r * r, None);
+                for &t in korb.an(p.0, p.1) {
+                    let (c, d) = bahn[t as usize];
+                    let q = crate::lot(p.0, p.1, c.0, c.1, d.0, d.1);
+                    if q[0] < best.0 {
+                        best = (q[0], Some((c.0 + (d.0 - c.0) * q[1], c.1 + (d.1 - c.1) * q[1])));
+                    }
                 }
-                q = mehr;
-                if q.len() < 3 {
-                    break;
+                let q = |z: f32| (p.0 - u.1 * z, p.1 + u.0 * z);
+                v.push((nr as u32, q(-GLEISRAND), q(GLEISRAND)));
+                if let Some(e) = best.1 {
+                    v.push((nr as u32, p, e));
                 }
             }
         }
     }
-    Some(out)
+    v
+}
+
+/// where a crop grows between tracks, or right beside one (wege::pruefen)
+pub fn zwischen_gleisen_falsch(l: &crate::Landstrich) -> Vec<(P, f32)> {
+    zwischen_gleisen(&l.netz, &l.orte).into_iter().filter_map(|(_, a, b)| {
+        let n = (weit(a, b) / 3.0) as usize + 1;
+        (0..=n).map(|i| { let t = i as f32 / n as f32; (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t) }).find(|p| l.fluren.feld(p.0, p.1).is_some_and(|f| crate::pruefen_flur::acker(f.frucht))).map(|p| (p, 1.0))
+    }).collect()
+}
+
+/// how far from a motorway's middle its bank and the trough at its foot reach
+fn damm_breit(halb: f32, hoch: f32) -> f32 {
+    halb + (hoch / crate::netz::BOESCHUNG + 10.5).clamp(14.0, 30.0)
+}
+
+/// the parts of a raster (true) that hang together and are smaller than that many squares become the other kind
+fn kleine_weg(v: &mut [bool], nx: usize, was: bool, unter: usize) {
+    let mut gesehen = vec![false; v.len()];
+    let mut haufen: Vec<u32> = Vec::new();
+    for n in 0..v.len() {
+        if v[n] != was || gesehen[n] {
+            continue;
+        }
+        haufen.clear();
+        haufen.push(n as u32);
+        gesehen[n] = true;
+        let mut i = 0;
+        while i < haufen.len() {
+            let q = haufen[i] as usize;
+            i += 1;
+            for r in [(!q.is_multiple_of(nx)).then(|| q - 1), ((q + 1) % nx != 0).then_some(q + 1), (q >= nx).then(|| q - nx), (q + nx < v.len()).then_some(q + nx)].into_iter().flatten() {
+                if v[r] == was && !gesehen[r] {
+                    gesehen[r] = true;
+                    haufen.push(r as u32);
+                }
+            }
+        }
+        if haufen.len() < unter {
+            haufen.iter().for_each(|q| v[*q as usize] = !was);
+        }
+    }
+}
+
+/// a field before it is one: its corners, its crop (or none yet: ploughed), the way its rows run
+struct Schlag {
+    p: Vec<P>,
+    frucht: Option<Frucht>,
+    reihe: P,
+    wurf: u32,
+}
+
+/// what one piece of open land became
+#[derive(Default)]
+struct Bestellt {
+    schlaege: Vec<Schlag>,
+    wege: Vec<(P, P)>,
+    /// copses
+    gehoelz: Vec<Vec<P>>,
 }
 
 impl Fluren {
-    /// the parish a place lies in
-    pub fn gemarkung(&self, x: f32, z: f32) -> Option<&Gemarkung> {
-        self.gemarkungskorb.an(x, z).iter().map(|n| &self.gemarkungen[*n as usize]).find(|g| geo::drin(&g.ecken, x, z))
-    }
-
-    /// what grows by itself; the parishes
-    pub fn neu(f: &Feld, w: &Wasser, l: &Landschaft, orte: &[Ort], netz: &Planer, salz: u32, werk: &Werk) -> Fluren {
+    /// what grows by itself
+    pub fn neu(f: &Feld, w: &Wasser, l: &Landschaft, orte: &[Ort], salz: u32, werk: &Werk) -> Fluren {
         let g = Grund::neu(f, w, l, orte, salz, werk);
         // ---- how much of the land is wood: where the soil alone would leave hardly any, the best of what is there stays wood; a land of mountains is
         // not wood alone
@@ -549,9 +608,7 @@ impl Fluren {
             let z = (j as f32 + 0.5) * JE + Z0 - RAND;
             (0..nx).map(|i| { let x = (i as f32 + 0.5) * JE + X0 - RAND; bewuchs(&g, w, &lager, salz, x, z, schwelle(x)) }).collect::<Vec<u8>>()
         }).concat();
-        let gemarkungen = gemarkungen(f, l, orte, netz, salz, werk);
-        let gemarkungskorb = Verzeichnis::neu(&gemarkungen.iter().map(|g| geo::kasten(&g.ecken)).collect::<Vec<_>>());
-        Fluren { gemarkungen, gemarkungskorb, nx, nz, raster, salz, ..Fluren::default() }
+        Fluren { nx, nz, raster, salz, ..Fluren::default() }
     }
 
     fn zelle(&self, x: f32, z: f32) -> u8 {
@@ -563,13 +620,23 @@ impl Fluren {
     /// the coarse cover as the raster has it
     #[inline]
     fn grob(&self, x: f32, z: f32) -> Decke {
-        Decke::aus(self.zelle(x, z) & !NATUR)
+        Decke::aus(self.zelle(x, z) & DECKE)
     }
 
     /// a place a little aside: the raster's squares do not show
     #[inline]
     fn zittern(&self, x: f32, z: f32) -> P {
         (x + 8.0 * grad(x / 21.0, z / 21.0, self.salz ^ 0x3D1), z + 8.0 * grad(x / 21.0, z / 21.0, self.salz ^ 0x3D2))
+    }
+
+    /// the clearings that may reach into a box (their numbers)
+    pub fn lichtungen_im(&self, k: [f32; 4]) -> Vec<u32> {
+        self.lichtkorb.kasten(k)
+    }
+
+    /// what kind of wood lies about a clearing
+    pub fn wald_um(&self, l: &Lichtung) -> Decke {
+        (0..6).map(|i| { let (s, c) = sin_cos(i as f32 * core::f32::consts::FRAC_PI_3); let r = l.weit() + 14.0; self.grob(l.mitte.0 + r * c, l.mitte.1 + r * s) }).find(|d| d.wald()).unwrap_or(Decke::Mischwald)
     }
 
     /// does it lie on a motorway's bank
@@ -585,7 +652,38 @@ impl Fluren {
             return Decke::Wiese;
         }
         let p = self.zittern(x, z);
-        self.grob(p.0, p.1)
+        let c = self.zelle(p.0, p.1);
+        if c & LICHT != 0 && let Some(l) = self.lichtung(x, z) {
+            return l.decke();
+        }
+        Decke::aus(c & DECKE)
+    }
+
+    /// the clearing a place lies in
+    pub fn lichtung(&self, x: f32, z: f32) -> Option<&Lichtung> {
+        self.lichtkorb.an(x, z).iter().map(|&n| &self.lichtungen[n as usize]).find(|l| l.tiefe(x, z) > 0.0)
+    }
+
+    /// the squares between a yard's tracks and beside them become grass
+    fn gleise_frei(&self, zwischen: &[(u32, P, P)], orte: &[Ort], was: &dyn Fn(usize) -> u8, setzen: &dyn Fn(usize, u8)) {
+        let g = |v: f32, o: f32, n: usize| floor_i((v - o + RAND) / JE).clamp(0, n as i32 - 1) as usize;
+        for &(nr, a, b) in zwischen {
+            let o = &orte[nr as usize];
+            let n = (weit(a, b) / 3.0) as usize + 1;
+            for i in 0..=n {
+                let t = i as f32 / n as f32;
+                let p = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+                // (as one asks: `feld`)
+                for p in [p, self.zittern(p.0, p.1)] {
+                    let k = g(p.1, Z0, self.nz) * self.nx + g(p.0, X0, self.nx);
+                    let d = was(k) & DECKE;
+                    // (what is a place's by its plots alone, out beyond its outline, has fields about it)
+                    if d != Decke::Wasser as u8 && (d != Decke::Ort as u8 || !innen(&o.bestand.umriss, p.0 - o.x, p.1 - o.z)) {
+                        setzen(k, Decke::Wiese as u8 | NATUR);
+                    }
+                }
+            }
+        }
     }
 
     /// after the roads and the places: the fields, the tracks between them
@@ -608,11 +706,14 @@ impl Fluren {
                 }
             }
         }
+        // ---- between the line and the tracks beside it, a step beside every one of them: grass, nobody ploughs there
+        let hofgleise = zwischen_gleisen(netz, orte);
+        self.gleise_frei(&hofgleise, orte, &|k| raster[k].load(Relaxed), &|k, d| raster[k].store(d, Relaxed));
         // ---- a motorway's banks: grass from its edge to beyond the trough at their foot, however high it lies there
         self.raine = netz.stuecke.iter().filter(|t| t.klasse == Klasse::Autobahn && !t.tunnel && !t.bruecke).map(|t| {
             let m = (0.5 * (t.a.0 + t.b.0), 0.5 * (t.a.1 + t.b.1));
             let hoch = (0.5 * (t.y[0] + t.y[1]) - f.spline(m.0, m.1)).max(0.0);
-            (t.a, t.b, t.halb + (hoch / crate::netz::BOESCHUNG + 10.5).clamp(14.0, 30.0))
+            (t.a, t.b, damm_breit(t.halb, hoch))
         }).collect();
         self.rainkorb = Verzeichnis::mit(50.0, &self.raine.iter().map(|(a, b, r)| [a.0.min(b.0) - r, a.1.min(b.1) - r, a.0.max(b.0) + r, a.1.max(b.1) + r]).collect::<Vec<_>>());
         let nx = self.nx;
@@ -628,33 +729,170 @@ impl Fluren {
             }
         });
         self.raster = raster.into_iter().map(|a| a.into_inner()).collect();
-        // ---- parish by parish the fields and the tracks
-        let kanten = Kanten::neu(netz, w);
+        // ---- what lies between roads, brooks, woods and places
+        let achsen = Achsen::neu(netz, f, self.salz, werk);
+        let mut grenzen = linien(netz, f, w, orte);
+        self.waldraender(&mut grenzen);
+        let offen = |p: P| matches!(self.zelle(p.0, p.1) & (NATUR | DECKE), 0);
+        let (stuecke, stiche) = flurnetz::flaechen(&grenzen, &|p| achsen.an(p), &offen, werk);
+        drop(grenzen);
+        let nahe = Verzeichnis::neu(&orte.iter().map(|o| { let r = o.gebaut() + 620.0; [o.x - r, o.z - r, o.x + r, o.z + r] }).collect::<Vec<_>>());
         let ich = &*self;
-        let alles: Vec<(Vec<(Vec<P>, Frucht, P)>, Vec<Pfad>)> = werk.alle(ich.gemarkungen.len(), &|i| {
-            let g = &ich.gemarkungen[i];
-            let z = if g.art == Flurart::Hufen { hufen(g, &kanten) } else { None }.unwrap_or_else(|| zerlegen(g, &kanten));
-            let felder = z.stuecke.into_iter().flat_map(|s| ich.felder(g, s, f, l, &ringe)).collect();
-            (felder, ich.wege(g, &z.wege, f, w, &ringe))
+        let u = Umstand { f, l, achsen: &achsen, orte, nahe: &nahe };
+        // (a piece in which some samples find open land)
+        let offene: Vec<bool> = werk.alle(stuecke.len(), &|i| ich.ist_offen(&stuecke[i]));
+        let mut alles: Vec<Bestellt> = werk.alle(stuecke.len(), &|i| if offene[i] { ich.aufteilen(&stuecke[i], &u) } else { Bestellt::default() });
+        // ---- the raster learns where the fields are: a wood ends where they begin
+        let raster: Vec<AtomicU8> = core::mem::take(&mut self.raster).into_iter().map(AtomicU8::new).collect();
+        let (nx, nz) = (self.nx, self.nz);
+        let fuellen = |p: &[P], f: &dyn Fn(usize)| {
+            let k = geo::kasten(p);
+            let i = |v: f32, o: f32, n: usize| floor_i((v - o + RAND) / JE).clamp(0, n as i32 - 1) as usize;
+            for z in i(k[1], Z0, nz)..=i(k[3], Z0, nz) {
+                for x in i(k[0], X0, nx)..=i(k[2], X0, nx) {
+                    if innen(p, (x as f32 + 0.5) * JE + X0 - RAND, (z as f32 + 0.5) * JE + Z0 - RAND) {
+                        f(z * nx + x);
+                    }
+                }
+            }
+        };
+        (werk.viele)(stuecke.len(), &|i| {
+            if offene[i] {
+                let s = &stuecke[i];
+                let p: Vec<P> = s.ecken.iter().map(|e| (e.p.0 + s.um.0, e.p.1 + s.um.1)).collect();
+                fuellen(&p, &|k| { raster[k].fetch_or(DRIN, Relaxed); });
+            }
         });
+        (werk.viele)(raster.len().div_ceil(nx), &|z| {
+            for a in &raster[z * nx..(z + 1) * nx] {
+                let c = a.load(Relaxed);
+                let d = c & DECKE;
+                a.store(if d == Decke::Ort as u8 || d == Decke::Wasser as u8 {
+                    c & !DRIN
+                } else if c & DRIN != 0 {
+                    Decke::Feld as u8 | c & (GRUEN | WEIN)
+                } else if d == Decke::Feld as u8 {
+                    Decke::Wiese as u8 | NATUR
+                } else {
+                    c
+                }, Relaxed);
+            }
+        });
+        for g in alles.iter().flat_map(|a| &a.gehoelz) {
+            fuellen(g, &|k| if raster[k].load(Relaxed) & (DECKE | NATUR) == Decke::Feld as u8 { raster[k].store(Decke::Laubwald as u8, Relaxed) });
+        }
+        self.raster = raster.into_iter().map(|a| a.into_inner()).collect();
+        // ---- the fields, their crops
+        let mut wege: Vec<(P, P)> = stiche;
         let mut kaesten = Vec::new();
-        let mut wege = Vec::new();
-        for (felder, w) in alles {
-            wege.push(w);
-            for (p, frucht, reihe) in felder {
-                kaesten.push(geo::kasten(&p));
-                self.felder.push(Feldstueck { erster: self.punkte.len() as u32, zahl: p.len() as u8, frucht, reihe });
-                self.punkte.extend(p);
+        let mut roh: Vec<(Option<Frucht>, u32)> = Vec::new();
+        for b in &mut alles {
+            wege.append(&mut b.wege);
+            for mut s in b.schlaege.drain(..) {
+                let mut tol = 0.8;
+                while s.p.len() > 250 {
+                    s.p = geo::ring_duenn(&s.p, tol);
+                    tol *= 1.6;
+                }
+                kaesten.push(geo::kasten(&s.p));
+                self.felder.push(Feldstueck { erster: self.punkte.len() as u32, zahl: s.p.len() as u8, frucht: s.frucht.unwrap_or(Frucht::Acker), reihe: s.reihe });
+                self.punkte.extend(s.p);
+                roh.push((s.frucht, s.wurf));
             }
         }
+        // (a piece of open land that reaches in between the tracks has no field there)
+        let raster: Vec<AtomicU8> = core::mem::take(&mut self.raster).into_iter().map(AtomicU8::new).collect();
+        self.gleise_frei(&hofgleise, orte, &|k| raster[k].load(Relaxed), &|k, d| raster[k].store(d, Relaxed));
+        self.raster = raster.into_iter().map(|a| a.into_inner()).collect();
         self.korb = Verzeichnis::mit(100.0, &kaesten);
+        self.saeen(&roh, l, werk);
         for (_, frucht) in WILD {
             self.felder.push(Feldstueck { erster: 0, zahl: 0, frucht, reihe: (1.0, 0.0) });
         }
-        let wege = wege.into_iter().flatten().flat_map(|p| self.zu_feldern(p)).collect();
+        // ---- the tracks
+        let ich = &*self;
+        let wege: Vec<Pfad> = werk.alle(wege.len(), &|i| ich.weg(wege[i], f, w, &ringe)).into_iter().flatten().flat_map(|p| ich.zu_feldern(p)).collect();
         self.pfade_setzen(wege);
+        // ---- the clearings
+        let wald = |p: P| Some(self.grob(p.0, p.1)).filter(|d| d.wald());
+        let v = lichtungen::planen(f, w, l, netz, self.salz, &wald, werk);
+        for l in &v {
+            // (its edge reaches into the squares beside it: `zittern`)
+            let k = lichtungen::kasten(l, 24.0, X0 - RAND, Z0 - RAND, JE, self.nx, self.nz);
+            for z in k[1]..=k[3] {
+                for c in &mut self.raster[z * self.nx + k[0]..=z * self.nx + k[2]] {
+                    if Decke::aus(*c & DECKE).wald() {
+                        *c |= LICHT;
+                    }
+                }
+            }
+        }
+        self.lichtkorb = lichtungen::verzeichnis(&v);
+        self.lichtungen = v;
     }
 
+    /// where the open land ends at a wood, a heath, a meadow by the water: the raster's edge drawn as lines, without what is too small to be more than a bend
+    fn waldraender(&self, out: &mut Vec<Linie>) {
+        let (nx, nz) = (self.nx / 2, self.nz / 2);
+        // (a square of 25 m is open where half of it is; a place's ground counts as open, its own outline is the line there)
+        let mut offen: Vec<bool> = (0..nx * nz).map(|k| {
+            let (x, z) = (2 * (k % nx), 2 * (k / nx));
+            [(0, 0), (1, 0), (0, 1), (1, 1)].iter().filter(|q| { let c = self.raster[(z + q.1) * self.nx + x + q.0]; c & (NATUR | DECKE) == 0 || c & DECKE == Decke::Ort as u8 }).count() >= 2
+        }).collect();
+        // ---- no tongue of a field so narrow that no plough turns in it, no field smaller than two hectares in a wood, no wood smaller than half of one
+        let an = |v: &[bool], x: i32, z: i32| x >= 0 && z >= 0 && x < nx as i32 && z < nz as i32 && v[z as usize * nx + x as usize];
+        let runde = |v: &[bool], alle: bool| -> Vec<bool> { (0..nx * nz).map(|k| { let (x, z) = ((k % nx) as i32, (k / nx) as i32); let mut n = (-1..=1).flat_map(|b| (-1..=1).map(move |a| (a, b))).map(|(a, b)| an(v, x + a, z + b)); if alle { n.all(|q| q) } else { n.any(|q| q) } }).collect() };
+        let auf = runde(&runde(&offen, true), false);
+        offen.iter_mut().zip(auf).for_each(|(o, a)| *o &= a);
+        kleine_weg(&mut offen, nx, true, 32);
+        kleine_weg(&mut offen, nx, false, 8);
+        // ---- smooth, then as rings of straight pieces
+        let mut v: Vec<f32> = offen.iter().map(|o| if *o { -1.0 } else { 1.0 }).collect();
+        for _ in 0..2 {
+            let alt = v.clone();
+            for z in 1..nz - 1 {
+                for x in 1..nx - 1 {
+                    let k = z * nx + x;
+                    v[k] = 0.25 * alt[k] + 0.125 * (alt[k - 1] + alt[k + 1] + alt[k - nx] + alt[k + nx]) + 0.0625 * (alt[k - nx - 1] + alt[k - nx + 1] + alt[k + nx - 1] + alt[k + nx + 1]);
+                }
+            }
+        }
+        for k in 0..v.len() {
+            if k < nx || k >= nx * (nz - 1) || k % nx == 0 || k % nx == nx - 1 {
+                v[k] = 1.0;
+            } else if v[k] == 0.0 {
+                v[k] = 0.01;
+            }
+        }
+        for mut r in ringe(&v, nx, nz, 2.0 * JE, (X0 - RAND + JE, Z0 - RAND + JE)) {
+            ring_runden(&mut r, 1);
+            let p = geo::ring_duenn(&r, 4.5);
+            if p.len() > 2 {
+                out.push(Linie { p, mark: Mark::neu(Rand::Natur, 1.0), zu: true });
+            }
+        }
+    }
+
+    /// is most of a piece open land
+    fn ist_offen(&self, s: &flurnetz::Flaeche) -> bool {
+        let p: Vec<P> = s.ecken.iter().map(|e| e.p).collect();
+        let k = geo::kasten(&p);
+        let n = (((k[2] - k[0]).max(k[3] - k[1]) / 30.0) as i32).clamp(6, 40);
+        let (mut alle, mut da) = (0, 0);
+        for j in 0..n {
+            for i in 0..n {
+                let q = (k[0] + (k[2] - k[0]) * (i as f32 + 0.5) / n as f32, k[1] + (k[3] - k[1]) * (j as f32 + 0.5) / n as f32);
+                if innen(&p, q.0, q.1) {
+                    alle += 1;
+                    da += i32::from(self.zelle(q.0 + s.um.0, q.1 + s.um.1) & (NATUR | DECKE) == 0);
+                }
+            }
+        }
+        2 * da > alle && {
+            let m = (0.5 * (k[0] + k[2]) + s.um.0, 0.5 * (k[1] + k[3]) + s.um.1);
+            !(crate::jenseits(m.0) || vom_platz(m.0, m.1) < 2100.0)
+        }
+    }
     /// towards the edge of the world, where the fields break up into green, only those tracks stay that have a field beside them
     fn zu_feldern(&self, p: Pfad) -> Vec<Pfad> {
         if p.punkte.iter().all(|q| crate::tiefe(q.0) > crate::WELT[0] + 9000.0) {
@@ -664,7 +902,7 @@ impl Fluren {
             let l = weit(a, b).max(0.01);
             let n = (18.0 * (b.1 - a.1) / l, -18.0 * (b.0 - a.0) / l);
             let m = (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
-            [a, m, b].iter().any(|q| [1.0f32, -1.0].iter().any(|s| self.zelle(q.0 + s * n.0, q.1 + s * n.1) == Decke::Feld as u8))
+            [a, m, b].iter().any(|q| [1.0f32, -1.0].iter().any(|s| self.zelle(q.0 + s * n.0, q.1 + s * n.1) & (NATUR | DECKE) == Decke::Feld as u8))
         };
         let mut out: Vec<Pfad> = Vec::new();
         let mut teil: Vec<P> = Vec::new();
@@ -707,12 +945,13 @@ impl Fluren {
     pub fn feld(&self, x: f32, z: f32) -> Option<&Feldstueck> {
         let p = self.zittern(x, z);
         let c = if self.rain(x, z) { Decke::Wiese as u8 | NATUR } else { self.zelle(p.0, p.1) };
+        let c = if c & LICHT != 0 && let Some(l) = self.lichtung(x, z) { l.decke() as u8 | NATUR } else { c };
         if c & NATUR != 0 {
-            let d = Decke::aus(c & !NATUR);
+            let d = Decke::aus(c & DECKE);
             let n = WILD.iter().position(|w| w.0 == d)?;
             return self.felder.len().checked_sub(WILD.len()).map(|k| &self.felder[k + n]);
         }
-        self.korb.an(x, z).iter().map(|&n| &self.felder[n as usize]).find(|f| !matches!(f.frucht, Frucht::Heide | Frucht::Moor) && geo::drin(self.ecken(f), x, z))
+        self.korb.an(x, z).iter().map(|&n| &self.felder[n as usize]).find(|f| !matches!(f.frucht, Frucht::Heide | Frucht::Moor) && innen(self.ecken(f), x, z))
     }
 
     /// how far the edge of the nearest track is (f32::MAX: none within some 6 m)
@@ -727,233 +966,213 @@ impl Fluren {
         best
     }
 
-    /// a piece of a parish in its strips
-    fn felder(&self, g: &Gemarkung, (p, lang, wurf): (Vec<P>, P, u32), f: &Feld, l: &Landschaft, ringe: &Ortsraender) -> Vec<(Vec<P>, Frucht, P)> {
-        let mut out = Vec::new();
-        let m = geo::mitte(&p);
-        if m.0 < X0 - RAND || m.0 > X1 + RAND || m.1 < Z0 - RAND || m.1 > Z1 + RAND || crate::jenseits(m.0) || vom_platz(m.0, m.1) < 2100.0 {
-            return out;
-        }
-        // ---- what grows on it: a field on paper that is a wood is none
-        let k = geo::kasten(&p);
-        let (mut alle, mut da) = (0.0f32, [0.0f32; 4]);
-        for i in 0..6 {
-            for j in 0..6 {
-                let q = (k[0] + (k[2] - k[0]) * (i as f32 + 0.5) / 6.0, k[1] + (k[3] - k[1]) * (j as f32 + 0.5) / 6.0);
-                if geo::drin(&p, q.0, q.1) {
-                    alle += 1.0;
-                    match self.zelle(q.0, q.1) {
-                        c if c == Decke::Feld as u8 => da[0] += 1.0,
-                        c if c == Decke::Wiese as u8 | NATUR => da[1] += 1.0,
-                        c if c == Decke::Heide as u8 | NATUR => da[2] += 1.0,
-                        c if c == Decke::Moor as u8 | NATUR => da[3] += 1.0,
-                        _ => {}
-                    }
-                }
+    /// one piece of open land: its fields, its tracks, what is left over
+    fn aufteilen(&self, s: &flurnetz::Flaeche, u: &Umstand) -> Bestellt {
+        let mut out = Bestellt::default();
+        let um = s.um;
+        let ansatz = s.ecken.iter().filter(|e| e.knoten).map(|e| e.p).collect();
+        let samen = hash2((um.0 * 2.0) as i32, (um.1 * 2.0) as i32, self.salz ^ 0x3C1);
+        let e = flurteilen::teilen(s.ecken.clone(), ansatz, samen, &|p| u.wunsch((p.0 + um.0, p.1 + um.1), self.salz));
+        out.wege.extend(e.wege.iter().map(|w| ((w.0.0 + um.0, w.0.1 + um.1), (w.1.0 + um.0, w.1.1 + um.1))));
+        for t in e.teile {
+            let Some(p) = flurteilen::einruecken(&t.ecken) else { continue };
+            // (off a road over its verge, where no track leads in)
+            if !t.rest && !t.ecken.iter().any(|e| e.mark.art == Rand::Feldweg) && let Some(w) = einfahrt(&t.ecken, t.wurf) {
+                out.wege.push(((w.0.0 + um.0, w.0.1 + um.1), (w.1.0 + um.0, w.1.1 + um.1)));
             }
-        }
-        if alle < 1.0 || da.iter().sum::<f32>() < 0.12 * alle {
-            return out;
-        }
-        let mut r = Rng::new(wurf as u64 ^ 0x77AA_1290);
-        let ganz = geo::schmaler(&p, 2.6);
-        if ganz.len() < 3 || geo::flaeche(&ganz).abs() < 500.0 {
-            return out;
-        }
-        let boden = l.boden(m.0, m.1);
-        let h = f.spline(m.0, m.1);
-        // (above the last farms the cattle go where they like: some fenced alps, above those open turf without a field's edge)
-        if h > 1300.0 || h > 1050.0 && r.chance(0.45) {
-            return out;
-        }
-        let gut = boden.guete;
-        let quer = (-lang.1, lang.0);
-        let eins = if da[2] > 0.5 * alle {
-            Some((Frucht::Heide, lang))
-        } else if da[3] > 0.5 * alle {
-            Some((Frucht::Moor, lang))
-        } else {
-            // (vines stand in rows down the slope)
-            let (dx, dz) = (f.spline(m.0 + 50.0, m.1) - f.spline(m.0 - 50.0, m.1), f.spline(m.0, m.1 + 50.0) - f.spline(m.0, m.1 - 50.0));
-            let steil = sqrt(dx * dx + dz * dz) / 100.0;
-            if da[0] > 0.45 * alle && steil > 0.115 && dz < 0.0 {
-                Some((Frucht::Wein, (dx / (100.0 * steil), dz / (100.0 * steil))))
-            } else if da[1] > da[0] || r.next_f32() < 0.09 + 0.0011 * (h - 130.0).clamp(0.0, 640.0) + 0.16 * (0.5 - gut).max(0.0) + 0.8 * (boden.naesse - 0.45).max(0.0) {
-                // (orchards by the villages)
-                let dorf = weit(m, g.mitte) < 620.0;
-                Some((if h > 1050.0 { Frucht::Weide } else { match r.next_f32() { v if v < 0.40 => Frucht::Wiese, v if v < 0.72 => Frucht::Weide, v if v < if dorf { 0.80 } else { 0.95 } || h > 640.0 => Frucht::Heu, _ => Frucht::Obstwiese } }, lang))
-            } else {
-                None
-            }
-        };
-        if let Some((frucht, reihe)) = eins {
-            if let Some(p) = ringe.davor(ganz) {
-                out.push((p, frucht, reihe));
-            }
-            return out;
-        }
-        // ---- the strips lie along its long side, or across it; their rows run along them
-        let laengs = r.chance(if g.art == Flurart::Hufen { 0.96 } else { 0.62 });
-        let (ueber, reihe) = if laengs { (quer, lang) } else { (lang, quer) };
-        let (lo, hi) = spanne(&ganz, ueber);
-        let n = if g.art == Flurart::Hufen { 1 + i32::from(r.chance(0.3)) } else { (((hi - lo) / g.streifen + 0.5) as i32).clamp(1, 24) };
-        let mut von = lo;
-        let mut vorher = None;
-        for i in 0..n {
-            let bis = if i + 1 == n { hi } else { lo + (hi - lo) * (i as f32 + 0.72 + 0.56 * r.next_f32()) / n as f32 };
-            let mut p = geo::halb(&geo::halb(&ganz, ueber, bis - if i + 1 == n { 0.0 } else { 0.25 }), (-ueber.0, -ueber.1), -von);
-            von = bis;
-            let mut frucht = saat(g.mischung, gut, &mut r);
-            if Some(frucht) == vorher {
-                frucht = saat(g.mischung, gut, &mut r);
-            }
-            vorher = Some(frucht);
-            if p.len() >= 3 && geo::flaeche(&p).abs() > 200.0 {
-                p.truncate(14);
-                if let Some(p) = ringe.davor(p) {
-                    out.push((p, frucht, reihe));
-                }
-            }
+            self.schlag(&t, p, um, u, &mut out);
         }
         out
     }
 
-    /// the tracks along a parish's greater cuts, where they lead through open land; through a wood rides
-    fn wege(&self, g: &Gemarkung, linien: &[(P, P, u32)], f: &Feld, w: &Wasser, ringe: &Ortsraender) -> Vec<Pfad> {
-        let mut out = Vec::new();
-        let mut linie = |a: P, b: P, chance_wald: f32, wurf: u32| {
-            let l = weit(a, b);
-            let n = (l / 18.0) as usize + 1;
-            let schneise = unit(wurf, 1) < chance_wald;
-            let mut teil: Vec<P> = Vec::new();
-            let mut im_wald = false;
-            let mut ab = |teil: &mut Vec<P>, wald: bool| {
-                if teil.len() > 4 {
-                    out.push(Pfad { klasse: if wald { Klasse::Waldweg } else { Klasse::Feldweg }, punkte: core::mem::take(teil) });
-                }
-                teil.clear();
+    /// what becomes of a piece: a field, grass, vines, an orchard, a copse
+    fn schlag(&self, t: &flurteilen::Teil, p: Vec<P>, um: P, u: &Umstand, out: &mut Bestellt) {
+        let m = geo::schwerpunkt(&p);
+        let (x, z) = (m.0 + um.0, m.1 + um.1);
+        let mut r = Rng::new(t.wurf as u64 ^ 0x77AA_1290);
+        let h = u.f.spline(x, z);
+        if h > 1300.0 || h > 1050.0 && r.chance(0.45) {
+            return;
+        }
+        // ---- how much of it is too wet or too steep for a plough, how much is a vineyard's slope
+        let k = geo::kasten(&p);
+        let (mut alle, mut gruen, mut wein) = (0.0f32, 0.0f32, 0.0f32);
+        for i in 0..36 {
+            let q = (k[0] + (k[2] - k[0]) * ((i % 6) as f32 + 0.5) / 6.0, k[1] + (k[3] - k[1]) * ((i / 6) as f32 + 0.5) / 6.0);
+            if innen(&p, q.0, q.1) {
+                let c = self.zelle(q.0 + um.0, q.1 + um.1);
+                alle += 1.0;
+                gruen += f32::from(u8::from(c & GRUEN != 0));
+                wein += f32::from(u8::from(c & WEIN != 0));
+            }
+        }
+        let alle = alle.max(1.0);
+        let boden = u.l.boden(x, z);
+        let nah = u.nah((x, z));
+        let flaeche = crate::umriss::flaeche(&p);
+        let achse = u.achsen.an((x, z));
+        let (_, _, lang) = flurteilen::rechteck(&t.ecken, &flurteilen::hauptwege(&t.ecken, achse));
+        let ort = |p: Vec<P>| -> Vec<P> { p.into_iter().map(|q| (q.0 + um.0, q.1 + um.1)).collect() };
+        let seite = |a: Rand| t.ecken.iter().any(|e| e.mark.art == a);
+        let hecken = hecken(u.l, self.salz, x, z);
+        let v = r.next_f32();
+        use Frucht as F;
+        // ---- what is left over: bushes and trees, an orchard by the village, weeds and flowers, grass
+        if t.rest {
+            if (500.0..13_000.0).contains(&flaeche) && (seite(Rand::Natur) && v < 0.42 || v < 0.16 + 0.34 * hecken) && nah > 60.0 {
+                out.gehoelz.push(ort(p));
+                return;
+            }
+            let frucht = if seite(Rand::Bach) { F::Wiese } else if nah < 420.0 && v > 0.55 && h < 640.0 { F::Obstwiese } else if v < 0.72 { F::Brache } else { F::Wiese };
+            out.schlaege.push(Schlag { p: ort(p), frucht: Some(frucht), reihe: lang, wurf: t.wurf });
+            return;
+        }
+        if flaeche < 16_000.0 && nah > 150.0 && r.next_f32() < 0.05 + 0.10 * hecken {
+            out.gehoelz.push(ort(p));
+            return;
+        }
+        let (dx, dz) = (u.f.spline(x + 50.0, z) - u.f.spline(x - 50.0, z), u.f.spline(x, z + 50.0) - u.f.spline(x, z - 50.0));
+        let steil = sqrt(dx * dx + dz * dz) / 100.0;
+        // (vines stand in rows down the slope)
+        let (frucht, reihe) = if wein > 0.5 * alle && steil > 0.09 {
+            (Some(F::Wein), (dx / (100.0 * steil), dz / (100.0 * steil)))
+        } else {
+            // (grass where it is wet or steep or high, round the villages, and where no way leads to)
+            let gras = 0.07 + 0.0010 * (h - 130.0).clamp(0.0, 640.0) + 0.18 * (0.5 - boden.guete).max(0.0) + 0.9 * (boden.naesse - 0.42).max(0.0) + 0.42 * (1.0 - smooth(40.0, 420.0, nah)) + 0.12 * hecken;
+            let weg = t.ecken.iter().any(|e| e.mark.zugang());
+            let frucht = if 2.0 * gruen > alle || !weg || r.next_f32() < gras {
+                Some(match r.next_f32() {
+                    _ if h > 1050.0 => F::Weide,
+                    v if v < 0.40 => F::Wiese,
+                    v if v < 0.70 => F::Weide,
+                    v if v < if nah < 420.0 { 0.80 } else { 0.96 } || h > 640.0 || flaeche > 45_000.0 => F::Heu,
+                    _ => F::Obstwiese,
+                })
+            } else {
+                None
             };
-            for i in 0..=n {
-                let t = i as f32 / n as f32;
-                let (x, z) = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
-                // (not ruled with a ruler)
-                let p = (x + 3.0 * grad(x / 90.0, z / 90.0, self.salz ^ 0x3E1), z + 3.0 * grad(x / 90.0, z / 90.0, self.salz ^ 0x3E2));
-                let d = self.grob(p.0, p.1);
-                let wald = d.wald();
-                let da = p.0 > X0 - RAND && p.0 < X1 + RAND && p.1 > Z0 - RAND && p.1 < Z1 + RAND && !crate::jenseits(p.0) && vom_platz(p.0, p.1) > 2300.0 && match d {
-                    Decke::Wasser | Decke::Moor | Decke::Ort | Decke::Fels => false,
-                    _ if wald => schneise && f.neigung(p.0, p.1, 25.0) < 0.13,
-                    _ => f.neigung(p.0, p.1, 25.0) < 0.2,
-                } && f.spline(p.0, p.1) < 1300.0 && !ringe.drin(p) && !w.fluss(p.0, p.1).is_some_and(|q| q[0] < 2.0 && q[2] > 1.2);
-                if !da || wald != im_wald {
-                    if da && !teil.is_empty() {
-                        teil.push(p);
-                    }
-                    ab(&mut teil, im_wald);
+            (frucht, lang)
+        };
+        out.schlaege.push(Schlag { p: ort(p), frucht, reihe, wurf: t.wurf });
+    }
+
+    /// what grows on the ploughed ones: as the country about them has it, hardly ever what the field beside has
+    fn saeen(&mut self, roh: &[(Option<Frucht>, u32)], l: &Landschaft, werk: &Werk) {
+        let ich = &*self;
+        let nachbarn: Vec<Vec<u32>> = werk.alle(roh.len(), &|n| {
+            let e = ich.ecken(&ich.felder[n]);
+            let mut v: Vec<u32> = Vec::new();
+            for i in 0..e.len() {
+                let (a, b) = (e[i], e[(i + 1) % e.len()]);
+                let l = weit(a, b);
+                if l < 12.0 {
+                    continue;
                 }
-                im_wald = wald;
-                if da {
-                    teil.push(p);
+                for t in [0.2f32, 0.5, 0.8] {
+                    // (to the side outside: over the furrow, over the track)
+                    let q = (a.0 + (b.0 - a.0) * t + 6.5 * (b.1 - a.1) / l, a.1 + (b.1 - a.1) * t - 6.5 * (b.0 - a.0) / l);
+                    if let Some(&m) = ich.korb.an(q.0, q.1).iter().find(|m| **m != n as u32 && innen(ich.ecken(&ich.felder[**m as usize]), q.0, q.1)) && !v.contains(&m) {
+                        v.push(m);
+                    }
                 }
             }
-            ab(&mut teil, im_wald);
-        };
-        for &(a, b, wurf) in linien {
-            linie(a, b, 0.42, wurf);
+            v
+        });
+        for (n, (frucht, wurf)) in roh.iter().enumerate() {
+            if frucht.is_some() {
+                continue;
+            }
+            let m = geo::schwerpunkt(self.ecken(&self.felder[n]));
+            let gut = l.boden(m.0, m.1).guete;
+            let mut r = Rng::new(*wurf as u64 ^ 0x5D1F);
+            // (what a country sows most passes into the next one's over some kilometres)
+            let land = 3.0 + 4.6 * fbm(m.0 / 9000.0, m.1 / 9000.0, self.salz ^ 0x3C4, 2);
+            let mut wahl = Frucht::Weizen;
+            for _ in 0..6 {
+                wahl = saat((land + 1.6 * (r.next_f32() - 0.5)).clamp(0.0, 5.9) as u8, gut, &mut r);
+                if !nachbarn[n].iter().any(|m| self.felder[*m as usize].frucht == wahl && (*m < n as u32 || roh[*m as usize].0.is_some())) {
+                    break;
+                }
+            }
+            self.felder[n].frucht = wahl;
         }
-        // (along the parish's border, on one side of it only: the hash of the edge decides)
-        for i in 0..g.ecken.len() {
-            let (a, b) = (g.ecken[i], g.ecken[(i + 1) % g.ecken.len()]);
-            let m = ((a.0 + b.0) * 0.5, (a.1 + b.1) * 0.5);
-            let h = hash2((m.0 / 4.0) as i32, (m.1 / 4.0) as i32, self.salz ^ 0x3F2);
-            let seite = (b.1 - a.1) > 0.0 || (b.1 - a.1) == 0.0 && b.0 > a.0;
-            if seite && h % 100 < 45 {
-                linie(a, b, 0.4, h);
+    }
+
+    /// a track from here to there, where the ground bears one
+    fn weg(&self, (a, b): (P, P), f: &Feld, w: &Wasser, ringe: &Ortsraender) -> Vec<Pfad> {
+        let mut out = Vec::new();
+        let n = (weit(a, b) / 18.0) as usize + 1;
+        let mut teil: Vec<P> = Vec::new();
+        for i in 0..=n {
+            let t = i as f32 / n as f32;
+            let (x, z) = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+            // (not ruled with a ruler)
+            let ende = smooth(0.0, 40.0, weit((x, z), a).min(weit((x, z), b)));
+            let p = (x + 0.7 * ende * grad(x / 90.0, z / 90.0, self.salz ^ 0x3E1), z + 0.7 * ende * grad(x / 90.0, z / 90.0, self.salz ^ 0x3E2));
+            let da = !matches!(self.grob(p.0, p.1), Decke::Wasser | Decke::Moor | Decke::Ort | Decke::Fels) && f.neigung(p.0, p.1, 25.0) < 0.26 && f.spline(p.0, p.1) < 1300.0 && !ringe.drin(p) && !w.fluss(p.0, p.1).is_some_and(|q| q[0] < 2.0 && q[2] > 1.2);
+            if da {
+                teil.push(p);
+            }
+            if (!da || i == n) && !teil.is_empty() {
+                if teil.len() > 2 {
+                    out.push(Pfad { klasse: Klasse::Feldweg, punkte: core::mem::take(&mut teil) });
+                }
+                teil.clear();
             }
         }
         out
     }
 }
 
-/// the parishes: one for every village and hamlet, between them manors, commons, forests of the state; their borders half way to every neighbour; the way each
-/// cuts its land
-fn gemarkungen(f: &Feld, l: &Landschaft, orte: &[Ort], netz: &Planer, salz: u32, werk: &Werk) -> Vec<Gemarkung> {
-    let mut sitze: Vec<P> = orte.iter().filter(|o| o.art > OrtArt::Stuetzpunkt && o.art <= OrtArt::Weiler).map(|o| (o.x, o.z)).collect();
-    let mut rng = Rng::new(((salz as u64) << 20) ^ 0x3F1A_55C7);
-    const G: f32 = 1500.0;
-    let (gx, gz) = (((X1 - X0 + 2.0 * RAND) / G) as i32 + 1, ((Z1 - Z0 + 2.0 * RAND) / G) as i32 + 1);
-    let nr = |p: P| ((floor_i((p.1 - Z0 + RAND) / G).clamp(0, gz - 1)) * gx + floor_i((p.0 - X0 + RAND) / G).clamp(0, gx - 1)) as usize;
-    let mut korb: Vec<Vec<u32>> = vec![Vec::new(); (gx * gz) as usize];
-    for (i, s) in sitze.iter().enumerate() {
-        korb[nr(*s)].push(i as u32);
+/// the way from the road into a field: straight over the verge, not at its middle
+fn einfahrt(e: &[flurnetz::Eck], wurf: u32) -> Option<(P, P)> {
+    let n = e.len();
+    let (i, l) = (0..n).filter(|&i| e[i].mark.art == Rand::Weg).map(|i| (i, weit(e[i].p, e[(i + 1) % n].p))).max_by(|a, b| a.1.total_cmp(&b.1))?;
+    if l < 24.0 {
+        return None;
     }
-    let nah = |korb: &[Vec<u32>], sitze: &[P], p: P, r: f32| {
-        let (a, b) = (nr(p) as i32 % gx, nr(p) as i32 / gx);
-        let q = (r / G) as i32 + 1;
-        (b - q..=b + q).any(|j| (a - q..=a + q).any(|i| i >= 0 && j >= 0 && i < gx && j < gz && korb[(j * gx + i) as usize].iter().any(|&s| weit(sitze[s as usize], p) < r)))
-    };
-    for _ in 0..9000 {
-        let p = (rng.range_f32(X0 - RAND, X1 + RAND), rng.range_f32(Z0 - RAND, Z1 + RAND));
-        if !nah(&korb, &sitze, p, 1450.0 + 500.0 * grad(p.0 / 7000.0, p.1 / 7000.0, salz ^ 0x3B1)) {
-            korb[nr(p)].push(sitze.len() as u32);
-            sitze.push(p);
-        }
+    let (a, b) = (e[i].p, e[(i + 1) % n].p);
+    let t = (if wurf & 1 == 0 { 0.16 } else { 0.84 }) * l;
+    let r = ((b.0 - a.0) / l, (b.1 - a.1) / l);
+    let von = (a.0 + r.0 * t, a.1 + r.1 * t);
+    let ab = e[i].mark.ab() + 5.0;
+    Some((von, (von.0 - r.1 * ab, von.1 + r.0 * ab)))
+}
+
+/// what decides how a place's land is cut
+struct Umstand<'a> {
+    f: &'a Feld,
+    l: &'a Landschaft,
+    achsen: &'a Achsen,
+    orte: &'a [Ort],
+    nahe: &'a Verzeichnis,
+}
+
+impl Umstand<'_> {
+    /// how far the nearest houses are (m, up to 600)
+    fn nah(&self, p: P) -> f32 {
+        self.nahe.an(p.0, p.1).iter().map(|n| &self.orte[*n as usize]).filter(|o| !matches!(o.art, OrtArt::Platz | OrtArt::Einzel)).map(|o| weit((o.x, o.z), p) - o.gebaut()).fold(600.0, f32::min)
     }
-    let norden = matches!(l.plan.art, Grundplan::Kueste | Grundplan::Heide | Grundplan::Seenplatte);
-    werk.alle(sitze.len(), &|i| {
-        let m = sitze[i];
-        let r = 5200.0;
-        let mut p = vec![(m.0 - r, m.1 - r), (m.0 + r, m.1 - r), (m.0 + r, m.1 + r), (m.0 - r, m.1 + r)];
-        let (a, b) = (nr(m) as i32 % gx, nr(m) as i32 / gx);
-        for j in b - 5..=b + 5 {
-            for k in a - 5..=a + 5 {
-                if k < 0 || j < 0 || k >= gx || j >= gz {
-                    continue;
-                }
-                for &s in &korb[(j * gx + k) as usize] {
-                    if s as usize == i {
-                        continue;
-                    }
-                    let q = sitze[s as usize];
-                    p = geo::halb(&p, (q.0 - m.0, q.1 - m.1), 0.5 * (q.0 * q.0 + q.1 * q.1 - m.0 * m.0 - m.1 * m.1));
-                }
-            }
-        }
-        let samen = hash2(m.0 as i32, m.1 as i32, salz ^ 0x3C1);
-        let mut r = Rng::new(samen as u64 ^ 0x5D1F);
-        // (along the road that goes by, else along the slope, else as the country lies)
-        let (hx, hz) = (f.spline(m.0 + 250.0, m.1) - f.spline(m.0 - 250.0, m.1), f.spline(m.0, m.1 + 250.0) - f.spline(m.0, m.1 - 250.0));
-        let steil = sqrt(hx * hx + hz * hz) / 500.0;
-        let dreh = match netz.richtung(m, 900.0) {
-            Some(d) if r.chance(0.7) => d,
-            _ if steil > 0.03 => { let l = sqrt(hx * hx + hz * hz); (-hz / l, hx / l) }
-            _ => { let (s, c) = sin_cos(3.0 * grad(m.0 / 9000.0, m.1 / 9000.0, salz ^ 0x3C2)); (c, s) }
-        };
-        // ---- its way of cutting: that of the country round it (some 12 km across), as its landscape has it
-        let g = l.boden(m.0, m.1).guete;
-        let gegend = 0.5 + 0.55 * grad(m.0 / 12_000.0, m.1 / 12_000.0, salz ^ 0x3C3) + 0.22 * (r.next_f32() - 0.5);
-        use Flurart as A;
-        let wahl: [(f32, A); 4] = match l.plan.raum(m.0, m.1).map_or(Raumart::Gaeu, |r| r.art) {
-            Raumart::Boerde => [(0.52, A::Gross), (0.80, A::Gewanne), (0.90, A::Streifen), (1.0, A::Hufen)],
-            Raumart::Gaeu => [(0.34, A::Streifen), (0.74, A::Gewanne), (0.88, A::Bloecke), (1.0, A::Gross)],
-            Raumart::Huegelland => [(0.34, A::Bloecke), (0.62, A::Streifen), (0.84, A::Gewanne), (1.0, A::Hufen)],
-            Raumart::Waldberge => [(0.42, A::Bloecke), (0.72, A::Hufen), (0.92, A::Streifen), (1.0, A::Gewanne)],
-            Raumart::Moraenen => [(0.56, A::Bloecke), (0.78, A::Gross), (0.92, A::Gewanne), (1.0, A::Hufen)],
-            Raumart::Heide => [(0.40, A::Bloecke), (0.72, A::Gewanne), (0.88, A::Gross), (1.0, A::Streifen)],
-            Raumart::Niederung => [(0.48, A::Hufen), (0.72, A::Streifen), (0.90, A::Gewanne), (1.0, A::Bloecke)],
-            Raumart::Platte => [(0.34, A::Gross), (0.72, A::Gewanne), (0.90, A::Bloecke), (1.0, A::Streifen)],
-        };
-        let art = wahl.iter().find(|w| gegend < w.0).map_or(wahl[3].1, |w| w.1);
-        let reich = (0.62 + 0.8 * g) * (1.0 - 2.4 * steil.min(0.2));
-        let (ziel, streifen, hecken) = match art {
-            A::Gewanne => (r.range_f32(7.5e4, 15.0e4) * reich, r.range_f32(42.0, 95.0), 0.15),
-            A::Streifen => (r.range_f32(5.0e4, 9.5e4) * reich, r.range_f32(16.0, 36.0), 0.10),
-            A::Bloecke => (r.range_f32(2.4e4, 5.6e4) * reich, 400.0, if norden { 0.95 } else { 0.55 }),
-            A::Gross => (r.range_f32(24.0e4, 58.0e4) * reich, r.range_f32(210.0, 460.0), 0.05),
-            A::Hufen => (6.0e4, r.range_f32(72.0, 135.0), 0.25),
-        };
-        Gemarkung { mitte: m, ecken: p, dreh, art, ziel, streifen, hecken, samen, mischung: (r.next_u64() % 6) as u8 }
-    })
+
+    fn wunsch(&self, p: P, salz: u32) -> Wunsch {
+        // (ha: the great fields of the plains, the small ones of the hills)
+        let gross: f32 = self.l.plan.raeume_an(p.0, p.1).map(|(r, w)| w * match r {
+            Raumart::Boerde => 15.0,
+            Raumart::Gaeu => 8.0,
+            Raumart::Huegelland => 5.6,
+            Raumart::Waldberge => 3.8,
+            Raumart::Moraenen => 8.5,
+            Raumart::Heide => 8.0,
+            Raumart::Niederung => 6.5,
+            Raumart::Platte => 9.0,
+        }).sum();
+        let (dx, dz) = (self.f.spline(p.0 + 90.0, p.1) - self.f.spline(p.0 - 90.0, p.1), self.f.spline(p.0, p.1 + 90.0) - self.f.spline(p.0, p.1 - 90.0));
+        let steil = sqrt(dx * dx + dz * dz) / 180.0;
+        let gegend = 1.0 + 0.62 * grad(p.0 / 6200.0, p.1 / 6200.0, salz ^ 0x3C3);
+        let ziel = 1.0e4 * gross * gegend * (0.72 + 0.56 * self.l.boden(p.0, p.1).guete) * (1.0 - 3.2 * steil.min(0.2)) * (0.36 + 0.64 * smooth(0.0, 480.0, self.nah(p)));
+        let ziel = ziel.max(1.7e4);
+        Wunsch { ziel, weg_ab: (3.4 * ziel).clamp(13.0e4, 56.0e4), rain: 0.06 + 0.75 * hecken(self.l, salz, p.0, p.1), achse: self.achsen.an(p) }
+    }
 }
 
 /// how far the places are built up: their outlines on the region's ground
@@ -971,79 +1190,9 @@ impl Ortsraender {
     fn drin(&self, p: P) -> bool {
         self.korb.an(p.0, p.1).iter().any(|&n| crate::siedlung::geo::drin(&self.ringe[n as usize], p))
     }
-
-    /// what of a field lies before the houses: cut along the outline's edge where it reaches in deepest, some times over
-    fn davor(&self, mut p: Vec<P>) -> Option<Vec<P>> {
-        let k = geo::kasten(&p);
-        let m = ((k[0] + k[2]) * 0.5, (k[1] + k[3]) * 0.5);
-        let mut nahe: Vec<u32> = Vec::new();
-        for q in p.iter().copied().chain([m, (k[0], k[1]), (k[2], k[1]), (k[0], k[3]), (k[2], k[3])]) {
-            for &n in self.korb.an(q.0, q.1) {
-                if !nahe.contains(&n) {
-                    nahe.push(n);
-                }
-            }
-        }
-        for n in nahe {
-            let ring = &self.ringe[n as usize];
-            for runde in 0..6 {
-                // (its corners, points along its sides, its middle; the outline's own corners inside it)
-                let mut tief = (1.0f32, (0.0f32, 0.0f32), 0.0f32);
-                let mut pruefen = |q: P| {
-                    let mut nah = (f32::MAX, 0usize);
-                    for i in 0..ring.len() {
-                        let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
-                        let d = crate::lot(q.0, q.1, a.0, a.1, b.0, b.1)[0];
-                        if d < nah.0 {
-                            nah = (d, i);
-                        }
-                    }
-                    let (a, b) = (ring[nah.1], ring[(nah.1 + 1) % ring.len()]);
-                    let l = weit(a, b).max(0.01);
-                    // (the outline is positive: its inside lies to the left; the side before it is where n . p is larger)
-                    let aus = ((b.1 - a.1) / l, -(b.0 - a.0) / l);
-                    let t = sqrt_fast(nah.0) + 0.01;
-                    if t > tief.0 {
-                        tief = (t, aus, aus.0 * a.0 + aus.1 * a.1);
-                    }
-                };
-                for i in 0..p.len() {
-                    let (a, b) = (p[i], p[(i + 1) % p.len()]);
-                    let n = (weit(a, b) / 14.0) as usize + 1;
-                    for j in 0..n {
-                        let t = j as f32 / n as f32;
-                        let q = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
-                        if crate::siedlung::geo::drin(ring, q) {
-                            pruefen(q);
-                        }
-                    }
-                }
-                let mitte = geo::mitte(&p);
-                if crate::siedlung::geo::drin(ring, mitte) {
-                    pruefen(mitte);
-                }
-                if tief.0 <= 1.0 {
-                    // (a corner of the outline that reaches into it from outside: cut there, square to the way to its middle)
-                    let Some(q) = ring.iter().copied().find(|q| geo::drin(&p, q.0, q.1)) else { break };
-                    let l = weit(q, mitte).max(0.01);
-                    let aus = ((mitte.0 - q.0) / l, (mitte.1 - q.1) / l);
-                    tief = (2.0, aus, aus.0 * q.0 + aus.1 * q.1);
-                }
-                if runde == 5 {
-                    return None;
-                }
-                p = geo::halb(&p, (-tief.1.0, -tief.1.1), -(tief.2 + 2.5));
-                if p.len() < 3 || geo::flaeche(&p).abs() < 250.0 {
-                    return None;
-                }
-            }
-        }
-        p.truncate(14);
-        Some(p)
-    }
 }
 
-/// a crop out of a parish's mixture
+/// a crop out of a country's mixture
 fn saat(mischung: u8, g: f32, r: &mut Rng) -> Frucht {
     use Frucht as F;
     let v = r.next_f32();

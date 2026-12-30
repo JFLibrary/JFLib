@@ -5,11 +5,12 @@ use super::geo::*;
 use super::haus::*;
 use super::linien::Block;
 use super::parzellen::{baufeld, Baufeld};
+use super::boden::Boden;
 use super::plan::{Marke, Plan};
 use super::stadt::{innenpunkt, Baublock};
 use super::strassen::*;
 use super::viertel::{baumart, baumhoehe, in_polygon, parkplatz, riegel, Viertel};
-use crate::noise::grad;
+use crate::noise::{floor_i, grad, smooth};
 use crate::typen::*;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -21,6 +22,7 @@ pub enum Anlage {
     /// 0 .. 4: how it is built (haus::kirche)
     Kirche(u8),
     Kloster, Schule, Kindergarten, Friedhof, Sport, Stadion, Freibad, Park, Supermarkt, Kleingarten, Theater, Museum, Feuerwehr, Klaerwerk, Umspannwerk, Kraftwerk, Markthalle, Polizei, Klinik, Kaufhaus, Parkhaus, Gaertnerei,
+    Hallenbad, Wasserwerk,
 }
 
 /// a block with its front: the middle of its best side, outwards from it, how long and deep it is there
@@ -68,6 +70,11 @@ pub fn mittig(r: &mut Riss, m: P) {
     r.o = plus(r.o, d);
 }
 
+/// the place in a ground that is farthest from its edge
+pub fn mitte(p: &[P]) -> P {
+    innenpunkt(p)
+}
+
 /// which of a box's four directions looks most to d
 fn achse(k: &Kasten, d: P) -> P {
     let v = innen(k.u);
@@ -105,7 +112,7 @@ pub fn verteilen(bau: &mut Bau, plan: &Plan, bloecke: &mut [Baublock]) {
     let baustil = if matches!(c.g.map(|g| g.farben.alt[0].0), Some(Fassade::Putz)) { 3u8 } else { 1 };
     type Wo<'w> = &'w dyn Fn(V) -> f32;
     let gruen: Wo = &|v| if v == V::Gruen { 1.4 } else { ja(nach_krieg(v), 0.5) };
-    let wuensche: [(A, f32, (f32, f32), f32, Wo); 27] = [
+    let wuensche: [(A, f32, (f32, f32), f32, Wo); 29] = [
         (A::Kirche(if gross { 2 } else { baustil }), if kern > 0.0 { 1.0 } else { 0.0 }, (0.14, 0.75), 60.0, &|v| ja(v == V::Altstadt, 1.0)),
         (A::Kirche(baustil), kern / 13.0 - 1.0, (0.1, 0.6), 150.0, &|v| ja(v == V::Altstadt, 1.0)),
         (A::Kloster, if kern > 9.0 { kern / 30.0 } else { 0.0 }, (0.25, 0.9), 150.0, &|v| ja(v == V::Altstadt, 1.0)),
@@ -114,7 +121,9 @@ pub fn verteilen(bau: &mut Bau, plan: &Plan, bloecke: &mut [Baublock]) {
         (A::Stadion, ja(gross, 1.0), (2.0, 7.0), 900.0, gruen),
         (A::Freibad, (wohn / 420.0).max(0.6), (0.8, 4.0), 900.0, gruen),
         (A::Klaerwerk, ja(wohn > 40.0, 1.0), if gross { (1.5, 8.0) } else { (0.5, 2.6) }, 900.0, &|v| ja(matches!(v, V::Industrie | V::Gewerbe | V::Gruen), 1.0)),
-        (A::Umspannwerk, wohn / 500.0 + 0.4, (0.25, 1.9), 900.0, &|v| ja(matches!(v, V::Industrie | V::Gewerbe), 1.0)),
+        (A::Umspannwerk, wohn / 500.0 + 0.4, (0.36, 1.9), 900.0, &|v| ja(matches!(v, V::Industrie | V::Gewerbe | V::Gruen), 1.0)),
+        (A::Wasserwerk, if gross { 1.0 } else { 0.55 }, (0.45, 2.6), 900.0, &|v| if v == V::Gruen { 1.0 } else { ja(v == V::Gewerbe, 0.4) }),
+        (A::Hallenbad, ja(gross, 0.6) + (wohn / 700.0).min(1.4), (0.32, 1.3), 900.0, &|v| if v == V::Gruen { 0.5 } else { ja(nach_krieg(v), 1.0) + ja(v == V::Vorstadt, 0.4) }),
         (A::Kraftwerk, ja(gross, 1.0 + ja(c.werke > 0.7, 1.0)), (2.5, 14.0), 900.0, &|v| ja(matches!(v, V::Industrie | V::Hafen), 1.0)),
         (A::Klinik, ja(!gross, 0.4), (0.8, 4.0), 600.0, &|v| ja(alt(v) || nach_krieg(v), 0.8)),
         (A::Theater, ja(gross, 0.6) + wohn / 700.0, (0.25, 1.1), 300.0, &|v| if matches!(v, V::Gruenderzeit | V::Block) { 1.0 } else { ja(matches!(v, V::Altstadt | V::Vorstadt | V::City), 0.6) }),
@@ -136,6 +145,14 @@ pub fn verteilen(bau: &mut Bau, plan: &Plan, bloecke: &mut [Baublock]) {
     ];
     let markt = plan.marken.iter().find(|m| m.1 == Marke::Markt).map_or((0.0, 0.0), |m| schwerpunkt(&m.0));
     let daten: Vec<(f32, P, Kasten, f32)> = bloecke.iter().map(|b| { let a = inhalt(&b.b.p); let k = kasten(&b.b.p); (a / 10_000.0, innenpunkt(&b.b.p), k, a / (k.lang * k.kurz).max(1.0)) }).collect();
+    // (how much the ground falls over the middle of each: a pool, a basin, a pitch wants level ground)
+    let hoehe = bau.a.hoehe;
+    let steigt: Vec<f32> = daten.iter().map(|(_, m, k, _)| {
+        let r = 0.3 * k.kurz;
+        let y = (0..8).map(|i| hin(*m, richtung(i as f32 * TAU / 8.0), r)).map(|q| hoehe(q.0, q.1)).fold((f32::MAX, f32::MIN), |s, y| (s.0.min(y), s.1.max(y)));
+        (y.1 - y.0) / (2.0 * r).max(1.0)
+    }).collect();
+    let wohnt: Vec<bool> = bloecke.iter().map(|b| !matches!(b.v, V::Fest | V::Gruen | V::Industrie | V::Gewerbe | V::Hafen | V::Wald | V::Offen | V::Stadtpark)).collect();
     for (was, zahl, (von, bis), weit, wo) in wuensche {
         // (a small town's grounds are smaller)
         let bis = if gross { bis } else { von + 0.42 * (bis - von) };
@@ -163,8 +180,17 @@ pub fn verteilen(bau: &mut Bau, plan: &Plan, bloecke: &mut [Baublock]) {
                     w *= 1.6 / (1.0 + abstand(m, markt) / 60.0);
                 }
                 if matches!(was, A::Klaerwerk) {
+                    // (at the edge, by the water, no house within its smell where there is another place)
                     let d = laenge(m) / plan.r;
-                    w *= 1.0 / (1.0 + bau.boden.wasser(m).max(0.0) / 300.0) * (0.1 + 1.4 * d * d);
+                    let haus = (0..daten.len()).filter(|k| wohnt[*k]).map(|k| abstand(daten[k].1, m) - 0.5 * daten[k].2.kurz).fold(400.0f32, f32::min) - 0.5 * k.kurz;
+                    w *= 1.0 / (1.0 + bau.boden.wasser(m).max(0.0) / 300.0) * if d < 0.45 { 0.02 } else { 0.1 + 1.4 * d * d } * (0.15 + 0.85 * smooth(0.0, 90.0, haus));
+                }
+                if matches!(was, A::Klaerwerk | A::Freibad | A::Umspannwerk | A::Stadion | A::Sport | A::Wasserwerk) {
+                    let s = steigt[i] / 0.022;
+                    w *= 1.0 / (1.0 + s * s);
+                }
+                if matches!(was, A::Umspannwerk) && k.kurz < 38.0 {
+                    continue;
                 }
                 if matches!(was, A::Sport | A::Stadion | A::Freibad | A::Friedhof | A::Kleingarten) {
                     w *= 0.4 + laenge(m) / plan.r;
@@ -175,6 +201,9 @@ pub fn verteilen(bau: &mut Bau, plan: &Plan, bloecke: &mut [Baublock]) {
                 }
             }
             if best.1 == usize::MAX {
+                break;
+            }
+            if matches!(was, A::Freibad) && steigt[best.1] > 0.05 {
                 break;
             }
             bloecke[best.1].anlage = Some(was);
@@ -248,6 +277,12 @@ fn kirchplatz(bau: &mut Bau, b: &Block, art: u8) {
         let q = hin(p.o, p.h, -2.0);
         bau.ding(q, p.h, Dingart::Bank);
     }
+    // ---- on paving a square like others, on grass what a parish needs
+    if !gruen {
+        super::vorplatz::ausstatten(bau, &p.f.p, k.u, true);
+    } else if art == 4 || art == 0 {
+        gruenflaeche(bau, &p.f.p, k.u, 3.0);
+    }
 }
 
 fn zu_linien(p: &[P]) -> Vec<(P, P)> {
@@ -257,7 +292,7 @@ fn zu_linien(p: &[P]) -> Vec<(P, P)> {
 fn kloster(bau: &mut Bau, b: &Block) {
     let Some(p) = platz(b) else { return };
     let k = kasten(&p.f.p);
-    bau.grund(p.f.p.clone(), Grund::Nutzgarten);
+    bau.grund(p.f.p.clone(), Grund::Garten);
     let c = bau.c;
     let westen = achse(&k, (-1.0, 0.05));
     let reihe = bau.neue_reihe();
@@ -284,6 +319,17 @@ fn kloster(bau: &mut Bau, b: &Block) {
             bau.grund(eckig(m, x.u(), 1.5 * a, 1.5 * a).to_vec(), Grund::Rasen);
             bau.ding(m, westen, Dingart::Brunnen);
             break;
+        }
+    }
+    // ---- its gardens: beds, an orchard, a lawn, each by itself
+    let mut raum = super::hofraum::Raum::neu(bau, &p.f.p, k.u, 2.2, 2.4, 1.0);
+    for i in 0..9 {
+        let Some(r) = raum.groesstes([7.0, 9.0], [13.0, 21.0]) else { break };
+        raum.nimm(&r, 1.6);
+        match i % 3 {
+            0 => bau.grund(r.ecken(), Grund::Nutzgarten),
+            1 => super::hofraum::obstgarten(bau, &r),
+            _ => bau.grund(r.ecken(), Grund::Rasen),
         }
     }
     bau.zaun(super::plan::zu(&p.f.p), Zaunart::Bruchsteinmauer, 2.4);
@@ -323,6 +369,22 @@ fn schule(bau: &mut Bau, b: &Block, neu: bool) {
             let hof = eckig(x.ort(0.1 * l, w + 13.0), p.u, 0.62 * l, 22.0);
             if hof.iter().all(|q| drin(&p.f.p, *q)) {
                 bau.grund(hof.to_vec(), Grund::Asphalt);
+                // ---- break: trees with a bench round them, tables, a frame to climb, bicycles by the wall
+                let m = mi(hof[0], hof[2], 0.5);
+                let v = innen(p.u);
+                let (l, t) = (0.62 * l, 22.0);
+                bau.grund(eckig(hin(m, v, 0.5 * t - 4.4), p.u, 0.86 * l, 8.0).to_vec(), Grund::Verbund);
+                let n = (l / 9.5) as i32;
+                for i in 0..n {
+                    let q = hin(m, p.u, (i as f32 + 0.5 - 0.5 * n as f32) * 9.5);
+                    let e = hin(q, v, if i % 2 == 0 { 3.0 } else { -4.0 });
+                    bau.grund(eckig(e, p.u, 2.2, 2.2).to_vec(), Grund::Garten);
+                    let h = bau.z(8.0, 12.0);
+                    bau.baum(e, h, Baumart::Linde);
+                    bau.ding(hin(e, p.u, 1.9), p.u, Dingart::Bank);
+                    let a = [Dingart::Tischtennis, Dingart::Klettergeruest, Dingart::Picknicktisch, Dingart::Fahrraeder][(i as usize + bau.wurf(2) as usize) % 4];
+                    bau.ding(hin(hin(q, v, if i % 2 == 0 { -4.5 } else { 5.0 }), p.u, 2.0), p.u, a);
+                }
             }
             break;
         }
@@ -346,7 +408,7 @@ fn schule(bau: &mut Bau, b: &Block, neu: bool) {
 }
 
 /// a field for games where nothing stands: smaller until it fits
-fn spielfeld(bau: &mut Bau, p: &[P], lang: f32, breit: f32, art: Grund) -> Option<(P, P)> {
+pub fn spielfeld(bau: &mut Bau, p: &[P], lang: f32, breit: f32, art: Grund) -> Option<(P, P)> {
     let k = kasten(p);
     for f in [1.0f32, 0.85, 0.7, 0.55] {
         for u in [k.u, innen(k.u)] {
@@ -403,17 +465,32 @@ fn friedhof(bau: &mut Bau, b: &Block) {
     }
     // ---- the stones in rows
     let mut zahl = 0;
+    let mut zeile = 0;
     let mut y = -0.5 * k.kurz + 5.0;
-    while y < 0.5 * k.kurz - 4.0 && zahl < 420 {
+    while y < 0.5 * k.kurz - 4.0 && zahl < 1100 {
         let mut z = -0.5 * k.lang + 3.0;
         while z < 0.5 * k.lang - 3.0 {
             let q = hin(hin(k.m, k.u, z), v, y);
-            if y.abs() > 4.5 && z.abs() > 4.5 && bau.ja(0.52) && drin(&p.f.p, q) && rand_abstand(&p.f.p, q) > 3.0 && bau.ding(q, v, Dingart::Grabstein) {
+            if y.abs() > 4.5 && z.abs() > 4.5 && (z - 8.5 * floor_i(z / 8.5 + 0.5) as f32).abs() > 1.15 && bau.ja(0.86) && drin(&p.f.p, q) && rand_abstand(&p.f.p, q) > 3.0 && !bau.im_haus(q, 1.4) && { let w = if bau.ja(0.24) { 1 } else { [0u16, 2, 3, 0, 5][bau.wurf(5) as usize] }; bau.klein(q, if zeile % 2 == 0 { v } else { mal(v, -1.0) }, Dingart::Grab, w) } {
                 zahl += 1;
             }
-            z += 3.4;
+            z += 2.5;
         }
-        y += 6.4;
+        // (back to back by twos, then a path)
+        y += if zeile % 2 == 0 { 2.3 } else { 4.4 };
+        zeile += 1;
+    }
+    // ---- hedges between the quarters of it, along the lesser paths, open where the avenues cross them; a bench at every other
+    for i in -n..n {
+        for (nr, t) in super::plan::teile_wo(&[hin(hin(k.m, k.u, (i as f32 + 0.5) * 17.0), v, -0.5 * k.kurz), hin(hin(k.m, k.u, (i as f32 + 0.5) * 17.0), v, 0.5 * k.kurz)], 1.0, &|q| drin(&p.f.p, q) && rand_abstand(&p.f.p, q) > 3.0 && skalar(minus(q, k.m), v).abs() > 5.0 && !bau.im_haus(q, 2.0)).into_iter().enumerate() {
+            if bogenmass(&t) > 6.0 {
+                let e = t[t.len() - 1];
+                if nr == 0 && i % 2 == 0 {
+                    bau.ding(hin(e, k.u, 1.6), k.u, Dingart::Bank);
+                }
+                bau.zaun(vec![t[0], e], Zaunart::Hecke, 0.9);
+            }
+        }
     }
     bau.baeume_in(&p.f.p, 24.0, 2);
     bau.zaun(super::plan::zu(&p.f.p), if bau.c.gross { Zaunart::Mauer } else { Zaunart::Hecke }, 1.7);
@@ -430,14 +507,19 @@ fn vereinsheim(bau: &mut Bau, p: &Platz) {
     }
 }
 
-fn sport(bau: &mut Bau, b: &Block) {
+pub fn sport(bau: &mut Bau, b: &Block) {
     let Some(p) = platz(b) else { return };
     bau.grund(p.f.p.clone(), Grund::Wiese);
     let feld = spielfeld(bau, &p.f.p, 104.0, 68.0, Grund::Sportplatz);
     if let Some((m, u)) = feld {
         for s in [-1.0f32, 1.0] {
-            bau.b.dinge.push(Ding { x: hin(m, u, s * 54.0).0, z: hin(m, u, s * 54.0).1, hin: innen(u), art: Dingart::Leitungsmast, wurf: 3 });
+            let v = innen(u);
+            for q in [-1.0f32, 1.0] {
+                bau.klein(hin(hin(m, u, s * 34.0), v, q * 37.0), mal(v, -q), Dingart::Lichtmast, 1);
+            }
+            bau.klein(hin(hin(m, v, 36.4), u, s * 13.0), mal(v, -1.0), Dingart::Trainerbank, 0);
         }
+        bau.klein(hin(m, innen(u), -37.6), innen(u), Dingart::Spielstand, 0);
     }
     vereinsheim(bau, &p);
     if bau.ja(0.7) {
@@ -461,12 +543,14 @@ fn stadion(bau: &mut Bau, b: &Block) {
     let Some(p) = platz(b) else { return };
     let k = kasten(&p.f.p);
     let c = bau.c;
-    bau.grund(p.f.p.clone(), Grund::Asphalt);
+    bau.grund(p.f.p.clone(), Grund::Rasen);
     for f in [1.0f32, 0.85, 0.7] {
         let (l, br) = (150.0 * f, 104.0 * f);
         let kl = Kleid { fassade: Fassade::Beton, farbe: 2, dach: Dachform::Pult, dachfarbe: 12, hoch: 9.0, steil: 0.3, merkmale: merkmal::FENSTERLOS };
         let mut x = Riss::neu(p.m, innen(k.u), kl);
-        x.fluegel((-0.5 * l, 0.5 * l), (0.0, 15.0), 1);
+        // (every stand looks at the pitch: the one at the street with its back to it)
+        let q = x.fluegel((-0.5 * l, 0.5 * l), (0.0, 15.0), 1);
+        q.hin = mal(q.hin, -1.0);
         x.fluegel((-0.5 * l, 0.5 * l), (br - 15.0, br), 1);
         x.seite((-0.5 * l - 14.0, -0.5 * l + 0.2), (8.0, br - 8.0), 1, true);
         x.seite((0.5 * l - 0.2, 0.5 * l + 14.0), (8.0, br - 8.0), 1, false);
@@ -474,37 +558,36 @@ fn stadion(bau: &mut Bau, b: &Block) {
         let reihe = bau.neue_reihe();
         if bau.stelle(&p.f.p, Hausart::Stadion, &x, reihe, 3.0, 3.0) {
             let m = x.ort(0.0, 0.5 * br);
+            // (paving round the stands, a walk to the street)
+            for g in [11.0f32, 7.0, 4.0] {
+                let e = eckig(m, k.u, l + 28.0 + 2.0 * g, br + 2.0 * g);
+                if e.iter().all(|q| drin(&p.f.p, *q)) {
+                    bau.grund(e.to_vec(), Grund::Verbund);
+                    break;
+                }
+            }
+            weg_in(bau, &[p.o, mi(p.o, m, 0.4)], 4.0, Belag::Platten);
             bau.grund(eckig(m, k.u, l - 8.0, br - 32.0).to_vec(), Grund::Sportplatz);
+            for s in [-1.0f32, 1.0] {
+                bau.klein(hin(hin(m, innen(k.u), 0.5 * br - 17.4), k.u, 16.0 * s), aussen(k.u), Dingart::Trainerbank, 0);
+                for q in [-1.0f32, 1.0] {
+                    bau.klein(hin(hin(m, k.u, s * (0.5 * l - 6.0)), innen(k.u), q * (0.5 * br - 18.0)), k.u, Dingart::Lichtmast, 0);
+                }
+            }
             break;
         }
     }
     let _ = c;
-    for s in [0.34f32, -0.34] {
-        let q = eckig(hin(k.m, k.u, s * k.lang + s.signum() * 14.0), innen(k.u), 0.6 * k.kurz, 32.0);
-        if q.iter().all(|e| drin(&p.f.p, *e) && !bau.im_haus(*e, 3.0)) && !bau.im_haus(mi(q[0], q[2], 0.5), 8.0) {
-            parkplatz(bau, q.to_vec(), 0.25);
-        }
+    // ---- the cars of those who come: as many rows as there is room for, asphalt under them and no farther
+    let mut raum = super::hofraum::Raum::neu(bau, &p.f.p, k.u, 2.0, 13.0, 2.0);
+    for _ in 0..4 {
+        let Some(r) = raum.groesstes([16.4, 26.0], [35.0, 86.0]) else { break };
+        raum.nimm(&r, 5.0);
+        bau.grund(r.ecken(), Grund::Asphalt);
+        super::parken::auf(bau, &r.ecken(), 0.22, super::parken::Wozu::Oeffentlich);
     }
+    gruenflaeche(bau, &p.f.p, p.u, 5.0);
     bau.baeume_in(&p.f.p, 18.0, 1);
-}
-
-fn freibad(bau: &mut Bau, b: &Block) {
-    let Some(p) = platz(b) else { return };
-    bau.grund(p.f.p.clone(), Grund::Rasen);
-    let k = Kleid { fassade: Fassade::Putz, farbe: 1, dach: Dachform::Flach, dachfarbe: 12, hoch: 3.4, steil: 0.0, merkmale: merkmal::TUER };
-    for s in [0.0f32, 0.25, -0.25] {
-        let mut x = Riss::neu(hin(hin(p.o, p.h, -5.0), p.u, s * p.lang), p.h, k);
-        x.fluegel((-19.0, 19.0), (0.0, 9.0), 1);
-        x.fluegel((7.0, 19.0), (8.8, 20.0), 1);
-        let reihe = bau.neue_reihe();
-        if bau.stelle(&p.f.p, Hausart::Schwimmbad, &x, reihe, 2.0, 2.0) {
-            break;
-        }
-    }
-    spielfeld(bau, &p.f.p, 50.0, 21.0, Grund::Becken);
-    spielfeld(bau, &p.f.p, 25.0, 12.5, Grund::Becken);
-    bau.baeume_in(&p.f.p, 46.0, 2);
-    bau.zaun(super::plan::zu(&p.f.p), Zaunart::Maschen, 2.0);
 }
 
 // ---- green
@@ -522,13 +605,22 @@ pub fn park(bau: &mut Bau, p: &[P], streng: bool) {
     let r = if teich { (0.16 * k.kurz * bau.z(0.8, 1.4)).clamp(8.0, 70.0) } else { (0.06 * k.kurz).clamp(4.0, 11.0) };
     let form = |w: f32, r: f32| { let d = richtung(w); hin(hin(m, k.u, d.0 * r * 1.35), v, d.1 * r * (1.0 + 0.3 * grad(1.3 * d.0 + 2.0, 1.3 * d.1, salz))) };
     let ring: Vec<P> = (0..18).map(|i| form(i as f32 * TAU / 18.0, r)).collect();
-    if ring.iter().all(|q| drin(p, *q)) {
+    // (without one the paths meet where it would have been)
+    let rund = ring.iter().chain([&m]).all(|q| drin(p, *q) && bau.boden.wasser(*q) > TIEF);
+    if rund {
         bau.grund(ring.clone(), if teich { Grund::Teich } else { Grund::Kies });
         if teich {
-            bau.belegen(super::bau::Kiste { m, u: k.u, a: 1.3 * r, b: r, reihe: 0 });
+            // (round as it is: the corners of one box would cut the path about it into pieces)
+            for (a, b) in [(0.90f32, 0.36f32), (0.68, 0.68), (0.36, 0.90)] {
+                bau.belegen(super::bau::Kiste { m, u: k.u, a: 1.35 * r * a, b: r * b, reihe: 0 });
+            }
             let w: Vec<P> = (0..=24).map(|i| form(i as f32 * TAU / 24.0, r + 5.0)).collect();
-            weg_in(bau, &w, 1.2, Belag::Kies);
+            for t in super::plan::teile_wo(&w, 3.0, &an_land(bau.boden, &w)) {
+                weg_in(bau, &t, 1.2, Belag::Kies);
+            }
         } else {
+            // (no playground is laid over it)
+            bau.belegen(super::bau::Kiste { m, u: k.u, a: 0.7 * r, b: 0.5 * r, reihe: 0 });
             let a = bau.einer(&[Dingart::Denkmal, Dingart::Brunnen, Dingart::Denkmal]);
             bau.ding(m, k.u, a);
         }
@@ -547,12 +639,13 @@ pub fn park(bau: &mut Bau, p: &[P], streng: bool) {
         }
     }
     for (i, t) in tore.iter().enumerate().take(12) {
-        let ziel = form(crate::math::atan2(skalar(minus(*t, m), v), skalar(minus(*t, m), k.u)), r + if teich { 5.0 } else { 1.0 });
+        let ziel = form(crate::math::atan2(skalar(minus(*t, m), v), skalar(minus(*t, m), k.u)), if !rund { 1.0 } else if teich { r + 5.0 } else { r - 0.6 });
         let l = abstand(*t, ziel);
         let quer = innen(einheit(minus(ziel, *t)));
         let bogen = if streng { 0.0 } else { bau.z(-0.16, 0.16) * l };
         let w: Vec<P> = (0..=8).map(|j| { let s = j as f32 / 8.0; hin(mi(*t, ziel, s), quer, bogen * 4.0 * s * (1.0 - s)) }).collect();
-        if w.iter().skip(1).all(|q| drin(p, *q)) {
+        let land = an_land(bau.boden, &w);
+        if w.iter().skip(1).all(|q| drin(p, *q) && land(*q)) {
             weg_in(bau, &w, 1.3, Belag::Kies);
             for j in [2usize, 5] {
                 if bau.ja(0.6) {
@@ -586,14 +679,27 @@ pub fn park(bau: &mut Bau, p: &[P], streng: bool) {
     }
 }
 
+/// where a green's path may run: over a brook, not out into a river
+fn an_land<'a>(boden: &'a Boden<'a>, l: &[P]) -> impl Fn(P) -> bool + use<'a> {
+    let breit = (0..=(bogenmass(l) / 3.0) as i32).any(|i| boden.wasser(an_stelle(l, 3.0 * i as f32).0) < TIEF);
+    move |q| !breit || boden.wasser(q) > 1.5
+}
+
+/// so far out in the water nobody lays a park's path, its pond: a river, no brook
+const TIEF: f32 = -6.0;
+
 /// what nobody built on: meadow, thicket, trees
 pub fn wildes(bau: &mut Bau, b: &Block) {
     let Some(f) = baufeld(b) else { return };
+    if inhalt(&f.p).abs() > 6000.0 {
+        landschaft(bau, &f.p, false);
+        return;
+    }
     bau.grund(f.p.clone(), Grund::Wiese);
     bau.baeume_in(&f.p, 150.0, 2);
 }
 
-fn kleingarten(bau: &mut Bau, b: &Block) {
+pub fn kleingarten(bau: &mut Bau, b: &Block) {
     let Some(p) = platz(b) else { return };
     let k = kasten(&p.f.p);
     let v = innen(k.u);
@@ -665,13 +771,19 @@ fn kaufhaus(bau: &mut Bau, b: &Block, autos: bool) {
             break;
         }
     }
-    bau.baeume_in(&p.f.p, 24.0, 1);
+    super::vorplatz::ausstatten(bau, &p.f.p, p.u, !autos);
 }
 
 /// glasshouses in rows, beds before them
 pub fn gaertnerei(bau: &mut Bau, p: &[P], m: P, h: P, lang: f32, tief: f32) {
     let u = (-h.1, h.0);
-    bau.grund(p.to_vec(), Grund::Nutzgarten);
+    bau.grund(p.to_vec(), Grund::Garten);
+    // (gravel before the glasshouses, from the street to its back)
+    for q in [eckig(hin(m, h, -0.09 * tief), u, 0.92 * lang, 4.0), eckig(hin(hin(m, u, -0.16 * lang), h, 0.02 * tief), h, 0.94 * tief, 3.6)] {
+        if q.iter().all(|e| drin(p, *e)) {
+            bau.grund(q.to_vec(), Grund::Kies);
+        }
+    }
     let k = Kleid { fassade: Fassade::Glas, farbe: 1, dach: Dachform::Sattel, dachfarbe: 13, hoch: 2.8, steil: 0.5, merkmale: merkmal::TUER };
     let c = bau.c;
     let x = eigenheim(&c, &mut bau.rng, 5, hin(hin(m, u, -0.36 * lang), h, 0.5 * tief - 5.0), h, 12.0);
@@ -686,8 +798,22 @@ pub fn gaertnerei(bau: &mut Bau, p: &[P], m: P, h: P, lang: f32, tief: f32) {
     for i in 0..5 {
         let q = eckig(hin(hin(m, u, 0.34 * lang - 0.16 * lang * i as f32), h, -0.3 * tief), u, 0.13 * lang, 0.26 * tief);
         if q.iter().all(|e| drin(p, *e)) {
-            bau.grund(q.to_vec(), if i % 2 == 0 { Grund::Acker } else { Grund::Garten });
+            bau.grund(q.to_vec(), if i % 2 == 0 { Grund::Nutzgarten } else { Grund::Kies });
+            let r = kasten(&q);
+            if i % 2 == 1 {
+                for k in 0..(r.kurz / 7.0) as i32 {
+                    for l in 0..(r.lang / 2.9) as i32 {
+                        let q = hin(hin(r.m, r.u, (l as f32 + 0.5) * 2.9 - 0.5 * r.lang), innen(r.u), (k as f32 + 0.5) * 7.0 - 0.5 * r.kurz);
+                        bau.klein(q, innen(r.u), Dingart::Pflanztisch, (k + l) as u16 % 2);
+                    }
+                }
+            } else if r.kurz > 9.0 {
+                bau.geraet_nahe(p, r.m, r.u, Dingart::Folientunnel, 0, 0.5, 0.6, 9.0);
+            }
         }
+    }
+    for i in 0..3 {
+        bau.geraet_nahe(p, hin(hin(m, u, -0.30 * lang + 9.0 * i as f32), h, 0.02 * tief), h, Dingart::Schuettbox, [4u16, 6, 0][i], 0.5, 0.0, 9.0);
     }
     bau.zaun(super::plan::zu(p), Zaunart::Maschen, 1.6);
 }
@@ -706,14 +832,23 @@ pub fn tankstelle(bau: &mut Bau, z: &super::parzellen::Parzelle) -> bool {
     if !bau.stelle(&z.e, Hausart::Tankstelle, &x, 0, 2.0, 1.5) {
         return false;
     }
-    bau.grund(Bau::stueck_von(z, 0.0, 30.0f32.min(z.tief), 0.0), Grund::Asphalt);
+    // (free where one drives to the pumps; what the ground has beside and behind that is a yard with bays, goods, green)
+    bau.grund(z.e.to_vec(), Grund::Asphalt);
+    let platz = super::hof::flecken(z, -0.5 * b - 1.5, 0.5 * b + 1.5, 0.0, 27.0f32.min(z.tief));
     for i in 0..3 {
-        bau.ding(x.ort((i as f32 - 1.0) * 0.2 * b, -7.6), z.u(), Dingart::Fass);
+        bau.hinstellen(x.ort((i as f32 - 1.0) * 0.22 * b, -7.7), z.hin, Dingart::Zapfinsel, 0);
         if bau.ja(0.4) {
-            bau.ding(x.ort((i as f32 - 1.0) * 0.2 * b, -9.8), z.u(), Dingart::Auto);
+            bau.ding(x.ort((i as f32 - 1.0) * 0.22 * b + 1.9, -7.7), z.hin, Dingart::Auto);
         }
     }
-    bau.ding(z.ort(0.42 * b, 2.0), z.hin, Dingart::Schild);
+    bau.klein(z.ort(0.42 * b, 1.6), z.hin, Dingart::Preistafel, 0);
+    bau.grund(super::hof::flecken(z, -0.2 * b, 0.2 * b, 0.0, 2.2), Grund::Rasen);
+    for s in [-0.42f32, 0.42] {
+        bau.ding(x.ort(s * b, -1.0), z.hin, Dingart::Muellcontainer);
+    }
+    let mut raum = super::hofraum::Raum::neu(bau, &z.e, z.u(), 1.4, 2.6, 1.2);
+    raum.nimm_vieleck(&platz);
+    super::betrieb::fuellen(bau, &z.e, z.u(), super::betrieb::Gewerk::Handel, &mut raum);
     true
 }
 
@@ -747,7 +882,11 @@ pub fn autohaus(bau: &mut Bau, z: &super::parzellen::Parzelle) -> bool {
     for i in 0..4 {
         bau.ding(z.ort((i as f32 - 1.5) * 0.2 * b, 1.0), z.hin, Dingart::Fahnenmast);
     }
-    bau.ding(z.ort(0.12 * b, 1.0), z.hin, Dingart::Schild);
+    bau.klein(z.ort(0.12 * b, 1.0), z.hin, Dingart::Preistafel, 1);
+    // (behind: what the workshop needs, cars that wait, green)
+    let mut raum = super::hofraum::Raum::neu(bau, &z.e, z.u(), 1.4, 2.6, 1.2);
+    raum.nimm_vieleck(&Bau::stueck_von(z, 0.0, 27.0, -0.5));
+    super::betrieb::fuellen(bau, &z.e, z.u(), super::betrieb::Gewerk::Handel, &mut raum);
     true
 }
 
@@ -807,45 +946,70 @@ fn supermarkt(bau: &mut Bau, b: &Block, gross: f32) {
     laden_am_platz(bau, &p, gross);
 }
 
+/// a shop with its car park: the hall behind it, a walk before its windows, the bays in rows up to the green at the street; at its side the lane to where it
+/// is delivered.  What is behind it is no longer its own
 fn laden_am_platz(bau: &mut Bau, p: &Platz, gross: f32) {
-    bau.grund(p.f.p.clone(), Grund::Asphalt);
+    use super::parken::{self, Wozu};
+    bau.grund(p.f.p.clone(), Grund::Rasen);
+    let ort = |x: f32, d: f32| hin(hin(p.o, p.u, x), p.h, -d);
     let kl = Kleid { fassade: Fassade::Putz, farbe: farbe(&mut bau.rng), dach: if bau.ja(0.35) { Dachform::Walm } else { Dachform::Flach }, dachfarbe: 9, hoch: 5.2, steil: 0.4, merkmale: merkmal::LADEN | merkmal::TUER };
+    let feld = |x0: f32, x1: f32, d0: f32, d1: f32| richtig(vec![ort(x0, d0), ort(x1, d0), ort(x1, d1), ort(x0, d1)]);
     for f in [1.0f32, 0.8, 0.62, 0.48] {
-        let (l, t) = ((0.86 * p.lang).min(62.0 * gross) * f, (0.42 * p.tief).min(38.0 * gross) * f);
+        let (l, t) = ((0.80 * p.lang).min(62.0 * gross) * f, (0.42 * p.tief).min(38.0 * gross) * f);
         if l < 14.0 || t < 10.0 {
             break;
         }
-        // (at the back, the cars before it)
-        let d = (0.94 * p.tief - t).max(4.0);
-        let mut x = Riss::neu(hin(p.o, p.h, -d), p.h, kl);
+        // (no farther from the street than its cars need)
+        let d = (0.94 * p.tief - t).clamp(4.0, if gross > 1.4 { 61.0 } else { 43.0 });
+        let mut x = Riss::neu(ort(0.0, d), p.h, kl);
         x.fluegel((-0.5 * l, 0.5 * l), (0.0, t), 1);
         let q = x.fluegel((-0.5 * l - 5.0, -0.5 * l + 0.2), (0.4 * t, t), 1);
         q.merkmale = merkmal::RAMPE | merkmal::TORE;
         q.hoch = 4.0;
         let reihe = bau.neue_reihe();
-        if bau.stelle(&p.f.p, Hausart::Supermarkt, &x, reihe, 2.0, 2.0) {
-            let (tp, bp) = ((d - 7.0).min(48.0), 0.8 * p.lang);
-            if tp > 12.0 {
-                let q = eckig(hin(p.o, p.h, -(d - 4.0 - 0.5 * tp)), p.u, bp, tp);
-                let q: Vec<P> = if q.iter().all(|e| drin(&p.f.p, *e)) { q.to_vec() } else { eckig(hin(p.o, p.h, -(d - 4.0 - 0.5 * tp)), p.u, 0.62 * bp, 0.9 * tp).to_vec() };
-                if q.iter().all(|e| drin(&p.f.p, *e)) {
-                    let e = kasten(&q);
-                    parkplatz(bau, q, 0.42);
-                    // (trolleys, trees between the bays, a sign at the street)
-                    for s in [-0.3f32, 0.3] {
-                        bau.ding(hin(e.m, e.u, s * e.lang), innen(e.u), Dingart::Einkaufswagen);
-                    }
-                    bau.ding(hin(hin(p.o, p.h, -3.0), p.u, 0.4 * p.lang), p.h, Dingart::Schild);
-                    bau.ding(hin(x.ort(0.36 * l, -1.6), p.h, 0.0), p.h, Dingart::Fahrraeder);
-                }
-            }
-            break;
+        if !bau.stelle(&p.f.p, Hausart::Supermarkt, &x, reihe, 2.0, 2.0) {
+            continue;
         }
+        // ---- the ground: slabs before the windows, asphalt for the cars and beside the hall
+        let mut br = (0.5 * l + 9.0).max((0.47 * p.lang).min(0.5 * l + 16.0));
+        while br > 8.0 && !feld(-br, br, 2.4, d).iter().all(|e| drin(&p.f.p, *e)) {
+            br -= 1.5;
+        }
+        let platz = feld(-br, br, 2.4, d - 2.6);
+        bau.grund(platz.clone(), Grund::Asphalt);
+        bau.grund(feld(-0.5 * l, br.min(0.5 * l + 1.0), d - 2.6, d + 0.2), Grund::Verbund);
+        let gasse = feld(-0.5 * l - 6.2, -0.5 * l, d - 2.7, d + 0.4 * t);
+        bau.grund(gasse, Grund::Asphalt);
+        let zone = feld(-0.5 * l - 5.0, -0.5 * l + 0.1, d + 0.4 * t - 9.0, d + 0.4 * t);
+        bau.grund(zone, Grund::Ladezone);
+        if bau.ja(0.45) {
+            bau.klein(ort(-0.5 * l - 2.4, d + 0.4 * t - 4.9), p.h, Dingart::Lastwagen, 0);
+        }
+        // ---- in from the street at one side, the rows
+        let s = if bau.ja(0.5) { 0.62f32 } else { -0.62 };
+        let tief = d - 2.6 - 2.4;
+        if tief > 11.0 {
+            bau.zufahrt(&[ort(s * br, 0.0), ort(s * br, 5.0), ort(s * br, 8.6)], 3.0, Belag::Asphalt, Gassenart::Zufahrt);
+            parken::anlegen(bau, &platz, ort(0.0, 2.4 + 0.5 * tief), p.u, br, 0.5 * tief, ort(0.0, d + 20.0), 0.52, Wozu::Laden);
+        }
+        // ---- trolleys by the door, bicycles, tubs, the sign at the street
+        bau.ding(ort(0.30 * l, d - 1.2), p.h, Dingart::Einkaufswagen);
+        bau.ding(ort(0.40 * l, d - 1.3), p.h, Dingart::Fahrraeder);
+        for i in [-0.36f32, -0.12, 0.12] {
+            bau.ding(ort(i * l, d - 0.7), p.h, Dingart::Blumenkuebel);
+        }
+        bau.klein(ort(0.8 * br, 1.3), p.h, Dingart::Preistafel, 1);
+        // (its bins behind a wall at the side of the ramp)
+        for i in 0..3 {
+            bau.ding(ort(-0.5 * l - 5.9, d + 0.4 * t + 2.0 + 2.2 * i as f32), mal(p.u, -1.0), Dingart::Muellcontainer);
+        }
+        break;
     }
-    if let Some(q) = gleich_einruecken(&p.f.p, 2.0) {
+    gruenflaeche(bau, &p.f.p, p.u, 3.0);
+    if let Some(q) = gleich_einruecken(&p.f.p, 1.2) {
         for l in zu_linien(&q) {
-            if bau.ja(0.6) {
-                reihe_baeume(bau, l.0, l.1, 12.0, Baumart::Ahorn, 7.0);
+            if bau.ja(0.7) {
+                reihe_baeume(bau, l.0, l.1, 11.0, Baumart::Ahorn, 7.0);
             }
         }
     }
@@ -870,8 +1034,12 @@ fn grosses_haus(bau: &mut Bau, b: &Block, was: Anlage) {
                 x.k.dach = Dachform::Walm;
                 x.k.steil = 0.45;
                 x.fluegel((-0.5 * l, 0.5 * l), (0.0, 0.4 * t), 2).merkmale |= merkmal::TUER | merkmal::ARKADE;
-                x.mit((-0.38 * l, 0.38 * l), (0.4 * t - 0.3, t), 3, false);
-                let q = x.aufsatz((-0.3 * l, 0.3 * l), (0.55 * t, 0.85 * t), 13.0, 8.0, Dachform::Walm, 3.0);
+                // (no chimney: the stage tower stands in the middle of its roof)
+                let saal = x.mit((-0.38 * l, 0.38 * l), (0.4 * t - 0.3, t), 3, false);
+                saal.merkmale &= !merkmal::SCHORNSTEIN;
+                // (it begins where the hall ends: a floor below the hall's ceiling would hang in the hall)
+                let oben = saal.traufe();
+                let q = x.aufsatz((-0.3 * l, 0.3 * l), (0.55 * t, 0.85 * t), oben, 21.0 - oben, Dachform::Walm, 3.0);
                 q.merkmale = merkmal::FENSTERLOS;
                 Hausart::Theater
             }
@@ -940,6 +1108,12 @@ fn grosses_haus(bau: &mut Bau, b: &Block, was: Anlage) {
     if was == Anlage::Kindergarten {
         spielfeld(bau, &p.f.p, 18.0, 12.0, Grund::Spielplatz);
     }
+    match was {
+        // (what rolls stands ready behind the gates; the yard is for practice, for hoses, for the crew's own cars)
+        Anlage::Feuerwehr | Anlage::Polizei => super::betrieb::hof(bau, &p.f.p, p.u, super::betrieb::Gewerk::Wache),
+        Anlage::Museum | Anlage::Kindergarten => gruenflaeche(bau, &p.f.p, p.u, 2.4),
+        _ => super::vorplatz::ausstatten(bau, &p.f.p, p.u, was != Anlage::Theater),
+    }
     if matches!(was, Anlage::Theater | Anlage::Markthalle | Anlage::Museum) {
         let q = hin(hin(p.o, p.h, -3.5), p.u, 0.25 * p.lang);
         bau.ding(q, p.h, Dingart::Litfasssaeule);
@@ -991,7 +1165,7 @@ fn klinik(bau: &mut Bau, b: &Block) {
         }
     }
     // (where the helicopter comes down)
-    if let Some((m, _)) = spielfeld(bau, &p.f.p, 26.0, 26.0, Grund::Beton) {
+    if let Some((m, _)) = spielfeld(bau, &p.f.p, 26.0, 26.0, Grund::Landeplatz) {
         bau.b.dinge.push(Ding { x: m.0 + 15.0, z: m.1, hin: (1.0, 0.0), art: Dingart::Fahnenmast, wurf: 0 });
     }
     for s in [0.36f32, -0.36] {
@@ -1012,7 +1186,7 @@ fn klinik(bau: &mut Bau, b: &Block) {
 }
 
 /// the lawns between public buildings (hofraum::Sitte::Campus)
-fn gruenflaeche(bau: &mut Bau, p: &[P], u: P, luft: f32) {
+pub fn gruenflaeche(bau: &mut Bau, p: &[P], u: P, luft: f32) {
     let mut raum = super::hofraum::Raum::neu(bau, p, u, 2.0, luft, 1.0);
     // (what the plan has laid already stays: fields, car parks, yards)
     for f in &bau.b.flaechen {
@@ -1070,6 +1244,74 @@ impl Bau<'_> {
     }
 }
 
+/// what a block is (Bestand::anlagen)
+pub fn anlagenart(b: &Baublock) -> Anlagenart {
+    use Anlagenart as A;
+    use Viertel as V;
+    if let (V::Fest, Some((m, _))) = (b.v, b.marke) {
+        return match m {
+            Marke::Markt | Marke::Platz => A::Markt,
+            Marke::Bahnhofsplatz => A::Bahnhofsplatz,
+            Marke::Bahnhof => A::Bahnhof,
+            Marke::Gleis => A::Gleisfeld,
+            Marke::Wallgruen | Marke::Wasser => A::Wallgruen,
+            Marke::Dom => A::Dom,
+            Marke::Burg => A::Burg,
+            Marke::Schloss => A::Schloss,
+            Marke::Schlossgarten => A::Schlossgarten,
+            Marke::Kurpark => A::Kurpark,
+            Marke::Werk => A::Werk,
+            Marke::Zeche => A::Zeche,
+            Marke::Kaserne => A::Kaserne,
+            Marke::Halde => A::Halde,
+        };
+    }
+    match b.anlage {
+        Some(Anlage::Kirche(_)) => A::Kirchplatz,
+        Some(Anlage::Kloster) => A::Kloster,
+        Some(Anlage::Schule) => A::Schule,
+        Some(Anlage::Kindergarten) => A::Kindergarten,
+        Some(Anlage::Friedhof) => A::Friedhof,
+        Some(Anlage::Sport) => A::Sport,
+        Some(Anlage::Stadion) => A::Stadion,
+        Some(Anlage::Freibad) => A::Freibad,
+        Some(Anlage::Park) => A::Park,
+        Some(Anlage::Supermarkt) => A::Supermarkt,
+        Some(Anlage::Kleingarten) => A::Kleingarten,
+        Some(Anlage::Theater) => A::Theater,
+        Some(Anlage::Museum) => A::Museum,
+        Some(Anlage::Feuerwehr) => A::Feuerwehr,
+        Some(Anlage::Klaerwerk) => A::Klaerwerk,
+        Some(Anlage::Umspannwerk) => A::Umspannwerk,
+        Some(Anlage::Kraftwerk) => A::Kraftwerk,
+        Some(Anlage::Markthalle) => A::Markthalle,
+        Some(Anlage::Polizei) => A::Polizei,
+        Some(Anlage::Klinik) => A::Klinik,
+        Some(Anlage::Kaufhaus) => A::Kaufhaus,
+        Some(Anlage::Parkhaus) => A::Parkhaus,
+        Some(Anlage::Gaertnerei) => A::Gaertnerei,
+        Some(Anlage::Hallenbad) => A::Hallenbad,
+        Some(Anlage::Wasserwerk) => A::Wasserwerk,
+        None => match b.v {
+            V::Industrie => A::Fabrik,
+            V::Hafen => A::Hafen,
+            V::Einkauf => A::Einkauf,
+            V::Campus | V::Hoefe => A::Campus,
+            V::Klinik => A::Klinik,
+            V::Kasernen => A::Kasernenblock,
+            V::Stadtpark => A::Park,
+            V::Gruen | V::Wald | V::Offen | V::Fest => A::Gruen,
+            V::Zeilen | V::Platten | V::Riegel => A::Zeilen,
+            V::Hochhaus => A::Hochhaus,
+            V::Gewerbe => A::Gewerbe,
+            V::City => A::City,
+            V::Speicher => A::Speicher,
+            V::Hotels => A::Hotels,
+            _ => A::Wohnblock,
+        },
+    }
+}
+
 pub fn block(bau: &mut Bau, b: &Baublock) {
     use Viertel::*;
     let ha = inhalt(&b.b.p) / 10_000.0;
@@ -1080,7 +1322,7 @@ pub fn block(bau: &mut Bau, b: &Baublock) {
         Some(Anlage::Friedhof) => friedhof(bau, &b.b),
         Some(Anlage::Sport) => sport(bau, &b.b),
         Some(Anlage::Stadion) => stadion(bau, &b.b),
-        Some(Anlage::Freibad) => freibad(bau, &b.b),
+        Some(Anlage::Freibad) => super::versorgung::freibad(bau, &b.b),
         Some(Anlage::Park) => { if let Some(f) = baufeld(&b.b) { let s = bau.ja(0.4); park(bau, &f.p, s) } }
         Some(Anlage::Supermarkt) => supermarkt(bau, &b.b, 1.0),
         Some(Anlage::Kleingarten) => kleingarten(bau, &b.b),
@@ -1088,8 +1330,10 @@ pub fn block(bau: &mut Bau, b: &Baublock) {
         Some(Anlage::Kaufhaus) => kaufhaus(bau, &b.b, false),
         Some(Anlage::Parkhaus) => kaufhaus(bau, &b.b, true),
         Some(Anlage::Gaertnerei) => { if let Some(p) = platz(&b.b) { let k = kasten_in(&p.f.p, p.u); let (l, t) = if skalar(k.u, p.u).abs() > 0.7 { (k.lang, k.kurz) } else { (k.kurz, k.lang) }; gaertnerei(bau, &p.f.p, k.m, p.h, l, t); } }
-        Some(Anlage::Klaerwerk) => super::werke::klaerwerk(bau, &b.b),
-        Some(Anlage::Umspannwerk) => { if let Some(f) = baufeld(&b.b) { super::werke::umspannwerk(bau, &f.p) } }
+        Some(Anlage::Klaerwerk) => super::versorgung::klaerwerk(bau, &b.b),
+        Some(Anlage::Hallenbad) => super::versorgung::hallenbad(bau, &b.b),
+        Some(Anlage::Wasserwerk) => super::versorgung::wasserwerk(bau, &b.b),
+        Some(Anlage::Umspannwerk) => { if let Some(f) = baufeld(&b.b) { super::versorgung::umspannwerk(bau, &f.p) } }
         Some(Anlage::Kraftwerk) => super::werke::kraftwerk(bau, &b.b),
         Some(a) => grosses_haus(bau, &b.b, a),
         None => match b.v {
@@ -1109,7 +1353,11 @@ pub fn block(bau: &mut Bau, b: &Baublock) {
 fn wiese(bau: &mut Bau, b: &Block) {
     let Some(f) = baufeld(b) else { return };
     let festung = bau.c.typ == Ortstyp::Festungsstadt;
-    let g = if festung || inhalt(&f.p) > 3.5e4 { Grund::Wiese } else { bau.einer(&[Grund::Wiese, Grund::Obst, Grund::Wiese, Grund::Obst, Grund::Brache]) };
+    if inhalt(&f.p).abs() > 1.2e4 {
+        landschaft(bau, &f.p, festung);
+        return;
+    }
+    let g = if festung { Grund::Wiese } else { bau.einer(&[Grund::Wiese, Grund::Obst, Grund::Wiese, Grund::Obst, Grund::Brache]) };
     bau.grund(f.p.clone(), g);
     if g == Grund::Obst {
         let k = kasten(&f.p);
@@ -1129,7 +1377,98 @@ fn wiese(bau: &mut Bau, b: &Block) {
         }
     } else {
         bau.baeume_in(&f.p, if festung { 3.0 } else { 14.0 }, 2);
+        querweg(bau, &f.p);
     }
+}
+
+/// a path trodden across a meadow from one end to the other, a bench half way
+fn querweg(bau: &mut Bau, p: &[P]) {
+    let k = kasten(p);
+    let v = innen(k.u);
+    let (a, b) = (bau.z(-0.3, 0.3) * k.kurz, bau.z(-0.3, 0.3) * k.kurz);
+    let l: Vec<P> = (0..=10).map(|i| { let t = i as f32 / 10.0; hin(hin(k.m, k.u, (t - 0.5) * k.lang), v, a + (b - a) * t + 0.05 * k.kurz * crate::math::sin(TAU * t)) }).collect();
+    let land = an_land(bau.boden, &l);
+    for t in super::plan::teile_wo(&l, 3.0, &|q| drin(p, q) && land(q) && !bau.im_haus(q, 1.5)) {
+        if bogenmass(&t) > 14.0 {
+            weg_in(bau, &t, 1.1, Belag::Kies);
+            let i = t.len() / 2;
+            let d = innen(einheit(minus(t[i], t[i - 1])));
+            bau.ding(hin(t[i], d, 1.9), mal(d, -1.0), Dingart::Bank);
+        }
+    }
+}
+
+/// a wide green inside a town: ways that wind through it, between them meadows with single trees, copses, orchards, a pasture behind its fence, a field for
+/// games; before a fortress' walls (`kahl`) the ways alone
+fn landschaft(bau: &mut Bau, p: &[P], kahl: bool) {
+    let k = kasten(p);
+    let v = innen(k.u);
+    bau.grund(p.to_vec(), Grund::Wiese);
+    let salz = bau.rng.next_u64() as u32;
+    let (nx, ny) = (((k.lang / 135.0 + 0.5) as i32).max(1), ((k.kurz / 105.0 + 0.5) as i32).max(1));
+    let (bx, by) = (k.lang / nx as f32, k.kurz / ny as f32);
+    let ort = |x: f32, y: f32| hin(hin(k.m, k.u, x - 0.5 * k.lang), v, y - 0.5 * k.kurz);
+    // (each bends as it likes: no more than the pieces keep from it)
+    let wege = |bau: &mut Bau, l: Vec<P>| {
+        let land = an_land(bau.boden, &l);
+        for t in super::plan::teile_wo(&l, 4.0, &|q| drin(p, q) && land(q) && !bau.im_haus(q, 1.5)) {
+            if bogenmass(&t) < 25.0 {
+                continue;
+            }
+            weg_in(bau, &t, 1.2, Belag::Kies);
+            for i in (2..t.len().saturating_sub(1)).step_by(5) {
+                let d = innen(einheit(minus(t[i + 1], t[i])));
+                bau.ding(hin(t[i], d, 2.0), mal(d, -1.0), Dingart::Bank);
+            }
+        }
+    };
+    let bogen = |a: f32, nr: i32, q: f32| 8.0 * grad(a / 60.0, nr as f32 * 7.3 + q, salz);
+    for j in 0..ny.max(2) - 1 {
+        let y = if ny == 1 { 0.5 * k.kurz } else { (j + 1) as f32 * by };
+        let n = (k.lang / 14.0) as i32 + 1;
+        wege(bau, (0..=n).map(|i| { let x = i as f32 / n as f32 * k.lang; ort(x, y + bogen(x, j, 0.0)) }).collect());
+    }
+    for i in 1..nx {
+        let n = (k.kurz / 14.0) as i32 + 1;
+        wege(bau, (0..=n).map(|j| { let y = j as f32 / n as f32 * k.kurz; ort(i as f32 * bx + bogen(y, i, 3.1), y) }).collect());
+    }
+    if kahl {
+        bau.baeume_in(p, 3.0, 2);
+        return;
+    }
+    // ---- what lies between them
+    let hoch = if ny == 1 { 0.5 * by } else { by };
+    for i in 0..nx {
+        for j in 0..ny * if ny == 1 { 2 } else { 1 } {
+            let m = ort((i as f32 + 0.5) * bx, (j as f32 + 0.5) * hoch);
+            let q = eckig(m, k.u, bx - 24.0, hoch - 24.0);
+            if bx < 40.0 || hoch < 40.0 || !q.iter().all(|e| drin(p, *e)) || bau.im_haus(m, 8.0) {
+                continue;
+            }
+            let q = q.to_vec();
+            match bau.wurf(8) {
+                0 => {
+                    bau.grund(q.clone(), Grund::Obst);
+                    let art = bau.einer(&[Baumart::Apfel, Baumart::Kirsche, Baumart::Birne]);
+                    for a in 0..((bx - 26.0) / 10.0) as i32 {
+                        for b in 0..((hoch - 26.0) / 10.0) as i32 {
+                            if bau.ja(0.85) {
+                                let h = baumhoehe(&mut bau.rng, art);
+                                bau.baum(hin(hin(m, k.u, 5.0 + 10.0 * a as f32 - 0.5 * (bx - 26.0)), v, 5.0 + 10.0 * b as f32 - 0.5 * (hoch - 26.0)), h, art);
+                            }
+                        }
+                    }
+                }
+                1 | 2 => bau.baeume_in(&q, 110.0, 2),
+                3 => bau.zaun(super::plan::zu(&q), Zaunart::Weidezaun, 1.2),
+                4 => {
+                    spielfeld(bau, &q, 62.0, 42.0, Grund::Sportplatz);
+                }
+                _ => bau.baeume_in(&q, 12.0, 2),
+            }
+        }
+    }
+    bau.baeume_in(p, 9.0, 2);
 }
 
 // ---- the faces the main plan has fixed
@@ -1140,10 +1479,10 @@ pub fn fest(bau: &mut Bau, plan: &Plan, b: &Baublock) {
         Marke::Markt | Marke::Platz => markt(bau, plan, &b.b),
         Marke::Bahnhofsplatz => super::werke::bahnhofsplatz(bau, plan, &b.b),
         Marke::Bahnhof => super::werke::bahnhof(bau, plan),
+        // (its ground when the sidings lie: werke::gleisfeld)
         Marke::Gleis => {
-            if let Some(f) = baufeld(&b.b) {
-                bau.grund(f.p, Grund::Gleisschotter);
-            }
+            let halt = plan.halt.map(|h| (an_stelle(&plan.schienen[h.schiene].l, h.s), h));
+            bau.gleiszaun(&b.b, &|p| halt.is_some_and(|((o, d), h)| skalar(minus(p, o), d).abs() < 0.5 * h.lang + 60.0));
         }
         Marke::Wallgruen => wallgruen(bau, &b.b),
         Marke::Dom => dom(bau, &b.b, u),
@@ -1159,12 +1498,13 @@ pub fn fest(bau: &mut Bau, plan: &Plan, b: &Baublock) {
     }
 }
 
-/// a hill of spoil: a road winds up it, birches have taken its slopes where it is old, on the top of the other they still tip
+/// a hill of spoil: a belt of trees round its foot, a road that winds up it, paths along its berms.  Where they stopped long ago birches and grass have all
+/// of it, a cross and benches stand on its top; where they still tip its top and one flank are raw, a belt throws out what comes up
 fn halde(bau: &mut Bau, plan: &Plan, b: &Block) {
     let m = innenpunkt(&b.p);
     let Some(h) = plan.a.halden.iter().min_by(|x, y| abstand2(x.m, m).total_cmp(&abstand2(y.m, m))) else { return };
-    let alt = bau.ja(0.5);
-    bau.grund(b.p.clone(), Grund::Abraum);
+    let alt = bau.ja(0.55);
+    bau.grund(b.p.clone(), Grund::Wiese);
     bau.hang = true;
     let ort = |mehr: f32, w: f32| {
         let (k, r) = (h.a - h.b, (h.b + mehr).max(4.0));
@@ -1172,30 +1512,78 @@ fn halde(bau: &mut Bau, plan: &Plan, b: &Block) {
         plus(h.m, plus(mal(h.u, r * d.0 + k * d.0), mal(innen(h.u), r * d.1)))
     };
     let w0 = bau.z(0.0, TAU);
-    // (once and a half round it: the first turn to the berm, along it, then to the top)
     let halb = 0.5 * h.hoch / 0.445;
+    // (once and a half round it: the first turn to the berm, along it, then to the top)
     let bahn = |s: f32| ort(if s < 0.45 { 6.0 - (halb + 13.0) * s / 0.45 } else if s < 0.6 { -(halb + 7.0) } else { -(halb + 7.0) - (halb + 12.0) * (s - 0.6) / 0.4 }, w0 + 1.5 * TAU * s);
-    let weg: Vec<P> = (0..=60).map(|i| bahn(i as f32 / 60.0)).collect();
-    weg_in(bau, &weg, 2.6, Belag::Kies);
-    let zahl = if alt { h.a * h.b * 0.017 } else { h.a * h.b * 0.0045 } as i32;
-    for _ in 0..zahl {
-        let q = ort(-bau.z(0.0, if alt { 0.8 } else { 0.35 }) * h.b, bau.z(0.0, TAU));
-        if drin(&b.p, q) && weg.windows(2).all(|w| lot(q, w[0], w[1]).0 > 4.2) {
-            let art = bau.einer(&[Baumart::Birke, Baumart::Birke, Baumart::Strauch, Baumart::Kiefer, Baumart::Erle]);
-            let z = if art == Baumart::Strauch { bau.z(1.6, 3.0) } else { bau.z(4.0, 10.0) };
-            bau.baum(q, z, art);
+    let mut weg: Vec<P> = (0..=60).map(|i| bahn(i as f32 / 60.0)).collect();
+    if alt {
+        // (on to the round in the middle)
+        let e = bahn(1.0);
+        let d = einheit(minus(h.m, e));
+        for i in 1..=5 {
+            weg.push(mi(e, hin(h.m, d, -6.0), i as f32 / 5.0));
         }
+    }
+    // ---- what is raw: the top and the flank they tip over, its edge in tongues
+    let kuppe = -(2.0 * halb + 8.0);
+    let wf = w0 + bau.z(0.0, TAU);
+    let salz = bau.rng.next_u64() as u32;
+    let roh = |mehr: f32, w: f32| {
+        let n = grad(3.0 * w, mehr / 24.0, salz);
+        let ab = (rest(w - wf + 0.5 * TAU, TAU) - 0.5 * TAU).abs();
+        mehr < kuppe + 6.0 * n || ab < 0.42 + 0.3 * n && mehr < -10.0 + 14.0 * n
+    };
+    if !alt {
+        let ring: Vec<P> = (0..32).map(|i| { let w = i as f32 * TAU / 32.0; ort(kuppe + 4.0 * grad(3.0 * w, 0.0, salz), w) }).collect();
+        bau.grund(ring, Grund::Abraum);
+        let zunge = |s: f32, i: i32| { let t = i as f32 / 9.0; ort(kuppe - 6.0 + (-8.0 - kuppe + 6.0) * t, wf + s * (0.40 - 0.10 * t + 0.16 * grad(5.0 * t, s, salz))) };
+        let flanke: Vec<P> = (0..=9).map(|i| zunge(-1.0, i)).chain((0..=9).rev().map(|i| zunge(1.0, i))).collect();
+        bau.grund(richtig(flanke), Grund::Abraum);
+    }
+    // ---- its road, a path round it at the foot and one along the berm
+    weg_in(bau, &weg, 2.3, Belag::Kies);
+    for mehr in [9.0f32, -(halb + 3.0)] {
+        let l: Vec<P> = (0..=40).map(|i| ort(mehr, i as f32 * TAU / 40.0)).collect();
+        if l.iter().all(|q| drin(&b.p, *q)) {
+            weg_in(bau, &l, 0.9, Belag::Kies);
+        }
+    }
+    // ---- trees: a wood at its foot, groves up its slopes with grass between them, birch above all
+    let flaeche = inhalt(&b.p).abs();
+    let mut da = 0;
+    for _ in 0..(flaeche * 0.04) as i32 {
+        let (mehr, w) = (22.0 - (h.b + 22.0) * (1.0 - crate::noise::sqrt_fast(bau.z(0.0, 1.0))), bau.z(0.0, TAU));
+        let q = ort(mehr, w);
+        if da > 1100 || !drin(&b.p, q) || !alt && roh(mehr, w) || alt && (mehr < kuppe + 14.0 && grad(q.0 / 21.0, q.1 / 21.0, salz ^ 5) < 0.12 || abstand(q, h.m) < 13.0) {
+            continue;
+        }
+        let hain = grad(q.0 / 46.0, q.1 / 46.0, salz ^ 7) + 0.4 * grad(q.0 / 15.0, q.1 / 15.0, salz ^ 9);
+        let dicht = if mehr > 0.0 { 0.62 } else if hain > 0.10 { 0.55 } else if hain > -0.05 { 0.12 } else { 0.015 };
+        if !bau.ja(dicht) || weg.windows(2).any(|x| lot(q, x[0], x[1]).0 < 3.9 * 3.9) {
+            continue;
+        }
+        let art = if mehr > 0.0 { bau.einer(&[Baumart::Ahorn, Baumart::Birke, Baumart::Esche, Baumart::Eiche, Baumart::Strauch]) } else { bau.einer(&[Baumart::Birke, Baumart::Birke, Baumart::Birke, Baumart::Strauch, Baumart::Kiefer, Baumart::Erle, Baumart::Strauch]) };
+        let z = if art == Baumart::Strauch { bau.z(1.6, 3.2) } else if mehr > 0.0 { bau.z(9.0, 17.0) } else if alt { bau.z(6.0, 13.0) } else { bau.z(3.0, 7.5) };
+        da += i32::from(bau.baum(q, z, art));
     }
     if alt {
         // (one goes up there on Sundays)
+        bau.rund(h.m, 7.0, Grund::Kies);
         for i in 0..5 {
-            let q = hin(h.m, richtung(i as f32 * TAU / 5.0), 9.0);
+            let q = hin(h.m, richtung(i as f32 * TAU / 5.0), 8.2);
             bau.ding(q, einheit(minus(q, h.m)), Dingart::Bank);
         }
         bau.ding(h.m, h.u, Dingart::Wegkreuz);
+        bau.klein(hin(h.m, h.u, 5.5), h.u, Dingart::Schild, 0);
     } else {
-        for (x, y, a) in [(0.0f32, 0.0f32, Dingart::Bagger), (12.0, 5.0, Dingart::Schuettgut), (-13.0, 4.0, Dingart::Schuettgut), (6.0, -11.0, Dingart::Schuettgut), (-8.0, -9.0, Dingart::Lieferwagen)] {
-            bau.ding(hin(hin(h.m, h.u, x), innen(h.u), y), h.u, a);
+        let d = richtung(wf);
+        let d = einheit(plus(mal(h.u, d.0), mal(innen(h.u), d.1)));
+        bau.eben_hin(hin(h.m, d, 2.0), mal(d, -1.0), Dingart::Foerderband, 1);
+        for (x, y, a, w) in [(13.0f32, 0.0f32, Dingart::Haufen, 10u16), (0.0, 17.5, Dingart::Haufen, 10), (-9.0, -11.0, Dingart::Haufen, 2)] {
+            bau.eben_hin(hin(hin(h.m, d, x), innen(d), y), d, a, w);
+        }
+        for (x, y, a) in [(5.0f32, -9.0f32, Dingart::Bagger), (-12.0, 4.0, Dingart::Lastwagen), (-13.0, 9.0, Dingart::Buerocontainer)] {
+            bau.klein(hin(hin(h.m, d, x), innen(d), y), innen(d), a, 0);
         }
     }
     bau.hang = false;
@@ -1205,7 +1593,7 @@ fn markt(bau: &mut Bau, plan: &Plan, b: &Block) {
     let Some(f) = baufeld(b) else { return };
     let k = kasten(&f.p);
     let c = bau.c;
-    let g = bau.einer(&[Grund::Pflaster, Grund::Pflaster, Grund::Kies]);
+    let g = bau.einer(&[Grund::Pflaster, Grund::Pflaster, Grund::Verbund]);
     bau.grund(f.p.clone(), g);
     let haupt = plan.marken.iter().find(|m| m.1 == Marke::Markt).is_some_and(|m| drin(&m.0, k.m));
     // ---- the town hall: in the middle of a large square, else at its short end
@@ -1324,16 +1712,17 @@ fn platz_ausstatten(bau: &mut Bau, p: &[P], k: &Kasten, haupt: bool, rathaus: bo
             }
             // (rows of stalls back to back with lanes between, a gap round the well)
             let voll = if haupt { 0.86 } else { 0.5 };
-            let reihen = ((1.2 * hb / 9.5) as i32).clamp(1, 5);
+            let reihen = ((1.2 * hb / 9.5) as i32).clamp(1, 7);
             let mut zahl = 0;
             for r in 0..reihen {
                 let y = (r as f32 - 0.5 * (reihen - 1) as f32) * 9.5;
                 let mut x = -0.70 * hl;
-                while x < 0.70 * hl && zahl < 70 {
+                while x < 0.70 * hl && zahl < 110 {
                     for s in [-1.0f32, 1.0] {
                         let q = hin(hin(k.m, k.u, x), v, y + s * 1.9);
                         if x * x + y * y > 49.0 && gut(bau, q, 7.0) && bau.ja(voll) {
                             bau.ding(q, mal(v, s), Dingart::Marktstand);
+                            bau.belegen(super::bau::Kiste { m: q, u: k.u, a: 1.9, b: 2.0, reihe: 0 });
                             zahl += 1;
                         }
                     }
@@ -1356,6 +1745,8 @@ fn platz_ausstatten(bau: &mut Bau, p: &[P], k: &Kasten, haupt: bool, rathaus: bo
             }
             let baum = if bau.zelle_ja(24, 0.6) { Baumart::Linde } else { Baumart::Kastanie };
             rand(bau, i32::from(bau.zelle_ja(25, 0.55)), 9.5, baum, 0.2);
+            // (what the stalls leave, all of one too narrow for them: groves, bicycles, tables, on lesser squares cars)
+            super::vorplatz::ausstatten(bau, p, k.u, !haupt);
         }
         Platzart::Gruen => {
             bau.grund(p.to_vec(), Grund::Kies);
@@ -1418,6 +1809,8 @@ fn platz_ausstatten(bau: &mut Bau, p: &[P], k: &Kasten, haupt: bool, rathaus: bo
                 }
             }
             rand(bau, 0, 12.0, Baumart::Ahorn, 0.0);
+            // (no plain of slabs round them)
+            super::vorplatz::ausstatten(bau, p, k.u, false);
         }
         Platzart::Karree => {
             bau.grund(p.to_vec(), Grund::Kies);
@@ -1502,6 +1895,8 @@ fn platz_ausstatten(bau: &mut Bau, p: &[P], k: &Kasten, haupt: bool, rathaus: bo
                 }
             }
             rand(bau, 0, 12.0, Baumart::Ahorn, 0.12);
+            // (the box these places are measured in reaches over a square of three corners: what is left of the square itself is filled as well)
+            super::vorplatz::ausstatten(bau, p, k.u, true);
         }
     }
     let _ = rathaus;
@@ -1658,7 +2053,13 @@ fn burg(bau: &mut Bau, b: &Block, u: P) {
             let d = einheit(minus(l.1, l.0));
             let t = 9.0;
             let mut x = Riss::neu(hin(mi(l.0, l.1, 0.5), innen(d), t + 1.5), innen(d), kl);
-            x.fluegel((-0.44 * lang, 0.44 * lang), (0.0, t), if i % 3 == 0 { 3 } else { 2 }).merkmale |= merkmal::TUER;
+            // (at a sharp bend the wall's next side leans in: the hall ends before it)
+            let mut a = 0.44 * lang;
+            let nah = |a: f32| ring.windows(2).any(|w| { let n = (abstand(w[0], w[1]) / 0.3) as i32 + 1; (0..=n).any(|i| { let q = minus(mi(w[0], w[1], i as f32 / n as f32), x.o); skalar(q, d).abs() < a + 0.95 && (-0.95..t + 0.95).contains(&-skalar(q, innen(d))) }) });
+            while a > 5.0 && nah(a) {
+                a -= 0.25;
+            }
+            x.fluegel((-a, a), (0.0, t), if i % 3 == 0 { 3 } else { 2 }).merkmale |= merkmal::TUER;
             if abstand(x.o, tor) > 16.0 {
                 bau.stelle(&f.p, Hausart::Burg, &x, 0, 0.0, 0.5);
             }
@@ -1712,11 +2113,41 @@ fn schloss(bau: &mut Bau, b: &Block, u: P) {
     // ---- the court
     let hof = eckig(x.ort(0.0, 0.5 * (t - w)), u, l - 2.0 * w - 4.0, t - w - 4.0);
     bau.grund(hof.to_vec(), Grund::Kies);
-    bau.ding(x.ort(0.0, 0.42 * (t - w)), h, Dingart::Brunnen);
+    // (gravel is as wide as carriages need it: the drive in the middle, a round about the fountain, a strip along the wings; lawns fill the rest,
+    // as many as the court is large)
+    let brunnen = 0.42 * (t - w);
+    bau.ding(x.ort(0.0, brunnen), h, Dingart::Brunnen);
+    let teile = |v: f32, b: f32| -> Vec<(f32, f32)> {
+        let n = ((b - v + 4.0) / 38.0) as i32 + 1;
+        let je = (b - v + 4.0) / n as f32;
+        (0..n).map(|i| (v + i as f32 * je, v + (i + 1) as f32 * je - 4.0)).collect()
+    };
+    let mut reihen = teile(9.0, brunnen - 6.0);
+    reihen.extend(teile(brunnen + 6.0, t - w - 13.0));
     for s in [-1.0f32, 1.0] {
-        let q = eckig(x.ort(s * 0.17 * l, 0.42 * (t - w)), u, 0.16 * l, 0.45 * (t - w));
-        bau.grund(q.to_vec(), Grund::Rasen);
         bau.ding(x.ort(s * 5.0, 2.0), h, Dingart::Laterne);
+        for (d0, d1) in &reihen {
+            for (u0, u1) in teile(6.0, 0.5 * l - w - 8.0) {
+                if d1 - d0 < 6.0 || u1 - u0 < 6.0 {
+                    continue;
+                }
+                let m = x.ort(s * 0.5 * (u0 + u1), 0.5 * (d0 + d1));
+                let q = eckig(m, u, u1 - u0, d1 - d0);
+                bau.grund(q.to_vec(), Grund::Rasen);
+                bau.zaun(super::plan::zu(&q), Zaunart::Hecke, 0.6);
+                // (a bed in each lawn, clipped trees at its corners)
+                bau.grund(eckig(m, u, 0.55 * (u1 - u0), 0.5 * (d1 - d0)).to_vec(), Grund::Garten);
+                for e in &q {
+                    bau.baum(mi(*e, m, 0.14), 5.5, Baumart::Linde);
+                }
+            }
+        }
+        // (tubs and benches along the wings)
+        let n = ((t - w) / 9.0).max(4.0) as i32;
+        for i in 0..n {
+            let q = x.ort(s * (0.5 * l - w - 4.2), (0.10 + 0.80 * i as f32 / (n - 1) as f32) * (t - w));
+            if i % 2 == 0 { bau.ding(q, mal(u, -s), Dingart::Bank); } else { bau.ding(q, u, Dingart::Blumenkuebel); }
+        }
     }
     bau.zaun(vec![x.ort(-0.36 * l, 1.0), x.ort(-4.0, 1.0)], Zaunart::Gelaender, 2.4);
     bau.zaun(vec![x.ort(4.0, 1.0), x.ort(0.36 * l, 1.0)], Zaunart::Gelaender, 2.4);
@@ -1756,14 +2187,19 @@ fn schlossgarten(bau: &mut Bau, b: &Block, u: P) {
     // ---- a basin, a canal, avenues of clipped limes
     let r = (0.10 * breit).clamp(9.0, 26.0);
     let bm = ort(0.0, ende + 12.0 + r);
-    bau.grund((0..16).map(|i| hin(bm, richtung(i as f32 * TAU / 16.0), r)).collect(), Grund::Becken);
+    // (24 corners: a basin with a kerb, no bank; belaege.rs)
+    let rund: Vec<P> = (0..24).map(|i| hin(bm, richtung(i as f32 * TAU / 24.0), r)).collect();
+    bau.zaun(super::plan::zu(&rund), Zaunart::Mauer, 0.45);
+    bau.grund(rund, Grund::Teich);
     bau.belegen(super::bau::Kiste { m: bm, u, a: r, b: r, reihe: 0 });
     bau.b.dinge.push(Ding { x: bm.0, z: bm.1, hin: h, art: Dingart::Brunnen, wurf: 1 });
     if tief > ende + 90.0 && bau.ja(0.6) {
         let (a, e) = (ende + 24.0 + 2.0 * r, tief - 22.0);
         if e - a > 30.0 {
             let m = ort(0.0, 0.5 * (a + e));
-            bau.grund(eckig(m, h, e - a, 0.6 * r).to_vec(), Grund::Becken);
+            let q = eckig(m, h, e - a, 0.6 * r).to_vec();
+            bau.zaun(super::plan::zu(&q), Zaunart::Mauer, 0.45);
+            bau.grund(q, Grund::Teich);
             bau.belegen(super::bau::Kiste { m, u: h, a: 0.5 * (e - a), b: 0.3 * r, reihe: 0 });
         }
     }

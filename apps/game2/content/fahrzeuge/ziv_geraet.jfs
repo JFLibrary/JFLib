@@ -1,0 +1,181 @@
+// (Landstrich) Der Rahmen eines Geräts ohne Wagentabelle (Boote, Baumaschinen, Schlepper): seine Stufen, das Wrack, Kameras, Maße.
+//
+//   bauen(G, name)    G.teile(K)     baut alles auf der Werkbank K (ziv_teil.jfs): K.nr die Stufe, K.leer: ausgebrannt
+//                     G.L, G.B, G.H  halbe Länge, halbe Breite, Höhe; G.gross: wonach entschieden wird, was fern noch zu sehen ist (Vorgabe G.H oder die halbe Länge)
+//                     G.felge        so weit sackt es ausgebrannt ab (m)
+//                     G.masse        die Maße zum Fahren (zeilen unten); ohne sie kann es niemand fahren
+//   params wie bei ziv_wagen.jfs: teile, stufe, zahl, nur, blick, masse, suche
+let mat = import("ziv_material.jfs")
+let T = import("ziv_teil.jfs")
+
+let WEG = ["ziv_glas", "ziv_scheibe", "ziv_gummi", "ziv_profil", "ziv_dichtung", "ziv_schwarzglanz", "ziv_teppich", "ziv_tau", "ziv_stroh", "ziv_tuch", "ziv_segel", "ziv_plane", "ziv_sitz", "ziv_sitz_mitte", "ziv_leder", "ziv_klarglas", "ziv_rot", "ziv_orange",
+  "ziv_behaelter", "ziv_himmel", "ziv_schild", "ziv_weiss_tuch", "ziv_rad_stahl", "ziv_waben"]
+
+fn _r(x) { let v = math.round(x * 1000.0) / 1000.0; return v == 0 ? 0.0 : v }
+fn _p(p) { return "[${", ".join(["${_r(q)}" for q in p])}]" }
+fn _l(l) { return "[${", ".join([_p(p) for p in l])}]" }
+
+/// wozu ein Gelenk ist, in den Worten, die das Spiel kennt (bauart.rs): was ein Fahrer mit Tasten bewegt, ist ein Arm
+let NUTZEN = {hub: "arm", kippen: "arm", turm: "arm", knick: "arm", schild: "arm", rohr: "arm", trommel: "arm", mast: "arm", stuetzen: "arm", ladung: "arm", klappe: "haube"}
+
+/// woran ein Gelenk hängt: am ersten seiner möglichen Träger, den es an diesem Gerät gibt (die Kabine auf einem Oberwagen dreht sich mit ihm, beim Autokran nur die hintere)
+let TRAEGER = {ausleger: ["oberwagen"], stiel: ["ausleger"], loeffel: ["stiel"], kran: ["ausleger"], hubarm: ["vorderwagen"], schaufel: ["hubarm"], innenmast: ["mast"], gabel: ["mast"], haspel: ["schneidwerk"]}
+fn _an(name, gelenke) {
+  let da = [g[0] for g in gelenke]
+  let v = TRAEGER.get(name, [])
+  if name == "tuer hl" || name == "tuer vl" && !da.contains("tuer hl") { v = ["oberwagen"] }
+  for t in v { if da.contains(t) { return t } }
+  return "wanne"
+}
+
+/// ein Umriss ohne einspringende Ecken: die Körper des Spiels sind konvex; mit einer Ecke geht das Blech, das von ihr ausgeht
+fn _konvex(punkte, namen, dicken) {
+  let p = [q for q in punkte]
+  let n = [q for q in namen]
+  let d = [q for q in dicken]
+  let f = 0.0
+  for i in 0..len(p) { let q = p[(i + 1) % len(p)]; f += p[i][0] * q[1] - q[0] * p[i][1] }
+  let weiter = true
+  while weiter && len(p) > 3 {
+    weiter = false
+    for i in 0..len(p) {
+      let a = p[(i + len(p) - 1) % len(p)]
+      let b = p[i]
+      let c = p[(i + 1) % len(p)]
+      if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) * f < 0.000001 {
+        p = [p[k] for k in 0..len(p) if k != i]
+        n = [n[k] for k in 0..len(n) if k != i]
+        d = [d[k] for k in 0..len(d) if k != i]
+        weiter = true
+        break
+      }
+    }
+  }
+  return [p, n, d]
+}
+
+/// M: {antrieb: "rad" | "kette" | "boot", achsen: [v, h], rad, spuren: [v, h], reifen, lenken: [v, h], einschlag, angetrieben: [v, h], dach, gelenke: [[name, ort, achse,
+///     "dreh" | "schub", von, bis, ruhe, tempo, nutzen], ..], insassen: [[x, y, z, gier], ..], auge, ausstieg: [[x, y, z, gier], ..], lenkrad: [ort, neigung, halbmesser,
+///     übersetzung], uhren: [tacho, dreh, neigung], lichter: {abblend: [..], schluss: [..], ..}, wanne: [mitte, halb], haus: [mitte, halb],
+///     koerper: [[x0, x1, [[z, y], ..], [Namen], [Dicken], seite, Seitenname], ..], module: [[name, lo, hi], ..]}
+fn zeilen(M, name) {
+  let o = []
+  let z = fn(t) { o.push(t) }
+  z("// (Landstrich) ${name}: die Maße zum Fahren (FAHRZEUG.md, „Zivile Wagen“), geschrieben von tools/ziv_masse.py aus der Tabelle des Modells; nicht von Hand ändern.")
+  z("let NAME = \"${name}\"")
+  z("let ANTRIEB = \"${M.antrieb}\"")
+  // (eine Kette läuft auf fünf Rollen zwischen Leitrad und Antrieb)
+  let kette = M.antrieb == "kette"
+  let achsen = kette ? [M.achsen[0] + (M.achsen[1] - M.achsen[0]) * (0.12 + 0.19 * i) for i in 0..5] : M.achsen
+  z("let ACHSEN_Z = ${_p(achsen)}")
+  z("let ROLLEN_ART = [${", ".join(["\"a\"" for q in achsen])}]")
+  if kette {
+    let k = M.kette
+    // (Laufrollen dicht über dem Boden, hinten der Turas, vorn das Leitrad; die Platten laufen beiden um)
+    let glieder = int((2.0 * (M.achsen[0] - M.achsen[1]) + 2.0 * math.pi * k.r) / k.teilung + 0.5)
+    z("let ARM_NACH = [1, 1, 1, 1, 1]")
+    for t in ["ARM = 0.12", "ARM_X = ${_r(M.spuren[0])}", "ARM_Y = ${_r(M.rad)}", "ARM_GEGEN = false", "GLIEDER = ${math.max(glieder, 40)}", "TEILUNG = ${_r(k.teilung)}", "DURCHHANG = 0.02", "ZAEHNE = ${int(2.0 * math.pi * k.r / k.teilung + 0.5)}", "TRIEB = [${_r(M.achsen[1])}, ${_r(M.rad)}]", "LEIT = [${_r(M.achsen[0])}, ${_r(M.rad)}]", "LEIT_R = ${_r(k.r)}", "STUETZROLLEN = []"] { z("let ${t}") }
+  }
+  z("let ROLLE_R = ${_r(M.rad)}")
+  z("let ROLLE_Y = ${_r(M.rad)}")
+  z("let AUS = 0.10")
+  z("let EIN = 0.08")
+  z("let SPUR = ${_r(M.spuren[0])}")
+  if !kette { z("let SPUR_JE = ${_p(M.spuren)}") }
+  z("let REIFEN = ${_r(M.reifen)}")
+  z("let KETTENBREITE = ${_r(M.reifen)}")
+  if !kette { z("let LENKEN = ${_p(M.lenken)}") }
+  z("let EINSCHLAG = ${M.get("einschlag", 36)}")
+  if !kette { z("let ANGETRIEBEN = [${", ".join(["${q}" for q in M.angetrieben])}]") }
+  z("let BOLZEN_Y = 0")
+  z("let AUF_ROLLE = 0")
+  z("let DACH = ${_r(M.dach)}")
+  for t in ["TURM_X = 0", "TURM_Z = 0", "ZAPFEN = [0, 0]", "MUENDUNG = 0", "MUENDUNGEN = []", "RUECKLAUF = 0", "TURM_MG = nil", "BUG_MG = nil", "OPTIK = [0, 0, 0]", "NEBEL = []", "KUPPEL = [0, 0]", "KUPPEL_Y = 0", "LUKE = nil", "ANTENNEN = []", "ANTENNEN_AM_TURM = false", "TURM_MITTE = [0, 0, 0]", "TURM_HALB = [0, 0, 0]", "RAKETEN = []", "RAKETEN_AN = \"turm\""] { z("let ${t}") }
+  z("let GELENKE = [")
+  for g in M.gelenke { if g[8] != "anhaenger" { z("  {name: \"${g[0]}\", an: \"${_an(g[0], M.gelenke)}\", ort: ${_p(g[1])}, achse: ${_p(g[2])}, art: \"${g[3]}\", von: ${_r(g[4])}, bis: ${_r(g[5])}, ruhe: ${_r(g[6])}, tempo: ${g[7]}, nutzen: \"${NUTZEN.get(g[8], g[8])}\"},") } }
+  z("]")
+  z("let INSASSEN = ${_l(M.insassen)}")
+  z("let SEHSCHLITZ = ${_p(M.auge)}")
+  z("let AUSSTIEG = ${_l(M.ausstieg)}")
+  // (worum ein Auflieger sich dreht)
+  for g in M.gelenke { if g[8] == "anhaenger" { z("let SATTEL = ${_p(g[1])}") } }
+  let l = M.lenkrad
+  z("let LENKRAD = {ort: ${_p(l[0])}, neigung: ${_r(l[1])}, halbmesser: ${_r(l[2])}, uebersetzung: ${l[3]}}")
+  let u = M.uhren
+  z("let UHREN = {tacho: ${_p(u[0])}, dreh: ${_p(u[1])}, neigung: ${_r(u[2])}, von: -135, bis: 135, kmh: ${M.get("kmh", 60)}, umdrehungen: 3000}")
+  let li = fn(n) { return _l(M.lichter.get(n, [])) }
+  z("let LICHTER = {abblend: ${li("abblend")}, schluss: ${li("schluss")}, brems: ${li("brems")}, rueckfahr: ${li("rueckfahr")}, blink: ${li("blink")}}")
+  z("let WANNE_MITTE = ${_p(M.wanne[0])}")
+  z("let WANNE_HALB = ${_p(M.wanne[1])}")
+  z("let HAUS_MITTE = ${_p(M.haus[0])}")
+  z("let HAUS_HALB = ${_p(M.haus[1])}")
+  let b = ["// (Landstrich) ${name}: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.", "let KOERPER = ["]
+  for k in M.koerper {
+    let [punkte, namen, dicken] = _konvex(k[2], k[3], k[4])
+    b.push("  {gruppe: \"wanne\", art: \"zy\", von: ${_r(k[0])}, bis: ${_r(k[1])}, punkte: ${_l(punkte)},")
+    b.push("   platten: [${", ".join(["\"${n}\"" for n in namen])}], dicke: [${", ".join(["${d}" for d in dicken])}], seite: ${k[5]}, seitenname: \"${k[6]}\"},")
+  }
+  b.push("]")
+  b.push("let MODULE = [")
+  for m in M.module { b.push("  {name: \"${m[0]}\", gruppe: \"wanne\", lo: ${_p(m[1])}, hi: ${_p(m[2])}},") }
+  b.push("]")
+  return {masse: o, panzerung: b}
+}
+
+fn bauen(G, name) {
+  mat.all()
+  model.name(name)
+  model.budget(260000)
+  if params.get("masse", 0) > 0 {
+    let q = zeilen(G.masse, name)
+    for z in q.masse { print("M|${z}") }
+    for z in q.panzerung { print("P|${z}") }
+    model.add(geom.box(1, 1, 1), "ziv_lack", "masse")
+    return nil
+  }
+  let nur = params.get("nur", "")
+  let gross = G.get("gross", math.max(G.H, 0.8 * G.L))
+  let welche = params.get("teile", 0) > 0 ? ["s0", "s1", "s2", "s3", "s4", "w0", "w1"] : params.get("stufe", "s0").split("+")
+  for st in welche {
+    let sammel = {}
+    let folge = []
+    let zahl = {}
+    let summe = [0]
+    let leer = st.starts_with("w")
+    let nr = int(st.slice(1)) * (leer ? 2 : 1)
+    let ab = leer ? -G.get("felge", 0.0) : 0.0
+    let add = fn(m0, s0, g) {
+      if m0.tris == 0 || leer && WEG.contains(s0) { return nil }
+      let m = leer && ab != 0 ? m0.move(0, ab, 0) : m0
+      let s = leer ? (s0.starts_with("ziv_lack") || s0 == "ziv_rumpf" || s0 == "ziv_blech" ? "ziv_lack" : "ziv_stahl") : s0
+      if params.get("suche", 0) > 0 { let q = m.check(); if q.degenerate > 0 || q.flipped_edges > 0 { print(st, s, g, m.tris, q) } }
+      zahl[s] = zahl.get(s, 0) + m.tris
+      summe[0] += m.tris
+      let k = "${g}|${s}"
+      if sammel.get(k, nil) == nil { sammel[k] = []; folge.push(k) }
+      sammel[k].push(m)
+    }
+    G.teile(T.bank(add, nr, gross, {leer: leer}))
+    if params.get("zahl", 0) > 0 { print(st, summe[0], zahl) }
+    for k in folge { let q = k.split("|"); if nur == "" || q[0].contains(nur) || q[1].contains(nur) { model.add(geom.merge(sammel[k]), q[1], "${st} ${q[0]}") } }
+  }
+  model.sheet(["*"])
+  model.exempt(["*"], ["open"])
+  let b = params.get("blick", "")
+  if b != "" {
+    let n = 0
+    for k in b.split(";") { let v = [float(q) for q in k.split(",")]; model.camera("f${n}", [v[0], v[1], v[2]], [v[3], v[4], v[5]], v[6], 1400, 800); n += 1 }
+    return nil
+  }
+  let L = G.L
+  let B = G.B
+  let h = G.H
+  let m = h * 0.46
+  let d = math.max(1.35 * L, 1.6 * h)
+  model.camera("vl", [B + 0.85 * d, h * 0.75 + 0.25 * d, L + 0.55 * d], [0.0, m, 0.04 * L], 32, 1400, 800)
+  model.camera("hl", [B + 0.85 * d, h * 0.75 + 0.25 * d, -L - 0.55 * d], [0.0, m, -0.04 * L], 32, 1400, 800)
+  model.camera("vorn", [0.0, m + 0.1 * d, L + 1.6 * d], [0.0, m, 0.0], 24, 1400, 800)
+  model.camera("hinten", [0.0, m + 0.1 * d, -L - 1.6 * d], [0.0, m, 0.0], 24, 1400, 800)
+  model.camera("oben", [0.01, h + 2.6 * d, 0.0], [0.0, 0.0, 0.0], 36, 1400, 800)
+  model.camera("seite", [B + 2.7 * d, m + 0.05 * d, 0.0], [0.0, m, 0.0], 24, 1400, 800)
+}

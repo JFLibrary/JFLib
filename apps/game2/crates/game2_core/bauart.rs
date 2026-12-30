@@ -434,6 +434,8 @@ pub struct Bauart {
     /// a recovery lorry's lift arm (abschleppen.rs)
     pub hubarm: Option<crate::abschleppen::Hubbau>,
     pub luft: Option<Luftteile>,
+    /// (gefahren.rs) a civil car: what the army's files do not tell, how it drives
+    pub zivil: Option<crate::gefahren::Zivilbau>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
     pub module: Vec<Modul>,
@@ -572,6 +574,15 @@ impl Bauart {
         Art::ALLE.into_iter().map(|a| Bauart::lesen(a).map(Arc::new)).collect()
     }
 
+    /// ... and after them the civil cars, each at its number (Art::nr); one nobody can drive has another's in its place
+    pub fn mit_zivilen() -> Result<Vec<Arc<Bauart>>, String> {
+        let mut v = Bauart::alle()?;
+        for a in crate::autos::Wagenart::ALLE {
+            v.push(if a.texte().is_some() { Arc::new(Bauart::lesen(Art::Zivil(a))?) } else { v[Art::ZAHL - 1].clone() });
+        }
+        Ok(v)
+    }
+
     pub fn aus(art: Art, masse: &str, panzerung: &str) -> Result<Bauart, String> {
         let d = Daten::lesen(masse).map_err(|e| format!("die Maße: {e}"))?;
         let q = Daten::lesen(panzerung).map_err(|e| format!("die Panzerung: {e}"))?;
@@ -609,7 +620,11 @@ impl Bauart {
         };
         // (an aircraft's wheels hang on its legs, which are joints)
         let raeder = if d.get("JET").is_some() { 0 } else { achsen.len() };
+        // (what stands on two wheels in a row stands on four, each pair a hand and a half apart: it does not fall over)
         let (mut spur_je, mut lenken) = (je("SPUR_JE", sonst("SPUR", 0.0))?, je("LENKEN", 0.0)?);
+        if art.wagen().is_some() && !kette {
+            spur_je.iter_mut().for_each(|x| *x = x.max(crate::gefahren::SPUR_MIN));
+        }
         let mut getrieben: Vec<bool> = je("ANGETRIEBEN", 1.0)?.into_iter().map(|v| v > 0.0).collect();
         let rad: Vec<u8> = l("ROLLEN_ART")?.iter().map(|v| u8::from(v.text() == Some("b"))).collect();
         if achsen.len() < (match antrieb { Antrieb::Kette => 3, Antrieb::Rad => if gezogen { 1 } else { 2 }, Antrieb::Luft => 0 }) || achsen.len() > ACHSEN || arm_nach.len() != achsen.len() || rad.len() != achsen.len() {
@@ -870,7 +885,8 @@ impl Bauart {
         let n = (achsen.len() as f64).max(if gezogen { 1.0 } else { 2.0 });
         // (all of them sit as deep in their springs as the Tiger and sway as little)
         // (a wheel is softer sprung than a track's, a helicopter's gear has little way)
-        let ruhe = sonst("RUHE", match antrieb { Antrieb::Kette => 0.1059, Antrieb::Rad => 0.13, Antrieb::Luft => 0.09 });
+        let zivil = art.wagen().map(|a| crate::gefahren::Zivilbau::lesen(&d, a)).transpose()?;
+        let ruhe = sonst("RUHE", match antrieb { _ if zivil.is_some() => zivil.as_ref().map_or(0.13, |z| z.fahrart.ruhe), Antrieb::Kette => 0.1059, Antrieb::Rad => 0.13, Antrieb::Luft => 0.09 });
         let feder = w.masse * 9.81 / (2.0 * n * ruhe);
         let daempfer = 0.758 * sqrt(feder * w.masse / (2.0 * n));
         let mut feder_je = [1.0; ACHSEN];
@@ -1011,6 +1027,7 @@ impl Bauart {
             ponton,
             ladegestell,
             luft,
+            zivil,
             haut: {
                 let mut v: Vec<f64> = koerper.iter().filter(|k| k.gruppe == Gruppe::Wanne).flat_map(|k| k.platten.iter().map(|p| p.1)).collect();
                 v.sort_by(f64::total_cmp);
@@ -1051,7 +1068,16 @@ impl Bauart {
             (summe, fest) = (summe + z, fest + 1);
         }
         let hinten = if fest == 0 { self.achsen[self.achsen.len() - 1] } else { summe / fest as f64 };
+        // (steered by its rear axle alone it turns about the front one)
+        if self.zivil.is_some() && self.lenken[0] == 0.0 {
+            return self.achsen[0] - self.achsen[self.achsen.len() - 1];
+        }
         self.achsen[0] - hinten
+    }
+
+    /// where the axle that does not steer is, about which it turns (z; between them where all of them do)
+    pub fn drehachse(&self) -> f64 {
+        if self.zivil.is_some() && self.lenken[0] == 0.0 { self.achsen[0] } else { self.achsen[0] - self.radstand() }
     }
 
     /// how many road wheels a side

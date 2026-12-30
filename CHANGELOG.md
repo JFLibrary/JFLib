@@ -24,6 +24,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **Tests:** audiotest `--test hear` and `--test listen` (by hand): the real microphone hears the loudspeaker of the same device or of one beside it; audiotest builds for iOS
 - **plat:** Android: the keys of a hardware keyboard as on Windows and Linux: every key (F keys, Page Up and Down, the number block, Ctrl with digits and signs), pressed, repeated and let go each on its own, with its place (`KeyEvent::code`), the character of the layout, AltGr and dead keys; `plat::key_label`
 - **Tests:** inputtest is an Android app too, with a text field; `apps/inputtest/tests/android_keys.py` plugs a keyboard into an emulator
+- **render3d:** (game 2, the region) `Renderer::blank_indices(mesh, first, count)`: some of a mesh's triangles are gone from the next frame on, from every view and shadow, while the frames before still show them
+- **Tests:** render3dtest `--test blank`: blanked parts of a mesh against a mesh without them, byte for byte, with frames on their way
 
 ### Changed
 
@@ -31,6 +33,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ### Fixed
 
+- **physics:** (game 2, houses) A figure on a stair or a slope no longer stands still for good at an edge that leans, such as the rim of a ceiling's opening or the side of the slope itself: it moves on along the crease of the ground and that surface
 - **build:** tools/publish.py uploads the crates a dev-dependency names with a version first (the upload of 0.2.3 stopped at jflib-geom, whose tests use jflib-gfx)
 - **plat:** `audio::Capture::device` names the microphone on iOS (it gave the loudspeaker's name)
 - **plat:** Sound and the microphone on Linux with a sound server that hangs: opening one gives up after a second (`AudioError::Unavailable`) and a stream whose server takes nothing is lost after some seconds; both waited forever, and the app with them

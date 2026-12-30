@@ -82,7 +82,7 @@ pub fn planen(a: &Auftrag) -> Bestand {
         Saegewerk => saegewerk(&mut bau, &o),
         Steinbruch => steinbruch(&mut bau, &o),
         Muehle => muehle(&mut bau, &o),
-        Umspannwerk => { let q = eckig(o.m, o.u, (1.2 * o.r).min(76.0), (0.9 * o.r).min(56.0)); super::werke::umspannwerk(&mut bau, &q); zufahrt(&mut bau, &o, mi(q[0], q[1], 0.5), 2.2, Belag::Asphalt); }
+        Umspannwerk => { let q = eckig(o.m, o.u, (1.2 * o.r).min(76.0), (0.9 * o.r).min(56.0)); super::versorgung::umspannwerk(&mut bau, &q); zufahrt(&mut bau, &o, mi(q[0], q[1], 0.5), 2.2, Belag::Asphalt); }
         Windrad => windrad(&mut bau, &o),
         Sendemast => sendemast(&mut bau, &o),
         Alm => alm(&mut bau, &o),
@@ -537,6 +537,7 @@ fn saegewerk(bau: &mut Bau, o: &Ort) {
     }
     bau.ding(o.ort(-0.05 * r, -0.2 * r), o.u, Dingart::Gabelstapler);
     bau.ding(o.ort(0.05 * r, -0.36 * r), o.h, Dingart::Lieferwagen);
+    super::betrieb::hof(bau, &hof, o.u, super::betrieb::Gewerk::Holz);
     zufahrt(bau, o, o.ort(0.02 * r, -0.44 * r), 2.2, Belag::Kies);
     wald(bau, o, 0.86 * r, 90.0);
 }
@@ -580,6 +581,10 @@ fn steinbruch(bau: &mut Bau, o: &Ort) {
     setze(bau, Hausart::Halle, &z);
     bau.ding(o.ort(0.06 * r, 0.14 * r), o.u, Dingart::Bagger);
     bau.ding(o.ort(-0.1 * r, 0.02 * r), o.h, Dingart::Lieferwagen);
+    // (what comes out of the crusher: sieved, in heaps by its grain)
+    if let Some(q) = gleich_einruecken(&richtig(grube), 0.12 * r) {
+        super::betrieb::hof(bau, &q, o.u, super::betrieb::Gewerk::Kies);
+    }
     zufahrt(bau, o, o.ort(0.0, -0.34 * r), 2.3, Belag::Kies);
     wald(bau, o, 0.80 * r, 110.0);
 }
@@ -605,6 +610,15 @@ fn muehle(bau: &mut Bau, o: &Ort) {
         x.fluegel((-0.5 * l, 0.5 * l), (0.0, t), g).merkmale |= merkmal::TUER;
         if bau.ja(0.85) {
             setze(bau, art, &x);
+        }
+    }
+    // (its own ground about the mill, a way from there to the yard)
+    if bau.b.haeuser.first().is_some_and(|h| h.art == Hausart::Windmuehle) {
+        bau.grund(rund(hin(haus, weg, 13.0), 34.0, 14, bau.c.salz, 0.12), Grund::Wiese);
+        bau.grund(rund(haus, 9.0, 12, bau.c.salz ^ 3, 0.06), Grund::Kies);
+        bau.grund(eckig(hin(haus, weg, 14.0), weg, 20.0, 3.4).to_vec(), Grund::Kies);
+        for s in [-1.0f32, 1.0] {
+            bau.ding(hin(hin(haus, u, s * 6.4), weg, 5.0), weg, if s > 0.0 { Dingart::Bank } else { Dingart::Steinpalette });
         }
     }
     bau.grund(eckig(hin(m, weg, -5.0), u, 32.0, 12.0).to_vec(), Grund::Hof);

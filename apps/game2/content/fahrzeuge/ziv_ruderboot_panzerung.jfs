@@ -1,0 +1,7 @@
+// (Landstrich) Ruderboot: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.74, bis: 0.74, punkte: [[-2.12, -0.064], [-2.12, 0.42], [2.12, 0.42], [1.272, -0.16]],
+   platten: ["Heck", "Deck", "Bug", "Boden"], dicke: [3, 3, 4, 4], seite: 3, seitenname: "Bordwand"},
+]
+let MODULE = [
+]

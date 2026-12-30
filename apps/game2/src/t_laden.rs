@@ -41,9 +41,11 @@ fn will(name: &str) -> bool {
 }
 
 /// what is missing over the time: when (s, 0: the wheels touch, the jump), what
-struct Buch {
+pub(crate) struct Buch {
     zeilen: Vec<(f64, Fehlt)>,
     zeiten: Vec<(f64, u64)>,
+    /// recording it (µs)
+    pub aufnahme: Vec<u64>,
     /// what each part took of it (µs)
     teile: Vec<Vec<(&'static str, u64)>>,
 }
@@ -52,7 +54,26 @@ struct Buch {
 const TEILE: [&str; 10] = ["Karte", "Quadrate", "Ort", "Feines", "Wasser", "Bäume", "Feld", "Schlange", "Zeigen", "Rest"];
 
 impl Buch {
-    fn bericht(&self, name: &str) {
+    pub(crate) fn neu() -> Buch {
+        Buch { zeilen: Vec::new(), zeiten: Vec::new(), aufnahme: Vec::new(), teile: Vec::new() }
+    }
+
+    /// how long pictures took before the card had them (ms): the middle, 99 of 100, the longest, how many of them more than 25
+    pub(crate) fn kurz(&self) -> ([f64; 3], usize) {
+        let mut t: Vec<u64> = self.zeiten.iter().map(|z| z.1).collect();
+        t.sort_unstable();
+        let q = |p: usize| t.get(t.len().saturating_sub(1) * p / 1000).map_or(0.0, |v| *v as f64 / 1000.0);
+        ([q(500), q(990), q(1000)], t.iter().filter(|v| **v > 25_000).count())
+    }
+
+    /// the same for what one waits for: the game's tick (`spiel`, µs), the picture, its recording
+    pub(crate) fn ganz(&self, spiel: &[u64]) -> ([f64; 3], usize) {
+        let mut b = Buch::neu();
+        b.zeiten = self.zeiten.iter().zip(&self.aufnahme).zip(spiel).map(|((z, a), s)| (z.0, z.1 + a + s)).collect();
+        b.kurz()
+    }
+
+    pub(crate) fn bericht(&self, name: &str) {
         let arten: Vec<&'static str> = self.zeilen.first().map(|z| z.1.iter().map(|a| a.0).collect()).unwrap_or_default();
         let null = self.zeilen.iter().find(|z| z.0 >= 0.0);
         out(&format!("  {name}\n    {:<34}{:>22}{:>30}{:>28}{:>22}\n", "", "fehlt bei 0 s", "ganz nach (s)", "fehlte vorher (s je 10)", "höchstens nach 0,5 s"));
@@ -105,20 +126,37 @@ impl Buch {
 }
 
 /// a picture as in the window: no faster than sixty a second
-fn schritt(st: &mut Studio, auge: Vec3, ziel: Vec3, t: f64, buch: &mut Buch) -> Result<(), String> {
+pub(crate) fn schritt(st: &mut Studio, auge: Vec3, ziel: Vec3, t: f64, buch: &mut Buch) -> Result<(), String> {
     st.sz.bild.ansicht = ansicht(auge, ziel);
     st.sz.bild.fov = 60.0f64.to_radians();
+    // (salve: the clock of the window's parts is on; the probe tells a picture whose core others had)
+    crate::stoppuhr::beginn();
+    crate::stoppuhr::probe();
     let q = crate::im_bild::bild(&st.dev, &mut st.off, &mut st.sz)?;
     let (v, b) = (q.vorb, q.aufz + q.warten);
     if v + b < 16_600 {
         plat::sleep_ms(((16_600 - v - b) / 1000) as u32);
     }
     buch.zeiten.push((t, v));
+    buch.aufnahme.push(q.aufz);
     let mut teile: Vec<(&'static str, u64)> = TEILE.iter().copied().zip(st.sz.land_zeiten().unwrap_or_default()).collect();
     let land: u64 = teile.iter().map(|t| t.1).sum();
     teile.push(("(Warten auf die GPU)", q.r3d_warten));
-    teile.push(("(das übrige Spiel)", v.saturating_sub(land + q.r3d + q.r3d_warten)));
-    teile.extend(q.r3d_teile);
+    let uhr = crate::stoppuhr::nimm();
+    if uhr.is_empty() {
+        teile.push(("(das übrige Spiel)", v.saturating_sub(land + q.r3d + q.r3d_warten)));
+        teile.extend(q.r3d_teile);
+    } else {
+        let innen: u64 = q.r3d_teile.iter().map(|t| t.1).sum();
+        for (name, us) in uhr {
+            match name {
+                "WARTEN Karte" | "abgeben" => {}
+                "m.land" => teile.push(("m.land sonst", (us as u64).saturating_sub(land))),
+                "s.render3d" => teile.push(("render3d sonst", (us as u64).saturating_sub(innen))),
+                _ => teile.push((name, us as u64)),
+            }
+        }
+    }
     buch.teile.push(teile);
     buch.zeilen.push((t, st.sz.land_fehlt()));
     Ok(())
@@ -163,7 +201,7 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
         };
         let n = sqrt(dx * dx + dz * dz).max(1.0);
         let (dx, dz) = (dx / n, dz / n);
-        let mut buch = Buch { zeilen: Vec::new(), zeiten: Vec::new(), teile: Vec::new() };
+        let mut buch = Buch::neu();
         // (d: metres before the wheels touch; the speed falls over the last 5 km)
         let tempo = |d: f64| if d > 5000.0 { schnell } else if d > 0.0 { unten + (schnell - unten) * d / 5000.0 } else { 0.0 };
         let mut d = weit;
@@ -223,7 +261,7 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
         }
         // (from the region's other half)
         let von = if x > 44_000.0 { 8000.0 } else { 80_000.0 };
-        let mut buch = Buch { zeilen: Vec::new(), zeiten: Vec::new(), teile: Vec::new() };
+        let mut buch = Buch::neu();
         st.sz.geduldig = false;
         let a = Vec3::new(von, g.hoehe(von, 9000.0) + 40.0, 9000.0 + 500.0 * n as f64);
         schritt(&mut st, a, a + Vec3::new(100.0, -20.0, 0.0), -1.0, &mut buch)?;

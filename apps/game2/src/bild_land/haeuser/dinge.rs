@@ -13,7 +13,8 @@ use landstrich::typen::Dingart;
 use super::farben::{self, Fach};
 use super::fenster::{self, Tafel};
 use super::form::{einheit, plus, wuerfel, Bauplatz, Muster, V};
-use super::stoffe::{BRUCH, GLATT, LACK, TAFEL};
+use super::stoffe::{BALKEN, BETON, BRUCH, GLATT, LACK, TAFEL};
+use super::stoffe_anlagen::{LACKIERT, ROSTIG, VERZINKT};
 use crate::bild_land::Stoff;
 use crate::bild_weite::Netz;
 
@@ -28,13 +29,13 @@ pub struct Modell {
 
 /// how many variants a kind has
 pub fn zahl(a: Dingart) -> usize {
-    if let Some(n) = super::hofdinge::zahl(a) {
+    if let Some(n) = super::hofdinge::zahl(a).or_else(|| super::baudinge::zahl(a)).or_else(|| super::technik::zahl(a)).or_else(|| super::technik::maschinen::zahl(a)) {
         return n;
     }
     match a {
         Dingart::Auto => 3 * LACKE.len(),
         Dingart::Lieferwagen | Dingart::Container => 6,
-        Dingart::Marktstand | Dingart::Sonnenschirm | Dingart::Gueterwagen | Dingart::Felsblock | Dingart::Grabstein | Dingart::Traktor | Dingart::Boot | Dingart::Muellcontainer | Dingart::Fass => 3,
+        Dingart::Marktstand | Dingart::Sonnenschirm | Dingart::Gueterwagen | Dingart::Felsblock | Dingart::Grabstein | Dingart::Boot | Dingart::Muellcontainer | Dingart::Fass => 3,
         Dingart::Leitungsmast => 4,
         Dingart::Bank | Dingart::Brunnen | Dingart::Denkmal | Dingart::Strohballen | Dingart::Holzstapel | Dingart::Kesselwagen | Dingart::Wachhaus | Dingart::Schild | Dingart::Laterne => 2,
         _ => 1,
@@ -47,22 +48,39 @@ pub fn wahl(a: Dingart, wurf: u16) -> usize {
         // (what the crate says with it: 1 a fountain in a basin, 3 a goal, 0 a mast)
         Dingart::Brunnen => (wurf == 1) as usize,
         Dingart::Leitungsmast => (wurf as usize).min(3),
-        _ => (wurf >> 3) as usize % zahl(a),
+        // (landstrich boote.rs: one that boats are made fast to)
+        Dingart::Poller => if wurf >> 15 == 1 { 2 } else { (wurf >> 3) as usize % 2 },
+        _ => super::technik::zahl(a).map_or_else(|| (wurf >> 3) as usize % zahl(a), |n| (wurf as usize).min(n - 1)),
     }
 }
 
 /// is it large enough to be seen from the air (it comes with the town's middle stage)
 pub fn gross(a: Dingart) -> bool {
     use Dingart as D;
-    super::hofdinge::gross(a) || matches!(a, D::Auto | D::Lieferwagen | D::Container | D::Laterne | D::Denkmal | D::Brunnen | D::Fahnenmast | D::Traktor | D::Anhaenger | D::Bagger | D::Boot | D::Strohballen | D::Holzstapel | D::Rohre | D::Strommast | D::Leitungsmast | D::Oberleitungsmast
+    super::hofdinge::gross(a) || super::baudinge::gross(a) || super::technik::gross(a) || matches!(a, D::Auto | D::Lieferwagen | D::Container | D::Laterne | D::Denkmal | D::Brunnen | D::Fahnenmast | D::Traktor | D::Anhaenger | D::Bagger | D::Boot | D::Strohballen | D::Holzstapel | D::Rohre | D::Strommast | D::Leitungsmast | D::Oberleitungsmast
         | D::Gueterwagen | D::Kesselwagen | D::Flachwagen | D::Lokomotive | D::Marktstand | D::Sonnenschirm | D::Haltestelle | D::Hochsitz | D::Felsblock | D::Wachhaus | D::Muellcontainer | D::Schranke | D::Palettenstapel | D::Litfasssaeule | D::Gabelstapler)
 }
 
 const LACKE: [Fach; 9] = [farben::SILBER, farben::WEISS, farben::SCHWARZ, farben::STAHL, farben::BLAU, farben::ROT, farben::TUER_GRUEN, farben::BEIGE, farben::WEINROT];
 
 /// a small builder about the origin
-pub(super) struct W {
+pub(in crate::bild_land) struct W {
     pub(super) b: Bauplatz,
+    /// near by a colour stands for what it is the colour of: timber has its grain, steel its zinc, paint its chips (`stoff_von`)
+    stoffe: bool,
+}
+
+/// what has this colour is made of (GLATT: rubber, glass, straw, lamps ... a colour alone)
+fn stoff_von(f: Fach) -> Stoff {
+    use farben as c;
+    match f {
+        c::HOLZ | c::HOLZ_DUNKEL | c::HOLZ_GRAU | c::HOLZ_HELL | c::TUER_BRAUN => BALKEN,
+        c::STEIN | c::STEIN_HELL | c::SOCKEL | c::FELS | c::BETON | c::BETON_DUNKEL | c::SCHUTT | c::KAMIN => BETON,
+        c::STAHL | c::STAHL_HELL | c::ZINK | c::SILBER | c::GRAU => VERZINKT,
+        c::ROST => ROSTIG,
+        c::ROT | c::BLAU | c::GRUEN | c::GELB | c::ORANGE | c::WEINROT | c::TARN | c::TUER_GRUEN | c::TUER_BLAU | c::TUER_ROT | c::WEISS | c::STAHL_DUNKEL | c::BRONZE | c::KUPFER => LACKIERT,
+        _ => GLATT,
+    }
 }
 
 pub(super) const U: (f32, f32) = (1.0, 0.0);
@@ -70,7 +88,20 @@ pub(super) const Z: (f32, f32) = (0.0, 1.0);
 
 impl W {
     pub(super) fn neu() -> W {
-        W { b: Bauplatz::neu([0.0; 2]) }
+        W { b: Bauplatz::neu([0.0; 2]), stoffe: false }
+    }
+
+    /// for what one sees near by
+    pub(super) fn nah() -> W {
+        W { stoffe: true, ..W::neu() }
+    }
+
+    /// (in a colour alone, or with its material's pattern in metres)
+    fn womit(&self, s: Stoff, f: Fach) -> (Stoff, Muster) {
+        match if self.stoffe && s == GLATT { stoff_von(f) } else { GLATT } {
+            GLATT => (s, Muster::Farbe(f)),
+            t => (t, Muster::Meter(f)),
+        }
     }
 
     pub(super) fn fertig(self) -> Vec<(Stoff, Netz)> {
@@ -84,28 +115,40 @@ impl W {
 
     /// a box: its middle (x, z), its size, from y0 to y1
     pub(super) fn kiste(&mut self, f: Fach, [x, z]: [f32; 2], [b, l]: [f32; 2], y: [f32; 2]) {
-        self.b.kasten(GLATT, Muster::Farbe(f), [x, 0.0, z], U, Z, [0.5 * b, 0.5 * l], y, true);
+        let (s, m) = self.womit(GLATT, f);
+        self.b.kasten(s, m, [x, 0.0, z], U, Z, [0.5 * b, 0.5 * l], y, true);
     }
 
     pub(super) fn kiste_aus(&mut self, s: Stoff, f: Fach, [x, z]: [f32; 2], [b, l]: [f32; 2], y: [f32; 2]) {
-        self.b.kasten(s, Muster::Farbe(f), [x, 0.0, z], U, Z, [0.5 * b, 0.5 * l], y, true);
+        let (s, m) = self.womit(s, f);
+        self.b.kasten(s, m, [x, 0.0, z], U, Z, [0.5 * b, 0.5 * l], y, true);
     }
 
     pub(super) fn stab(&mut self, f: Fach, a: V, b: V, d: f32) {
-        self.b.stab(GLATT, f, a, b, d);
+        self.b.stab(self.womit(GLATT, f).0, f, a, b, d);
     }
 
     pub(super) fn rohr(&mut self, f: Fach, a: V, b: V, r: f32, n: usize) {
-        self.b.rohr(GLATT, f, a, b, [r, r], n);
+        match self.womit(GLATT, f) {
+            // (thick enough to see what it is of)
+            (s, Muster::Meter(_)) if r > 0.09 && n > 4 => self.rolle(s, f, a, b, r, n),
+            (s, _) => self.b.rohr(s, f, a, b, [r, r], n),
+        }
     }
 
-    pub(super) fn dreh(&mut self, f: Fach, o: V, p: &[[f32; 2]], n: usize) {
-        self.b.dreh(GLATT, f, o, p, n);
+    pub(in crate::bild_land) fn dreh(&mut self, f: Fach, o: V, p: &[[f32; 2]], n: usize) {
+        match self.womit(GLATT, f) {
+            (s, Muster::Meter(_)) if p.iter().any(|q| q[0] > 0.2) => self.walze(s, f, o, p, n),
+            (s, _) => self.b.dreh(s, f, o, p, n),
+        }
     }
 
     /// a face in one colour, seen from n
     pub(super) fn flaeche(&mut self, s: Stoff, f: Fach, p: &[V], n: V) {
-        self.b.wand(s, Muster::Farbe(f), p, einheit(n), &[[0.0; 2]; 8][..p.len()]);
+        match self.womit(s, f) {
+            (s, Muster::Meter(_)) => self.platte(s, f, p, n),
+            (s, m) => self.b.wand(s, m, p, einheit(n), &[[0.0; 2]; 8][..p.len()]),
+        }
     }
 
     /// both sides
@@ -276,11 +319,14 @@ fn untergestell(w: &mut W, l: f32, f: Fach, fern: bool) {
 }
 
 pub fn modell(a: Dingart, v: usize) -> Modell {
-    if let Some(m) = super::hofdinge::modell(a, v) {
+    if let Some(m) = super::hofdinge::modell(a, v).or_else(|| super::baudinge::modell(a, v)).or_else(|| super::technik::modell(a, v)) {
         return m;
     }
     use Dingart as D;
-    let mut w = W::neu();
+    let mut w = W::nah();
+    if let Some(m) = super::technik::maschinen::modell(a, v) {
+        return m;
+    }
     let mut fern = Vec::new();
     let (mut weg, mut wechsel) = (0.007f32, 0.0f32);
     let holz = farben::HOLZ;
@@ -425,59 +471,6 @@ pub fn modell(a: Dingart, v: usize) -> Modell {
             w.dreh(farben::BETON, [0.0; 3], &[[0.45, -0.2], [0.45, 0.12], [0.0, 0.12]], 8);
             weg = 0.012;
         }
-        D::Traktor => {
-            let f = [farben::GRUEN, farben::ROT, farben::BLAU][v];
-            w.kiste(f, [0.0, 0.9], [0.72, 1.7], [0.75, 1.42]);
-            w.kiste(stahl, [0.0, 0.4], [0.5, 2.6], [0.55, 0.80]);
-            w.kiste(farben::GLAS, [0.0, -0.55], [1.25, 1.25], [1.25, 2.35]);
-            w.kiste(f, [0.0, -0.55], [1.45, 1.45], [2.35, 2.48]);
-            for (x, z) in [(-0.64f32, -1.16f32), (0.64, -1.16), (0.64, 0.06), (-0.64, 0.06)] {
-                w.kiste(f, [x, z], [0.08, 0.08], [1.2, 2.36]);
-            }
-            w.rohr(stahl, [0.25, 1.4, 1.2], [0.25, 2.3, 1.2], 0.04, 5);
-            for q in [-1.0f32, 1.0] {
-                w.rad(q * 0.88, 0.82, -0.65, 0.82, 0.42, 16);
-                w.rad(q * 0.78, 0.50, 1.35, 0.50, 0.28, 12);
-                w.kiste(f, [q * 0.86, -0.6], [0.46, 1.3], [1.66, 1.74]);
-            }
-            weg = 0.0036;
-        }
-        D::Anhaenger => {
-            w.kiste(farben::TUER_GRUEN, [0.0, -0.3], [2.3, 4.6], [0.95, 1.05]);
-            for (x, z, b, l) in [(-1.13f32, -0.3f32, 0.05f32, 4.6f32), (1.13, -0.3, 0.05, 4.6), (0.0, -2.58, 2.3, 0.05), (0.0, 1.98, 2.3, 0.05)] {
-                w.kiste(farben::TUER_GRUEN, [x, z], [b, l], [1.05, 1.65]);
-            }
-            for (x, z) in [(-0.95f32, -1.5f32), (0.95, -1.5), (-0.95, 1.0), (0.95, 1.0)] {
-                w.rad(x, 0.45, z, 0.45, 0.24, 12);
-            }
-            w.stab(stahl, [0.0, 0.8, 1.9], [0.0, 0.5, 3.6], 0.1);
-            weg = 0.0036;
-        }
-        D::Bagger => {
-            for q in [-1.0f32, 1.0] {
-                w.kiste(farben::REIFEN, [q * 1.0, 0.0], [0.5, 3.6], [0.0, 0.85]);
-            }
-            w.kiste(farben::GELB, [0.0, -0.3], [2.3, 2.9], [1.0, 2.0]);
-            w.kiste(farben::GLAS, [-0.65, 0.65], [0.9, 1.2], [1.6, 2.9]);
-            w.kiste(farben::GELB, [-0.65, 0.65], [1.0, 1.3], [2.9, 3.0]);
-            w.stab(farben::GELB, [0.3, 1.7, 0.9], [0.3, 4.3, 3.4], 0.4);
-            w.stab(farben::GELB, [0.3, 4.3, 3.4], [0.3, 2.0, 5.4], 0.3);
-            w.kiste(stahl, [0.3, 5.3], [0.9, 0.7], [1.0, 1.9]);
-            weg = 0.0036;
-        }
-        D::Gabelstapler => {
-            w.kiste(farben::ORANGE, [0.0, -0.3], [1.05, 1.7], [0.3, 1.05]);
-            for (x, z) in [(-0.45f32, -0.9f32), (0.45, -0.9), (0.45, 0.35), (-0.45, 0.35)] {
-                w.kiste(stahl, [x, z], [0.06, 0.06], [1.0, 2.1]);
-                w.rad(x * 1.05, 0.28, z * 1.05, 0.28, 0.2, 10);
-            }
-            w.kiste(stahl, [0.0, -0.28], [1.05, 1.4], [2.1, 2.16]);
-            for x in [-0.3f32, 0.3] {
-                w.kiste(stahl, [x, 0.68], [0.09, 0.12], [0.1, 2.6]);
-                w.kiste(farben::STAHL, [x, 1.3], [0.12, 1.2], [0.12, 0.17]);
-            }
-            weg = 0.0036;
-        }
         D::Boot => {
             let (l, b, h) = [(7.0f32, 2.2f32, 0.9f32), (5.0, 1.6, 0.6), (11.0, 3.0, 1.2)][v];
             let f = [farben::WEISS, farben::HOLZ, farben::TUER_BLAU][v];
@@ -571,11 +564,45 @@ pub fn modell(a: Dingart, v: usize) -> Modell {
         }
         D::Muellcontainer => {
             let f = [farben::GRAU, farben::GRUEN, farben::BLAU][v];
-            w.kiste(f, [0.0, 0.0], [1.35, 1.0], [0.18, 1.15]);
-            w.flaeche(GLATT, stahl, &[[-0.7, 1.16, 0.52], [0.7, 1.16, 0.52], [0.7, 1.38, -0.5], [-0.7, 1.38, -0.5]], [0.0, 1.0, 0.2]);
-            for (x, z) in [(-0.55f32, -0.4f32), (0.55, -0.4), (0.55, 0.4), (-0.55, 0.4)] {
-                w.rad(x, 0.1, z, 0.1, 0.05, 6);
+            // ---- a tub that widens upwards, with ribs and a rim; a round lid of two halves, a bar to lift it by; pins for the lorry's arms; castors
+            let ecke = |s: [f32; 2], y: f32| { let q = 0.86 + 0.14 * (y - 0.22) / 0.90; [s[0] * 0.67 * q, y, s[1] * 0.50 * q] };
+            for (n, s0, s1) in [([0.0f32, -0.1, 1.0], [-1.0f32, 1.0], [1.0f32, 1.0]), ([0.0, -0.1, -1.0], [1.0, -1.0], [-1.0, -1.0]), ([1.0, -0.1, 0.0], [1.0, 1.0], [1.0, -1.0]), ([-1.0, -0.1, 0.0], [-1.0, -1.0], [-1.0, 1.0])] {
+                w.flaeche(GLATT, f, &[ecke(s0, 0.22), ecke(s1, 0.22), ecke(s1, 1.12), ecke(s0, 1.12)], n);
+                for t in [0.2f32, 0.4, 0.6, 0.8] {
+                    let m = |y: f32| { let (a, b) = (ecke(s0, y), ecke(s1, y)); [a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t] };
+                    w.stab(f, m(0.26), m(1.04), 0.05);
+                }
             }
+            w.kiste(f, [0.0, 0.0], [1.42, 1.08], [1.08, 1.15]);
+            w.flaeche(GLATT, stahl, &[ecke([-1.0, -1.0], 0.22), ecke([1.0, -1.0], 0.22), ecke([1.0, 1.0], 0.22), ecke([-1.0, 1.0], 0.22)], [0.0, -1.0, 0.0]);
+            let deckel = |i: usize| { let t = i as f32 / 6.0; [1.15 + 0.24 * sin(core::f32::consts::PI * (0.12 + 0.80 * t)), 0.54 - 1.08 * t] };
+            for i in 0..6 {
+                let ([y0, z0], [y1, z1]) = (deckel(i), deckel(i + 1));
+                for (x0, x1) in [(-0.71f32, -0.01f32), (0.01, 0.71)] {
+                    w.flaeche(GLATT, farben::STAHL_DUNKEL, &[[x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1]], [0.0, 0.54, y1 - y0]);
+                }
+                for (x, n) in [(-0.71f32, -1.0f32), (0.71, 1.0)] {
+                    w.flaeche(GLATT, farben::STAHL_DUNKEL, &[[x, 1.14, z0], [x, 1.14, z1], [x, y1, z1], [x, y0, z0]], [n, 0.0, 0.0]);
+                }
+            }
+            w.rohr(stahl, [-0.5, 1.20, 0.60], [0.5, 1.20, 0.60], 0.018, 6);
+            for x in [-0.5f32, 0.5] {
+                w.stab(stahl, [x, 1.20, 0.60], [x, 1.22, 0.50], 0.03);
+            }
+            for q in [-1.0f32, 1.0] {
+                w.rohr(farben::STAHL_HELL, [q * 0.64, 0.98, 0.0], [q * 0.80, 0.98, 0.0], 0.028, 8);
+            }
+            for (x, z) in [(-0.50f32, -0.36f32), (0.50, -0.36), (0.50, 0.36), (-0.50, 0.36)] {
+                w.rad(x, 0.09, z, 0.09, 0.045, 10);
+                w.kiste(farben::STAHL_HELL, [x, z], [0.09, 0.05], [0.09, 0.23]);
+            }
+            // (from afar: tub and lid)
+            let mut q = W::neu();
+            q.kiste(f, [0.0, 0.0], [1.32, 0.98], [0.10, 1.14]);
+            q.flaeche(GLATT, stahl, &[[-0.7, 1.15, 0.54], [0.7, 1.15, 0.54], [0.7, 1.38, 0.0], [-0.7, 1.38, 0.0]], [0.0, 1.0, 0.4]);
+            q.flaeche(GLATT, stahl, &[[-0.7, 1.38, 0.0], [0.7, 1.38, 0.0], [0.7, 1.20, -0.54], [-0.7, 1.20, -0.54]], [0.0, 1.0, -0.3]);
+            fern = q.fertig();
+            wechsel = 0.030;
             weg = 0.005;
         }
         D::Strommast => {
@@ -785,7 +812,7 @@ pub fn modell(a: Dingart, v: usize) -> Modell {
         }
         D::Hochsitz => {
             for (x, z) in [(-0.8f32, -0.7f32), (0.8, -0.7), (0.8, 0.7), (-0.8, 0.7)] {
-                w.stab(holz, [x * 1.35, -0.2, z * 1.35], [x, 4.2, z], 0.14);
+                w.stab(holz, [x * 1.35, -0.2, z * 1.35], [x, 4.80 + 0.2 * z, z], 0.14);
             }
             w.kiste(holz, [0.0, 0.0], [1.7, 1.5], [3.1, 3.2]);
             w.kiste(farben::HOLZ_GRAU, [0.0, 0.0], [1.7, 1.5], [3.2, 4.1]);

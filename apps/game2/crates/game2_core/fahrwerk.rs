@@ -100,9 +100,22 @@ pub(crate) fn schwerpunkt(b: &Bauart) -> f64 {
 /// the hull's box, its underside rising before the front axle and behind the rear one: it comes over a bank or a crater's rim as the real one
 /// does instead of running its lower edge into it
 pub(crate) fn wanne(b: &Bauart) -> Option<Shape> {
+    Shape::hull_from_points(&kanten(b, true)).ok()
+}
+
+/// how far its underside lies under the middle of its box, so far before that (kanten)
+pub(crate) fn unten(b: &Bauart, z: f64) -> f64 {
+    let h = b.halb;
+    let (vorn, hinten) = ((b.achsen[0] - b.mitte.z).min(h.z), (b.achsen[b.n() - 1] - b.mitte.z).max(-h.z));
+    let frei = if z > vorn { z - vorn } else { (hinten - z).max(0.0) };
+    h.y - (BUG * frei).min(0.8 * h.y)
+}
+
+/// ... its corners (`oben`: those of its upper side too)
+pub(crate) fn kanten(b: &Bauart, oben: bool) -> alloc::vec::Vec<Vec3> {
     let h = b.halb;
     let (vorn, hinten) = (b.achsen[0] - b.mitte.z, b.achsen[b.n() - 1] - b.mitte.z);
-    let mut p = alloc::vec::Vec::with_capacity(12);
+    let mut p = alloc::vec::Vec::with_capacity(32);
     for x in [h.x, -h.x] {
         for (achse, ende) in [(vorn.min(h.z), h.z), (hinten.max(-h.z), -h.z)] {
             let mut hebt = (BUG * (ende - achse).abs()).min(0.8 * h.y);
@@ -110,10 +123,13 @@ pub(crate) fn wanne(b: &Bauart) -> Option<Shape> {
                 // (behind a hook the edge stays below it: the eye of what it backs up to meets the tail and does not slide in under it)
                 hebt = hebt.min((q.y - UNTER_HAKEN - (b.mitte.y - h.y)).max(0.0));
             }
-            p.extend([Vec3::new(x, h.y, ende), Vec3::new(x, hebt - h.y, ende), Vec3::new(x, -h.y, achse)]);
+            if oben {
+                p.push(Vec3::new(x, h.y, ende));
+            }
+            p.extend([Vec3::new(x, hebt - h.y, ende), Vec3::new(x, -h.y, achse)]);
         }
     }
-    Shape::hull_from_points(&p).ok()
+    p
 }
 
 /// Before the wheels feel for the ground: the bodies round all of them, looked up together.  Each wheel does it with two to six short rays,
@@ -130,6 +146,9 @@ pub(crate) fn spueren(nahe: &mut Nearby, sim: &Simulation, l: &Iso, b: &Bauart, 
     }
     nahe.look(sim.world(), &kasten, SPIELRAUM, filter);
 }
+
+/// how far over its hub a civil car's wheel feels for the ground
+const UEBER_NABE: f64 = 0.12;
 
 /// what stands still is looked up for so much more on every side (m): a fast one looks again every few ticks
 const SPIELRAUM: f64 = 1.0;
@@ -164,9 +183,11 @@ struct Rad {
 
 impl Panzer {
     /// how far the wheels go at most at this speed (radians)
-    fn einschlag(&self, v: f64) -> f64 {
+    pub fn einschlag(&self, v: f64) -> f64 {
         let b = &self.bau;
-        let zug = misch(ZUG, schwer(b)) * (1.0 - ZAHM * anteil(SCHNELL[0], SCHNELL[1], v.abs())) * (1.0 + 0.5 * self.handbremse);
+        // (a civil car as its kind is driven, and no harder than the ground holds: gefahren.rs)
+        let zug = b.zivil.as_ref().map_or(misch(ZUG, schwer(b)), |z| z.fahrart.zug.min(0.80 * HAELT * 9.81 * self.griff_boden));
+        let zug = zug * (1.0 - ZAHM * anteil(SCHNELL[0], SCHNELL[1], v.abs())) * (1.0 + 0.5 * self.handbremse);
         // (the front tyres run askew a little more than the rear ones: that much farther)
         let [vorn, hinten] = [0, 1].map(|k| schraeglauf(zug / (HAELT * 9.81 * VORN_HINTEN[k]), PEAK[k]));
         // (rear wheels that steer against the front ones turn it as well)
@@ -218,8 +239,11 @@ impl Panzer {
         // ---- where the ground is under each
         let mut raeder = [[None::<Rad>; ACHSEN]; 2];
         let mut platten = [[None::<(physics::BodyId, f64)>; ACHSEN]; 2];
-        let lang = 0.45 + ry + b.aus + 0.02;
-        spueren(&mut self.nahe, sim, l, &b, [ry + 0.45 - lang, ry + 0.45], [dx, dz], &filter);
+        // (a civil car's wheel does not get onto what is higher than its hub: a crate, a dustbin.  What the others drive over is meant)
+        let zivil = self.zivil.is_some();
+        let ab = if zivil { UEBER_NABE } else { 0.45 };
+        let lang = ab + ry + b.aus + 0.02;
+        spueren(&mut self.nahe, sim, l, &b, [ry + ab - lang, ry + ab], [dx, dz], &filter);
         let halb = 0.5 * (b.achsen[0] + b.achsen[n - 1]);
         // (tieflader.rs: what it stands on where that drives itself; what lies on its saddle)
         let unterlage = self.unterlage;
@@ -233,15 +257,20 @@ impl Panzer {
                 let (x, z) = (if s == 0 { b.spur_je[i] } else { -b.spur_je[i] }, b.achsen[i]);
                 // (a flat tyre stands a fifth of its height lower)
                 let platt = if self.schaden.reifen & 1 << (2 * i + s) != 0 { 0.20 * rr } else { 0.0 };
+                // (cobbles, furrows, tufts under a civil car: gefahren.rs)
+                let platt = platt - self.zivil.as_ref().map_or(0.0, |f| { let p = l.transform_point(Vec3::new(x, 0.0, z)); f.rau(p.x, p.z) });
                 if oben {
                     (r.hub, r.traegt) = (hin(r.hub, b.ein, 0.15 * DT), false);
                     continue;
                 }
                 let (mut hoch, mut normal, mut wer) = (f64::NEG_INFINITY, up, self.koerper);
                 for &(dz, dx) in stellen {
-                    let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
-                    if let Some((id, h)) = crate::welt::nah_unter_dem_rad(&self.nahe, sim.world(), von, -up, lang, &filter, b.ueber_bruestung()) {
-                        let y = 0.45 - h.t + sqrt(rr * rr - dz * dz) - platt;
+                    let von = l.transform_point(Vec3::new(x + dx, ry + ab, z + dz));
+                    let trifft = crate::welt::nah_unter_dem_rad(&self.nahe, sim.world(), von, -up, lang, &filter, b.ueber_bruestung());
+                    // (in something that high: what is under that)
+                    let trifft = trifft.and_then(|(id, h)| if zivil && h.t <= 0.0 { crate::welt::unter_dem_rad(sim.world(), von, -up, lang, &filter.excluding(id), false) } else { Some((id, h)) });
+                    if let Some((id, h)) = trifft {
+                        let y = ab - h.t + sqrt(rr * rr - dz * dz) - platt;
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal, wer) = (y, h.normal, id);
                         }
@@ -269,7 +298,7 @@ impl Panzer {
             }
         }
         // ---- its tail against the way it points
-        let hinten = l.transform_point(Vec3::new(0.0, 0.0, b.achsen[0] - b.radstand()));
+        let hinten = l.transform_point(Vec3::new(0.0, 0.0, b.drehachse()));
         let v = sim.velocity_at(self.koerper, hinten).unwrap_or(Vec3::ZERO) - self.unter;
         let am_boden = raeder.iter().flatten().flatten().count();
         self.schraeg = if am_boden < 3 || v.dot(ahead) < 2.5 { 0.0 } else { atan2(v.dot(l.rot.rotate(Vec3::X)), v.dot(ahead)) };

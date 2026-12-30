@@ -1,0 +1,337 @@
+// (Landstrich) Was Baumaschinen und Schlepper gemeinsam haben, auf der Werkbank (ziv_teil.jfs):
+//
+//   versetzt(K, lage, f)      f() baut in einem eigenen Koordinatensystem: lage(mesh) legt es an seinen Ort (auch ineinander)
+//   laufwerk(K, o)            ein Raupenlaufwerk beiderseits: x Mitte der Kette, b halbe Breite, z0 (Turas hinten), z1 (Leitrad), r Halbmesser der Bahn, rollen, stuetz
+//   kabine(K, o)              eine Kabine um x = 0: b halbe Breite, z0 .. z1, y0 .. y1, front: so weit weicht die Scheibe oben zurück; innen Sitz, Hebel, Bildschirm;
+//                             lack, dach, sitz: [y, z], hebel: true (zwei Steuerhebel) oder lenkrad: [y, z, Neigung], tuer: "l" "lr", licht: true
+//   haube(K, o)               ein Kasten mit gerundeten Kanten oben: x0, x1, y0, y1, z0, z1, r, fugen: [z, ..], gitter: [z0, y0, z1, y1, n]
+//   arm(K, stoff, umriss, breit, x, o)    ein Kastenträger aus seiner Seitenansicht [[z, y], ..]; augen: [[z, y, r], ..] Lager mit Bolzen
+//   loeffel(K, x, b, z, y, g, o)          ein Tieflöffel, am Bolzen (z, y) hängend, g: Größe, Zähne nach hinten; schaufel(K, b, z, y, h, t, o) eine Ladeschaufel nach vorn
+//   tritt(K, x, y, z, b, o)   ein Trittgitter      haltegriff(K, a, b, o)
+let T = import("ziv_teil.jfs")
+
+fn versetzt(K, neu, f) {
+  let alt = K.lage
+  K["lage"] = fn(m) { let q = neu(m); return alt != nil ? alt(q) : q }
+  f()
+  K["lage"] = alt
+}
+
+fn _oval(z0, z1, y, r, n) {
+  let u = []
+  for k in 0..n + 1 { let w = -90.0 + 180.0 * k / n; u.push([z1 + r * math.cos_deg(w), y + r * math.sin_deg(w)]) }
+  for k in 0..n + 1 { let w = 90.0 + 180.0 * k / n; u.push([z0 + r * math.cos_deg(w), y + r * math.sin_deg(w)]) }
+  return u
+}
+
+fn laufwerk(K, o) {
+  let r = o.r
+  let d = 0.020
+  let steg = o.get("steg", 0.032)
+  let y = r + d + steg
+  let x0 = o.x - o.b
+  let x1 = o.x + o.b
+  let l = o.z1 - o.z0
+  let um = math.pi * r
+  let lang = 2.0 * l + 2.0 * um
+  let t = o.get("teilung", 0.171) * (K.nr == 0 ? 1.0 : 2.0)
+  let st = o.get("stoff", "ziv_rohstahl")
+  if K.nr < 2 {
+    let n = int(lang / t + 0.5)
+    let c = lang / n
+    let platte = K.nr == 0 ? geom.merge(geom.box(2.0 * o.b, d, c * 0.95), geom.box(2.0 * o.b, steg, 0.016).move(0, d, -0.36 * c), geom.box(2.0 * o.b, 0.55 * steg, 0.014).move(0, d, 0.02 * c), geom.box(2.0 * o.b, 0.55 * steg, 0.014).move(0, d, 0.34 * c),
+      geom.box(0.045, 0.062, c * 0.90).move(0.075, -0.062, 0), geom.box(0.045, 0.062, c * 0.90).move(-0.075, -0.062, 0)) : geom.merge(geom.box(2.0 * o.b, d + 0.3 * steg, c * 0.90), geom.box(0.20, 0.06, c).move(0, -0.06, 0))
+    let g = []
+    for i in 0..n {
+      let s = (i + 0.5) * c
+      let p = [0.0, 0.0, 0.0, 0.0]
+      if s < l { p = [o.z0 + s, y - r, 0.0, -1.0] } else if s < l + um { let w = (s - l) / r; p = [o.z1 + r * math.sin(w), y - r * math.cos(w), math.sin(w), -math.cos(w)] } else if s < 2.0 * l + um {
+        let a = (s - l - um) / l
+        p = [o.z1 - a * l, y + r - o.get("haengt", 0.018) * (0.5 - 0.5 * math.cos(a * 4.0 * math.pi)), 0.0, 1.0]
+      } else { let w = (s - 2.0 * l - um) / r; p = [o.z0 - r * math.sin(w), y + r * math.cos(w), -math.sin(w), math.cos(w)] }
+      g.push(platte.rotate_x(math.atan2(p[2], p[3]) * 180.0 / math.pi).move(o.x, p[1], p[0]))
+    }
+    T.zu(K, st, geom.merge(g), {s: true})
+  } else {
+    T.platte(K, st, _oval(o.z0, o.z1, y, r + d + 0.5 * steg, [6, 6, 5, 3, 2][K.nr]), x0, x1, {s: true, wichtig: 3.0})
+  }
+  // ---- der Rahmen mit Rollen, hinten der Turas mit Zähnen, vorn das Leitrad
+  let ra = r - 0.055
+  let f = o.get("lack", "ziv_dunkel")
+  T.platte(K, f, [[o.z0 + 0.9 * r, y + 0.42 * r], [o.z0 + 0.9 * r, y - 0.34 * r], [o.z1 - 0.95 * r, y - 0.34 * r], [o.z1 - 0.60 * r, y - 0.10 * r], [o.z1 - 0.60 * r, y + 0.12 * r], [o.z1 - 1.3 * r, y + 0.50 * r]], o.x - 0.55 * o.b, o.x + 0.62 * o.b, {s: true, f: 0.012, bis: 2})
+  if K.nr < 2 {
+    let zz = o.get("zaehne", 13)
+    let zahn = []
+    for i in 0..zz { for q in [[-0.42, 0.86], [-0.17, 1.02], [0.17, 1.02], [0.42, 0.86]] { let w = 2.0 * math.pi * (i + q[0]) / zz; zahn.push([o.z0 + ra * q[1] * math.cos(w), y + ra * q[1] * math.sin(w)]) } }
+    if K.nr == 0 { T.platte(K, "ziv_rohstahl", zahn, o.x - 0.026, o.x + 0.026, {s: true, glatt: 20}) }
+    T.drehung(K, f, [[0.0, -0.6 * o.b], [0.66 * ra, -0.6 * o.b], [0.66 * ra, 0.10], [0.52 * ra, 0.72 * o.b], [0.40 * ra, 0.80 * o.b], [0.0, 0.80 * o.b]], "x", [o.x, y, o.z0], {s: true})
+    T.schrauben(K, [[o.x + 0.80 * o.b, y + 0.30 * ra * math.cos_deg(45.0 * i), o.z0 + 0.30 * ra * math.sin_deg(45.0 * i)] for i in 0..8], 0.014, [1, 0, 0], {s: true})
+    T.drehung(K, "ziv_rohstahl", [[0.0, -0.10], [ra, -0.10], [ra, -0.045], [ra + 0.030, -0.035], [ra + 0.030, 0.035], [ra, 0.045], [ra, 0.10], [0.72 * ra, 0.10], [0.62 * ra, 0.045], [0.32 * ra, 0.045], [0.28 * ra, 0.12], [0.0, 0.12]], "x", [o.x, y, o.z1], {s: true})
+    let rollen = o.get("rollen", 7)
+    for i in 0..rollen { T.drehung(K, "ziv_rohstahl", [[0.0, -0.13], [0.085, -0.13], [0.085, -0.045], [0.060, -0.040], [0.060, 0.040], [0.085, 0.045], [0.085, 0.13], [0.040, 0.13], [0.040, 0.16], [0.0, 0.16]], "x", [o.x, y - r + 0.062 + 0.085, o.z0 + 1.10 * r + (l - 2.15 * r) * (i + 0.2) / (rollen - 0.6)], {s: true, bis: 0}) }
+    for i in 0..o.get("stuetz", 2) { T.drehung(K, "ziv_rohstahl", [[0.0, -0.11], [0.060, -0.11], [0.060, 0.11], [0.035, 0.11], [0.035, 0.14], [0.0, 0.14]], "x", [o.x, y + r - 0.062 - 0.060 - 0.010, o.z0 + l * (i + 1.0) / (o.get("stuetz", 2) + 1.0)], {s: true, bis: 0}) }
+    // (Kettenspanner, Abdeckung)
+    T.kiste(K, f, o.x + 0.40 * o.b, y - 0.04, o.z1 - 2.1 * r, o.x + 0.70 * o.b, y + 0.10, o.z1 - 1.5 * r, {s: true, f: 0.01, bis: 0})
+  }
+}
+
+fn haltegriff(K, a, b, o = {}) {
+  // (steht vom Blech ab: nach außen o.aus)
+  let q = vec(o.get("aus", [0.05, 0.0, 0.0]))
+  T.rohr(K, o.get("stoff", "ziv_schwarz"), [vec(a), vec(a) + q, vec(b) + q, vec(b)], o.get("r", 0.012), {rund: 0.03, bis: 1, s: o.get("s", false), g: o.get("g", K.gruppe)})
+}
+
+fn tritt(K, x, y, z, b, o = {}) {
+  let t = o.get("tief", 0.10)
+  T.kiste(K, "ziv_schwarz", x - t, y, z - b / 2.0, x, y + 0.022, z + b / 2.0, {s: o.get("s", false), bis: 1})
+  if K.nr == 0 { T.zu(K, "ziv_stahl", geom.merge([geom.box(t * 0.92, 0.004, 0.010).move(x - t / 2.0, y + 0.022, z - b / 2.0 + b * (i + 0.5) / 8.0) for i in 0..8]), {s: o.get("s", false)}) }
+}
+
+fn haube(K, o) {
+  let r = o.get("r", 0.09)
+  let q = K.nr == 0 ? [[0.0, 1.0], [0.076, 0.617], [0.293, 0.293], [0.617, 0.076], [1.0, 0.0]] : [[0.0, 1.0], [1.0, 0.0]]
+  let e = K.nr == 0 ? 0.030 : 0.0
+  // (Ringe von unten nach oben, oben ziehen sie sich ein: hinten und vorn halb so weit)
+  let ring = fn(a, y) {
+    let x0 = o.x0 + a
+    let x1 = o.x1 - a
+    let z0 = o.z0 + a * o.get("hinten", 0.6)
+    let z1 = o.z1 - a * o.get("vorn", 0.6)
+    return e > 0 ? [[x0 + e, y, z0], [x1 - e, y, z0], [x1, y, z0 + e], [x1, y, z1 - e], [x1 - e, y, z1], [x0 + e, y, z1], [x0, y, z1 - e], [x0, y, z0 + e]] : [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]
+  }
+  T.koerper(K, o.get("stoff", "ziv_lack"), [ring(0.0, o.y0)] + [ring(r * p[0], o.y1 - r * p[1]) for p in q], {glatt: 42, wichtig: 1.4})
+  if K.nr > 0 { return nil }
+  let sx = [o.x1, o.x0]
+  for z in o.get("fugen", []) { for i in 0..2 { let v = i == 0 ? 1.0 : -1.0; T.kiste(K, "ziv_fuge", sx[i] - 0.004, o.y0 + 0.03, z - 0.004, sx[i] + 0.0015, o.y1 - r * 0.9, z + 0.004); T.kiste(K, "ziv_fuge", o.x0 + r, o.y1 - 0.004, z - 0.004, o.x1 - r, o.y1 + 0.0015, z + 0.004) } }
+  for g in o.get("gitter", []) {
+    let x = g.get("rechts", false) ? o.x0 : o.x1
+    let v = g.get("rechts", false) ? -1.0 : 1.0
+    let h = (g.y[1] - g.y[0]) / g.n
+    T.kiste(K, "ziv_fuge", x - 0.004, g.y[0], g.z[0], x + 0.004, g.y[1], g.z[1])
+    T.zu(K, "ziv_schwarz", geom.merge([geom.box(0.018, h * 0.55, g.z[1] - g.z[0]).rotate_z(-24.0 * v).move(x + 0.006 * v, g.y[0] + h * (i + 0.2), (g.z[0] + g.z[1]) / 2.0) for i in 0..g.n]))
+  }
+  for g in o.get("griffe", []) { let v = g[0] > 0 ? 1.0 : -1.0; T.kiste(K, "ziv_schwarz", (g[0] > 0 ? o.x1 : o.x0) - 0.004, g[1] - 0.03, g[2] - 0.055, (g[0] > 0 ? o.x1 : o.x0) + 0.014 * v, g[1] + 0.03, g[2] + 0.055, {f: 0.006}) }
+}
+
+fn arm(K, stoff, u, b, x, o = {}) {
+  T.platte(K, stoff, u, x - b / 2.0, x + b / 2.0, {f: 0.008, glatt: 25, wichtig: 2.0})
+  for a in o.get("augen", []) {
+    T.drehung(K, stoff, [[0.0, -b / 2.0 - 0.030], [a[2], -b / 2.0 - 0.030], [a[2], b / 2.0 + 0.030], [0.0, b / 2.0 + 0.030]], "x", [x, a[1], a[0]], {bis: 1, glatt: 30})
+    T.drehung(K, "ziv_rohstahl", [[0.0, -b / 2.0 - 0.055], [0.52 * a[2], -b / 2.0 - 0.055], [0.52 * a[2], b / 2.0 + 0.055], [0.0, b / 2.0 + 0.055]], "x", [x, a[1], a[0]], {bis: 0})
+  }
+  // (Schweißnähte: die Gurte stehen über die Stege)
+  if K.nr == 0 && o.get("gurt", true) {
+    let n = len(u)
+    for i in 0..n {
+      let p = u[i]
+      let q = u[(i + 1) % n]
+      let l = math.hypot(q[0] - p[0], q[1] - p[1])
+      if l > 0.7 { for s in [-1.0, 1.0] { T.balken(K, stoff, [x + s * (b / 2.0 + 0.004), p[1], p[0]], [x + s * (b / 2.0 + 0.004), q[1], q[0]], 0.012, 0.020, {}) } }
+    }
+  }
+}
+
+fn _weich(p, r, n) { return [[q.x, q.y] for q in T.bogen([[a[0], a[1], 0.0] for a in p], r, n)] }
+
+fn loeffel(K, x, b, z, y, g, o = {}) {
+  let n = K.nr == 0 ? 4 : 1
+  let aus = [[-0.20, 0.10], [0.36, 0.10], [0.53, -0.16], [0.56, -0.50], [0.40, -0.84], [0.06, -1.02], [-0.30, -1.05], [-0.60, -0.97]]
+  let ein = [[-0.60, -0.945], [-0.30, -1.015], [0.05, -0.985], [0.37, -0.815], [0.525, -0.49], [0.495, -0.17], [0.34, 0.065], [-0.20, 0.065]]
+  let auf = fn(l) { return [[z + g * p[0], y + g * p[1]] for p in l] }
+  let a = K.nr < 2 ? _weich(auf(aus), 0.16 * g, n) : auf(aus)
+  let e = K.nr < 2 ? _weich(auf(ein), 0.16 * g, n) : auf(ein)
+  let st = o.get("stoff", "ziv_rohstahl")
+  T.platte(K, st, a + e, x - b / 2.0, x + b / 2.0, {glatt: 45, wichtig: 1.6})
+  for s in [-1.0, 1.0] { T.platte(K, st, a + [[z - 0.34 * g, y - 0.45 * g]], x + s * b / 2.0, x + s * (b / 2.0 - 0.022), {glatt: 45, bis: 2, wichtig: 1.6}) }
+  if K.nr > 1 { T.platte(K, st, a, x - b / 2.0, x + b / 2.0, {wichtig: 1.6}); return nil }
+  // Schneide, Zähne, Verschleißbleche, Laschen
+  for s in [-1.0, 1.0] { T.platte(K, st, auf([[-0.18, 0.24], [0.42, 0.24], [0.52, 0.02], [0.34, 0.02], [0.30, 0.07], [-0.16, 0.07]]), x + s * 0.105, x + s * 0.145, {bis: 1, f: 0.004}) }
+  let w = 12.0
+  let zahl = o.get("zaehne", 5)
+  for i in 0..zahl {
+    let m = x - b / 2.0 + 0.06 + (b - 0.12) * i / (zahl - 1.0)
+    let q = fn(a, h, dy, bb) { return [[m - bb, y - 0.955 * g + dy - h, z - a], [m + bb, y - 0.955 * g + dy - h, z - a], [m + bb, y - 0.955 * g + dy + h, z - a], [m - bb, y - 0.955 * g + dy + h, z - a]] }
+    T.koerper(K, "ziv_stahl", [q(0.54 * g, 0.034, 0.0, 0.036), q(0.66 * g, 0.032, 0.020, 0.034), q(0.82 * g, 0.006, 0.060, 0.024)], {bis: 1, glatt: 20})
+  }
+  for s in [-0.33, 0.0, 0.33] { T.platte(K, st, _weich(auf([[0.40, -0.10], [0.545, -0.18], [0.575, -0.50], [0.41, -0.855], [0.06, -1.04], [0.06, -1.02], [0.395, -0.84], [0.555, -0.50], [0.52, -0.18]]), 0.05, 1), x + s * b - 0.03, x + s * b + 0.03, {bis: 0}) }
+}
+
+/// eine Ladeschaufel: b breit, die Schneide vorn unten bei (z + t, y), hinten h hoch
+fn schaufel(K, b, z, y, h, t, o = {}) {
+  let st = o.get("stoff", "ziv_rohstahl")
+  let n = K.nr == 0 ? 4 : 1
+  let aus = [[z + t, y], [z + 0.10, y], [z - 0.12, y + 0.16 * h], [z - 0.13, y + 0.55 * h], [z + 0.10, y + h], [z + 0.34 * t, y + 1.06 * h]]
+  let ein = [[z + 0.34 * t, y + 1.02 * h], [z + 0.12, y + 0.96 * h], [z - 0.09, y + 0.54 * h], [z - 0.085, y + 0.18 * h], [z + 0.11, y + 0.035], [z + t, y + 0.028]]
+  let a = K.nr < 2 ? _weich(aus, 0.20, n) : aus
+  let e = K.nr < 2 ? _weich(ein, 0.18, n) : ein
+  T.platte(K, st, a + e, -b / 2.0, b / 2.0, {glatt: 45, wichtig: 2.0})
+  T.platte(K, st, a + [[z + 0.42 * t, y + 0.62 * h], [z + 0.80 * t, y + 0.16 * h]], b / 2.0 - 0.025, b / 2.0, {s: true, glatt: 45, wichtig: 1.6, bis: 2})
+  if K.nr > 1 { return nil }
+  T.kiste(K, "ziv_stahl", -b / 2.0 - 0.02, y - 0.012, z + t - 0.10, b / 2.0 + 0.02, y + 0.016, z + t + 0.10, {f: 0.005, bis: 1})
+  if o.get("zaehne", 0) > 0 {
+    for i in 0..o.zaehne { let x = -b / 2.0 + 0.08 + (b - 0.16) * i / (o.zaehne - 1.0); T.balken(K, "ziv_stahl", [x, y + 0.012, z + t - 0.04], [x, y + 0.006, z + t + 0.20], 0.075, 0.040, {bis: 1}) }
+  }
+  for s in [0.18, 0.40] { T.platte(K, st, [[z - 0.05, y + 0.10 * h], [z - 0.30, y + 0.22 * h], [z - 0.30, y + 0.38 * h], [z - 0.05, y + 0.52 * h]], s * b, s * b + 0.03, {s: true, bis: 1}) }
+}
+
+fn kabine(K, o) {
+  let b = o.b
+  let z0 = o.z0
+  let z1 = o.z1
+  let y0 = o.y0
+  let y1 = o.y1
+  let h = y1 - y0
+  let fr = o.get("front", 0.16)
+  let lack = o.get("lack", "ziv_lack_schwarz")
+  let mi = o.get("holm", z0 + 0.40 * (z1 - z0))
+  let ys = y0 + o.get("bruestung", 0.44) * h
+  let un = o.get("unten", 0.16)
+  let nah = K.nr < 2
+  let zwei = o.get("tuer", "l") == "lr"
+  let tg = o.get("tuer_g", "tuer vl")
+  T.aufbau(K, {stoff: lack, unten: [[b, z0]] + (nah ? [[b, mi]] : []) + [[b, z1 - 0.07], [b - 0.07, z1]], oben: [[b - 0.04, z0 + 0.03]] + (nah ? [[b - 0.04, mi]] : []) + [[b - 0.04, z1 - 0.07 - fr], [b - 0.10, z1 - fr]], y0: y0,
+    tuer: {i: 1, g: tg, scheibe: tg.ends_with("hl") ? "scheibe lh" : "scheibe lv", zwei: zwei}, y1: y1, dick: 0.040, f: 0.005,
+    seite: [{z: [z0 + 0.09, mi - 0.05], y: [ys, y1 - 0.10], r: 0.05}, {z: [mi + 0.05, z1 - 0.15 - math.max(0.0, fr) * 0.6], y: [ys - (o.get("tief", true) ? 0.22 * h : 0.0), y1 - 0.10], r: 0.05}] + (o.get("tief", true) ? [{z: [mi + 0.10, z1 - 0.20 - math.max(0.0, fr) * 0.3], y: [y0 + 0.12, ys - 0.27 * h], r: 0.04}] : []),
+    vorn: [{x: [-b + 0.12, b - 0.12], y: [y0 + un * h, y1 - 0.09], r: 0.05}],
+    hinten: [{x: [-b + 0.13, b - 0.13], y: [ys, y1 - 0.11], r: 0.05}],
+    dach: {stoff: o.get("dach", "ziv_lack"), ueber: 0.055, dick: 0.075, wolb: 0.030}})
+  // ---- innen
+  T.kiste(K, "ziv_teppich", -b + 0.05, y0 + 0.02, z0 + 0.05, b - 0.05, y0 + 0.05, z1 - 0.05, {bis: 2})
+  let si = o.get("sitz", [y0 + 0.56, z0 + 0.44 * (z1 - z0)])
+  T.kiste(K, "ziv_schwarz", -0.20, y0 + 0.05, si[1] - 0.20, 0.20, si[0] - 0.20, si[1] + 0.22, {f: 0.02, bis: 1, g: "innen"})
+  T.sitz(K, 0.0, si[0], si[1], 0.50, 0.62, 10.0, y0 + 0.06, {})
+  if o.get("hebel", false) {
+    for s in [1.0, -1.0] {
+      T.kiste(K, "ziv_schwarz", s * 0.36 - 0.075, si[0] - 0.12, si[1] - 0.18, s * 0.36 + 0.075, si[0] + 0.10, si[1] + 0.36, {f: 0.02, bis: 1, g: "innen"})
+      T.stab(K, "ziv_schwarz", [s * 0.36, si[0] + 0.09, si[1] + 0.30], [s * 0.35, si[0] + 0.24, si[1] + 0.31], 0.012, {bis: 0, g: "innen"})
+      T.drehung(K, "ziv_schwarz", [[0.0, 0.0], [0.020, 0.0], [0.024, 0.06], [0.022, 0.12], [0.0, 0.135]], "y", [s * 0.35, si[0] + 0.22, si[1] + 0.31], {bis: 0, g: "innen"})
+      T.balken(K, "ziv_stahl", [s * 0.09, y0 + 0.05, z1 - 0.30], [s * 0.09, y0 + 0.42, z1 - 0.34], 0.020, 0.020, {bis: 0, g: "innen"})
+      T.kiste(K, "ziv_gummi", s * 0.09 - 0.05, y0 + 0.09, z1 - 0.36, s * 0.09 + 0.05, y0 + 0.115, z1 - 0.16, {bis: 0, g: "innen", rx: 18.0})
+    }
+  }
+  let l = o.get("lenkrad", nil)
+  if l != nil {
+    T.balken(K, "ziv_schwarz", [0, y0 + 0.05, l[1] + 0.24], [0, l[0] - 0.03, l[1] + 0.03], 0.11, 0.09, {f: 0.02, bis: 1, g: "innen"})
+    T.kiste(K, "ziv_schwarz", -0.21, l[0] - 0.12, l[1] + 0.10, 0.21, l[0] + 0.02, l[1] + 0.26, {f: 0.03, bis: 1, g: "innen", rx: -30.0})
+    T.lenkrad(K, [0.0, l[0], l[1]], l[2], 0.19, {art: "alt"})
+    T.uhren(K, [0.0, l[0] + 0.045, l[1] + 0.150], 0.30, 0.10, 60.0)
+    T.kiste(K, "ziv_schwarz", -b + 0.07, si[0] - 0.12, si[1] - 0.20, -0.29, si[0] + 0.08, si[1] + 0.40, {f: 0.02, bis: 1, g: "innen"})
+    for i in 0..3 { T.stab(K, "ziv_schwarz", [-0.36, si[0] + 0.08, si[1] + 0.10 + 0.09 * i], [-0.36, si[0] + 0.20, si[1] + 0.12 + 0.09 * i], 0.009, {bis: 0, g: "innen"}) }
+    for q in [[-0.10, 0.08], [0.06, 0.06], [0.16, 0.06]] { T.kiste(K, "ziv_gummi", q[0] - q[1] / 2.0, y0 + 0.10, l[1] + 0.22, q[0] + q[1] / 2.0, y0 + 0.24, l[1] + 0.24, {rx: 35.0, bis: 0, g: "innen"}) }
+  }
+  if !K.leer { T.kiste(K, "ziv_schwarz", -b + 0.10, si[0] + 0.22, z1 - fr - 0.24, -b + 0.13, si[0] + 0.40, z1 - fr - 0.02, {bis: 0, ry: -32.0, g: "innen"}) }
+  // ---- außen: die Tür mit Fugen, Griff und Bändern, Wischer, Spiegel, Scheinwerfer
+  if K.nr < 2 {
+    let ort = fn(x, y, z) { return [x, y, z] }
+    let ein = fn(y) { return 0.04 * (y - y0) / h }
+    for v in (o.get("tuer", "l") == "lr" ? [1.0, -1.0] : [1.0]) {
+      if K.nr == 0 {
+        let xa = fn(y) { return v * (b - ein(y) + 0.001) }
+        T.kiste(K, "ziv_schwarz", v * (b - ein(ys) - 0.005), ys - 0.12, mi + 0.06, v * (b - ein(ys) + 0.030), ys - 0.07, mi + 0.20, {f: 0.008, g: v > 0 ? tg : "${tg.slice(0, len(tg) - 1)}r"})
+        for y in [y0 + 0.24, y1 - 0.30] { T.stab(K, "ziv_schwarz", [xa(y) + v * 0.010, y - 0.05, z1 - 0.085 - fr * (y - y0) / h], [xa(y) + v * 0.010, y + 0.05, z1 - 0.085 - fr * (y - y0) / h], 0.014, {}) }
+      }
+      haltegriff(K, [v * (b - ein(ys)), y0 + 0.35 * h, mi - 0.07], [v * (b - ein(y1)), y0 + 0.85 * h, mi - 0.07], {aus: [v * 0.055, 0, 0]})
+    }
+    let ny = fn(y) { return z1 - fr * (y - y0) / h }
+    T.balken(K, "ziv_schwarz", [0.05, y1 - 0.06, ny(y1 - 0.06) + 0.025], [b - 0.26, y0 + 0.52 * h, ny(y0 + 0.52 * h) + 0.022], 0.012, 0.012, {bis: 0})
+    T.balken(K, "ziv_gummi", [b - 0.30, y1 - 0.16, ny(y1 - 0.16) + 0.014], [b - 0.22, y0 + 0.26 * h, ny(y0 + 0.26 * h) + 0.014], 0.008, 0.016, {bis: 0})
+  }
+  if o.get("licht", true) {
+    for s in [1.0, -1.0] {
+      T.leuchte(K, "abblend", s * (b - 0.20), y1 + 0.02, z1 - fr + 0.075, 0.14, 0.09, {vorn: true})
+      T.leuchte(K, "rueckfahr", s * (b - 0.20), y1 + 0.02, z0 - 0.030, 0.13, 0.08, {vorn: false})
+    }
+  }
+  if o.get("rundum", true) { T.rundum(K, b - 0.20, y1 + 0.095, z0 + 0.28) }
+  let sp = o.get("spiegel", [1.0])
+  for s in sp {
+    T.rohr(K, "ziv_schwarz", [[s * (b - 0.08), y1 - 0.12, z1 - fr - 0.06], [s * (b + 0.16), y1 - 0.12, z1 - fr + 0.06], [s * (b + 0.16), y1 - 0.40, z1 - fr + 0.08]], 0.010, {rund: 0.04, bis: 1})
+    T.kiste(K, "ziv_schwarz", s * (b + 0.16) - 0.09, y1 - 0.52, z1 - fr + 0.07, s * (b + 0.16) + 0.09, y1 - 0.20, z1 - fr + 0.11, {f: 0.012, bis: 2, ry: s * -10.0})
+    T.kiste(K, "ziv_spiegel", s * (b + 0.16) - 0.078, y1 - 0.505, z1 - fr + 0.064, s * (b + 0.16) + 0.078, y1 - 0.215, z1 - fr + 0.071, {bis: 0, ry: s * -10.0})
+  }
+}
+
+/// die Gelenke der Türen einer solchen Kabine, die bei (x, z) steht (o wie kabine): vorn angeschlagen, sie gehen nach außen auf
+fn tueren(o, x = 0.0, z = 0.0, wie = "tuer v") {
+  // (weicht die Scheibe oben nach vorn aus, so sitzt das Band dort)
+  let zt = z + o.z1 - 0.07 + math.max(0.0, -o.get("front", 0.0))
+  let l = [["${wie}l", [x + o.b, o.y0, zt], [0, -1, 0], "dreh", 0, 75, 0, 100, "tuer"]]
+  if o.get("tuer", "l") == "lr" { l.push(["${wie}r", [x - o.b, o.y0, zt], [0, 1, 0], "dreh", 0, 75, 0, 100, "tuer"]) }
+  return l
+}
+
+/// die Kabine auf dem Oberwagen eines Baggers, seine Plattform auf Höhe y; sie steht bei x = 0.79
+fn baggerkabine(y, o = {}) { return {b: 0.47, z0: -0.27, z1: 1.40, y0: y + 0.13, y1: y + 1.90, front: 0.24, hebel: true, lenkrad: o.get("lenkrad", nil), spiegel: [1.0], holm: 0.32} }
+
+/// der Oberwagen eines Baggers mit Ausleger, Stiel, Löffel: um den Drehkranz (x = 0, z = 0), y0 seine Plattform.  o: {y0, arm: Verschiebung der Höhen}
+fn oberwagen(K, o) {
+  let y = o.y0
+  let xb = -0.06
+  let xk = 0.79
+  K["gruppe"] = "gelenk oberwagen"
+  T.drehung(K, "ziv_dunkel", [[0.0, -0.20], [0.60, -0.20], [0.60, -0.11], [0.66, -0.11], [0.66, -0.01], [0.0, -0.01]], "y", [0, y, 0], {bis: 2})
+  // ---- der Rahmen
+  T.platte(K, "ziv_dunkel", [[1.36, y], [1.42, y + 0.05], [1.42, y + 0.13], [-1.40, y + 0.13], [-1.40, y]], -1.24, 1.24, {f: 0.010, wichtig: 1.5})
+  // ---- Motorhaube, Seitenkästen, das Gegengewicht
+  haube(K, {x0: -1.24, x1: 1.24, y0: y + 0.13, y1: y + 0.98, z0: -1.38, z1: -0.30, r: 0.10, vorn: 0.2, fugen: [-0.86], gitter: [{z: [-1.28, -0.94], y: [y + 0.32, y + 0.76], n: 9}, {z: [-1.28, -0.94], y: [y + 0.32, y + 0.76], n: 9, rechts: true}, {z: [-0.78, -0.42], y: [y + 0.50, y + 0.78], n: 6, rechts: true}], griffe: [[1, y + 0.66, -0.74], [-1, y + 0.40, -0.60]]})
+  let plan = fn(e, h) { let l = []; let n = K.nr == 0 ? 9 : (K.nr == 1 ? 5 : 3); for i in 0..n + 1 { let x = 1.24 - e - (2.48 - 2.0 * e) * i / n; let a = math.abs(x) / 1.24; l.push([x, h, -1.97 + e + 0.44 * math.pow(a, 2.6)]) }; return l + [[-1.24 + e, h, -1.38], [1.24 - e, h, -1.38]] }
+  T.koerper(K, "ziv_lack", [plan(0.05, y - 0.02), plan(0.0, y + 0.05), plan(0.0, y + 0.86), plan(0.03, y + 0.96), plan(0.09, y + 1.00)], {glatt: 40, wichtig: 1.5})
+  if K.nr == 0 {
+    T.warnstreifen(K, -0.42, 0.42, y + 0.08, y + 0.20, -1.972, {vorn: false})
+    for s in [0.5, -0.5] { T.rohr(K, "ziv_schwarz", [[s, y + 0.97, -1.62], [s, y + 1.07, -1.62], [s, y + 1.07, -1.74], [s, y + 0.97, -1.74]], 0.020, {rund: 0.03}) }
+    T.kiste(K, "ziv_fuge", -1.238, y + 0.40, -1.387, 1.238, y + 0.412, -1.381)
+  }
+  T.heckleuchten(K, 0.90, y + 0.66, -1.885, 0.20, 0.07)
+  T.leuchte(K, "rueckfahr", 0.0, y + 1.04, -1.70, 0.15, 0.08, {vorn: false})
+  T.drehung(K, "ziv_auspuff", [[0.050, 0.0], [0.050, 0.28], [0.038, 0.28], [0.038, 0.10], [0.0, 0.10]], "y", [-0.72, y + 0.97, -1.10], {bis: 2})
+  T.drehung(K, "ziv_schwarz", [[0.095, 0.0], [0.095, 0.16], [0.115, 0.17], [0.115, 0.21], [0.0, 0.24]], "y", [-0.36, y + 0.97, -0.72], {bis: 1})
+  // rechts Tank und Werkzeugkasten, davor der Tritt; darauf Handlauf und Rutschblech
+  haube(K, {x0: -1.24, x1: -0.38, y0: y + 0.13, y1: y + 0.86, z0: -0.28, z1: 0.62, r: 0.05, fugen: [], griffe: [[-1, y + 0.60, 0.40]]})
+  haube(K, {x0: -1.24, x1: -0.38, y0: y + 0.13, y1: y + 0.52, z0: 0.62, z1: 1.36, r: 0.04, griffe: [[-1, y + 0.36, 1.10]]})
+  if K.nr == 0 {
+    T.kiste(K, "ziv_schwarz", -1.18, y + 0.862, -0.22, -0.46, y + 0.866, 0.56)
+    T.kiste(K, "ziv_schwarz", -1.18, y + 0.522, 0.70, -0.46, y + 0.526, 1.30)
+    T.drehung(K, "ziv_schwarz", [[0.0, 0.0], [0.062, 0.0], [0.062, 0.035], [0.040, 0.045], [0.0, 0.045]], "y", [-0.62, y + 0.862, 0.38])
+    T.schrauben(K, [[-1.242, y + 0.20 + 0.10 * (i % 2), -0.18 + 0.13 * i] for i in 0..6], 0.010, [-1, 0, 0])
+  }
+  T.gelaender(K, "ziv_schwarz", [[-1.18, y + 0.86, 0.56], [-1.18, y + 0.86, -0.24], [-1.18, y + 0.98, -0.40], [-1.18, y + 0.98, -1.26]], 0.42, {holme: [1.0], je: 0.75, r: 0.015, rund: 0.06, bis: 1})
+  // ---- die Kabine
+  versetzt(K, fn(m) { return m.move(xk, 0, 0) }, fn() { kabine(K, baggerkabine(y, o)) })
+  T.kiste(K, "ziv_dunkel", 0.33, y + 0.11, -0.28, 1.25, y + 0.135, 1.41, {bis: 1})
+  // ---- der Bock, die Hubzylinder
+  let P0 = [0.55, y + 0.42]
+  for s in [-1.0, 1.0] { T.platte(K, "ziv_dunkel", [[0.20, y + 0.13], [1.10, y + 0.13], [1.02, y + 0.26], [0.70, y + 0.56], [0.44, y + 0.56], [0.20, y + 0.30]], xb + s * 0.225, xb + s * 0.255, {bis: 1, f: 0.004}) }
+  let a = o.get("arm", 0.0)
+  for s in [-1.0, 1.0] { T.zylinder(K, [xb + s * 0.300, y + 0.20, 0.98], [xb + s * 0.255, y + 2.10 + a, 1.83], 0.062, {g: "gelenk ausleger", bis: 2, mat: "ziv_lack", teil: 0.62}) }
+
+  // ---- der Ausleger
+  K["gruppe"] = "gelenk ausleger"
+  let P1 = [3.50, y + 2.26 + a]
+  let au = [[0.38, y + 0.36], [0.52, y + 0.25], [0.70, y + 0.30], [1.56, y + 1.62 + a], [1.84, y + 1.82 + a], [3.48, y + 2.13 + a], [3.62, y + 2.22 + a], [3.52, y + 2.38 + a], [1.72, y + 2.42 + a], [1.30, y + 2.18 + a], [0.42, y + 0.58]]
+  arm(K, "ziv_lack", au, 0.36, xb, {augen: [[P0[0], P0[1], 0.11], [P1[0], P1[1], 0.10], [1.83, y + 2.10 + a, 0.085]]})
+  T.platte(K, "ziv_lack", [[1.62, y + 2.38 + a], [2.02, y + 2.38 + a], [1.88, y + 2.62 + a], [1.76, y + 2.62 + a]], xb - 0.11, xb - 0.08, {bis: 1})
+  T.platte(K, "ziv_lack", [[1.62, y + 2.38 + a], [2.02, y + 2.38 + a], [1.88, y + 2.62 + a], [1.76, y + 2.62 + a]], xb + 0.08, xb + 0.11, {bis: 1})
+  let T1 = [3.08, y + 2.86 + a]
+  T.zylinder(K, [xb, y + 2.55 + a, 1.82], [xb, T1[1], T1[0]], 0.062, {bis: 2, mat: "ziv_lack", teil: 0.64, g: "gelenk ausleger"})
+  for x in [xb - 0.10, xb - 0.05, xb + 0.10, xb + 0.14] { T.rohr(K, "ziv_gummi", [[x, y + 0.40, 0.30], [x, y + 0.80, 0.34], [x, y + 2.18 + a, 1.24], [x, y + 2.45 + a, 1.70], [x, y + 2.41 + a, 3.10], [x, y + 2.62 + a, 3.36]], 0.013, {rund: 0.16, bis: 0}) }
+  T.leuchte(K, "abblend", xb + 0.24, y + 1.60 + a, 1.52, 0.13, 0.10, {vorn: true})
+  T.kiste(K, "ziv_schild", xb + 0.181, y + 2.02 + a, 2.20, xb + 0.186, y + 2.26 + a, 2.90, {bis: 1})
+
+  // ---- der Stiel
+  K["gruppe"] = "gelenk stiel"
+  let P2 = [3.56, y + 0.14 + a]
+  let ab = P2[1] - y
+  arm(K, "ziv_lack", [[2.98, y + 2.88 + a], [3.08, y + 2.98 + a], [3.60, y + 2.50 + a], [3.76, y + 2.10 + a], [3.68, y + 0.10 + a], [3.56, y + 0.02 + a], [3.45, y + 0.10 + a], [3.33, y + 1.96 + a], [3.28, y + 2.34 + a]], 0.27, xb, {augen: [[T1[0], T1[1], 0.075], [P2[0], P2[1], 0.085], [P1[0], P1[1], 0.13]]})
+  for s in [-1.0, 1.0] { T.platte(K, "ziv_lack", [[3.66, y + 2.52 + a], [3.90, y + 2.36 + a], [3.88, y + 2.26 + a], [3.72, y + 2.12 + a]], xb + s * 0.07, xb + s * 0.10, {bis: 1}) }
+  let L = [3.98, y + 0.62 + a]
+  T.zylinder(K, [xb, y + 2.32 + a, 3.83], [xb, L[1], L[0]], 0.055, {bis: 2, mat: "ziv_lack", teil: 0.60, g: "gelenk stiel"})
+  for s in [-1.0, 1.0] { T.balken(K, "ziv_rohstahl", [xb + s * 0.165, y + 0.50 + a, 3.60], [xb + s * 0.165, L[1], L[0]], 0.026, 0.085, {bis: 1, f: 0.004}) }
+
+  // ---- der Löffel
+  K["gruppe"] = "gelenk loeffel"
+  let B = [P2[0] + 0.33, P2[1] + 0.05]
+  T.balken(K, "ziv_rohstahl", [xb, L[1], L[0]], [xb, B[1], B[0]], 0.15, 0.085, {bis: 1, f: 0.008})
+  T.drehung(K, "ziv_rohstahl", [[0.0, -0.19], [0.036, -0.19], [0.036, 0.19], [0.0, 0.19]], "x", [xb, L[1], L[0]], {bis: 0})
+  loeffel(K, xb, 0.92, P2[0], P2[1], o.get("loeffel", 0.96))
+  K["gruppe"] = "karosse"
+}

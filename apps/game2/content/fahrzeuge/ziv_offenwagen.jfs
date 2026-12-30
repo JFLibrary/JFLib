@@ -1,0 +1,50 @@
+// (Landstrich) Ein offener Güterwagen: Stahlwände mit Rungen und Sicken, zwei Türen je Seite, darin Schüttgut ("gelenk schuettung").
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let B = import("ziv_bahn.jfs")
+let L = 5.60
+let BB = 1.36
+let Y0 = 1.20
+let Y1 = 2.76
+let teile = fn(K) {
+  B.untergestell(K, {l: L, gest: 3.65, y: Y0, breit: 1.30})
+  let la = "ziv_lack"
+  T.kiste(K, la, BB - 0.03, Y0, -L + 0.03, BB, Y1, L - 0.03, {s: true, wichtig: 2.0})
+  T.kiste(K, "ziv_rohstahl", BB - 0.036, Y0 + 0.02, -L + 0.06, BB - 0.0302, Y1 - 0.01, L - 0.06, {s: true, bis: 2})
+  T.kiste(K, "ziv_rohstahl", -BB + 0.03, Y0, -L + 0.06, BB - 0.03, Y0 + 0.02, L - 0.06, {})
+  for s in [1.0, -1.0] {
+    let z = s * (L - 0.045)
+    T.kiste(K, la, -BB + 0.03, Y0, z - 0.015, BB - 0.03, Y1, z + 0.015, {wichtig: 2.0})
+    T.kiste(K, "ziv_rohstahl", -BB + 0.05, Y0 + 0.02, z - s * 0.016 - 0.002, BB - 0.05, Y1 - 0.01, z - s * 0.016 + 0.002, {bis: 2})
+    for x in [-0.90, -0.30, 0.30, 0.90] { T.kiste(K, la, x - 0.05, Y0 - 0.02, math.min(z + s * 0.012, z + s * 0.085), x + 0.05, Y1 - 0.02, math.max(z + s * 0.012, z + s * 0.085), {f: 0.010, bis: 2}) }
+    B.leiter(K, 1.16, z + s * 0.11, Y0 - 0.02, Y1 - 0.06, {quer: true, halb: 0.15})
+  }
+  B.bremsrad(K, -0.60, 1.86, L + 0.15)
+  // ---- der Obergurt, die Rungen, Sicken dazwischen
+  for q in [[BB - 0.045, -L + 0.02, BB + 0.050, L - 0.02]] { T.kiste(K, la, q[0], Y1 - 0.03, q[1], q[2], Y1 + 0.05, q[3], {s: true, f: 0.012, bis: 3, wichtig: 1.8}) }
+  for s in [1.0, -1.0] { T.kiste(K, la, -BB + 0.04, Y1 - 0.03, s * (L - 0.05) - 0.05, BB - 0.04, Y1 + 0.05, s * (L - 0.05) + 0.05, {f: 0.012, bis: 3, wichtig: 1.8}) }
+  let z = [-5.54, -4.42, -3.30, -2.18, -1.06, 0.0, 1.06, 2.18, 3.30, 4.42, 5.54]
+  for i in 0..11 { T.kiste(K, la, BB - 0.005, Y0 - 0.06, z[i] - 0.055, BB + 0.075, Y1 - 0.02, z[i] + 0.055, {s: true, f: 0.014, bis: 2, wichtig: 1.4}) }
+  for i in 0..10 {
+    let a = z[i] + 0.10
+    let b = z[i + 1] - 0.10
+    if i == 2 || i == 7 {
+      // (eine Tür: zwei Flügel, Bänder, Riegelstangen)
+      let m = 0.5 * (a + b)
+      for q in [[a, m - 0.006], [m + 0.006, b]] { T.kiste(K, la, BB + 0.002, Y0 + 0.06, q[0], BB + 0.026, Y1 - 0.10, q[1], {s: true, f: 0.006, bis: 1}); T.kiste(K, la, BB + 0.022, Y0 + 0.24, q[0] + 0.06, BB + 0.036, Y1 - 0.30, q[1] - 0.06, {s: true, f: 0.008, bis: 0}) }
+      for e in [m - 0.10, m + 0.10] { T.stab(K, "ziv_stahl", [BB + 0.055, Y0 + 0.02, e], [BB + 0.055, Y1 - 0.08, e], 0.015, {s: true, bis: 1}) }
+      if K.nr == 0 { for y in [Y0 + 0.22, 1.92, Y1 - 0.26] { for e in [a - 0.01, b + 0.01] { T.stab(K, "ziv_stahl", [BB + 0.035, y - 0.06, e], [BB + 0.035, y + 0.06, e], 0.02, {s: true}) } }; for e in [-0.10, 0.10] { T.balken(K, "ziv_stahl", [BB + 0.075, 1.66, m + e], [BB + 0.075, 1.58, m + 3.2 * e], 0.014, 0.03, {s: true}) } }
+    } else if K.nr < 2 { for y in [Y0 + 0.36, Y0 + 0.78, Y0 + 1.20] { T.kiste(K, la, BB - 0.004, y, a, BB + 0.024, y + 0.10, b, {s: true, f: 0.013, bis: 1}) } }
+  }
+  if K.nr == 0 { for e in [-4.9, 4.9] { B.griff(K, [BB + 0.0, 1.50, e], [BB + 0.0, 2.10, e], {s: true}) } }
+  // ---- die Ladung: ein langer Haufen mit zwei Kuppen, zu den Wänden hin tiefer
+  K["gruppe"] = "gelenk schuettung"
+  let n = [28, 14, 8, 4, 2][K.nr]
+  let m = [8, 6, 4, 2, 2][K.nr]
+  let h = fn(x, w) { let r = math.sin_deg(37.0 * w * 6.0 + 91.0 * x) * 0.030 + math.sin_deg(143.0 * w * 5.0 - 171.0 * x) * 0.022; let k = 0.5 + 0.5 * math.cos_deg(360.0 * (w / 5.4)); return Y1 - 0.40 + (0.30 + 0.24 * k) * (1.0 - math.pow(math.abs(x), 2.2)) - 0.30 * math.pow(math.abs(w) / 5.5, 8.0) + (K.nr < 2 ? r : 0.0) }
+  let P = fn(u, v) { return [(BB - 0.04) * u, h(u, 5.52 * v), 5.52 * v] }
+  T.zu(K, "ziv_ladung", T.gitter(P, T.stellen(-1.0, 1.0, m), T.stellen(-1.0, 1.0, n), [0, 0.0, 0], 60), {})
+  if K.nr == 0 { for i in 0..70 { let a = math.sin_deg(i * 137.5) * 0.92; let b = math.cos_deg(i * 77.7 + i * i * 3.1) * 0.94; let r = 0.05 + 0.05 * math.abs(math.sin_deg(i * 53.0)); T.zu(K, "ziv_ladung", geom.box(1.5 * r, 1.1 * r, 1.3 * r).bevel(0.25 * r, 1).rotate_y(i * 47.0).rotate_x(i * 31.0).move(a * (BB - 0.12), h(a, 5.52 * b) - 0.3 * r, 5.52 * b)) } }
+  K["gruppe"] = "karosse"
+}
+G.bauen({L: 6.10, B: 1.43, H: 3.20, felge: 0.0, gross: 3.2, teile: teile, masse: B.masse({l: L, gest: 3.65, breit: BB, hoch: 2.80, gelenke: [["schuettung", [0.0, 1.22, 0.0], [0, 1, 0], "schub", -1.4, 0, 0, 0.1, "ladung"]]})}, "Offener Güterwagen")

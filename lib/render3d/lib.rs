@@ -1071,6 +1071,8 @@ pub struct Renderer {
     stamp: Option<(SubmitId, u64, u64)>,
     records: Cell<u64>,
     uploads: u64,
+    /// (game 2, the region) indices that become 0 with the next frame (blank_indices): 32 bits wide, the first one in its pool, how many
+    blanks: Cell<Vec<(bool, u32, u32)>>,
     /// (G7f) counts removals of meshes, materials and textures (a scene prepared before one may not record)
     pub(crate) removals: u32,
     /// (G5d) per mesh: its detail levels, the sphere culling takes (its own, grown to hold its levels)
@@ -1341,6 +1343,7 @@ impl Renderer {
             mesh_ids: Ids::new(),
             index_room: Vec::new(),
             lod_users: Vec::new(),
+            blanks: Cell::new(Vec::new()),
             vertex_users: BTreeMap::new(),
             plants: None,
             fenced: Vec::new(),
@@ -1933,6 +1936,8 @@ impl Renderer {
             }
             None => {}
         }
+        // (its place may be another mesh's before the next frame)
+        self.blanks.get_mut().retain(|b| b.0 != info.wide || b.1 < info.first_index || b.1 >= info.first_index + self.index_room[m]);
         let (at, elements) = compact::pool_range(&info);
         let ranges = [(PoolOf::Vertices, at, if shared.is_some() { 0 } else { elements }), (if info.wide { PoolOf::Indices32 } else { PoolOf::Indices16 }, info.first_index, self.index_room[m])];
         match fence {
@@ -1958,6 +1963,50 @@ impl Renderer {
         }
         self.removals = self.removals.wrapping_add(1);
         Ok(())
+    }
+
+    /// (game 2, the region: a building that was hit leaves the mesh of its hundred metres) `count` of a mesh's indices from its `first` one on
+    /// name its first vertex from the next frame recorded on: their triangles are gone from every view, colour, depth and shadows, the others
+    /// and the mesh's bounds stay as they are.  Frames recorded before still draw them.  Nothing brings them back but a new mesh.  A mesh's
+    /// detail levels (add_mesh_level, set_lods) and whatever stands for it in the distance have indices of their own: each its own call.
+    /// Whole triangles; of a mesh with 16-bit indices (MeshInfo::wide false) an even place and an even count, but for the last ones of it: a
+    /// part that is to go one day begins at a multiple of 6.  Invalid for a mesh the renderer does not have, for what lies outside of it
+    pub fn blank_indices(&mut self, mesh: MeshId, first: u32, count: u32) -> Result<()> {
+        let Some(m) = self.mesh_ids.get(mesh.0) else { return Err(GpuError::Invalid("blank_indices: a mesh the renderer does not have")) };
+        let info = self.meshes[m];
+        let Some(end) = first.checked_add(count).filter(|e| *e <= info.indices) else {
+            return Err(GpuError::Invalid("blank_indices: outside of the mesh"));
+        };
+        if first % 3 != 0 || count % 3 != 0 {
+            return Err(GpuError::Invalid("blank_indices: whole triangles"));
+        }
+        // (fills go in multiples of 4 bytes; an odd count of 16-bit indices has one more behind it that nothing reads: put_mesh)
+        let more = (!info.wide && end == info.indices) as u32 * (end & 1);
+        if !info.wide && (first % 2 != 0 || (count + more) % 2 != 0) {
+            return Err(GpuError::Invalid("blank_indices: 16-bit indices in even places and counts"));
+        }
+        if count > 0 {
+            self.blanks.get_mut().push((info.wide, info.first_index + first, count + more));
+            // (what casts into the far maps: they are kept from frame to frame, so they are made anew.  Whoever keeps other shadows of what
+            // stands still has to do the same here)
+            if self.is_far_caster(mesh) {
+                self.log_far(m);
+            }
+        }
+        Ok(())
+    }
+
+    /// what blank_indices was asked for, inside a frame's commands behind the barrier against the frames before
+    fn blank_now<'a>(&'a self, e: &mut CommandEncoder<'a>) {
+        let blanks = self.blanks.take();
+        if blanks.is_empty() {
+            return;
+        }
+        for (wide, first, n) in blanks {
+            let (buf, size) = if wide { (&self.indices32.buf, 4) } else { (&self.indices16.buf, 2) };
+            e.fill_buffer(buf, first as u64 * size, n as u64 * size, 0);
+        }
+        e.barrier(Access::COPY_WRITE, Access::INDEX_VERTEX | Access::GRAPHICS_READ | Access::COMPUTE_READ);
     }
 
     /// (G7f) live meshes
@@ -2549,6 +2598,7 @@ impl Renderer {
         // transitions, Sampled -> DepthTarget -> Sampled)
         e.barrier(Access::COPY_READ | Access::COPY_WRITE | Access::COMPUTE_READ | Access::COMPUTE_WRITE | Access::INDIRECT | Access::INDEX_VERTEX | Access::GRAPHICS_READ,
                   Access::COPY_READ | Access::COPY_WRITE | Access::COMPUTE_READ | Access::COMPUTE_WRITE);
+        self.blank_now(e);
         // (G5d) every slot counts as seen (a new buffer, every slot sent anew); before scatter clears the bits of changed
         // slots, after the frame before's phase 2 wrote them (the barrier above)
         if s.reset_hidden {

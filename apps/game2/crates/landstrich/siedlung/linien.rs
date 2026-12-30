@@ -112,6 +112,17 @@ pub struct Kante {
 
 /// a line with its corners round where `rund` allows it
 fn runden(l: &[P], rund: &[bool]) -> Vec<P> {
+    // ---- what lies on the way between two others anyway is no corner, it only makes the bend beside it tight
+    let mut kurz: Vec<(P, bool)> = Vec::with_capacity(l.len());
+    for i in 0..l.len() {
+        if rund[i] && i + 1 < l.len() && kurz.last().is_some_and(|v| lot(l[i], v.0, l[i + 1]).0 < 0.2 * 0.2) {
+            continue;
+        }
+        kurz.push((l[i], rund[i]));
+    }
+    let (l, rund): (Vec<P>, Vec<bool>) = kurz.into_iter().unzip();
+    // (how much of a leg a bend may take: half of it, if there is another one at its end; else all but the mouth of the junction there)
+    let darf = |i: usize, leg: f32| if i > 0 && i + 1 < rund.len() && rund[i] { 0.45 * leg } else { (0.45 * leg).max(leg - 12.0) };
     let n = l.len();
     let mut out = Vec::with_capacity(2 * n);
     for i in 0..n {
@@ -128,9 +139,9 @@ fn runden(l: &[P], rund: &[bool]) -> Vec<P> {
             continue;
         }
         // (the sharper it bends the longer the bend)
-        let s = (0.45 * la.min(lb)).min(if c > -0.8 { 13.0 } else { 8.0 });
+        let s = darf(i - 1, la).min(darf(i + 1, lb)).min(if c > -0.8 { 15.0 } else { 9.0 });
         let (p, q) = (hin(l[i], a, s / la), hin(l[i], b, s / lb));
-        let z = if c > -0.8 { 4 } else { 2 };
+        let z = if c > -0.8 { 6 } else { 3 };
         out.extend((0..=z).map(|k| { let t = k as f32 / z as f32; mi(mi(p, l[i], t), mi(l[i], q, t), t) }));
     }
     out
@@ -373,6 +384,78 @@ impl Netz {
         v
     }
 
+    /// Lines that were moved (rounded, led aside) may lie across others now: each such place becomes a corner of both, or the faces round it run into each other.
+    /// -> how many there were
+    pub fn verknoten(&mut self) -> u32 {
+        // (where they lie now)
+        self.kz.v.iter_mut().for_each(Vec::clear);
+        for e in 0..self.k.len() {
+            let k = self.k[e];
+            self.kz.ein(um(self.p[k.a as usize], self.p[k.b as usize], 0.2), e as u32);
+        }
+        let mut zahl = 0;
+        let mut e = 0;
+        while e < self.k.len() {
+            let k = self.k[e];
+            let (a, b) = (self.p[k.a as usize], self.p[k.b as usize]);
+            let mut quer: Option<(f32, u32, P)> = None;
+            self.kz.irgend(um(a, b, 0.2), |x| {
+                let q = &self.k[x as usize];
+                if x as usize == e || [q.a, q.b].iter().any(|n| *n == k.a || *n == k.b) {
+                    return false;
+                }
+                let (c, d) = (self.p[q.a as usize], self.p[q.b as usize]);
+                if let Some((t, _)) = schnitt(a, b, c, d).filter(|s| abstand2(mi(a, b, s.0), mi(c, d, s.1)) < 0.04) && quer.is_none_or(|v| t < v.0) {
+                    quer = Some((t, x, mi(a, b, t)));
+                }
+                false
+            });
+            let Some((_, x, s)) = quer else {
+                e += 1;
+                continue;
+            };
+            zahl += 1;
+            // (a corner of one of them lies there already)
+            let q = self.k[x as usize];
+            let da = [k.a, k.b, q.a, q.b].into_iter().find(|n| abstand2(self.p[*n as usize], s) < 0.05 * 0.05);
+            let n = da.unwrap_or_else(|| self.punkt(s));
+            self.teilen_an(e as u32, n);
+            self.teilen_an(x, n);
+            if zahl > 4000 {
+                break;
+            }
+        }
+        zahl
+    }
+
+    /// a boundary of this kind that ends a few steps before another line goes on to it: else what it bounds is no face of its own
+    pub fn schliessen(&mut self, typ: u16, weit: f32) {
+        for i in 0..self.p.len() as u32 {
+            let [e] = self.an[i as usize][..] else { continue };
+            if self.k[e as usize].typ != typ {
+                continue;
+            }
+            let p = self.p[i as usize];
+            let mut best = (weit * weit, u32::MAX, 0.0);
+            self.kz.irgend(um(p, p, weit), |x| {
+                let k = &self.k[x as usize];
+                let (d, t) = lot(p, self.p[k.a as usize], self.p[k.b as usize]);
+                if x != e && d < best.0 {
+                    best = (d, x, t);
+                }
+                false
+            });
+            if best.1 == u32::MAX {
+                continue;
+            }
+            let k = self.k[best.1 as usize];
+            let (a, b) = (self.p[k.a as usize], self.p[k.b as usize]);
+            let l = abstand(a, b);
+            let n = if best.2 * l < FANG { k.a } else if (1.0 - best.2) * l < FANG { k.b } else { self.teilen(best.1, mi(a, b, best.2)) };
+            self.neue_kante(i, n, typ);
+        }
+    }
+
     /// what hangs loose inside a face is tied to the rest on two sides (a lake's shore: paths lead to it)
     pub fn verbinden(&mut self, typ: u16, weit: f32, u: P) {
         for _ in 0..12 {
@@ -496,7 +579,12 @@ impl Netz {
     /// Two junctions with only some steps between them are one (where three lines cross in nearly the same place): the one with fewer ways goes into the
     /// other; a corner of a kind that `bleibt` says stays where it is
     pub fn verschmelzen(&mut self, weit: f32, bleibt: &dyn Fn(u16) -> bool) {
-        let mut kurz: Vec<(f32, u32)> = (0..self.k.len() as u32).filter(|&e| self.k[e as usize].typ < super::strassen::KEINE).map(|e| { let k = &self.k[e as usize]; (abstand(self.p[k.a as usize], self.p[k.b as usize]), e) }).filter(|k| k.0 < weit).collect();
+        self.verschmelzen_bei(weit, bleibt, &|_| false, &|_| true);
+    }
+
+    /// the same, only for ways whose middle lies where `wo` says; corners that `steht` says stay too
+    pub fn verschmelzen_bei(&mut self, weit: f32, bleibt: &dyn Fn(u16) -> bool, steht: &dyn Fn(P) -> bool, wo: &dyn Fn(P) -> bool) {
+        let mut kurz: Vec<(f32, u32)> = (0..self.k.len() as u32).filter(|&e| self.k[e as usize].typ < super::strassen::KEINE).map(|e| { let k = &self.k[e as usize]; (abstand(self.p[k.a as usize], self.p[k.b as usize]), e) }).filter(|k| k.0 < weit && wo({ let k = &self.k[k.1 as usize]; mi(self.p[k.a as usize], self.p[k.b as usize], 0.5) })).collect();
         kurz.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let mut weg = alloc::vec![false; self.k.len()];
         let mut etwas = false;
@@ -506,7 +594,7 @@ impl Netz {
                 continue;
             }
             let da: [Vec<u32>; 2] = [a, b].map(|n| (0..self.an[n as usize].len()).map(|i| self.an[n as usize][i]).filter(|&x| x != e && !weg[x as usize]).collect());
-            let fest = [0, 1].map(|i| da[i].iter().any(|&x| bleibt(self.k[x as usize].typ)));
+            let fest = [0, 1].map(|i| da[i].iter().any(|&x| bleibt(self.k[x as usize].typ)) || steht(self.p[[a, b][i] as usize]));
             let strassen = [0, 1].map(|i| da[i].iter().filter(|&&x| self.k[x as usize].typ < super::strassen::KEIN_WEG).count());
             if strassen[0] < 2 || strassen[1] < 2 || fest[0] && fest[1] {
                 continue;
@@ -537,6 +625,41 @@ impl Netz {
         }
     }
 
+    /// Two junctions of streets hardly a step (`weit`) apart are one: the corner goes at which only one other street ends, and what else ends
+    /// there comes along.  `strasse`: which kinds are streets (a street goes on where two of one kind meet: no junction); `steht`: corners that stay
+    pub fn ohne_tritte(&mut self, weit: f32, strasse: &dyn Fn(u16) -> bool, steht: &dyn Fn(P) -> bool) {
+        let mut weg = alloc::vec![false; self.k.len()];
+        for e in 0..self.k.len() {
+            let Kante { a, b, typ } = self.k[e];
+            if weg[e] || a == b || !strasse(typ) || abstand(self.p[a as usize], self.p[b as usize]) > weit {
+                continue;
+            }
+            // (the other streets at either end)
+            let da = [a, b].map(|n| self.an[n as usize].iter().copied().filter(|&x| x as usize != e && !weg[x as usize] && strasse(self.k[x as usize].typ)).collect::<Vec<u32>>());
+            if da.iter().any(|d| d.is_empty() || d.len() == 1 && self.k[d[0] as usize].typ == typ) {
+                continue;
+            }
+            let Some(i) = (0..2).find(|&i| da[i].len() == 1 && !steht(self.p[[a, b][i] as usize])) else { continue };
+            let (n, ziel) = if i == 0 { (a, b) } else { (b, a) };
+            weg[e] = true;
+            for x in core::mem::take(&mut self.an[n as usize]) {
+                if weg[x as usize] {
+                    continue;
+                }
+                if self.gegen(x, n) == ziel {
+                    weg[x as usize] = true;
+                    continue;
+                }
+                let k = &mut self.k[x as usize];
+                if k.a == n { k.a = ziel } else { k.b = ziel }
+                self.an[ziel as usize].push(x);
+            }
+        }
+        if weg.contains(&true) {
+            self.ohne(&weg);
+        }
+    }
+
     /// without some of its edges (their corners stay)
     pub fn ohne(&mut self, weg: &[bool]) {
         let mut i = 0;
@@ -549,6 +672,40 @@ impl Netz {
             self.kz.ein(um(self.p[k.a as usize], self.p[k.b as usize], 0.2), e as u32);
             self.an[k.a as usize].push(e as u32);
             self.an[k.b as usize].push(e as u32);
+        }
+    }
+
+    /// every edge in the squares round a piece from a to b (some more than once)
+    pub fn kanten_um(&self, a: P, b: P, weit: f32, f: &mut dyn FnMut(u32)) {
+        self.kz.irgend(um(a, b, weit), |e| { f(e); false });
+    }
+
+    /// a corner of its own, whatever lies near it
+    pub fn neue_ecke(&mut self, p: P) -> u32 {
+        self.punkt(p)
+    }
+
+    /// some edges give way to others: those are no more than a corner on themselves until `aufraeumen`
+    pub fn ersetzen(&mut self, fort: &[u32], neu: &[Kante]) {
+        for &e in fort {
+            let k = self.k[e as usize];
+            for n in [k.a, k.b] {
+                self.an[n as usize].retain(|x| *x != e);
+            }
+            (self.k[e as usize].a, self.k[e as usize].b) = (0, 0);
+        }
+        for k in neu {
+            self.neue_kante(k.a, k.b, k.typ);
+        }
+    }
+
+    /// without the edges that are none any more, everything found again where it lies now
+    pub fn aufraeumen(&mut self) {
+        let weg: Vec<bool> = self.k.iter().map(|k| k.a == k.b).collect();
+        self.ohne(&weg);
+        self.pz.leeren();
+        for (n, p) in self.p.iter().enumerate().filter(|p| !self.an[p.0].is_empty()) {
+            self.pz.ein([p.0, p.1, p.0, p.1], n as u32);
         }
     }
 

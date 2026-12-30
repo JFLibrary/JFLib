@@ -1,0 +1,517 @@
+// (Landstrich) Der Innenraum eines zivilen Wagens: gut genug, um darin zu sitzen und zu fahren.  Alles aus der Tabelle
+//
+//   innen: {vorn: z der Spritzwand, hinten: z der Heckwand, boden: y, brett: y der Oberkante des Armaturenbretts, tief: so weit steht es in den Raum,
+//     sitze: [[x, y, z, breit, lehne, neigung], ...] je Sitz die Hüfte; rechts (minus x) entstehen dieselben noch einmal, wenn beide wahr ist
+//     bank:  [[x0, x1, y, z, lehne, neigung], ...] Bänke, plaetze; lenkrad: [y, z, Grad], art: "neu" | "alt" | "kasten", hebel: "schalter" | "automatik", hell: true,
+//     ablage: [y, z0, z1] die Hutablage, laderaum: true}
+let Z = import("zivil_teile.jfs")
+let H = import("ziv_haut.jfs")
+let bau = import("ziv_bau.jfs")
+let dreh = import("ziv_dreh.jfs")
+let kl = import("ziv_klein.jfs")
+let misch = Z.misch
+let spiegeln = bau.spiegeln
+let um_x = dreh.um_x
+let um_z = dreh.um_z
+let koerper = kl.koerper
+let balken = kl.balken
+let eirund = kl.eirund
+
+fn _kiste(x0, y0, z0, x1, y1, z1, f = 0.0) { let m = geom.box(x1 - x0, y1 - y0, z1 - z0).move((x0 + x1) / 2.0, y0, (z0 + z1) / 2.0); return f > 0 ? geom.box(x1 - x0, y1 - y0, z1 - z0).move(0, 0, 0).bevel(f, 1).move((x0 + x1) / 2.0, y0, (z0 + z1) / 2.0) : m }
+
+/// ein Polster aus Ringen (geschlossen, vorn die Mitte): [Rand, Mitte]
+fn _polster(ringe, mitte) {
+  let c = cage.loft([[vec(p) for p in r] for r in ringe], true, "ngon", "ngon")
+  let m = len(ringe[0])
+  let f = []
+  for i in 0..len(ringe) - 1 { for j in mitte { f.push(i * m + j) } }
+  let g = c.tag([k for k in 0..c.faces], "rand").tag(f, "mitte")
+  let aus = c.mesh(0).check().outward
+  let q = [g.mesh(0, "rand"), g.mesh(0, "mitte")]
+  return [(aus ? x : x.flip()) for x in q]
+}
+
+/// ein Sitz: Hüfte (x, y, z), b breit, l die Lehne, w Grad nach hinten -> {rand, mitte, gestell}
+fn sitz(x, y, z, b, l, w, boden, o = {}) {
+  let q = b / 2.0
+  let wa = o.get("wangen", 0.045)
+  // die Lehne: Ringe von unten nach oben, vorn +z
+  let ring = fn(t, br, v, d, wu) {
+    let e = q * br
+    let k = [[-e, 0.0], [-e * 0.92, wu], [-e * 0.62, wu * 0.72], [-e * 0.52, 0.0], [0.0, -0.006], [e * 0.52, 0.0], [e * 0.62, wu * 0.72], [e * 0.92, wu], [e, 0.0], [e * 0.94, -d], [0.0, -d * 1.15], [-e * 0.94, -d]]
+    return [vec(p[0], t, v + p[1]) for p in k]
+  }
+  let lehne = [ring(0.02, 0.86, 0.0, 0.10, wa * 0.6), ring(0.14, 0.98, 0.022, 0.125, wa), ring(l * 0.50, 1.0, 0.018, 0.120, wa), ring(l * 0.82, 0.96, 0.0, 0.095, wa * 0.75), ring(l * 0.97, 0.82, -0.014, 0.070, wa * 0.3), ring(l, 0.70, -0.030, 0.035, 0.004)]
+  let hin = fn(m) { return m.rotate_x(-w).move(x, y - 0.085, z - 0.100) }
+  let L = _polster(lehne, [3, 4])
+  // das Kissen: Ringe von hinten nach vorn, oben +y
+  let kr = fn(t, br, v, d, wu) {
+    let e = q * br
+    let k = [[-e, 0.0], [-e * 0.94, wu], [-e * 0.64, wu * 0.75], [-e * 0.54, 0.0], [0.0, -0.004], [e * 0.54, 0.0], [e * 0.64, wu * 0.75], [e * 0.94, wu], [e, 0.0], [e * 0.95, -d], [-e * 0.95, -d]]
+    return [vec(p[0], v + p[1], t) for p in k]
+  }
+  let kissen = [kr(-0.12, 0.90, -0.105, 0.09, wa * 0.3), kr(-0.02, 0.98, -0.090, 0.11, wa * 0.7), kr(0.20, 1.0, -0.072, 0.13, wa * 0.8), kr(0.36, 0.97, -0.056, 0.13, wa * 0.5), kr(0.415, 0.92, -0.080, 0.09, 0.005), kr(0.425, 0.88, -0.125, 0.04, 0.004)]
+  let S = _polster(kissen, [3, 4])
+  let rand = [hin(L[0]), S[0].move(x, y, z)]
+  if o.get("kopf", true) {
+    let kf = fn(t, br, d) { return [vec(p[0], t, p[1] - 0.032) for p in eirund(0.27 * br, 0.105 * d, 10, 0.5)] }
+    rand.push(hin(koerper([kf(l + 0.055, 0.86, 0.6), kf(l + 0.085, 1.0, 1.0), kf(l + 0.165, 0.97, 0.95), kf(l + 0.215, 0.80, 0.6)], 50)))
+  }
+  let g = [_kiste(x - q * 0.84, boden, z - 0.10, x - q * 0.74, boden + 0.045, z + 0.36), _kiste(x + q * 0.74, boden, z - 0.10, x + q * 0.84, boden + 0.045, z + 0.36), _kiste(x - q * 0.80, boden + 0.030, z - 0.06, x + q * 0.80, math.max(y - 0.18, boden + 0.055), z + 0.34)]
+  if o.get("kopf", true) { for d in [-0.055, 0.055] { g.push(hin(geom.box(0.012, 0.075, 0.012).move(d, l - 0.012, -0.032))) } }
+  return {rand: geom.merge(rand).smooth(42), mitte: geom.merge(hin(L[1]), S[1].move(x, y, z)).smooth(42), gestell: geom.merge(g)}
+}
+
+fn bank(x0, x1, y, z, l, w, n, boden, o = {}) {
+  let r = []
+  let m = []
+  let b = (x1 - x0) / (n * 1.0)
+  for k in 0..n {
+    let x = x0 + b * (k + 0.5)
+    let s = sitz(x, y, z, b * 0.995, l, w, boden, {wangen: 0.016, kopf: o.get("kopf", true)})
+    r.push(s.rand)
+    m.push(s.mitte)
+  }
+  return {rand: geom.merge(r), mitte: geom.merge(m), gestell: _kiste(x0 + 0.02, boden, z - 0.12, x1 - 0.02, math.max(y - 0.16, boden + 0.03), z + 0.36)}
+}
+
+/// das Lenkrad im Ursprung, die Achse +z zum Fahrer
+fn lenkrad(add, W, art) {
+  let r = W.innen.get("lenk_r", 0.185)
+  add(geom.torus(r, art == "alt" ? 0.0110 : 0.0150, 24, 6).rotate_x(90).move(0, 0, art == "alt" ? -0.011 : -0.015), "ziv_leder", "lenkrad")
+  let sp = fn(w, b0, b1) { return koerper([[vec(0.045, -b0, -0.036), vec(0.045, b0, -0.036), vec(0.045, b0 * 0.8, -0.014), vec(0.045, -b0 * 0.8, -0.014)], [vec(r - 0.004, -b1, -0.026), vec(r - 0.004, b1, -0.026), vec(r - 0.004, b1 * 0.8, -0.006), vec(r - 0.004, -b1 * 0.8, -0.006)]], 30).rotate_z(w) }
+  if art == "alt" {
+    add(geom.merge(sp(0, 0.014, 0.010), sp(180, 0.014, 0.010), um_z([[0.050, -0.045], [0.046, -0.008], [0.0, -0.002]], 14, 40)), "ziv_innen", "lenkrad")
+    // (der Hupknopf, glatt)
+    add(um_z([[0.024, -0.006], [0.020, 0.002], [0.0, 0.004]], 12, 40), "ziv_schwarzglanz", "lenkrad")
+  } else {
+    let e = fn(s, z) { return [vec(p[0], p[1] - 0.006, z) for p in eirund(0.155 * s, 0.118 * s, 12, 0.45)] }
+    add(geom.merge(koerper([e(1.0, -0.050), e(1.0, -0.018), e(0.80, -0.004), e(0.40, 0.000)], 45), sp(0, 0.022, 0.017), sp(180, 0.022, 0.017)), "ziv_innen", "lenkrad")
+    add(sp(270, 0.026, 0.018), "ziv_silber", "lenkrad")
+    add(geom.merge([geom.box(0.030, 0.026, 0.006).bevel(0.002, 1).move(s * 0.105, -0.013, -0.010) for s in [-1, 1]]), "ziv_schwarzglanz", "lenkrad")
+  }
+}
+
+/// eine Tafel (Bild auf einem Viereck) mit der Mitte o, b breit, h hoch, um w Grad nach hinten geneigt, zum Fahrer hin (-z)
+fn tafel(o, b, h, w, gier = 0.0) {
+  let m = cage.loft([[vec(b / 2, -h / 2, 0), vec(b / 2, h / 2, 0)], [vec(-b / 2, -h / 2, 0), vec(-b / 2, h / 2, 0)]], false).mesh(0)
+  if m.closest([[0, 0, 0]])[0].normal.z > 0 { m = m.flip() }
+  return m.rotate_x(w).rotate_y(gier).move(vec(o))
+}
+
+fn brett(add, W, E) {
+  let I = W.innen
+  let F = E.F
+  let y = I.brett
+  let zb = I.get("scheibe", I.vorn)
+  let xb = F.P(F.sz(I.vorn - 0.05), math.min(y, F.kante(F.sz(I.vorn - 0.05)) - 0.02))[0] - 0.050
+  let xf = I.lenkrad_x
+  let t = I.get("tief", 0.40)
+  let art = I.get("art", "neu")
+  let zv = zb - t
+  // das Profil quer: von der Scheibe über die Oberseite, die Lippe, hinunter zu den Knien
+  let pr = fn(x) {
+    let m = math.max(1.0 - math.abs(x) / 0.20, 0.0)
+    let vor = -0.030 * bau.weich(m * 1.6)
+    let ab = 0.030 * bau.weich((math.abs(x) - 0.75 * xb) / (0.25 * xb))
+    if art == "alt" { return [[y - 0.012, zb], [y - ab, zb - 0.16], [y + 0.010 - ab, zv + 0.045], [y - 0.006 - ab, zv + 0.006], [y - 0.030, zv + 0.010], [y - 0.150, zv + 0.022], [y - 0.175, zv + 0.050], [y - 0.200, zv + 0.16]] }
+    return [[y - 0.030, zb], [y - 0.006 - ab, zb - 0.14], [y + 0.004 - ab, zv + 0.11], [y - 0.016 - ab, zv + 0.022], [y - 0.055, zv + 0.020 + vor], [y - 0.130, zv + 0.024 + vor], [y - 0.165, zv + 0.052 + vor], [y - 0.330, zv + 0.105 + vor * 1.2], [y - 0.440, zv + 0.20]]
+  }
+  let xs = [xb * k for k in [-1.0, -0.82, -0.60, -0.38, -0.20, -0.08, 0.08, 0.20, 0.38, 0.60, 0.82, 1.0]]
+  // (nach vorn wird der Wagen schmaler: dort geht das Brett mit der Haut)
+  let rein = fn(x, yy, z) {
+    let sz = F.sz(z)
+    // (über der Kante lehnt sich das Haus nach innen, darunter liegt die Fuge der Haube)
+    let r = F.P(sz, math.min(yy, F.kante(sz) - 0.02))[0] - 0.045 - 1.5 * math.max(yy - F.kante(sz) + 0.035, 0.0)
+    // (alle Punkte einer Reihe rücken mit: sonst fielen die letzten zwei aufeinander)
+    return x * math.min(r / xb, 1.0)
+  }
+  let g = [[vec(rein(x, p[0], p[1]), p[0], p[1]) for p in pr(x)] for x in xs]
+  let m = cage.loft(g, false).mesh(0).smooth(34)
+  if m.closest([[0, y + 0.02, zv + 0.2]])[0].normal.y < 0 { m = m.flip() }
+  add(m, "ziv_innen", "innen")
+  // (von ihrer Vorderkante bis unter die Scheibe: sonst sieht man dort hinaus)
+  let vk = [0.0, 0.25, 0.5, 0.75, 0.96]
+  let st = [[vec(E.HA.G(c, 0.02)) + vec(0, -0.004, -0.012), vec(rein(math.min(E.HA.G(c, 0.02)[0], xb * 1.02), y - 0.034, zb), y - 0.034, zb - 0.004)] for c in vk]
+  let sm = cage.loft(st, false).mesh(0)
+  let sq = (st[1][0] + st[1][1] + st[2][0] + st[2][1]) / 4.0
+  if sm.closest([[sq.x, sq.y, sq.z]])[0].normal.dot(vec(0, 0.7, -0.7)) < 0 { sm = sm.flip() }
+  add(spiegeln(sm.smooth(40)), "ziv_innen", "innen")
+  // (die Enden an den Türen)
+  let zf = I.vorn
+  // die Hutze über den Uhren
+  let hb = 0.170
+  if art != "alt" {
+    let bogen = fn(z, s, dy) { return [vec(xf + q[0] * hb * s, y - 0.108 + dy + q[1] * 0.176 * s, z) for q in [[1.0, 0.0], [0.97, 0.45], [0.80, 0.80], [0.45, 0.97], [0.0, 1.0], [-0.45, 0.97], [-0.80, 0.80], [-0.97, 0.45], [-1.0, 0.0]]] }
+    let hm = cage.loft([bogen(zv + 0.20, 0.86, -0.010), bogen(zv + 0.08, 0.99, 0.0), bogen(zv - 0.040, 1.04, 0.002), bogen(zv - 0.036, 0.97, 0.005), bogen(zv + 0.014, 0.93, 0.008)], false).mesh(0).smooth(40)
+    if hm.closest([[xf, y + 0.10, zv + 0.03]])[0].normal.y < 0 { hm = hm.flip() }
+    add(hm, "ziv_innen", "innen")
+    add(tafel([xf, y - 0.036, zv + 0.004], 0.300, 0.120, 14), "ziv_tacho", "licht tacho")
+    // die zwei Zeiger: ihre Achse liegt in der Mitte der Uhren
+    for z in [["tacho", 0.075], ["dreh", -0.075]] { add(balken([[0.0, -0.010, 0.0], [0.0, 0.022, 0.0], [0.0, 0.043, 0.0]], fn(i) { return vec(0, 0, -1) }, 0.0045, 0.002).rotate_z(-135.0).rotate_x(14).move(xf + z[1], y - 0.036, zv + 0.0015), "ziv_zeiger", "zeiger ${z[0]}") }
+    // der Schirm in der Mitte, Düsen, Tasten, Drehknöpfe
+    let vo = zv - 0.030
+    if I.get("schirm", true) {
+      add(geom.box(0.235, 0.145, 0.016).bevel(0.005, 1).move(0, -0.0725, 0.010).rotate_x(12).move(0, y + 0.050, vo + 0.006), "ziv_schwarzglanz", "innen")
+      add(tafel([0, y + 0.050, vo + 0.0045], 0.215, 0.128, 12), "ziv_schirm", "licht tacho")
+    } else { add(tafel([0, y - 0.093, vo + 0.0185], 0.180, 0.055, 0), "ziv_radio", "innen") }
+    add(geom.merge([tafel([x, y - (math.abs(x) > 0.3 ? 0.062 : 0.074), math.abs(x) > 0.3 ? zv + 0.0175 : vo + 0.0195 + 0.03 * math.max(math.abs(x) - 0.08, 0) / 0.12], math.abs(x) > 0.3 ? 0.115 : 0.100, 0.052, 0) for x in [xb - 0.085, 0.065, -0.065, -xb + 0.085]]), "ziv_duese", "innen")
+    add(tafel([0, y - 0.146, vo + 0.0360], 0.205, 0.030, 40), "ziv_tasten", "innen")
+    add(geom.merge([um_z([[0.019, 0.0], [0.018, 0.016], [0.0, 0.018]], 12, 30).rotate_y(180).rotate_x(18).move(x, y - 0.205, vo + 0.066) for x in [-0.070, 0.0, 0.070]]), "ziv_silber", "innen")
+    add(balken([[-xb + 0.02, y - 0.110, zv + 0.0215], [-0.6 * xb, y - 0.110, zv + 0.0215], [-0.24, y - 0.110, zv + 0.0205]], fn(i) { return vec(0, 0, -1) }, 0.010, 0.004), "ziv_silber", "innen")
+    // (das Handschuhfach)
+    add(balken([[-xb + 0.06, y - 0.175, zv + 0.054], [-0.21, y - 0.175, zv + 0.050]], fn(i) { return vec(0, 0.3, -1) }, 0.006, 0.0015), "ziv_dunkel", "innen")
+    add(_kiste(-0.5 * xb - 0.045, y - 0.215, zv + 0.052, -0.5 * xb + 0.045, y - 0.195, zv + 0.070), "ziv_schwarz", "innen")
+  } else {
+    add(tafel([xf, y - 0.082, zv + 0.0095], 0.300, 0.120, -3), "ziv_tacho", "licht tacho")
+    for z in [["tacho", 0.075], ["dreh", -0.075]] { add(balken([[0.0, -0.010, 0.0], [0.0, 0.022, 0.0], [0.0, 0.043, 0.0]], fn(i) { return vec(0, 0, -1) }, 0.0045, 0.002).rotate_z(-135.0).rotate_x(-3).move(xf + z[1], y - 0.082, zv + 0.007), "ziv_zeiger", "zeiger ${z[0]}") }
+    add(tafel([-0.02, y - 0.112, zv + 0.012], 0.180, 0.055, -5), "ziv_radio", "innen")
+    add(geom.merge([tafel([x, y - 0.062, zv + 0.010], 0.105, 0.048, -5) for x in [xb - 0.075, -0.02, -xb + 0.075]]), "ziv_duese", "innen")
+    add(balken([[-xb + 0.02, y - 0.040, zv + 0.0085], [0.0, y - 0.040, zv + 0.0085], [xb - 0.02, y - 0.040, zv + 0.0085]], fn(i) { return vec(0, 0, -1) }, 0.007, 0.003), "ziv_chrom", "innen")
+  }
+  // ---- Lenkrad, Säule, Hebel
+  let lk = I.lenkrad
+  let o = vec(xf, lk[0], lk[1])
+  let hin = fn(m) { return m.rotate_y(180).rotate_x(lk[2]).move(o) }
+  lenkrad(fn(m, s, g) { add(hin(m), s, g) }, W, art == "alt" ? "alt" : "neu")
+  add(hin(geom.merge(koerper([[vec(p[0], p[1] - 0.008, z[0]) for p in eirund(0.110 * z[1], 0.095 * z[1], 10)] for z in [[-0.052, 0.86], [-0.060, 1.0], [-0.150, 0.92], [-0.30, 0.6]]], 40), geom.merge([balken([[s * 0.040, 0.010, -0.085], [s * 0.120, 0.022, -0.075], [s * 0.185, 0.030, -0.062]], fn(i) { return vec(0, 0.3, 1) }, 0.018, 0.012) for s in [-1, 1]]))), "ziv_schwarz", "innen")
+  // ---- Pedale
+  let bo = I.boden
+  let zp = zf - 0.13
+  let pe = I.get("hebel", "schalter") == "automatik" ? [[-0.055, 0.085, 0.055], [-0.150, 0.050, 0.120]] : [[0.080, 0.050, 0.060], [-0.035, 0.055, 0.060], [-0.140, 0.045, 0.120]]
+  for p in pe { add(geom.merge(geom.box(p[1], 0.014, p[2]).bevel(0.004, 1).rotate_x(-52).move(xf + p[0], bo + 0.120, zp), balken([[xf + p[0], bo + 0.125, zp + 0.012], [xf + p[0], bo + 0.24, zp + 0.055], [xf + p[0], bo + 0.40, zp + 0.050]], fn(i) { return vec(0, 0, -1) }, 0.016, 0.010)), "ziv_stahl", "innen") }
+  // ---- Mittelkonsole, Schalthebel, Handbremse
+  let kz = I.get("konsole", [zv + 0.18, zv - 0.62])
+  if art != "alt" {
+    let qk = fn(z, h, b) { return [vec(-b, bo, z), vec(-b * 0.94, bo + h, z), vec(-b * 0.80, bo + h + 0.012, z), vec(b * 0.80, bo + h + 0.012, z), vec(b * 0.94, bo + h, z), vec(b, bo, z)] }
+    let ko = cage.loft([qk(kz[0], 0.30, 0.115), qk(zv - 0.02, 0.215, 0.110), qk(zv - 0.24, 0.185, 0.105), qk(kz[1] + 0.25, 0.185, 0.100), qk(kz[1] + 0.24, 0.255, 0.095), qk(kz[1] + 0.01, 0.255, 0.090), qk(kz[1], 0.05, 0.088)], false).mesh(0).smooth(34)
+    if ko.closest([[0, bo + 0.25, zv - 0.1]])[0].normal.y < 0 { ko = ko.flip() }
+    add(ko, "ziv_innen", "innen")
+    add(tafel([0, bo + 0.199, zv - 0.295], 0.150, 0.095, 90), "ziv_becher", "innen")
+  } else {
+    let tu = fn(z, h) { return [vec(p[0] * 0.150, bo + h * p[1], z) for p in [[-1.0, 0.0], [-0.90, 0.7], [-0.5, 1.0], [0.5, 1.0], [0.90, 0.7], [1.0, 0.0]]] }
+    let ko = cage.loft([tu(zf, 0.20), tu(zv, 0.14), tu(kz[1] - 0.5, 0.09)], false).mesh(0).smooth(50)
+    if ko.closest([[0, bo + 0.25, zv]])[0].normal.y < 0 { ko = ko.flip() }
+    add(ko, "ziv_teppich", "innen")
+  }
+  let zh = zv - 0.115
+  let hh = art == "alt" ? 0.13 : 0.205
+  add(geom.merge(geom.cone(0.044, 0.060, 8, 0.013).move(0, bo + hh - 0.004, zh), geom.box(0.013, 0.105, 0.013).rotate_x(-7).move(0, bo + hh + 0.05, zh - 0.005)), "ziv_leder", "innen")
+  add(geom.sphere(0.023, 10, 6).scale(1, 1.25, 1.1).rotate_x(-7).move(0, bo + hh + 0.138, zh - 0.022), "ziv_silber", "innen")
+  add(geom.merge(geom.box(0.030, 0.026, 0.20).bevel(0.007, 1).rotate_x(-9).move(I.get("bremse_x", 0.060), bo + hh + 0.018, zv - 0.42), _kiste(I.get("bremse_x", 0.060) - 0.010, bo + 0.10, zv - 0.53, I.get("bremse_x", 0.060) + 0.010, bo + hh + 0.020, zv - 0.49)), "ziv_leder", "innen")
+}
+
+/// Die Radkästen von innen: was in ihrem Raum liegt, sähe man von außen vor der Felge. Wände, Boden und Rückwand enden deshalb am Kasten:
+///   x: bis hierher darf etwas im Kasten; hoch(z): wie hoch er an dieser Stelle reicht (nil: keiner da); breit(z, y): liegt der Punkt im Kasten?;
+///   ab(z0, z1): die Stellen dazwischen, an denen eine Wand ihrer Rundung folgt; stufen(z0, z1, y): wo ein Boden in dieser Höhe springt
+fn kaesten(W) {
+  let lauf = W.get("lauf", W.achsen)
+  let R = W.bogen + 0.022
+  let hoch = fn(z) { for a in lauf { let d = math.abs(z - a); if d < R { return W.rad + math.sqrt(R * R - d * d) } }; return nil }
+  let zwischen = fn(l, z0, z1) { let a = math.min(z0, z1) + 0.004; let e = math.max(z0, z1) - 0.004; let q = [z for z in l if z > a && z < e]; return q }
+  return {
+    x: fn(z) { let l = lauf[0]; for a in lauf { if math.abs(z - a) < math.abs(z - l) { l = a } }; return bau.kasten_x(W, l) - 0.006 },
+    hoch: hoch,
+    breit: fn(z, y) { let h = hoch(z); return h != nil && y < h },
+    ab: fn(z0, z1) { let l = []; for a in lauf { l.push(a + W.bogen * 1.002); for w in [1.8, 14.0, 32.0, 52.0, 72.0, 90.0, 108.0, 128.0, 148.0, 166.0, 178.2] { l.push(a + W.bogen * math.cos_deg(w)) }; l.push(a - W.bogen * 1.002) }; return zwischen(l, z0, z1) },
+    stufen: fn(z0, z1, y) { let l = []; for a in lauf { let d = math.max(y - W.rad, 0.0); if d < R - 0.02 { let h = math.sqrt(R * R - d * d); l = l + [a + h + 0.0005, a + h - 0.0005, a - h + 0.0005, a - h - 0.0005] } }; return zwischen(l, z0, z1) },
+  }
+}
+
+fn nahe(l, z) { for q in l { if math.abs(q - z) < 0.012 { return true } }; return false }
+fn sortiert(l) {
+  let r = []
+  for z in l { let k = 0; for q in r { if q < z { k += 1 } }; r = r.slice(0, k) + [z] + r.slice(k) }
+  return r
+}
+fn imbogen(W, z) { for a in W.get("lauf", W.achsen) { if math.abs(z - a) < W.bogen * 0.9998 { return true } }; return false }
+/// die Querschnitte einer groben Wanne: vier und die Sprünge an den Radkästen
+fn laengs(KA, I, bo) {
+  let s = KA.stufen(I.hinten, I.vorn, bo + 0.015)
+  return sortiert([I.hinten, I.vorn] + s + [z for z in [misch(I.hinten, I.vorn, 0.35), misch(I.hinten, I.vorn, 0.7)] if !nahe(s, z)])
+}
+
+/// was innen an der Haut liegt: Türen, Wände, Säulen, Himmel, Boden
+fn haut(add, W, E) {
+  let I = W.innen
+  let F = E.F
+  let bo = I.boden
+  let KA = kaesten(W)
+  // ---- die Säulen und Rahmen von innen: die Flächen des Fensterhauses, ohne Glas, umgedreht
+  let R = E.HA.R
+  let hell = I.get("hell", true) ? "ziv_himmel" : "ziv_innen"
+  for n in H.namen(R) {
+    if n.starts_with("glas") { continue }
+    let m = H.grund(R, n, 0.0, n.starts_with("gummi") ? 0.014 : 0.026).flip()
+    let w = n.split(" ")
+    if w[0] == "rahmen" && len(w) > 1 && w[1] != "" { add(m, "ziv_innen", "tuer ${w[1]}l"); add(m.mirror("x"), "ziv_innen", "tuer ${w[1]}r") } else {
+      if w[0] == "gummi" && w[1].starts_with("l") && len(w[1]) > 1 { let t = w[1].slice(1); add(m, "ziv_dichtung", "tuer ${t}l"); add(m.mirror("x"), "ziv_dichtung", "tuer ${t}r") } else { add(spiegeln(m), n.starts_with("gummi") || n.starts_with("saum") ? "ziv_dichtung" : hell, "innen") }
+    }
+  }
+  // ---- der Himmel
+  let A = E.DA.A
+  let D = E.DA
+  let G = E.HA.G
+  let quer = fn(v) {
+    let c = D.cv(v)
+    let l = []
+    for h in [0.88, 0.96] { l.push(vec(G(c, h)) - H.normale(G, c, h, [0, 0.9, -0.4], 0.02, 0.02) * 0.030) }
+    for u in [0.90, 0.68, 0.35, 0.0] { l.push(vec(A(u, v)) - vec(0, 0.032, 0)) }
+    return l
+  }
+  let vs = [0.0, 0.10, 0.30, 0.52, 0.75, 0.92, 1.0]
+  let hg = []
+  for v in vs { let q = quer(v); hg.push(q + [vec(-q[4 - k].x, q[4 - k].y, q[4 - k].z) for k in 0..5]) }
+  let hm = cage.loft(hg, false).mesh(0).smooth(50)
+  let q = hg[3][5]
+  add(hm.closest([[q.x, q.y, q.z]])[0].normal.y > 0 ? hm.flip() : hm, "ziv_himmel", "innen")
+  // (Sonnenblenden, Innenleuchte, Spiegel, Haltegriffe)
+  let an = fn(u, v, ab) { let p = A(math.abs(u), v); return vec(u < 0 ? -p[0] : p[0], p[1] - ab, p[2]) }
+  // (die Blenden so schräg wie das Dach über ihnen)
+  let bz = an(0.50, 0.055, 0.050)
+  let bh = an(0.50, 0.095, 0.050)
+  let bw = math.atan2(bh.y - bz.y, bz.z - bh.z) * 180.0 / math.pi
+  add(geom.merge([geom.box(0.33, 0.014, 0.125).bevel(0.005, 1).rotate_x(bw).move(vec(s * bz.x, bz.y, bz.z - 0.04)) for s in [-1, 1]]), "ziv_himmel", "innen")
+  add(geom.box(0.13, 0.016, 0.085).bevel(0.005, 1).move(an(0.0, 0.13, 0.042)), "ziv_schwarz", "innen")
+  let sp = vec(E.HA.G(0.0, W.get("innenspiegel", 0.80)))
+  let so = sp + vec(0, -0.030, -0.075)
+  add(geom.merge(koerper([[so + vec(p[0], p[1], z[0]) for p in eirund(0.245 * z[1], 0.066 * z[1], 10)] for z in [[0.018, 0.75], [0.008, 0.98], [-0.004, 1.0]]], 40), balken([so + vec(0, 0.012, 0.010), so + vec(0, 0.028, 0.040), sp + vec(0, 0.0, -0.004)], fn(i) { return vec(0, -0.5, -1) }, 0.022, 0.012)), "ziv_schwarz", "innen")
+  add(tafel([so.x, so.y, so.z - 0.0046], 0.226, 0.050, 0), "ziv_spiegel", "innen")
+  // ---- die Wände unter den Fenstern: je Tür eine Verkleidung mit Armlehne, dazwischen glatt
+  let tiefe = fn(y, o, arm) {
+    // (vom Fenster herunter: Brüstung, Mulde, Armlehne, Tasche)
+    if y > o - 0.03 { return 0.030 }
+    if y > o - 0.10 { return 0.052 }
+    if y > arm + 0.025 { return 0.050 }
+    if y > arm - 0.035 { return 0.105 }
+    if y > arm - 0.070 { return 0.066 }
+    return 0.072
+  }
+  // (zwischen den Türen dünner als deren Rand: sonst sähe man schräg dahinter hinaus)
+  let wand = fn(z0, z1, u, tuer) {
+    let zs = tuer ? [z0, z0 + (z1 - z0) * 0.07, (z0 + z1) / 2.0, z1 + (z0 - z1) * 0.07, z1] : [z0 + (z1 - z0) * k / 4.0 for k in 0..5]
+    // (über einem Rad folgt der untere Rand dem Kasten)
+    let ab = KA.ab(z0, z1)
+    if len(ab) > 0 {
+      let l = [z0] + ab + [z for z in zs if z != z0 && z != z1 && !nahe(ab, z)] + [z1]
+      zs = z0 < z1 ? sortiert(l) : [-z for z in sortiert([-z for z in l])]
+    }
+    let r = []
+    for z in zs {
+      let s = F.sz(z)
+      let o = F.kante(s)
+      let arm = I.get("arm", 0.66)
+      // (vor der Scheibe liegt die Haube darüber, nicht das Fenster: dort bleibt sie darunter)
+      let ob = z > I.vorn - 0.05 ? -0.034 : 0.004
+      let un = u
+      if imbogen(W, z) { un = math.min(math.max(u, bau.unterkante(F, s) + 0.014), o - 0.08) }
+      let ys = tuer ? [o + 0.004, o - 0.004, o - 0.06, arm + 0.040, arm + 0.018, arm - 0.028, arm - 0.050, misch(arm - 0.05, u, 0.5), u + 0.02] : [o + ob, o + ob - 0.008, misch(o, un, 0.3), misch(o, un, 0.6), un]
+      if tuer && un > u { for k in 2..9 { ys[k] = math.max(ys[k], un + 0.004 * (8 - k)) } }
+      let ende = (z == zs[0] || z == zs[len(zs) - 1]) && tuer
+      r.push([vec(F.P(s, math.min(y, o))) + vec(0, math.max(y - o, 0.0), 0) - vec(tuer ? (ende ? 0.040 : tiefe(y, o, arm)) : 0.034, 0, 0) for y in ys])
+    }
+    let m = cage.loft(r, false).mesh(0).smooth(26)
+    let c = (r[2][3] + r[2][2]) / 2.0
+    return m.closest([[c.x, c.y, c.z]])[0].normal.x > 0 ? m.flip() : m
+  }
+  // (ein Stück bis hinter die Spritzwand)
+  let grenzen = [I.vorn + 0.06]
+  for t in W.get("tueren", []) {
+    let z0 = t[1] - 0.020
+    let z1 = t[2] + 0.020
+    let m = wand(z1, z0, W.tuer_u + 0.02, true)
+    let l = fn(k, stoff) { add(k, stoff, "tuer ${t[0]}l"); add(k.mirror("x"), stoff, "tuer ${t[0]}r") }
+    l(m, "ziv_innen")
+    let s = F.sz(misch(z0, z1, 0.55))
+    let arm = I.get("arm", 0.66)
+    let w = fn(z, y, ab) { return vec(F.P(F.sz(z), y)) - vec(ab, 0, 0) }
+    // (Öffner, Lautsprecher, Schalter, ein heller Einsatz aus Stoff)
+    let ze = misch(z0, z1, 0.30)
+    l(balken([w(ze + 0.05, arm + 0.095, 0.052), w(ze, arm + 0.095, 0.062), w(ze - 0.06, arm + 0.095, 0.060)], fn(i) { return vec(-1, 0, 0) }, 0.022, 0.008), "ziv_chrom")
+    let kreis = [w(misch(z0, z1, 0.22) + 0.070 * math.cos_deg(30.0 * k), arm - 0.185 + 0.070 * math.sin_deg(30.0 * k), 0.0755) for k in 0..13]
+    let km = cage.loft([kreis, [w(misch(z0, z1, 0.22) + 0.002 * math.cos_deg(30.0 * k), arm - 0.185 + 0.002 * math.sin_deg(30.0 * k), 0.0775) for k in 0..13]], false).mesh(0)
+    l(km.closest([[kreis[0].x, kreis[0].y, kreis[0].z]])[0].normal.x > 0 ? km.flip() : km, "ziv_waben")
+    let st = [[w(misch(z0, z1, a), arm + b, 0.0535) for b in [0.045, 0.135]] for a in [0.42, 0.65, 0.90]]
+    let sm = cage.loft(st, false).mesh(0)
+    l(sm.closest([[st[1][0].x, st[1][0].y, st[1][0].z]])[0].normal.x > 0 ? sm.flip() : sm, "ziv_sitz_mitte")
+    grenzen.push(t[1] - 0.050)
+    grenzen.push(t[2] + 0.050)
+  }
+  grenzen.push(I.hinten)
+  // (zwischen den Türen und dahinter)
+  for k in 0..int(len(grenzen) / 2) {
+    let a = grenzen[2 * k]
+    let e = grenzen[2 * k + 1]
+    if a - e < 0.01 { continue }
+    let n = int(math.ceil((a - e) / 0.5))
+    for i in 0..n { add(spiegeln(wand(a + (e - a) * (i + 1) / (n * 1.0), a + (e - a) * i / (n * 1.0), bo - 0.03, false)), "ziv_innen", "innen") }
+  }
+  // ---- Einstiege: der Schweller von innen, ein Band um jede Tür dahinter
+  // ---- der Boden mit Teppich, Spritzwand, Heckwand
+  let xw = fn(z) { let x = F.P(F.sz(z), 0.45)[0] - 0.085; return KA.breit(z, bo + 0.015) ? math.min(x, KA.x(z)) : x }
+  // (die Spritzwand reicht bis kurz vor die Haut, in jeder Höhe: vor den Türen sähe man sonst hinaus, breiter stäche sie durch)
+  let zs = I.vorn - 0.01
+  let yv = math.min(I.brett + 0.01, F.kante(F.sz(I.vorn)) - 0.012)
+  let ym = math.min(I.brett + 0.01, yv + 0.025)
+  let xv = fn(y) { let x = F.P(F.sz(I.vorn), y)[0] - 0.019; return KA.breit(zs, y) ? math.min(x, KA.x(zs)) : x }
+  let bgz = [I.hinten, misch(I.hinten, I.vorn, 0.33), misch(I.hinten, I.vorn, 0.66), I.vorn - 0.22]
+  let bs = KA.stufen(I.hinten, I.vorn - 0.22, bo + 0.015)
+  bgz = sortiert(bs + [z for z in bgz if !nahe(bs, z)])
+  let bg = [[vec(-xw(z), bo + (KA.breit(z, bo + 0.015) ? 0.03 : 0.10), z), vec(-xw(z) + 0.07, bo, z), vec(xw(z) - 0.07, bo, z), vec(xw(z), bo + (KA.breit(z, bo + 0.015) ? 0.03 : 0.10), z)] for z in bgz]
+  for z in KA.stufen(I.vorn - 0.22, zs, bo + 0.08) { let t = (z - I.vorn + 0.22) / (zs - I.vorn + 0.22); let x = xw(z); bg.push([vec(-x, bo + 0.10 + 0.02 * t, z), vec(-x + 0.07 + 0.05 * t, bo + 0.24 * t, z), vec(x - 0.07 - 0.05 * t, bo + 0.24 * t, z), vec(x, bo + 0.10 + 0.02 * t, z)]) }
+  // (steht die Spritzwand in einem Radkasten, geht sie darüber hinweg)
+  let vh = KA.hoch(zs)
+  let vy = [bo + 0.12]
+  if vh != nil && vh > bo + 0.16 && vh < yv - 0.03 { vy = [bo + 0.12, vh - 0.001, vh + 0.001] }
+  for y in vy { let q = math.min(y + 0.12, yv - 0.01); bg.push([vec(-xv(y), y, zs), vec(-xv(y) + 0.12, q, zs), vec(xv(y) - 0.12, q, zs), vec(xv(y), y, zs)]) }
+  bg.push([vec(-xv(yv), yv, I.vorn), vec(-xv(yv) + 0.12, ym, I.vorn), vec(xv(yv) - 0.12, ym, I.vorn), vec(xv(yv), yv, I.vorn)])
+  let bm = cage.loft(bg, false).mesh(0).smooth(30)
+  add(bm.closest([[0, bo, (I.hinten + I.vorn) / 2]])[0].normal.y < 0 ? bm.flip() : bm, "ziv_teppich", "innen")
+  // (Schwellerleisten)
+  for t in W.get("tueren", []) {
+    let x = F.P(F.sz((t[1] + t[2]) / 2.0), W.tuer_u)[0]
+    let z0 = t[2] + 0.03
+    let z1 = t[1] - 0.03
+    for a in W.get("lauf", W.achsen) { if a < z0 { z0 = math.max(z0, a + W.bogen + 0.05) }; if a > z1 { z1 = math.min(z1, a - W.bogen - 0.05) } }
+    add(spiegeln(_kiste(x - 0.095, math.min(bo + 0.02, W.tuer_u - 0.05), z0, x - 0.012, W.tuer_u + 0.006, z1)), "ziv_lack", "karosse")
+    add(spiegeln(_kiste(x - 0.080, W.tuer_u + 0.004, z0 + 0.03, x - 0.028, W.tuer_u + 0.009, z1 - 0.03)), "ziv_schwarz", "karosse")
+  }
+  // (Fußmatten)
+  let mx = math.min(I.sitze[0][0] + 0.20, KA.breit(I.vorn - 0.24, bo + 0.01) ? KA.x(I.vorn - 0.24) - 0.02 : 9.0)
+  if I.get("matten", true) { add(geom.merge([_kiste(s * (mx - 0.20) - 0.20, bo + 0.002, I.vorn - 0.66, s * (mx - 0.20) + 0.20, bo + 0.012, I.vorn - 0.24) for s in [-1, 1]]), "ziv_gummi", "innen") }
+  // (die Wand hinter der letzten Lehne, die oben ein Stück über die Ablage reicht, von beiden Seiten: unter der Ablage, in der Kabine bis zum Fenster; daneben sähe man sonst durch das Heck)
+  let rw = I.get("rueckwand", I.get("ablage", nil) != nil ? [math.max(I.ablage[1] - 0.17, I.ablage[2] + 0.03), I.ablage[0] - 0.004] : nil)
+  if rw != nil {
+    let reihe = fn(y, dz) { let sz = F.sz(rw[0]); let x = F.P(sz, math.clamp(y, 0.42, F.kante(sz) - 0.01))[0] - 0.050; if KA.breit(rw[0], y) { x = math.min(x, KA.x(rw[0])) }; return [vec(-x, y, rw[0] + dz), vec(0, y, rw[0] + dz), vec(x, y, rw[0] + dz)] }
+    let ys = [bo + 0.004, misch(bo, rw[1], 0.5), rw[1]]
+    // (über dem Radkasten so breit wie der Wagen, daneben nur bis an ihn)
+    let rh = KA.hoch(rw[0])
+    if rh != nil && rh > bo + 0.03 && rh < rw[1] - 0.02 { ys = [bo + 0.004, rh - 0.001, rh + 0.001, rw[1]] }
+    let v = cage.loft([reihe(y, 0.0) for y in ys], false).mesh(0)
+    let h = cage.loft([reihe(y, -0.012) for y in ys], false).mesh(0)
+    add(v.closest([[0, ys[1], rw[0]]])[0].normal.z < 0 ? v.flip() : v, "ziv_teppich", "innen")
+    add(h.closest([[0, ys[1], rw[0] - 0.012]])[0].normal.z > 0 ? h.flip() : h, "ziv_innen", "innen")
+  }
+  if I.get("ablage", nil) != nil {
+    let a = I.ablage
+    let ah = len(a) > 3 ? a[3] : 0.0
+    let x0 = F.P(F.sz(a[1]), math.min(a[0], F.kante(F.sz(a[1]))))[0] - 0.06
+    let x1 = F.P(F.sz(a[2]), math.min(a[0], F.kante(F.sz(a[2]))))[0] - 0.06
+    let m = cage.loft([[vec(-x0, a[0], a[1]), vec(0, a[0] + 0.012, a[1]), vec(x0, a[0], a[1])], [vec(-x1, a[0] + ah, a[2]), vec(0, a[0] + 0.012 + ah, a[2]), vec(x1, a[0] + ah, a[2])]], false).mesh(0)
+    add(m.closest([[0, a[0], (a[1] + a[2]) / 2]])[0].normal.y < 0 ? m.flip() : m, "ziv_teppich", "innen")
+  }
+}
+
+fn sitze(add, W, E) {
+  let I = W.innen
+  let bo = I.boden
+  let auf = fn(s) { add(s.rand, "ziv_sitz", "innen"); add(s.mitte, "ziv_sitz_mitte", "innen"); add(s.gestell, "ziv_schwarz", "innen") }
+  for q in I.sitze { auf(sitz(q[0], q[1], q[2], q[3], q[4], q[5], bo)); if I.get("beide", true) && q[0] > 0.1 { auf(sitz(-q[0], q[1], q[2], q[3], q[4], q[5], bo)) } }
+  for q in I.get("bank", []) { auf(bank(q[0], q[1], q[2], q[3], q[4], q[5], q[6], bo, {kopf: q[7]})) }
+  // die Gurte der Vordersitze
+  let F = E.F
+  let g = I.get("gurt", nil)
+  if g != nil {
+    let q = I.sitze[0]
+    let oben = vec(g[0], g[1], g[2])
+    let weg = [oben, vec(g[0] + 0.012, misch(g[1], bo + 0.3, 0.5), g[2] - 0.01), vec(g[0] + 0.030, bo + 0.16, g[2] - 0.02)]
+    add(spiegeln(balken(weg, fn(i) { return vec(-1, 0, 0) }, 0.046, 0.003, false)), "ziv_leder", "innen")
+    add(spiegeln(geom.box(0.024, 0.060, 0.055).bevel(0.006, 1).move(oben - vec(0.004, 0.030, 0))), "ziv_schwarz", "innen")
+    add(spiegeln(geom.box(0.020, 0.075, 0.030).bevel(0.005, 1).rotate_x(-15).move(q[0] - q[3] / 2.0 - 0.012, q[1] - 0.10, q[2] - 0.02)), "ziv_schwarz", "innen")
+    add(spiegeln(geom.box(0.021, 0.010, 0.018).rotate_x(-15).move(q[0] - q[3] / 2.0 - 0.012, q[1] - 0.028, q[2] - 0.042)), "ziv_rot", "innen")
+  }
+}
+
+/// der Innenraum durch die Scheiben gesehen (die mittlere Stufe): Sitze, Brett, Lenkrad, Wände, Himmel
+fn grob(add, W, E) {
+  let I = W.innen
+  let F = E.F
+  let bo = I.boden
+  let klotz = fn(x, y, z, b, l, w) {
+    let r = fn(t, s, d) { return [vec(p[0] * b * 0.5 * s, t, p[1] * d) for p in [[-1, 0], [1, 0], [1, -1], [-1, -1]]] }
+    let m = [koerper([r(0.0, 0.95, 0.12), r(l * 0.8, 1.0, 0.11), r(l, 0.7, 0.05)], 50).rotate_x(-w).move(x, y - 0.085, z - 0.10)]
+    m.push(koerper([[vec(x - b * 0.5, y - 0.20, z - 0.1), vec(x + b * 0.5, y - 0.20, z - 0.1), vec(x + b * 0.5, y - 0.09, z - 0.1), vec(x - b * 0.5, y - 0.09, z - 0.1)], [vec(x - b * 0.46, y - 0.18, z + 0.42), vec(x + b * 0.46, y - 0.18, z + 0.42), vec(x + b * 0.46, y - 0.06, z + 0.42), vec(x - b * 0.46, y - 0.06, z + 0.42)]], 30))
+    return m
+  }
+  let kopf = fn(x, y, z, l, w) { return koerper([[vec(p[0], l + 0.05, p[1] - 0.03) for p in eirund(0.24, 0.07, 6)], [vec(p[0], l + 0.14, p[1] - 0.03) for p in eirund(0.27, 0.10, 6)], [vec(p[0], l + 0.21, p[1] - 0.03) for p in eirund(0.20, 0.05, 6)]], 50).rotate_x(-w).move(x, y - 0.085, z - 0.10) }
+  let l = []
+  for q in I.sitze { for s in (I.get("beide", true) && q[0] > 0.1 ? [1, -1] : [1]) { l = l + klotz(s * q[0], q[1], q[2], q[3], q[4], q[5]); l.push(kopf(s * q[0], q[1], q[2], q[4], q[5])) } }
+  for q in I.get("bank", []) { l = l + klotz((q[0] + q[1]) / 2.0, q[2], q[3], q[1] - q[0], q[4], q[5]); if q[7] { for k in 0..q[6] { l.push(kopf(q[0] + (q[1] - q[0]) * (k + 0.5) / q[6], q[2], q[3], q[4], q[5])) } } }
+  add(geom.merge(l), "ziv_sitz", "innen")
+  let y = I.brett
+  let zb = I.get("scheibe", I.vorn)
+  let zv = zb - I.get("tief", 0.40)
+  let xb = F.P(F.sz(I.vorn - 0.05), math.min(y, F.kante(F.sz(I.vorn - 0.05)) - 0.02))[0] - 0.050
+  let b = cage.loft([[vec(-xb, q[0], q[1]), vec(0, q[0], q[1]), vec(xb, q[0], q[1])] for q in [[y - 0.03, zb], [y, zv + 0.10], [y - 0.04, zv + 0.02], [y - 0.16, zv + 0.04], [y - 0.42, zv + 0.20]]], false).mesh(0).smooth(40)
+  add(geom.merge(b.closest([[0, y, zv + 0.2]])[0].normal.y < 0 ? b.flip() : b, geom.torus(I.get("lenk_r", 0.185), 0.014, 12, 3).rotate_x(90).rotate_y(180).rotate_x(I.lenkrad[2]).move(I.lenkrad_x, I.lenkrad[0], I.lenkrad[1])), "ziv_innen", "innen")
+  // (die Wanne bis an die Gürtellinie, der Himmel)
+  let KA = kaesten(W)
+  let zs = laengs(KA, I, bo)
+  let w = []
+  for z in zs { let s = F.sz(z); let o = F.kante(s); let x = F.P(s, o)[0]; let u = KA.breit(z, bo + 0.015) ? math.min(x - 0.08, KA.x(z)) : x - 0.08
+    // (über einem Rad erst ab der Oberkante des Kastens so breit wie der Wagen)
+    let y = math.min(W.rad + W.bogen + 0.022, o - 0.04)
+    let q = [vec(x - 0.05, o, z), vec(x - 0.055, y, z), vec(KA.breit(z, bo + 0.015) ? u : x - 0.062, y - 0.012, z), vec(u - 0.004, bo, z)]
+    w.push([vec(-p.x, p.y, p.z) for p in q] + [q[3 - k] for k in 0..4])
+  }
+  let e = w[0]
+  w = [[vec(p.x * 0.98, e[0].y - 0.02, p.z) for p in e]] + w
+  let m = cage.loft(w, false).mesh(0).smooth(30)
+  add(m.closest([[0, bo, (zs[1] + zs[2]) / 2]])[0].normal.y < 0 ? m.flip() : m, "ziv_innen", "innen")
+  let A = E.DA.A
+  let h = cage.loft([[vec(-A(0.9, v)[0], A(0.9, v)[1] - 0.03, A(0.9, v)[2]), vec(0, A(0.0, v)[1] - 0.04, A(0.0, v)[2]), vec(A(0.9, v)[0], A(0.9, v)[1] - 0.03, A(0.9, v)[2])] for v in [0.0, 0.5, 1.0]], false).mesh(0).smooth(50)
+  let c = vec(A(0.0, 0.5))
+  add(h.closest([[c.x, c.y - 0.04, c.z]])[0].normal.y > 0 ? h.flip() : h, "ziv_himmel", "innen")
+  if I.get("ablage", nil) != nil {
+    let a = I.ablage
+    let x0 = F.P(F.sz(a[1]), math.min(a[0], F.kante(F.sz(a[1]))))[0] - 0.06
+    let t = cage.loft([[vec(-x0, a[0], a[1]), vec(x0, a[0], a[1])], [vec(-x0 * 0.8, a[0], a[2]), vec(x0 * 0.8, a[0], a[2])]], false).mesh(0)
+    add(t.closest([[0, a[0], (a[1] + a[2]) / 2]])[0].normal.y < 0 ? t.flip() : t, "ziv_teppich", "innen")
+  }
+}
+
+/// ausgebrannt: was vom Innenraum bleibt: Blech, die Gestelle der Sitze mit ihren Federn, Träger, Lenkkranz
+fn leer(add, W, E, nah) {
+  let I = W.innen
+  let F = E.F
+  let bo = I.boden
+  let stab = fn(p, r) { return geom.sweep(profile.circle(r, 4), p, false, 60) }
+  let l = []
+  let KA = kaesten(W)
+  let zs = laengs(KA, I, bo)
+  let w = []
+  for z in zs { let s = F.sz(z); let o = F.kante(s); let x = F.P(s, o)[0]; let u = KA.breit(z, bo + 0.015) ? math.min(x - 0.10, KA.x(z)) : x - 0.10; w.push([vec(-x + 0.07, o - 0.01, z), vec(-u, bo, z), vec(0, bo + 0.05, z), vec(u, bo, z), vec(x - 0.07, o - 0.01, z)]) }
+  let e = w[len(w) - 1]
+  w.push([vec(e[k].x, e[0].y + 0.012, e[k].z) for k in 0..5])
+  let m = cage.loft(w, false).mesh(0).smooth(30)
+  l.push(m.closest([[0.3, bo, (zs[1] + zs[2]) / 2]])[0].normal.y < 0 ? m.flip() : m)
+  let gestell = fn(x, y, z, b, h, wi) {
+    let si = math.sin_deg(-wi)
+    let co = math.cos_deg(-wi)
+    let hin = fn(q) { return vec(x + q[0], y - 0.10 + q[1] * co - q[2] * si, z - 0.10 + q[1] * si + q[2] * co) }
+    let u = b * 0.44
+    let r = [stab([hin([-u, 0, -0.03]), hin([-u * 0.96, h * 0.7, -0.03]), hin([-u * 0.6, h, -0.03]), hin([u * 0.6, h, -0.03]), hin([u * 0.96, h * 0.7, -0.03]), hin([u, 0, -0.03])], 0.011), stab([vec(x - u, y - 0.12, z - 0.1), vec(x - u, y - 0.12, z + 0.38), vec(x + u, y - 0.12, z + 0.38), vec(x + u, y - 0.12, z - 0.1)], 0.012)]
+    if nah {
+      for k in 0..5 { r.push(stab([hin([-u, h * (0.12 + 0.16 * k), -0.03]), hin([-u * 0.3, h * (0.17 + 0.16 * k), -0.015]), hin([u * 0.3, h * (0.09 + 0.16 * k), -0.015]), hin([u, h * (0.13 + 0.16 * k), -0.03])], 0.004)) }
+      for k in 0..5 { r.push(stab([vec(x - u, y - 0.12, z - 0.04 + 0.09 * k), vec(x - u * 0.3, y - 0.10, z + 0.0 + 0.09 * k), vec(x + u * 0.3, y - 0.10, z - 0.05 + 0.09 * k), vec(x + u, y - 0.12, z - 0.02 + 0.09 * k)], 0.004)) }
+      for s in [-1, 1] { r.push(_kiste(x + s * u - 0.02, bo, z - 0.10, x + s * u + 0.02, bo + 0.05, z + 0.36)); r.push(stab([vec(x + s * u, bo + 0.05, z + 0.3), vec(x + s * u, y - 0.12, z + 0.28)], 0.012)); r.push(stab([vec(x + s * u, bo + 0.05, z - 0.06), vec(x + s * u, y - 0.12, z - 0.04)], 0.012)) }
+    }
+    return geom.merge(r)
+  }
+  for q in I.sitze { for s in (I.get("beide", true) && q[0] > 0.1 ? [1, -1] : [1]) { l.push(gestell(s * q[0], q[1], q[2], q[3], q[4], q[5])) } }
+  for q in I.get("bank", []) { l.push(gestell((q[0] + q[1]) / 2.0, q[2], q[3], q[1] - q[0], q[4], q[5])) }
+  // (der Träger unter dem Brett, die Lenksäule mit ihrem Kranz)
+  let zv = I.get("scheibe", I.vorn) - 0.22
+  let xb = F.P(F.sz(I.vorn - 0.05), math.min(I.brett, F.kante(F.sz(I.vorn - 0.05)) - 0.02))[0] - 0.08
+  l.push(stab([vec(-xb, I.brett - 0.16, zv), vec(0, I.brett - 0.14, zv - 0.02), vec(xb, I.brett - 0.16, zv)], 0.025))
+  if nah {
+    let o = vec(I.lenkrad_x, I.lenkrad[0], I.lenkrad[1])
+    let hin = fn(m) { return m.rotate_y(180).rotate_x(I.lenkrad[2]).move(o) }
+    l.push(hin(geom.merge(geom.torus(I.get("lenk_r", 0.185), 0.006, 18, 4).rotate_x(90), stab([vec(0, 0, -0.02), vec(0, 0, -0.45)], 0.018), stab([vec(-0.18, 0, 0), vec(0, 0, -0.02), vec(0.18, 0, 0)], 0.006), stab([vec(0, 0, -0.02), vec(0, -0.18, 0)], 0.006))))
+    l.push(_kiste(-0.16, bo + 0.03, zv - 0.10, 0.14, I.brett - 0.20, zv + 0.02))
+    l.push(geom.merge([stab([vec(x, bo, zv + 0.05), vec(x, I.brett - 0.16, zv)], 0.012) for x in [-0.2, 0.2]]))
+  }
+  add(geom.merge(l), "ziv_stahl", "innen")
+}
+
+fn alle(add, W, E) { haut(add, W, E); brett(add, W, E); sitze(add, W, E) }

@@ -378,6 +378,86 @@ Dieselben Schlüssel wie beim Pegasus. Neue Namen von Gelenken, die `jet.rs` von
 `klappe haupt …` (Klappen unter dem Hauptfahrwerk: nur offen, während sich die Beine bewegen).
 Die Treppe ist mit 47 Grad zu steil für eine Schräge: im Spiel sind es Stufen (`Treppe::Stufen`).
 
+## Zivile Wagen (`ziv_*.jfs`)
+
+Die Autos des Landes stehen zu Hunderten herum, werden plattgefahren und sollen gefahren werden: darum bauen sie sich anders als die Fahrzeuge oben. Ein Wagen ist **eine Tabelle**
+(`ziv_NAME.jfs`); `ziv_wagen.jfs` macht daraus fünf Stufen und das ausgebrannte Wrack in zwei. Bezug wie immer: Meter, vorn +z, +x links, Boden y = 0.
+
+| Datei | baut | ihre Schlüssel |
+| --- | --- | --- |
+| `ziv_haut.jfs` | Bleche mit Fugen aus einem Raster auf einer Fläche: Kante mit Fase, Kehle, Loch, Glas | (nur Funktionen: `raster`, `platte`, `ring`, `grund`, `mittig`) |
+| `ziv_karosse.jfs` | Haut: Band rings um den Wagen, Fensterhaus, Dach, Haube, Deckel | Kopf der Datei: Umriss, Seitenlinie, `zeilen`, `felder`, `saeulen`, `falze`, `muskel` |
+| `ziv_licht.jfs` | Lampentöpfe mit Linsen und Glas, Leuchten, runde Augen, Grill, Kennzeichen | `scheinwerfer`, `leuchten`, `augen`, `runde`, `grill`, `schilder` |
+| `ziv_rad.jfs` | Reifen mit Profil, sieben Felgen, Bremse | `felgen`: fuenf, doppel, zehn, turbine, stern, stahl, kappe |
+| `ziv_klein.jfs` | Griffe, Spiegel, Wischer, Leisten, Antenne, Auspuff, Stoßstangen, Reling, Taxischild, Lichtbalken, eine glatte Chromplatte, wo andere ihr Zeichen tragen (keine Marken, nichts, was an eine erinnert) | im Kopf |
+| `ziv_innen.jfs` | Armaturen, Uhren, Lenkrad, Pedale, Sitze, Gurte, Himmel, Verkleidungen | `innen` |
+| `ziv_unten.jfs` | Boden, Achsen, Federn, Auspuffstrang, Motor | |
+| `ziv_laderaum.jfs` | verkleideter Laderaum, Scharniere der Flügeltüren | |
+| `ziv_masse.jfs` | was man zum Fahren wissen muss | unten |
+
+**Namen der Teile** im GLB: `s0` (nah) bis `s4` (fern), `w0`, `w1` (ausgebrannt), dann die Gruppe: `karosse`, `haube`, `klappe`, `tuer vl|vr|hl|hr` (bei Transportern sind `hl`, `hr` die Flügeltüren
+hinten), `schiebetuer l|r`, `rad vl|vr|hl|hr`, `scheibe v|h|lv|rv|lh|rh` (vorn, hinten, die der Türen: sie gehen mit ihrer Tür), `innen`, `lenkrad`, `zeiger tacho|dreh`, `motor`,
+`licht abblend|tag|schluss|brems|rueckfahr|blink_l|blink_r|tacho|dach`. Dazu `gelenk NAME` für Maschinen und Lastwagen
+(`laden.rs`, `GELENKE`: mast, innenmast, gabel, oberwagen, ausleger, stiel, loeffel, hubarm, schaufel, schild, vorderwagen, hinterwagen, mulde, trommel, ladebordwand, kran, leiter, schuettung, auflieger,
+stuetzen, schneidwerk, haspel, rohr, rahmen, ruder, aussenborder). Nur `s0` hat alle; in `s1` gehen noch Türen, Haube, Klappe und Gelenke für sich. Das Spiel liest sie mit `bild_land/autos/laden.rs`:
+`nah(ordner, art)` gibt die nahe Stufe Teil für Teil (`Gruppe`, `Teilstoff`, Netz im Bezug des Wagens, nicht im Bezug des Gelenks).
+
+**Zum Fahren**: `ziv_NAME_masse.jfs` und `ziv_NAME_panzerung.jfs` schreibt `python tools/ziv_masse.py MODELTOOL` aus den Tabellen (`--check` prüft, ob sie noch stimmen); von Hand ändert sie niemand.
+`Wagenart::texte()` gibt beide, `Bauart::aus` liest sie wie die der Militärfahrzeuge. Zu den Schlüsseln oben kommen (`game2_core/gefahren.rs`, `Zivilbau::lesen`):
+
+```js
+let AUSSTIEG = [[1.5, 0, 0.03, 90], ...]        // wo man links und rechts neben dem Wagen steht: x, y, z, Gier in Grad
+let LENKRAD = {ort: [x, y, z], neigung: 24, halbmesser: 0.185, uebersetzung: 15}   // dreht sich um seine eigene Achse, um `neigung` um x gekippt
+let UHREN = {tacho: [x, y, z], dreh: [x, y, z], neigung: 14, von: -135, bis: 135, kmh: 240, umdrehungen: 8000}   // im Modell stehen die Zeiger auf null (von)
+let LICHTER = {abblend: [[x, y, z], ...], schluss: [...], brems: [...], rueckfahr: [...], blink: [...]}    // links; rechts dasselbe mit -x
+let HAUS_MITTE = [..]; let HAUS_HALB = [..]       // der Kasten des Fensterhauses über WANNE_MITTE, WANNE_HALB
+```
+
+Räder rollen um x durch (±SPUR, ROLLE_Y, ACHSEN_Z), die vorderen lenken um y. Lampen leuchten mit dem Stoff `autos::stoffe::LEUCHTET`. `SEHSCHLITZ` ist das Auge des Fahrers, 0,65 m über der Hüfte.
+
+**Aufwand**: `s0` 26 000 bis 33 500 Dreiecke, `s1` 4 000, `s2` 1 000, `s3` 500, `s4` 90; die Stufen wechseln bei rund 14, 36, 100 und 330 m (`autos/mod.rs`). Farben und Muster malt das Spiel
+(`autos/stoffe.rs`: 14 Lacke, je gepflegt und verwittert; `autos/tafel.rs`: ein Bild für alles Kleine: Felgen, Uhren, Waben, Lampen, Schilder): ein Stoff des Modells ist nur ein Name.
+
+### Lastwagen, Busse, Maschinen, Boote, Bahn
+
+Was keine Karosserie aus einem Blech hat, baut sich an einer **Werkbank** (`ziv_teil.jfs`): `K = T.bank(add, nr, gross)` und `ziv_geraet.jfs`: `G.bauen({L, B, H, felge, gross, teile: fn(K) {..}, masse: M}, NAME)`.
+Jeder Baustein bekommt K und lässt sich von selbst weg, wenn er in der Stufe kleiner als ein Anteil von `gross` ist; `wichtig: 1.6` hält ihn länger, `bis: 2` höchstens so lange, `s: true` spiegelt ihn, `f` ist
+die Fase (nur nah), `g` die Gruppe.
+
+| Datei | baut |
+| --- | --- |
+| `ziv_teil.jfs` | Kiste, Balken, Stab, Rohr, Platte, Wand mit Fenstern, Drehkörper, Zylinder, Schrauben, Seil, Taurolle, Geländer, Räder, Sitz, Lenkrad, Uhren, Leuchten, Kennzeichen, Kette, Lamellen, Warnstreifen, Aufbau, Dach |
+| `ziv_maschine.jfs` | Raupenlaufwerk, Kabine, Oberwagen, Arm, Löffel, Schaufel, Haube, Tritte, Griffe |
+| `ziv_lkw.jfs` | Fahrerhaus (auch flach und breit für den Autokran, mit zweiter Reihe für die Feuerwehr, mit hohem Dach für den Sattelzug), Fahrgestell, Kotflügel, `masse` |
+| `ziv_bus.jfs` | beide Busse aus einer Tabelle: Seiten mit Türen, Fenstern, Radhäusern, Sitze, Stangen, Fahrerplatz |
+| `ziv_boot.jfs` | Rumpf aus einer Form (Spanten u, Höhe t), Kiel, Spiegel, Innenschale, Deck, Scheuerleiste, Fender, Klampen, Reling, Rettungsring, Anker, `masse` |
+| `ziv_bahn.jfs` | Radsatz, Drehgestell, Puffer und Kupplung, Untergestell, Bremsrad, `masse` |
+
+Bezug: bei Booten ist y = 0 der Wasserspiegel (`Mass.tief` sagt, wie tief es geht), bei der Bahn die Schienenoberkante.
+
+1. **Bewegliches** hat eine Gruppe `gelenk NAME` und in `M.gelenke` eine Zeile `[Gruppe, Ort, Achse, "dreh"|"schub", von, bis, 0, Tempo, wozu]`. `wozu` steht dort in den Worten des Skripts (hub, kippen, turm,
+   knick, schild ..); `ziv_geraet.jfs` (`NUTZEN`) übersetzt es in die des Spiels (meist `arm`). Ein Auflieger (`anhaenger`) wird `SATTEL`, sein Drehpunkt.
+   Türen von Kabinen gibt `N.tueren(KABINE, x, z)` (vorn angeschlagen); am Bus gehen die Flügel ganz vorn auf (`tuer vr`, `tuer hr`). Steht die Kabine auf einem Oberwagen, so drehen sich `innen`, `lenkrad`,
+   ihre Türen und Scheiben mit ihm; beim Autokran gilt das für `tuer hl`, beim Knicklader hängt die Kabine am Hinterwagen.
+2. **Zum Fahren** schreibt `tools/ziv_masse.py` auch ihre Tabellen; `Wagenart::texte()` kennt 37 Arten. Umrisse der Körper dürfen einspringende Ecken haben: die Tabelle lässt sie weg (`_konvex`), eine Kette
+   bekommt fünf Laufrollen. Die der Boote (`ANTRIEB = "boot"`) und der Lok (`"keiner"`) liegen bereit, das Spiel liest sie noch nicht (`Bauart` kennt keinen Antrieb für sie).
+3. **Stoffe**: erst einen Namen aus `ziv_material.jfs` nehmen. Ein neuer braucht einen Platz in `autos/tafel.rs` (`DINGE`), sonst wird er grau. Rumpf, Planken, Segel, Plane, Stahl, Ladung, Stroh haben Muster
+   der Landschaft (`autos/stoffe.rs`); am Rumpf malt die Höhe über dem Wasser Algen, Wasserpass und Unterwasserfarbe.
+4. **Eine neue Art**: Skript, Zeile in `content/modelle_munster.txt`, Zeile in `game2_core/autos.rs` (Maße, Umriss, Achsen; ans Ende, `ZAHL` zählt mit), Farben in `eigene`, ein Platz in `genau` und `von_ding`.
+5. Fugen: mindestens 9 mm zwischen zwei Linien eines Rasters und 14 mm für einen Rahmen, sonst fallen die Fasen übereinander (die Prüfung meldet Dreiecke ohne Fläche; `--param suche=1` sagt, in welchem Stück).
+   `geom.region(umriss, dick)` reicht von 0 bis `dick`; `liste.reverse()` dreht die Liste selbst um.
+6. **Radkästen**: wie tief ein Kasten steht, sagt nur `bau.kasten_x(W, achse)` (vorn hat das Rad auch bei `einschlag` Platz). Was innen an der Haut läuft (Wand, Boden, Rückwand, Matten), endet an ihm:
+   `kaesten(W)` in `ziv_innen.jfs`. Leisten und Böden der großen Wagen unterbricht `T.stuecke(a, b, lücken)`. Vor einer Felge steht nichts, auch keine Stoßstange, kein Einstieg: `game2 --test autos --teil felgen
+   [--zivil MODELLE]` zählt es für alle Arten, vorn bis 36 Grad eingeschlagen, und nennt die Stelle.
+7. Ansehen: `--param stufe=s0`, `--param "blick=x,y,z,tx,ty,tz,Winkel;..."`, `--param zahl=1` (Dreiecke je Teil); im Licht des Landes `game2 --autos-bilder DIR --zivil MODELLE --art NAME --nur bogen,innen,stufen,film,wracks`.
+
+**Aufwand**: Boote und Maschinen 10 000 bis 30 000 Dreiecke nah, Lastwagen und Bahn bis 40 000; alle 59 Arten in allen Stufen 94 MB Netze und 57 MB Bilder auf der Karte. Was sich verbiegen lässt, liegt gepackt im
+Hauptspeicher (`autos/packen.rs`, 123 MB) und geht erst auf, wenn ein Wagen dieser Art nahe steht.
+
+**Wo sie stehen** sagt `landstrich` (`abgestellt.rs`, `boote.rs`): `Dingart` ist eine Familie, `wurf` ihr Würfel; ist darin das Bit `GENAU` gesetzt, sagen die untersten vier Bits, welche Art der Familie
+(`autos.rs`, `genau`). `abgestellt::aufraeumen` rückt am Ende beiseite, was ineinander, in Häusern oder im Wasser stünde; `boote.rs` legt Boote an Kais, Stege und Bojen, mit Wasser unter dem Kiel und einem Spalt für die
+Fender. Beide zählen in `pruefen` nach.
+
 ## Prüfen
 
 Wie in `PANZER.md`; dazu jedes Gelenk an beiden Anschlägen und in der Mitte, die Räder bei vollem Einschlag (`--param lenkung=1` mal `EINSCHLAG`), der Rotor über dem

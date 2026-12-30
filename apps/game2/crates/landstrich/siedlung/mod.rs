@@ -8,6 +8,8 @@
 //!   geo         plane geometry
 //!   linien      the plane graph of streets and other lines, its faces
 //!   ordnen      lines made into a street net: no two side by side, square junctions, no loose ends
+//!   bogen       streets bend widely enough for a long lorry
+//!   bahnstreifen the railway's strip kept free: streets cross it squarely, at gates
 //!   suche       ways over the ground before there are streets
 //!   teilen      a face cut into blocks
 //!   strassen    the kinds of lines
@@ -21,18 +23,29 @@
 //!   hof         farms, estates
 //!   hofraum     what lies between the houses: yards, gardens
 //!   haus        buildings of several wings
+//!   reihe       houses of a closed row, wall to wall
 //!   viertel     how each quarter is built up
 //!   anlagen     what takes a block or more of its own
+//!   technik     the sizes of what stands in works, baths, yards
+//!   betrieb     what a business does with its yard
+//!   parken      car parks
+//!   zufahrt     a drive to every row of bays, every gate, every paved yard
+//!   versorgung  sewage works, switchyard, baths
 //!   werke       works, port, railway, barracks
 //!   stuetzpunkt a side's lesser base: runway, halls, quarters, ramp
 //!   strassenbild trees, lamps, cars along streets; walls, bridges
 //!   uferzone    quays, promenades, meadows along the water
 //!   bau         what is taken, what may still stand where
 //!   pruefen     what must hold for every place
+//!   kahl        where paved ground, gravel, water has nothing on it
 
 pub mod anlagen;
+pub mod bahnstreifen;
 pub mod bau;
+pub mod baustelle;
+pub mod betrieb;
 pub mod boden;
+pub mod bogen;
 pub mod charakter;
 pub mod dorf;
 pub mod einzel;
@@ -41,20 +54,30 @@ pub mod gesicht;
 pub mod haus;
 pub mod hof;
 pub mod hofraum;
+pub mod kahl;
 pub mod linien;
 pub mod ordnen;
+pub mod parken;
 pub mod parzellen;
 pub mod plan;
+pub mod plaetze_pruefen;
 pub mod pruefen;
+pub mod reihe;
 pub mod stadt;
 pub mod strassen;
 pub mod stuetzpunkt;
 pub mod strassenbild;
 pub mod suche;
+pub mod technik;
 pub mod teilen;
 pub mod uferzone;
+pub mod versorgung;
+pub mod vorplatz;
 pub mod viertel;
 pub mod werke;
+pub mod orte_pruefen;
+pub mod zufahrt;
+pub mod zweck;
 
 use crate::orte::OrtArt;
 use crate::typen::*;

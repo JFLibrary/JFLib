@@ -1,0 +1,9 @@
+// (Landstrich) Motorboot: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -1.03, bis: 1.03, punkte: [[-2.85, -0.136], [-2.85, 0.74], [2.85, 0.74], [1.71, -0.34]],
+   platten: ["Heck", "Deck", "Bug", "Boden"], dicke: [3, 3, 4, 4], seite: 3, seitenname: "Bordwand"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.16, 0.7, -3.05], hi: [0.16, 1.17, -2.52]},
+  {name: "tank", gruppe: "wanne", lo: [-0.5, 0.08, -2.0], hi: [0.5, 0.34, -1.7]},
+]

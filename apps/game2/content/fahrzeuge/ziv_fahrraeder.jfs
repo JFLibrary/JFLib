@@ -1,0 +1,74 @@
+// (Landstrich) Ein Fahrradständer mit vier Rädern: Rohrbügel, daran Räder verschiedener Art, abwechselnd gestellt; eins hat einen Korb, eins liegt etwas schief.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let Z = import("ziv_zweirad.jfs")
+let R = 0.345
+
+fn fahrrad(K, x, dz, gier, neig, lack, o) {
+  let alt = K.lage
+  let hin = fn(m) { return m.rotate_z(neig).rotate_y(gier).move(x, 0, dz) }
+  K["lage"] = fn(m) { return alt != nil ? alt(hin(m)) : hin(m) }
+  let H = [0.0, R, -0.52]
+  let V = [0.0, R, 0.54]
+  let rad = Z.rad(K, R, 0.019, 28, {speiche: 0.0011, nabe: [0.022, 0.045], felge: "ziv_blech"})
+  Z.setzen(K, rad, H)
+  let ob = o.get("herren", true)
+  let sa = [0.0, 0.80, -0.22]
+  let tr = [0.0, 0.29, -0.06]
+  let ko = [0.0, 0.86, 0.36]
+  let ku = [0.0, 0.72, 0.41]
+  let st = fn(a, b, r) { T.stab(K, lack, a, b, r, {bis: 3, wichtig: 3.0, zu: false}) }
+  st(tr, ku, 0.017)
+  st(tr, sa, 0.015)
+  if ob { st([0.0, 0.77, -0.212], ko, 0.015) } else { T.rohr(K, lack, [[0.0, 0.50, -0.128], [0.0, 0.54, 0.10], [0.0, 0.80, 0.385]], 0.015, {rund: 0.25, bis: 3, wichtig: 3.0}) }
+  st(ku, ko, 0.019)
+  for s in [1.0, -1.0] { T.stab(K, lack, [s * 0.018, 0.29, -0.09], [s * 0.052, R, -0.52], 0.009, {bis: 2, wichtig: 4.0}); T.stab(K, lack, [s * 0.018, 0.75, -0.21], [s * 0.052, R, -0.52], 0.007, {bis: 2, wichtig: 5.0}) }
+  // Sattel, Stütze, Kurbeln, Kette, Schutzbleche, Gepäckträger
+  T.stab(K, "ziv_chrom", sa, [0.0, 0.93, -0.262], 0.012, {bis: 2, wichtig: 3.0})
+  let q = fn(z, b, y, h) { return [[-b, y, z], [b, y, z], [b * 0.7, y + h, z], [-b * 0.7, y + h, z]] }
+  T.koerper(K, o.get("sattel", "ziv_leder"), [q(-0.39, 0.070, 0.945, 0.035), q(-0.32, 0.080, 0.930, 0.050), q(-0.22, 0.038, 0.932, 0.042), q(-0.12, 0.018, 0.928, 0.032)], {glatt: 60, bis: 2, wichtig: 2.5})
+  if K.nr < 2 {
+    T.zu(K, "ziv_stahl", geom.torus(0.088, 0.005, K.nr == 0 ? 20 : 10, 4).rotate_z(90).move(0.045, 0.29, -0.06))
+    for s in [1.0, -1.0] { T.stab(K, "ziv_stahl", [s * 0.055, 0.29, -0.06], [s * 0.070, 0.29 + s * 0.14, -0.06 + s * 0.09], 0.008, {bis: 1}); T.kiste(K, "ziv_schwarz", s * 0.115 - 0.045, 0.28 + s * 0.14, -0.095 + s * 0.09, s * 0.115 + 0.045, 0.302 + s * 0.14, -0.025 + s * 0.09, {bis: 1, f: 0.005}) }
+    if o.get("schutz", false) { T.kiste(K, lack, 0.050, 0.300, -0.54, 0.062, 0.385, 0.03, {f: 0.004, rx: -3.0}) } else { for y in [0.088, -0.088] { T.stab(K, "ziv_dunkel", [0.045, 0.29 + y, -0.06], [0.045, R + y * 0.38, -0.52], 0.004, {bis: 1}) } }
+  }
+  if o.get("bleche", true) { Z.blech(K, lack, H, R + 0.022, 0.030, 70.0, 205.0, {bis: 2}) }
+  if o.get("traeger", true) && K.nr < 2 {
+    for s in [1.0, -1.0] { T.rohr(K, "ziv_stahl", [[s * 0.05, 0.735, -0.24], [s * 0.05, 0.735, -0.80]], 0.005, {bis: 1}); T.stab(K, "ziv_stahl", [s * 0.05, 0.735, -0.62], [s * 0.055, R, -0.52], 0.004, {bis: 1}) }
+    for z in [-0.34, -0.50, -0.66, -0.80] { T.stab(K, "ziv_stahl", [-0.05, 0.735, z], [0.05, 0.735, z], 0.004, {bis: 0}) }
+  }
+  if o.get("traeger", true) { T.kiste(K, "ziv_rot", -0.026, 0.705, -0.822, 0.026, 0.745, -0.802, {bis: 0, f: 0.006}) }
+  T.rohr(K, "ziv_stahl", [[0.05, 0.27, -0.12], [0.14, 0.01, -0.16]], 0.007, {bis: 1})
+  // ---- der Lenker mit Vorderrad, etwas eingeschlagen
+  let vor = K.lage
+  K["lage"] = fn(m) { return vor(m.move(0, 0, -0.40).rotate_y(o.get("lenk", 0.0)).move(0, 0, 0.40)) }
+  Z.setzen(K, rad, V)
+  for s in [1.0, -1.0] { T.rohr(K, lack, [[s * 0.012, 0.715, 0.415], [s * 0.042, 0.67, 0.43], [s * 0.044, R, 0.54]], 0.010, {rund: 0.04, bis: 2, wichtig: 3.0}); T.rohr(K, "ziv_chrom", [[0.0, 1.00, 0.33], [s * 0.10, 1.03, 0.33], [s * 0.24, 1.04, 0.22], [s * 0.28, 1.03, 0.10]], 0.010, {rund: 0.08, bis: 2, wichtig: 3.0}); T.stab(K, "ziv_schwarz", [s * 0.262, 1.034, 0.17], [s * 0.284, 1.029, 0.07], 0.016, {bis: 1}) }
+  T.stab(K, "ziv_chrom", ko, [0.0, 1.00, 0.33], 0.012, {bis: 2, wichtig: 3.0})
+  if o.get("bleche", true) { Z.blech(K, lack, V, R + 0.022, 0.028, 20.0, 125.0, {bis: 2}) }
+  if !K.leer { T.leuchte(K, "abblend", 0.0, 0.80, 0.475, 0.060, 0.060, {vorn: true, rund: true, bis: 0}) }
+  if o.get("korb", false) {
+    let kb = fn(y, e) { return [[-0.17 - e, y, 0.40 - e], [0.17 + e, y, 0.40 - e], [0.17 + e, y, 0.64 + e], [-0.17 - e, y, 0.64 + e]] }
+    if K.nr == 0 { for i in 0..7 { let p = kb(0.86 + 0.035 * i, 0.004 * i); T.rohr(K, "ziv_stahl", p, 0.0028, {zu: true}) }; for i in 0..14 { let t = i / 13.0; for z in [[0.40, -1.0], [0.64, 1.0]] { T.stab(K, "ziv_stahl", [-0.17 + 0.34 * t, 0.86, z[0]], [-0.194 + 0.388 * t, 1.07, z[0] + z[1] * 0.024], 0.0022, {zu: false}) } }; for i in 1..9 { let t = i / 9.0; for s in [1.0, -1.0] { T.stab(K, "ziv_stahl", [s * 0.17, 0.86, 0.40 + 0.24 * t], [s * 0.194, 1.07, 0.376 + 0.288 * t], 0.0022, {zu: false}) } }; T.kiste(K, "ziv_stahl", -0.17, 0.858, 0.40, 0.17, 0.862, 0.64) } else { T.kiste(K, "ziv_schwarz", -0.18, 0.86, 0.39, 0.18, 1.06, 0.65, {bis: 1}) }
+  }
+  K["lage"] = alt
+}
+let teile = fn(K) {
+  // ---- der Ständer: Rahmen am Boden, Bügel für die Vorderräder
+  for z in [-0.18, 0.52] { T.stab(K, "ziv_blech", [-1.24, 0.03, z], [1.24, 0.03, z], 0.022, {bis: 2, wichtig: 2.0}) }
+  for x in [1.24, -1.24] { T.rohr(K, "ziv_blech", [[x, 0.03, -0.18], [x, 0.03, 0.52]], 0.022, {bis: 2}); T.kiste(K, "ziv_blech", x - 0.05, 0.0, 0.42, x + 0.05, 0.012, 0.62, {bis: 1}) }
+  T.stab(K, "ziv_blech", [-1.24, 0.46, 0.30], [1.24, 0.46, 0.30], 0.018, {bis: 2, wichtig: 3.0})
+  for x in [1.24, -1.24] { T.stab(K, "ziv_blech", [x, 0.03, 0.50], [x, 0.46, 0.30], 0.018, {bis: 1}) }
+  let xs = [-0.93, -0.32, 0.31, 0.92]
+  for x in xs { for s in [-0.045, 0.045] { T.rohr(K, "ziv_blech", [[x + s, 0.03, 0.50], [x + s, 0.50, 0.44], [x + s, 0.46, 0.02], [x + s, 0.03, -0.16]], 0.009, {rund: 0.16, bis: 1}) } }
+  // ---- die Räder (das Vorderrad steckt im Bügel)
+  fahrrad(K, xs[0], -0.36, 2.0, -3.0, "ziv_lack_schwarz", {herren: false, korb: true, schutz: true, sattel: "ziv_braun"})
+  fahrrad(K, xs[1], -0.34, -3.0, 4.0, "ziv_lack_blau", {bleche: false, traeger: false, lenk: 6.0})
+  fahrrad(K, xs[3], -0.37, 3.0, -4.0, "ziv_lack_rot", {herren: false, lenk: -8.0})
+  if K.nr < 4 { fahrrad(K, xs[2], -0.33, 1.0, 3.0, "ziv_lack_silber", {herren: true}) }
+}
+let M = {
+  antrieb: "keiner", achsen: [0.5, -0.5], rad: 0.345, spuren: [0.9, 0.9], reifen: 0.04, lenken: [0.0, 0.0], einschlag: 0, angetrieben: [0, 0], dach: 1.1, kmh: 0,
+  gelenke: [], insassen: [], auge: [0, 1.4, 0], ausstieg: [], lichter: {}, wanne: [[0.0, 0.45, -0.2], [1.24, 0.42, 0.7]], haus: [[0.0, 0.95, 0.0], [1.2, 0.1, 0.4]], koerper: [], module: [],
+}
+G.bauen({L: 1.30, B: 1.30, H: 1.10, felge: 0.0, gross: 1.5, teile: teile, masse: M}, "Fahrradständer")

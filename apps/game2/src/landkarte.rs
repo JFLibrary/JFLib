@@ -1,9 +1,10 @@
 // landkarte -- the region's map over the picture (M away from the training area in the west, or in the air): the whole land or 20 km about the
 // player, where he is and which way he goes, the names of the places, the barracks and who holds them.  It takes no key but M, Esc, + and -: one
-// flies on while it is open.
+// flies on while it is open.  On foot and in a vehicle on the ground the pointer is free: a click asks for fire there (feuerkarte.rs).
 //
 //   Landecke   the small map in the corner (ecken.rs) where the player is outside the training area: a piece of the same map round him, made beside
 //              the game, a new one before he comes to its edge
+//   Ruinen     what of the towns is destroyed, over either: dark spots, the darker the more of a quarter is gone
 
 use alloc::format;
 use alloc::rc::Rc;
@@ -45,6 +46,55 @@ pub fn malen(land: Land, k: Kasten, b: usize) -> Blatt {
 
 type Bild = Option<(Rc<Surface>, Kasten)>;
 
+/// the ruins of the game by squares of the map: made anew when one more is there or the map's scale is another
+#[derive(Default)]
+pub struct Ruinen {
+    stand: (u32, u32),
+    /// a square's first corner in its own steps -> how much of what stood there is gone, how much of that burnt (0 .. 1)
+    felder: Vec<([i32; 2], f32, f32)>,
+}
+
+impl Ruinen {
+    /// `mpp`: metres a pixel; `p`: where a place is on the window
+    pub fn zeichnen(&mut self, ui: &mut Ui, land: Land, s: &Spiel, mpp: f64, p: &dyn Fn(f64, f64) -> [f64; 2]) {
+        use game2_core::zerstoerung::Klasse;
+        let Some(b) = s.karte.as_ref().and_then(|k| k.land_boden.as_ref()) else { return };
+        let (nr, karte) = b.zerstoerung.bild();
+        if karte.is_empty() {
+            self.felder.clear();
+            self.stand = (0, 0);
+            return;
+        }
+        // (some two pixels a side, no less than a house and its yard: the streets between stay to be seen)
+        let mut je = 25u32;
+        while (je as f64) < 1.6 * mpp && je < 3200 {
+            je *= 2;
+        }
+        if self.stand != (nr, je) {
+            self.stand = (nr, je);
+            let mut v: alloc::collections::BTreeMap<[i32; 2], (f32, f32)> = Default::default();
+            for (n, s) in karte.iter().filter(|s| s.1.klasse >= Klasse::DachWeg) {
+                let o = &land.0.orte[n.0 as usize];
+                let h = &o.bestand.haeuser[n.1 as usize];
+                let q = v.entry([o.x + h.x, o.z + h.z].map(|v| landstrich::noise::floor_i(v / je as f32))).or_insert((0.0, 0.0));
+                let teil = h.r * h.r * match s.klasse { Klasse::DachWeg => 1.8, _ => 3.6 };
+                q.0 += teil;
+                q.1 += if s.brand.is_some() || s.klasse == Klasse::Ausgebrannt { teil } else { 0.0 };
+            }
+            self.felder = v.into_iter().map(|(k, q)| (k, (q.0 / (je * je) as f32).min(1.0), q.1 / q.0.max(1e-3))).collect();
+        }
+        let je = self.stand.1 as f64;
+        for (k, teil, brand) in &self.felder {
+            let (a, b) = (p(k[0] as f64 * je, k[1] as f64 * je), p((k[0] + 1) as f64 * je, (k[1] + 1) as f64 * je));
+            let (x, y, w, h) = (a[0] as i32, a[1] as i32, (b[0] as i32 - a[0] as i32).max(2), (b[1] as i32 - a[1] as i32).max(2));
+            // (burnt black, else the brown of rubble)
+            let ton = [(0x5Au32, 0x20u32), (0x40, 0x19), (0x34, 0x16)].iter().fold(0, |t, c| t << 8 | (c.0 as f32 + (c.1 as f32 - c.0 as f32) * brand) as u32);
+            ui.draw_color(((50.0 + 145.0 * teil) as u32) << 24 | ton);
+            ui.draw_rect(x, y, w, h);
+        }
+    }
+}
+
 pub struct Landkarte {
     pub offen: bool,
     pub nah: bool,
@@ -60,11 +110,14 @@ pub struct Landkarte {
     ziel: usize,
     /// chosen: app.rs lets the train go
     pub ab: Option<usize>,
+    /// fire asked for on it
+    pub feuer: crate::feuerkarte::Feuerkarte,
+    ruinen: Ruinen,
 }
 
 impl Landkarte {
     pub fn neu() -> Landkarte {
-        Landkarte { offen: false, nah: false, land: None, ganz: None, naehe: None, ver: 1, arbeit: plat::Job::new(), fertig: Arc::new(SpinLock::new(None)), front: Default::default(), ziel: 0, ab: None }
+        Landkarte { offen: false, nah: false, land: None, ganz: None, naehe: None, ver: 1, arbeit: plat::Job::new(), fertig: Arc::new(SpinLock::new(None)), front: Default::default(), ziel: 0, ab: None, ruinen: Ruinen::default(), feuer: Default::default() }
     }
 
     /// the whole land's picture is there (made while the land was)
@@ -82,6 +135,7 @@ impl Landkarte {
     pub fn oeffnen(&mut self, s: &Spiel) {
         self.offen = true;
         (self.ziel, self.ab) = (0, None);
+        self.feuer.oeffnen();
         self.naehe_malen(s.fokus());
     }
 
@@ -109,6 +163,9 @@ impl Landkarte {
             if matches!(code, plat::KC_DOWN | plat::KC_UP | plat::KC_ENTER) {
                 return true;
             }
+        }
+        if ziele.is_empty() && self.feuer.taste(code, s) {
+            return true;
         }
         let um = ch == '+' as u32 || ch == '=' as u32 || ch == '-' as u32 || code == plat::KC_NUMPAD_ADD || code == plat::KC_NUMPAD_SUBTRACT;
         if um {
@@ -146,6 +203,10 @@ impl Landkarte {
         // ---- the names, each with a pale edge
         let nah = k[2] - k[0] < 60_000.0;
         let Some(land) = self.land else { return };
+        // ---- what is destroyed
+        ui.draw_clip(x0, y0, bb, bh);
+        self.ruinen.zeichnen(ui, land, s, (k[2] - k[0]) as f64 / bb as f64, &p);
+        ui.draw_unclip();
         // ---- the front: a line for each side beside the other, on the ground it holds
         if let Some(b) = s.karte.as_ref().and_then(|k| k.kasernen.as_ref()) {
             let besitz = b.besitz();
@@ -332,6 +393,13 @@ impl Landkarte {
         }
         let fuss = t(if self.nah { "20 km breit   + ganzes Land   M schließen" } else { "104 km breit   + Umgebung   M schließen" });
         schrift(ui, x0, y0 + bh + ui.dp(20), &fuss, ui.dp(12), 0xFFB8_BCA8);
+        // ---- (at a loading ramp the panel is the train's)
+        if ziele.is_empty() {
+            let hilfe = self.feuer.hilfe(s);
+            schrift(ui, x0 + bb - text_w(&hilfe, ui.dp(12)), y0 + bh + ui.dp(20), &hilfe, ui.dp(12), 0xFFFF_B347);
+            let k = *k;
+            self.feuer.zeichnen(ui, [x0, y0, bb, bh], k, s, land);
+        }
     }
 }
 
@@ -389,13 +457,13 @@ pub fn flagge(ui: &mut Ui, q: [f64; 2], e: f64, seite: Option<u8>) {
     r(ui, 1.0, -14.0, 10.0, 7.0, farbe(seite));
 }
 
-/// the place one is at or near: its name, whether he is in it
+/// the place one is at or near (one that has a name: a lone farm has none): its name, whether he is in it
 pub fn ort_bei(land: Land, x: f64, z: f64) -> Option<(&'static str, bool)> {
     let (x, z) = (x as f32, z as f32);
     let l: &'static landstrich::Landstrich = land.0;
     l.orte
         .iter()
-        .filter(|o| o.art != OrtArt::Platz)
+        .filter(|o| o.art != OrtArt::Platz && !o.name.is_empty())
         .map(|o| (((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z)) as f64, o))
         .map(|(d, o)| (physics::math::sqrt(d) - o.radius as f64, o))
         .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -412,17 +480,18 @@ pub struct Landecke {
     ver: u32,
     arbeit: plat::Job,
     fertig: Arc<SpinLock<Option<Blatt>>>,
+    ruinen: Ruinen,
 }
 
 impl Default for Landecke {
     fn default() -> Landecke {
-        Landecke { bild: None, ver: 1, arbeit: plat::Job::new(), fertig: Arc::new(SpinLock::new(None)) }
+        Landecke { bild: None, ver: 1, arbeit: plat::Job::new(), fertig: Arc::new(SpinLock::new(None)), ruinen: Ruinen::default() }
     }
 }
 
 impl Landecke {
     /// the land round a place in a field of the window, `mpp` metres a pixel; `warten`: at once (a script's run)
-    pub fn zeichnen(&mut self, ui: &mut Ui, f: [i32; 4], o: [f64; 2], mpp: f64, land: Land, warten: bool) {
+    pub fn zeichnen(&mut self, ui: &mut Ui, f: [i32; 4], o: [f64; 2], mpp: f64, land: Land, s: &Spiel, warten: bool) {
         let seite = (mpp * ECKE_PX as f64) as f32;
         let sicht = (mpp * 0.5 * f[2] as f64) as f32;
         let (x, z) = (o[0] as f32, o[1] as f32);
@@ -449,6 +518,7 @@ impl Landecke {
             let p = |v: f64, a: usize| (f[a] as f64 + 0.5 * f[a + 2] as f64 + (v - o[a]) / mpp) as i32;
             let (x0, y0, x1, y1) = (p(k[0] as f64, 0), p(k[1] as f64, 1), p(k[2] as f64, 0), p(k[3] as f64, 1));
             ui.draw_image(b, self.ver, x0, y0, x1 - x0, y1 - y0);
+            self.ruinen.zeichnen(ui, land, s, mpp, &|x, z| [f[0] as f64 + 0.5 * f[2] as f64 + (x - o[0]) / mpp, f[1] as f64 + 0.5 * f[3] as f64 + (z - o[1]) / mpp]);
         }
         ui.draw_unclip();
     }

@@ -224,6 +224,11 @@ impl Ordner<'_> {
 
     /// takes away short ways beside another that is hardly longer (`bleibt`: kinds that stay)
     pub fn maschen(&mut self, bleibt: &dyn Fn(u16) -> bool) {
+        self.maschen_bei(bleibt, &|_| true);
+    }
+
+    /// the same, only for ways that lie where `wo` says
+    pub fn maschen_bei(&mut self, bleibt: &dyn Fn(u16) -> bool, wo: &dyn Fn(P) -> bool) {
         for _ in 0..5 {
             let n = &self.netz;
             let mut ketten: Vec<(f32, Vec<u32>, u32, u32)> = Vec::new();
@@ -245,7 +250,7 @@ impl Ordner<'_> {
                         m = n.gegen(e, m);
                         k.push(e);
                     }
-                    if l < 90.0 && a <= m && n.grad(m, KEIN_WEG) > 2 && n.grad(a, KEIN_WEG) > 2 && !k.iter().any(|e| bleibt(n.k[*e as usize].typ)) {
+                    if l < 90.0 && a <= m && n.grad(m, KEIN_WEG) > 2 && n.grad(a, KEIN_WEG) > 2 && !k.iter().any(|e| bleibt(n.k[*e as usize].typ)) && k.iter().all(|e| { let e = &n.k[*e as usize]; wo(mi(n.p[e.a as usize], n.p[e.b as usize], 0.5)) }) {
                         ketten.push((l, k, a, m));
                     }
                 }
@@ -427,9 +432,44 @@ pub fn stichwege(netz: &mut Netz, kurz: f32) {
     }
 }
 
+/// where a road of the land (`klasse`, else u16::MAX) would go over into a street in a brook or right beside it, it takes as much of the street as leads to dry
+/// ground behind the water, up to the next junction
+fn ueber_den_bach(netz: &Netz, klasse: &mut [u16], wasser: &dyn Fn(f32, f32) -> f32) {
+    const TROCKEN: f32 = 14.0;
+    let tief = |p: P| wasser(p.0, p.1);
+    for e in 0..klasse.len() {
+        if klasse[e] == u16::MAX {
+            continue;
+        }
+        for start in [netz.k[e].a, netz.k[e].b] {
+            if tief(netz.p[start as usize]) >= TROCKEN {
+                continue;
+            }
+            let (mut n, mut l, mut nass, mut dazu) = (start, 0.0, tief(netz.p[start as usize]) < 0.0, Vec::new());
+            while l < 90.0 {
+                let mut an = netz.an(n, super::strassen::KEINE).filter(|k| klasse[*k as usize] == u16::MAX && !dazu.contains(k));
+                let (Some(k), None) = (an.next(), an.next()) else { break };
+                let m = netz.gegen(k, n);
+                let (p, q) = (netz.p[n as usize], netz.p[m as usize]);
+                nass |= tief(mi(p, q, 0.5)) < 0.0 || tief(q) < 0.0;
+                l += abstand(p, q);
+                dazu.push(k);
+                n = m;
+                if tief(q) >= TROCKEN {
+                    if nass {
+                        dazu.iter().for_each(|k| klasse[*k as usize] = klasse[e]);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+}
+
 /// the roads outside of `rand` that lead to where the region's come in: taken out of the net, as lines with their class
-/// (`einwaerts`: which way each of `ein` comes in: the road begins that way, and goes over into the street without a bend)
-pub fn landwege(netz: &mut Netz, rand: &[P], ein: &[(P, crate::typen::Klasse)], einwaerts: &[P]) -> Vec<(Vec<P>, crate::typen::Klasse)> {
+/// (`einwaerts`: which way each of `ein` comes in: the road begins that way, and goes over into the street without a bend; `wasser`: how far the shore is:
+/// where the edge runs along a brook, the road goes on over it, so that both meet behind its bridge and not on it)
+pub fn landwege(netz: &mut Netz, rand: &[P], ein: &[(P, crate::typen::Klasse)], einwaerts: &[P], wasser: &dyn Fn(f32, f32) -> f32) -> Vec<(Vec<P>, crate::typen::Klasse)> {
     use crate::typen::Klasse;
     let mut klasse = vec![u16::MAX; netz.k.len()];
     let mut e: Vec<(P, Klasse)> = ein.to_vec();
@@ -450,6 +490,7 @@ pub fn landwege(netz: &mut Netz, rand: &[P], ein: &[(P, crate::typen::Klasse)], 
     if klasse.iter().all(|k| *k == u16::MAX) {
         return Vec::new();
     }
+    ueber_den_bach(netz, &mut klasse, wasser);
     let mut land = Netz::neu(rand.iter().map(|p| laenge(*p)).fold(0.0, f32::max).max(ein.iter().map(|e| laenge(e.0)).fold(0.0, f32::max)) + 20.0);
     for (k, c) in netz.k.iter().zip(&klasse).filter(|k| *k.1 != u16::MAX) {
         land.legen(&[netz.p[k.a as usize], netz.p[k.b as usize]], *c);
@@ -503,7 +544,10 @@ pub fn landwege(netz: &mut Netz, rand: &[P], ein: &[(P, crate::typen::Klasse)], 
             (skalar(d, einheit(minus(p, q))) > 0.2).then_some(d)
         };
         let (a, b) = (weg(l[0], l[1]).map(|d| if skalar(d, minus(l[1], l[0])) < 0.0 { mal(d, -1.0) } else { d }), weg(l[n - 1], l[n - 2]).map(|d| if skalar(d, minus(l[n - 1], l[n - 2])) < 0.0 { mal(d, -1.0) } else { d }));
-        weich(l, durch[0].or(a), durch[1].or(b))
+        let enden = [durch[0].or(a), durch[1].or(b)];
+        // (as it lies, if it bends widely: it has been made so with the water and the rails in mind)
+        let (g, eigen) = (weich(l, enden[0], enden[1]), super::bogen::engster(l, enden));
+        if eigen > 14.0 || 1.2 * eigen >= super::bogen::engster(&g, enden) { l.clone() } else { g }
     }).collect();
     // (where two would cross that did not, both stay as they were drawn)
     let kreuzt = |a: &[P], b: &[P]| {
@@ -542,7 +586,7 @@ pub fn weich(l: &[P], anfang: Option<P>, ende: Option<P>) -> Vec<P> {
     let mut out = vec![p[0]];
     for i in 1..n {
         let (a, b, s) = (p[i - 1], p[i], abstand(p[i - 1], p[i]));
-        let z = ((s / 8.0) as usize).max(1);
+        let z = (s / 4.0) as usize + 1;
         for k in 1..=z {
             let u = k as f32 / z as f32;
             let (u2, u3) = (u * u, u * u * u);

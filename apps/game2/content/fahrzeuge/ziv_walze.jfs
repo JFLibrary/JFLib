@@ -1,0 +1,90 @@
+// (Landstrich) Eine Tandemwalze von 8 t: zwei Stahlbandagen in ihren Bügeln, dazwischen Motor und Fahrerstand unter einem Dach mit vier Pfosten, Wassertank, Abstreifer.
+// Gelenk: "vorderwagen" knickt.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+
+let Z = 1.62
+let R = 0.60
+
+fn bandage(K, z, v) {
+  // der Mantel: blank gefahren, innen offen mit Stegblechen
+  let b = 0.84
+  T.drehung(K, "ziv_stahl", [[R - 0.035, -b], [R - 0.012, -b], [R, -b + 0.012], [R, b - 0.012], [R - 0.012, b], [R - 0.035, b], [R - 0.035, b - 0.16], [0.0, b - 0.16]] , "x", [0, R, z], {wichtig: 2.0, mehr: 1.7})
+  T.drehung(K, "ziv_stahl", [[0.0, -b + 0.16], [R - 0.035, -b + 0.16], [R - 0.035, -b]], "x", [0, R, z], {wichtig: 2.0, mehr: 1.7, bis: 2})
+  for s in [1.0, -1.0] {
+    T.drehung(K, "ziv_dunkel", [[0.0, 0.0], [0.24, 0.0], [0.20, 0.10], [0.0, 0.10]], "x", [s > 0 ? b - 0.16 : -b + 0.06, R, z], {bis: 1})
+    // der Bügel seitlich
+    T.platte(K, "ziv_lack", [[z - 0.13, R - 0.13], [z + 0.13, R - 0.13], [z + 0.16, R + 0.10], [z + 0.12, 1.30], [z - 0.12, 1.30], [z - 0.16, R + 0.10]], s * (b + 0.03), s * (b + 0.11), {f: 0.010})
+    T.schrauben(K, [[s * (b + 0.11), R + 0.075 * math.cos_deg(60.0 * i), z + 0.075 * math.sin_deg(60.0 * i)] for i in 0..6], 0.014, [s, 0, 0])
+  }
+  // der Querträger darüber, Abstreifer, Sprühleiste
+  T.platte(K, "ziv_lack", [[z - 0.44, 1.27], [z - 0.40, 1.46], [z + 0.40, 1.46], [z + 0.52, 1.34], [z + 0.52, 1.24], [z + 0.38, 1.27]], -b - 0.11, b + 0.11, {f: 0.015, wichtig: 1.5})
+  for q in [0.56, -0.56] { T.kiste(K, "ziv_gummi", -b + 0.02, 0.94, z + q - 0.012, b - 0.02, 1.08, z + q + 0.012, {bis: 0, rx: q > 0 ? 42.0 : -42.0}); T.balken(K, "ziv_schwarz", [-b + 0.02, 1.07, z + q * 1.10], [b - 0.02, 1.07, z + q * 1.10], 0.035, 0.035, {bis: 1}) }
+  for s in [0.6, -0.6] { for q in [0.60, -0.60] { T.balken(K, "ziv_schwarz", [s, 1.07, z + q], [s, 1.30, z + q * 0.70], 0.03, 0.03, {bis: 0}) } }
+  T.rohr(K, "ziv_schwarz", [[-0.80, 1.20, z + v * 0.42], [0.80, 1.20, z + v * 0.42]], 0.014, {bis: 0})
+}
+
+let teile = fn(K) {
+  // ==== vorn
+  K["gruppe"] = "gelenk vorderwagen"
+  bandage(K, Z, 1.0)
+  // die Haube über dem Motor
+  T.wangen(K, "ziv_lack", [0.0, 0.50, 0.62, 0.67], fn(x) { let e = x > 0.6 ? 0.10 : (x > 0.45 ? 0.02 : 0.0); return [[0.16, 0.90], [0.16, 1.74 - e], [1.86 - 0.3 * e, 1.60 - e], [2.06 - 0.5 * e, 1.46 - 0.5 * e], [2.06 - 0.5 * e, 1.44], [0.98, 1.44], [0.90, 0.90]] }, {glatt: 34, wichtig: 1.5})
+  if K.nr < 2 { T.lamellen(K, 0.675, 0.28, 1.02, 0.84, 1.44, 8) }
+  if K.nr == 0 { for z in [0.92] { T.kiste(K, "ziv_fuge", 0.664, 1.45, z - 0.004, 0.672, 1.58, z + 0.004, {s: true}) }; T.kiste(K, "ziv_schwarz", 0.668, 1.50, 1.30, 0.684, 1.55, 1.44, {s: true, f: 0.005}) }
+  T.drehung(K, "ziv_auspuff", [[0.040, 0.0], [0.040, 0.34], [0.030, 0.34], [0.030, 0.12], [0.0, 0.12]], "y", [-0.44, 1.64, 0.62], {bis: 1})
+  for s in [1.0, -1.0] { T.leuchte(K, "abblend", s * 0.62, 1.37, 2.155, 0.17, 0.10, {vorn: true}); T.leuchte(K, s > 0 ? "blink_l" : "blink_r", s * 0.78, 1.37, 2.155, 0.08, 0.10, {vorn: true}) }
+  K["gruppe"] = "karosse"
+  // ==== hinten
+  bandage(K, -Z, -1.0)
+  T.platte(K, "ziv_dunkel", [[-1.26, 0.62], [-1.26, 0.92], [0.10, 0.92], [0.10, 0.62]], -0.42, 0.42, {f: 0.015, wichtig: 1.4})
+  T.drehung(K, "ziv_rohstahl", [[0.0, -0.26], [0.10, -0.26], [0.10, 0.18], [0.0, 0.18]], "y", [0, 0.86, 0.13], {bis: 1})
+  T.zylinder(K, [0.32, 0.74, -0.40], [0.32, 0.74, 0.30], 0.045, {s: true, bis: 1})
+  // Wassertank hinten
+  N.haube(K, {x0: -0.80, x1: 0.80, y0: 1.40, y1: 1.76, z0: -2.10, z1: -0.90, r: 0.09, stoff: "ziv_lack", griffe: []})
+  T.drehung(K, "ziv_schwarz", [[0.0, 0.0], [0.09, 0.0], [0.09, 0.035], [0.0, 0.045]], "y", [0.46, 1.76, -1.72], {bis: 0})
+  T.heckleuchten(K, 0.88, 1.36, -2.075, 0.24, 0.08)
+  T.warnstreifen(K, -0.55, 0.55, 1.31, 1.40, -2.055, {vorn: false})
+  // ---- der Fahrerstand
+  T.platte(K, "ziv_dunkel", [[-0.92, 0.90], [-0.92, 0.98], [0.12, 0.98], [0.12, 0.90]], -0.92, 0.92, {f: 0.008, wichtig: 1.4})
+  T.kiste(K, "ziv_schwarz", -0.90, 0.981, -0.90, 0.90, 0.990, 0.10, {bis: 1})
+  T.kiste(K, "ziv_lack", -0.80, 0.98, -0.90, 0.80, 1.42, -0.55, {f: 0.02, bis: 2})
+  T.sitz(K, 0.26, 1.46, -0.46, 0.50, 0.50, 10.0, 1.0, {kopf: false, mat: "ziv_leder", mitte: "ziv_leder"})
+  T.balken(K, "ziv_schwarz", [0.26, 0.99, 0.06], [0.26, 1.60, -0.02], 0.13, 0.10, {f: 0.02, bis: 1, g: "innen"})
+  T.kiste(K, "ziv_schwarz", -0.42, 1.52, -0.08, 0.60, 1.70, 0.10, {f: 0.03, bis: 1, g: "innen", rx: -22.0})
+  T.lenkrad(K, [0.26, 1.72, -0.12], 42.0, 0.19, {art: "alt"})
+  T.uhren(K, [-0.12, 1.665, 0.005], 0.24, 0.10, 58.0)
+  for s in [1.0, -1.0] { T.stab(K, "ziv_schwarz", [0.26 + s * 0.32, 1.44, -0.22], [0.26 + s * 0.32, 1.66, -0.18], 0.011, {bis: 0, g: "innen"}); T.drehung(K, "ziv_schwarz", [[0.0, 0.0], [0.026, 0.01], [0.026, 0.04], [0.0, 0.055]], "y", [0.26 + s * 0.32, 1.65, -0.18], {bis: 0, g: "innen"}) }
+  // Tritte, Geländer
+  for s in [1.0, -1.0] {
+    for z in [-0.66, -0.18] { T.balken(K, "ziv_schwarz", [s * 0.95, 0.46, z], [s * 0.93, 0.94, z], 0.022, 0.035, {bis: 1}) }
+    N.tritt(K, s > 0 ? 0.99 : -0.89, 0.46, -0.42, 0.46, {tief: 0.10})
+    T.rohr(K, "ziv_gelb", [[s * 0.90, 0.98, -0.86], [s * 0.90, 1.86, -0.86], [s * 0.90, 1.86, -0.62], [s * 0.90, 1.42, -0.60]], 0.018, {rund: 0.07, bis: 1})
+  }
+  // ---- das Dach auf vier Pfosten (Überrollschutz)
+  for s in [1.0, -1.0] {
+    T.balken(K, "ziv_lack_schwarz", [s * 0.80, 0.98, -0.86], [s * 0.74, 2.80, -0.80], 0.075, 0.075, {f: 0.010, wichtig: 1.5})
+    T.balken(K, "ziv_lack_schwarz", [s * 0.80, 0.98, 0.08], [s * 0.74, 2.80, 0.02], 0.065, 0.065, {f: 0.010, wichtig: 1.5})
+    T.leuchte(K, "abblend", s * 0.62, 2.72, 0.32, 0.14, 0.10, {vorn: true})
+  }
+  N.haube(K, {x0: -0.92, x1: 0.92, y0: 2.78, y1: 2.90, z0: -1.12, z1: 0.36, r: 0.06, hinten: 1.0, vorn: 1.0, stoff: "ziv_lack", griffe: []})
+  T.kiste(K, "ziv_schwarz", -0.86, 2.755, -1.06, 0.86, 2.782, 0.30, {bis: 1})
+  T.rundum(K, 0.60, 2.90, -0.86)
+}
+let M = {
+  antrieb: "rad", achsen: [Z, -Z], rad: 0.60, spuren: [0.55, 0.55], reifen: 1.60, lenken: [0.5, -0.5], einschlag: 35, angetrieben: [1, 1], dach: 2.92, kmh: 11,
+  gelenke: [["vorderwagen", [0.0, 0.80, 0.13], [0, 1, 0], "dreh", -32, 32, 0, 25, "knick"]],
+  insassen: [[0.26, 1.48, -0.46, 0]], auge: [0.26, 2.16, -0.42], ausstieg: [[1.55, 0, -0.4, 90], [-1.55, 0, -0.4, -90]],
+  lenkrad: [[0.26, 1.72, -0.12], 42.0, 0.19, 14], uhren: [[-0.06, 1.665, 0.0], [-0.18, 1.665, 0.0], 58],
+  lichter: {abblend: [[0.62, 1.37, 2.17]], schluss: [[0.85, 1.36, -2.09]], brems: [[0.72, 1.36, -2.09]], rueckfahr: [[0.66, 1.36, -2.09]], blink: [[0.78, 1.37, 2.17]]},
+  wanne: [[0.0, 0.90, 0.0], [0.95, 0.52, 2.15]], haus: [[0.0, 1.90, -0.40], [0.80, 1.0, 0.55]],
+  koerper: [
+    [-0.67, 0.67, [[0.16, 0.90], [0.16, 1.74], [1.86, 1.60], [2.06, 1.44], [0.90, 0.90]], ["Spritzwand", "Haube", "Haube", "Haube", "Rahmen"], [3, 2, 2, 2, 12], 2, "Haube"],
+    [-0.80, 0.80, [[-2.10, 1.40], [-2.10, 1.76], [-0.90, 1.76], [-0.90, 1.40]], ["Wassertank", "Wassertank", "Wassertank", "Wassertank"], [4, 4, 4, 4], 4, "Wassertank"],
+    [-0.84, 0.84, [[Z - 0.55, 0.05], [Z - 0.55, 1.15], [Z + 0.55, 1.15], [Z + 0.55, 0.05]], ["Bandage", "Bandage", "Bandage", "Bandage"], [20, 20, 20, 20], 20, "Bandage"],
+    [-0.84, 0.84, [[-Z - 0.55, 0.05], [-Z - 0.55, 1.15], [-Z + 0.55, 1.15], [-Z + 0.55, 0.05]], ["Bandage", "Bandage", "Bandage", "Bandage"], [20, 20, 20, 20], 20, "Bandage"],
+  ],
+  module: [["motor", [-0.45, 0.95, 0.24], [0.45, 1.55, 1.10]], ["tank", [-0.75, 1.00, -0.88], [0.75, 1.40, -0.57]]],
+}
+G.bauen({L: 2.24, B: 0.98, H: 2.92, felge: 0.0, gross: 2.8, teile: teile, masse: M}, "Tandemwalze")

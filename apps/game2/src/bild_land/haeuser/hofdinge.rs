@@ -10,15 +10,16 @@ use landstrich::typen::Dingart;
 use super::dinge::{Modell, U, W, Z};
 use super::farben::{self, Fach};
 use super::fenster;
-use super::form::{einheit, kreuz, minus, plus, punkt, wuerfel, Muster, V};
-use super::stoffe::{BRETT, BRUCH, GLATT, LACK, LAUBWERK};
+use super::form::{einheit, plus, wuerfel, Muster, V};
+use super::stoffe::{BRETT, GLATT, LACK, LAUBWERK};
+use super::stoffe_anlagen::{RINDE, SAND};
 
 /// variants of a kind (None: dinge.rs knows it)
 pub fn zahl(a: Dingart) -> Option<usize> {
     use Dingart as D;
     Some(match a {
-        D::Muelltonnen | D::Waescheleine | D::Gartenmoebel | D::Kiosk | D::Blumenkuebel | D::Schuettgut | D::Baustoffe | D::Zelt => 3,
-        D::Waeschespinne | D::Schaukel | D::Klettergeruest | D::Kompost | D::Hochbeet | D::Fahrraeder | D::Stromkasten | D::Briefkasten | D::Poller | D::Schuttmulde | D::Wohnwagen => 2,
+        D::Muelltonnen | D::Waescheleine | D::Gartenmoebel | D::Kiosk | D::Blumenkuebel | D::Schuettgut | D::Baustoffe | D::Zelt | D::Poller => 3,
+        D::Waeschespinne | D::Schaukel | D::Klettergeruest | D::Kompost | D::Hochbeet | D::Fahrraeder | D::Stromkasten | D::Briefkasten | D::Schuttmulde | D::Wohnwagen => 2,
         D::Rutsche | D::Sandkasten | D::Trampolin | D::Tischtennis | D::Gewaechshaus | D::Teppichstange | D::Misthaufen | D::Hydrant | D::Zapfsaeule | D::Einkaufswagen | D::Baukran | D::Steg => 1,
         _ => return None,
     })
@@ -47,15 +48,64 @@ fn laub(w: &mut W, [x, z]: [f32; 2], [b, l]: [f32; 2], [y0, y1]: [f32; 2]) {
     w.b.flaeche(LAUBWERK, &[[x - a * o, y1, z - c * o], [x + a * o, y1, z - c * o], [x + a * o, y1, z + c * o], [x - a * o, y1, z + c * o]], [0.0, 1.0, 0.0], &[[0.0, 0.0], [b * q, 0.0], [b * q, l * q], [0.0, l * q]]);
 }
 
-/// flowers and leaves on a bed: small tufts
+/// a low dome of leaves
+fn busch(w: &mut W, o: V, r: f32, h: f32, dreh: f32) {
+    const N: u32 = 7;
+    let m = w.b.netz(LAUBWERK);
+    let k = m.0.len() as u32;
+    for (p, y, auf) in [(0.80f32, -0.02f32, 0.10f32), (1.0, 0.38, 0.45), (0.72, 0.80, 0.80), (0.05, 1.0, 1.0)] {
+        for i in 0..=N {
+            let a = dreh + i as f32 * core::f32::consts::TAU / N as f32;
+            // (no round thing: its outline goes in and out)
+            let p = p * r * if i % N & 1 == 0 { 1.0 } else { 0.86 };
+            let n = einheit([cos(a) * (1.05 - auf), 0.25 + auf, sin(a) * (1.05 - auf)]);
+            m.0.push([o[0] + cos(a) * p, o[1] + y * h, o[2] + sin(a) * p]);
+            m.1.push(n);
+            m.2.push([0.13 * dreh + i as f32 * 0.80 * r / 1.4, (y * h + (1.0 - p / r).max(0.0) * r) / 1.4]);
+        }
+    }
+    for b in 0..3 {
+        for i in 0..N {
+            let q = k + b * (N + 1) + i;
+            let z = N + 1;
+            m.3.extend([q, q + z, q + 1, q + 1, q + z, q + z + 1]);
+        }
+    }
+}
+
+/// flowers on a bed: plants of one sort beside each other, each a low dome of leaves with small heads of six petals round an eye on it
 fn blumen(w: &mut W, [x, z]: [f32; 2], [b, l]: [f32; 2], y: f32, zahl: u32, salz: u32) {
-    const F: [Fach; 6] = [farben::ROT, farben::GELB, farben::WEISS, farben::ORANGE, farben::WEINROT, farben::HECKE];
-    for i in 0..zahl {
-        let (p, q, h) = (w01(salz + i, 1) - 0.5, w01(salz + i, 2) - 0.5, 0.10 + 0.16 * w01(salz + i, 3));
-        let r = 0.05 + 0.05 * w01(salz + i, 4);
-        let o = [x + p * b, y, z + q * l];
-        w.dreh(farben::HECKE, o, &[[r * 0.4, 0.0], [r, 0.6 * h]], 4);
-        w.dreh(F[(w01(salz + i, 5) * 6.0) as usize % 6], [o[0], y + 0.6 * h, o[2]], &[[r, 0.0], [r * 0.7, 0.4 * h], [0.0, 0.5 * h]], 5);
+    const F: [Fach; 5] = [farben::ROT, farben::WEISS, farben::GELB, farben::WEINROT, farben::ORANGE];
+    // (two rows of plants, a hand between them)
+    let reihen = if l > 0.6 { 2 } else { 1 };
+    let je = ((b / 0.30) as u32).max(2);
+    let koepfe = (3 * zahl / (je * reihen)).clamp(5, 9);
+    for i in 0..je * reihen {
+        let w1 = |k: u32| w01(salz + i, k);
+        let (p, q) = (((i % je) as f32 + 0.5 + 0.35 * (w1(1) - 0.5)) / je as f32 - 0.5, ((i / je) as f32 + 0.5 + 0.25 * (w1(2) - 0.5)) / reihen as f32 - 0.5);
+        let (r, h) = ((0.135 + 0.05 * w1(3)).min(0.42 * l), 0.11 + 0.10 * w1(4));
+        let o = [x + 0.94 * p * b, y, z + 0.94 * q * l];
+        busch(w, o, r, h, i as f32);
+        // (sorts stand together)
+        let farbe = F[((3.6 * (p + 0.5) + 1.1 * w1(5)) as usize + salz as usize) % 5];
+        for k in 0..koepfe {
+            let v = |n: u32| w01(salz + 31 * i + k, 20 + n);
+            // (where on the dome: the more the higher; each looks out of it and up)
+            let (um, auf) = ((k as f32 + 0.8 * v(0)) * 2.4, 0.25 + 0.68 * v(1));
+            let weit = r * if auf < 0.80 { 1.02 - 0.30 * auf } else { 0.55 * (1.0 - auf) / 0.2 };
+            let m = [o[0] + weit * cos(um), y + h * auf + 0.012, o[2] + weit * sin(um)];
+            let n = einheit([0.9 * cos(um) * (1.0 - auf), 0.55 + auf, 0.9 * sin(um) * (1.0 - auf)]);
+            let r = 0.040 + 0.017 * v(2);
+            let e = einheit([n[1], -n[0], 0.0]);
+            let f = [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]];
+            let ort = |a: f32, r: f32, auf: f32| { let (s, c) = (sin(a) * r, cos(a) * r); [m[0] + e[0] * c + f[0] * s + n[0] * auf, m[1] + e[1] * c + f[1] * s + n[1] * auf, m[2] + e[2] * c + f[2] * s + n[2] * auf] };
+            for q in 0..3 {
+                let a = q as f32 * core::f32::consts::FRAC_PI_3 + um;
+                w.flaeche(GLATT, farbe, &[ort(a, r, 0.007), ort(a + core::f32::consts::FRAC_PI_2, 0.40 * r, 0.0), ort(a + core::f32::consts::PI, r, 0.007), ort(a - core::f32::consts::FRAC_PI_2, 0.40 * r, 0.0)], n);
+            }
+            let auge = if farbe == farben::GELB { farben::HOLZ } else { farben::GELB };
+            w.flaeche(GLATT, auge, &[ort(0.0, 0.32 * r, 0.009), ort(2.1, 0.32 * r, 0.009), ort(4.2, 0.32 * r, 0.009)], n);
+        }
     }
 }
 
@@ -88,57 +138,10 @@ fn fahrrad(w: &mut W, x: f32, f: Fach) {
     w.kiste(farben::SCHWARZ, [x, -0.24], [0.13, 0.26], [0.86, 0.92]);
 }
 
-/// a cone with an uneven foot
-fn haufen(w: &mut W, r: f32, h: f32, f: Fach, salz: u32) {
-    const N: usize = 14;
-    let e = |i: usize, k: usize| -> V {
-        let a = (i % N) as f32 * core::f32::consts::TAU / N as f32;
-        let u = 1.0 + 0.16 * (w01(salz + (i % N) as u32, k as u32) - 0.5);
-        let (q, y) = [(1.0f32, -0.15f32), (0.78, 0.22), (0.42, 0.62), (0.12, 0.96)][k];
-        [r * q * u * cos(a), h * y * (0.9 + 0.2 * w01(salz + (i % N) as u32, 7 + k as u32)), r * q * u * sin(a) * 0.86]
-    };
-    let spitze = [0.0, h, 0.0];
-    for i in 0..N {
-        for k in 0..3 {
-            for t in [[e(i, k), e(i + 1, k), e(i + 1, k + 1)], [e(i, k), e(i + 1, k + 1), e(i, k + 1)]] {
-                let mut n = einheit(kreuz(minus(t[1], t[0]), minus(t[2], t[0])));
-                if n[1] < 0.0 {
-                    n = [-n[0], -n[1], -n[2]];
-                }
-                w.b.wand(BRUCH, Muster::Farbe(f), &t, n, &[[t[0][0] + 9.0, t[0][2] + 9.0], [t[1][0] + 9.0, t[1][2] + 9.0], [t[2][0] + 9.0, t[2][2] + 9.0]].map(|q| [q[0] * 0.5, (q[1] * 0.25).clamp(0.0, 4.4)]));
-            }
-        }
-        let t = [e(i, 3), e(i + 1, 3), spitze];
-        let n = einheit(kreuz(minus(t[1], t[0]), minus(t[2], t[0])));
-        w.b.wand(BRUCH, Muster::Farbe(f), &t, if n[1] < 0.0 { [-n[0], -n[1], -n[2]] } else { n }, &[[0.0; 2]; 3]);
-    }
-}
-
-/// a mast or an arm of lattice from a to b, d thick
-fn gitter(w: &mut W, f: Fach, a: V, b: V, d: f32, felder: usize) {
-    let r = einheit(minus(b, a));
-    let q = if r[1].abs() > 0.8 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
-    let u = einheit(kreuz(r, q));
-    let v = kreuz(r, u);
-    let e = |t: f32, i: usize| -> V {
-        let (p, q) = [(-0.5f32, -0.5f32), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)][i % 4];
-        core::array::from_fn(|k| a[k] + (b[k] - a[k]) * t + d * (p * u[k] + q * v[k]))
-    };
-    for i in 0..4 {
-        w.stab(f, e(0.0, i), e(1.0, i), 0.10 * d.max(0.6));
-        for k in 0..felder {
-            let (s, t) = (k as f32 / felder as f32, (k + 1) as f32 / felder as f32);
-            let (i, j) = if k & 1 == 0 { (i, i + 1) } else { (i + 1, i) };
-            w.stab(f, e(s, i), e(t, j), 0.06 * d.max(0.6));
-        }
-    }
-    let _ = punkt(r, r);
-}
-
 pub fn modell(a: Dingart, v: usize) -> Option<Modell> {
     use Dingart as D;
     zahl(a)?;
-    let mut w = W::neu();
+    let mut w = W::nah();
     let mut fern = Vec::new();
     let (mut weg, mut wechsel) = (0.007f32, 0.0f32);
     let holz = farben::HOLZ;
@@ -374,7 +377,7 @@ pub fn modell(a: Dingart, v: usize) -> Option<Modell> {
             w.blatt(farben::WEINROT, &[[-0.6, 0.75, 0.05], [0.5, 0.75, 0.05], [0.5, 1.92, 0.0], [-0.6, 1.92, 0.0]], [0.0, 0.0, 1.0]);
         }
         D::Misthaufen => {
-            haufen(&mut w, 2.3, 1.25, farben::HOLZ_DUNKEL, 71);
+            super::technik::lose(&mut w, RINDE, 2.3, 1.25, 71);
             for i in 0..26 {
                 let (a, r) = (w01(i, 1) * 6.283, 0.3 + 1.7 * w01(i, 2));
                 let y = 1.25 * (1.0 - r / 2.4) + 0.05;
@@ -388,8 +391,8 @@ pub fn modell(a: Dingart, v: usize) -> Option<Modell> {
             weg = 0.004;
         }
         D::Schuettgut => {
-            haufen(&mut w, 4.4, 2.9, [farben::SAND_SACK, farben::KIES, farben::SCHWARZ][v], 11 + 40 * v as u32);
-            weg = 0.003;
+            // (sand, gravel, coal: a small one of technik's heaps)
+            return super::technik::modell(D::Haufen, [0, 1, 3][v]);
         }
         D::Fahrraeder => {
             let n = [5usize, 3][v];
@@ -433,6 +436,8 @@ pub fn modell(a: Dingart, v: usize) -> Option<Modell> {
             if v == 0 {
                 w.dreh(farben::STAHL_DUNKEL, [0.0; 3], &[[0.07, -0.1], [0.07, 0.78], [0.09, 0.8], [0.09, 0.86], [0.0, 0.95]], 8);
                 w.dreh(farben::WEISS, [0.0, 0.62, 0.0], &[[0.073, 0.0], [0.073, 0.1]], 8);
+            } else if v == 2 {
+                super::super::autos::taue::hafenpoller(&mut w);
             } else {
                 w.dreh(farben::STEIN, [0.0; 3], &[[0.2, -0.1], [0.18, 0.55], [0.12, 0.7], [0.0, 0.74]], 8);
             }
@@ -516,25 +521,7 @@ pub fn modell(a: Dingart, v: usize) -> Option<Modell> {
             weg = 0.004;
         }
         D::Baukran => {
-            // (a slewing crane 34 m high: its jib 30 m, its counterweight behind)
-            let f = farben::GELB;
-            w.kiste(farben::BETON, [0.0, 0.0], [4.6, 4.6], [-0.4, 0.5]);
-            gitter(&mut w, f, [0.0, 0.5, 0.0], [0.0, 32.0, 0.0], 1.3, 18);
-            gitter(&mut w, f, [0.0, 33.0, -10.0], [0.0, 33.0, 30.0], 1.0, 24);
-            w.kiste(farben::GLAS, [1.15, 0.8], [1.0, 1.3], [30.6, 32.4]);
-            w.kiste(f, [1.15, 0.8], [1.1, 1.4], [32.4, 32.55]);
-            w.kiste(farben::BETON, [0.0, -8.6], [1.3, 2.4], [30.9, 32.6]);
-            gitter(&mut w, f, [0.0, 33.0, 0.0], [0.0, 38.0, 0.0], 0.8, 4);
-            for z in [-9.0f32, 14.0, 26.0] {
-                w.stab(farben::STAHL_DUNKEL, [0.0, 37.9, 0.0], [0.0, 33.5, z], 0.06);
-            }
-            w.stab(farben::STAHL_DUNKEL, [0.0, 32.5, 19.0], [0.0, 14.0, 19.0], 0.05);
-            w.kiste(farben::STAHL_DUNKEL, [0.0, 19.0], [0.4, 0.4], [13.2, 14.0]);
-            let mut q = W::neu();
-            q.kiste(f, [0.0, 0.0], [1.0, 1.0], [0.0, 32.5]);
-            q.kiste(f, [0.0, 10.0], [0.8, 40.0], [32.6, 33.3]);
-            q.kiste(farben::BETON, [0.0, -8.6], [1.3, 2.4], [30.9, 32.6]);
-            fern = q.fertig();
+            fern = super::baugeraet::kran(&mut w);
             (weg, wechsel) = (0.004, 0.10);
         }
         D::Baustoffe => match v {
@@ -550,15 +537,11 @@ pub fn modell(a: Dingart, v: usize) -> Option<Modell> {
                 for i in 0..5 {
                     w.kiste(farben::HOLZ_HELL, [-0.6 + 0.03 * (i % 2) as f32, 0.0], [1.1, 3.4], [0.12 + 0.13 * i as f32, 0.23 + 0.13 * i as f32]);
                 }
-                let o = [1.1, 0.0, 0.3];
-                w.stab(farben::ORANGE, [o[0] - 0.35, 0.0, o[2] - 0.3], [o[0], 0.75, o[2]], 0.06);
-                w.stab(farben::ORANGE, [o[0] + 0.35, 0.0, o[2] - 0.3], [o[0], 0.75, o[2]], 0.06);
-                w.stab(farben::ORANGE, [o[0], 0.0, o[2] + 0.5], [o[0], 0.75, o[2]], 0.06);
-                w.dreh(farben::ORANGE, [o[0], 0.65, o[2]], &[[0.0, 0.0], [0.28, 0.08], [0.36, 0.35], [0.2, 0.75], [0.17, 0.75]], 10);
+                super::baugeraet::mischer(&mut w, [1.15, 0.3]);
             }
             _ => {
                 // (sand, a barrow, steel mats)
-                haufen(&mut w, 1.6, 0.9, farben::SAND_SACK, 33);
+                super::technik::lose(&mut w, SAND, 1.6, 0.9, 33);
                 for i in 0..7 {
                     w.stab(farben::ROST, [1.9, 0.08, -1.2 + 0.4 * i as f32], [3.9, 0.08, -1.2 + 0.4 * i as f32], 0.03);
                     w.stab(farben::ROST, [1.95 + 0.32 * i as f32, 0.1, -1.3], [1.95 + 0.32 * i as f32, 0.1, 1.3], 0.03);

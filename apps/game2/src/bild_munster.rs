@@ -51,9 +51,19 @@ pub struct Stand {
     pub fahnen: crate::bild_fahnen::Stand,
     /// (the region) its trees that fell, the walls and things run over (land_boden.rs)
     pub land_faelle: Vec<game2_core::land_boden::Landfall>,
-    pub land_platt: Vec<(u16, bool, u32, u32)>,
+    pub land_liegt: alloc::sync::Arc<game2_core::land_boden::Liste>,
     /// lamps, signs that fell over: place, number, which way, since when
-    pub land_gekippt: Vec<(u16, u32, [f64; 2], f64)>,
+    pub land_faellt: Vec<(u16, u32, [f64; 2], f64)>,
+    pub land_entkront: alloc::sync::Arc<crate::bild_land::stuempfe::Entkront>,
+    /// its buildings that took damage (zerstoerung::Zerstoerung::bild)
+    pub land_schaden: (u32, Arc<crate::bild_land::haeuser::kaputt::Karte>),
+    /// what falls off them just now, at which moment; what came down (zerstoerung::Zerstoerung)
+    /// rubble and craters (Zerstoerung::boden_bild)
+    pub land_boden: (Arc<game2_core::zerstoerung::auflage::Auflage>, Arc<Vec<game2_core::zerstoerung::Krater>>),
+    pub land_fallen: (Vec<game2_core::zerstoerung::Fallstueck>, f64),
+    pub land_staub: Vec<game2_core::zerstoerung::Staub>,
+    /// those one can go into now, their doors that are not shut
+    pub land_betreten: crate::bild_land::haeuser::kaputt::Betreten,
     /// rails, posts, signs beside the roads
     pub land_rand: Arc<game2_core::land_boden::Rand>,
     /// (the region) the cars that were touched (bild_land/autos)
@@ -68,11 +78,14 @@ pub struct Stand {
 impl Stand {
     pub fn von(s: &Spiel) -> Stand {
         let Some(k) = &s.karte else { return Stand::default() };
-        Stand { autos: crate::bild_land::autos::stand(s), gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), fahnen: crate::bild_fahnen::Stand::von(s), land_faelle: k.land_boden.as_ref().map_or(Vec::new(), |b| b.gefallen.clone()), land_platt: k.land_boden.as_ref().map_or(Vec::new(), |b| b.alle_platt()), land_gekippt: k.land_boden.as_ref().map_or(Vec::new(), |b| b.alle_gekippt()), land_rand: k.land_boden.as_ref().map_or_else(Default::default, |b| b.rand.clone()), container: crate::bild_container::Stand::von(s), traegt: s.drohnen.traegt, drohnen: crate::bild_drohnen::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s), wasser: crate::bild_wasser::Stand::von(s), takt: s.takt, zu_fuss: (s.modus == game2_core::spiel::Modus::ZuFuss && s.luft == 0).then_some(s.figur.position) }
+        let (land_liegt, land_faellt) = k.land_boden.as_ref().map_or_else(Default::default, |b| b.umgelegt());
+        Stand { land_entkront: k.land_boden.as_ref().map_or_else(Default::default, |l| l.entkront.clone()), land_boden: k.land_boden.as_ref().map_or_else(Default::default, |l| l.zerstoerung.boden_bild()), land_fallen: k.land_boden.as_ref().map_or_else(Default::default, |l| (l.zerstoerung.stuecke.clone(), l.zerstoerung.takt() as f64)), land_staub: k.land_boden.as_ref().map_or_else(Vec::new, |l| l.zerstoerung.staub.clone()), land_betreten: k.land_boden.as_ref().map_or_else(Vec::new, |l| l.betretene()), land_schaden: k.land_boden.as_ref().map_or_else(Default::default, |l| l.zerstoerung.bild()), autos: crate::bild_land::autos::stand(s), gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), fahnen: crate::bild_fahnen::Stand::von(s), land_faelle: k.land_boden.as_ref().map_or(Vec::new(), |b| b.gefallen.clone()), land_liegt, land_faellt, land_rand: k.land_boden.as_ref().map_or_else(Default::default, |b| b.rand.clone()), container: crate::bild_container::Stand::von(s), traegt: s.drohnen.traegt, drohnen: crate::bild_drohnen::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s), wasser: crate::bild_wasser::Stand::von(s), takt: s.takt, zu_fuss: (s.modus == game2_core::spiel::Modus::ZuFuss && s.luft == 0).then_some(s.figur.position) }
     }
 
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
         let mut out = b.clone();
+        out.land_fallen.1 -= 1.0 - k;
+        crate::bild_land::haeuser::kaputt::zwischen(&a.land_betreten, &mut out.land_betreten, k as f32);
         for (x, y) in out.scheiben.iter_mut().zip(&a.scheiben) {
             *x = (y.0.lerp(x.0, k), y.1 + (x.1 - y.1) * k);
         }
@@ -513,6 +526,14 @@ fn beton(r: &mut Renderer, s: &mut Scene, g: &Gelaende, stoff: MaterialId, pads:
 }
 
 /// (the region) how much the windows of its places shine at a time of day
+/// a lamp in a room (candela, before bild_rauch.rs takes the long exposure of the evening into account)
+const LAMPE: f32 = 14.0;
+
+/// the light of a lamp in a room
+pub fn lampenlicht(p: [f64; 3]) -> render3d::Light {
+    render3d::Light::point(p, [1.0, 0.74, 0.46], LAMPE, Some(6.5))
+}
+
 pub fn fensterlicht(zeit: crate::luft::Tageszeit) -> f32 {
     match zeit { crate::luft::Tageszeit::Daemmerung => 0.055, crate::luft::Tageszeit::Nacht => 0.085, crate::luft::Tageszeit::Abend => 0.10, _ => 0.0 }
 }
@@ -707,7 +728,8 @@ impl Teile {
                 crate::out(&format!("  der Platz im Osten: {n} Dinge; {} junge Bäume am Waldrand\n", jung.zahl()));
                 let mut t = crate::bild_land::Teile::neu(h.r, s, g, l, q.class, landbaeume).map_err(fehler)?;
                 t.vorwald = Some(jung);
-                Some((t, crate::bild_land::Quelle { g: g.clone(), erde: Arc::default(), land: l }))
+                let getroffen = t.getroffen();
+                Some((t, crate::bild_land::Quelle { g: g.clone(), erde: Arc::default(), land: l, getroffen }))
             }
             None => None,
         };
@@ -768,7 +790,7 @@ impl Teile {
         let mine = h.gruppen("raeummine", &[])?.map(|mut g| g.remove(0));
         let raeumen = crate::bild_raeumen::Teile::neu(h.r, mine).map_err(fehler)?;
         let fahnen = if g.land.is_some() { Some(crate::bild_fahnen::Teile::neu(h.r).map_err(fehler)?) } else { None };
-        let spuren = crate::spuren::Spuren::neu(s, &game2_core::bauart::Bauart::alle()?).map_err(fehler)?;
+        let spuren = crate::spuren::Spuren::neu(s, &game2_core::bauart::Bauart::mit_zivilen()?).map_err(fehler)?;
         crate::ledger::art(h.r, "Bauten und Dinge");
         // (`--pflanzen aus`: none, for comparisons)
         if q.plants > 0.0 && crate::arg("--pflanzen").as_deref() != Some("aus") {
@@ -785,6 +807,12 @@ impl Teile {
         Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, land, ost: false, sofort: false, maske, spuren, blick: (Vec3::ZERO, 0.001), ponton: crate::ponton_spuren::Spuren::neu()?, krater, ladung, container, wuerfe, drohnen, schiessbahn, raeumen, fahnen, wasser: Default::default(), takt: 0, lasten: Vec::new() })
     }
 
+    /// (the region) the lamps that burn in its buildings about the eye, as lights
+    pub fn lampen(&self, auge: Vec3, zeit: crate::luft::Tageszeit) -> Vec<render3d::Light> {
+        let Some((l, _)) = self.land.as_ref().filter(|_| fensterlicht(zeit) > 0.0) else { return Vec::new() };
+        l.lampen(auge).into_iter().map(lampenlicht).collect()
+    }
+
     /// (the region) the windows of its places by the time of day
     pub fn abend(&mut self, r: &mut Renderer, zeit: crate::luft::Tageszeit) -> gpu::Result<()> {
         match &mut self.land {
@@ -798,6 +826,11 @@ impl Teile {
         self.land.as_ref().map_or(0, |l| l.0.hinauf())
     }
 
+    /// (the region) Teile::kaputte_fehlen
+    pub fn kaputte_fehlen(&self, auge: Vec3, umkreis: f64) -> usize {
+        self.land.as_ref().map_or(0, |l| l.0.kaputte_fehlen(auge, umkreis))
+    }
+
     pub fn land_wartet(&self) -> usize {
         self.land.as_ref().map_or(0, |l| l.0.wartet())
     }
@@ -809,6 +842,11 @@ impl Teile {
 
     pub fn land_fehlt(&self) -> Option<crate::t_laden::Fehlt> {
         self.land.as_ref().map(|l| l.0.fehlt())
+    }
+
+    /// (the region) the lamps of the cars somebody drives
+    pub fn autolichter(&mut self, st: &[crate::bild_land::autos::Lage], auge: Vec3, dunkel: f32) -> Vec<render3d::Light> {
+        self.land.as_mut().map(|l| l.0.autolichter(st, auge, dunkel)).unwrap_or_default()
     }
 
     pub fn autos_zeigen(&self, r: &mut Renderer, wie: f32) -> gpu::Result<()> {
@@ -879,7 +917,9 @@ impl Teile {
             w.setzen(s, auge)?;
         }
         if let Some((t, _)) = &mut self.land {
+            crate::stoppuhr::runde("m.weite");
             t.setzen(r, s, auge, hin, pixel, self.sofort, &st.land_faelle)?;
+            crate::stoppuhr::runde("m.land");
             // (what grows on the airfields' ground: the one mask lies over the nearer of them)
             let ost = game2_core::flugplatz::platz(auge.x) > 0.0;
             if ost != self.ost {
@@ -889,6 +929,7 @@ impl Teile {
                 }
             }
         }
+        crate::stoppuhr::runde("m.maske");
         self.ladung.setzen(s, &st.ladung)?;
         self.container.setzen(s, &st.container)?;
         // (a container presses down what grows under it: nothing comes up through its floor)
@@ -912,10 +953,19 @@ impl Teile {
         if let Some(f) = &mut self.fahnen {
             f.setzen(s, &st.fahnen, st.takt, auge)?;
         }
+        crate::stoppuhr::runde("m.dinge");
         if let Some((l, _)) = &mut self.land {
-            l.gefallen(s, &st.land_faelle, &st.land_platt, &st.land_gekippt)?;
+            l.gefallen(s, &st.land_faelle, &st.land_liegt, &st.land_faellt)?;
+            l.entkront(r, s, &st.land_entkront, &st.land_faelle)?;
+            crate::stoppuhr::runde("m.gefallen");
+            l.truemmer(&st.land_schaden, &st.land_betreten, &st.land_boden);
+            l.fallen(r, s, &st.land_fallen, auge)?;
+            crate::stoppuhr::runde("m.truemmer");
             l.rand(&st.land_rand);
             l.autos(r, s, &st.autos, auge, false)?;
+            crate::stoppuhr::runde("m.autos");
+            l.schaukeln(s, auge, st.takt as f64 * DT)?;
+            crate::stoppuhr::runde("m.boote");
         }
         self.wasser.setzen(s, &st.wasser, st.takt, self.takt)?;
 

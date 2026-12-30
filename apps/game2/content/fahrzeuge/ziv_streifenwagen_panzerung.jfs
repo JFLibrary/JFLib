@@ -1,0 +1,13 @@
+// (Landstrich) Streifenwagen: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.84, bis: 0.84, punkte: [[1.08, 0.225], [2.25, 0.185], [2.365, 0.405], [2.32, 0.72], [1.08, 0.93]],
+   platten: ["Unterseite", "Stoßfänger", "Kühlergrill", "Motorhaube", "Spritzwand"], dicke: [1, 1.5, 1, 1, 1.2], seite: 1, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -0.885, bis: 0.885, punkte: [[-2.265, 0.225], [1.08, 0.205], [1.08, 0.884], [-2.305, 0.985]],
+   platten: ["Boden", "Spritzwand", "offen", "Heck"], dicke: [1.2, 1.2, 0.1, 1], seite: 1.2, seitenname: "Tür"},
+  {gruppe: "wanne", art: "zy", von: -0.738, bis: 0.738, punkte: [[-2.31, 0.985], [1.13, 0.95], [0.45, 1.42], [-0.775, 1.464], [-2.0, 1.398]],
+   platten: ["offen", "Frontscheibe", "Dach", "Dach", "Heckscheibe"], dicke: [0.1, 0.5, 1, 1, 0.5], seite: 0.5, seitenname: "Seitenscheibe"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.36, 0.265, 1.34], hi: [0.36, 0.67, 1.86]},
+  {name: "tank", gruppe: "wanne", lo: [-0.5, 0.175, -1.02], hi: [0.1, 0.295, -0.58]},
+]

@@ -1,0 +1,9 @@
+// (Landstrich) Fischkutter: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -1.95, bis: 1.95, punkte: [[-6.15, -0.48], [-6.15, 0.9], [6.15, 0.9], [3.69, -1.2]],
+   platten: ["Heck", "Deck", "Bug", "Boden"], dicke: [3, 3, 4, 4], seite: 3, seitenname: "Bordwand"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.6, -0.4, -1.6], hi: [0.6, 0.6, 0.2]},
+  {name: "tank", gruppe: "wanne", lo: [-1.2, -0.3, 0.6], hi: [1.2, 0.5, 1.8]},
+]

@@ -1,0 +1,91 @@
+// (Landstrich) Ein Rettungswagen (ohne Wappen und Namen): Kofferaufbau auf der Transporterkabine, Seitentür rechts, Hecktüren mit Fenstern, rot-gelbe Streifen,
+// das Rettungszeichen weiß auf grün, Blaulichter.
+let wagen = import("ziv_wagen.jfs")
+let haus = import("ziv_vanhaus.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+
+fn zeichen(K, hin, g) {
+  T.zu(K, "ziv_gruen", hin(geom.box(g, g, 0.004).move(0, -g / 2.0, 0)), {bis: 2})
+  T.zu(K, "ziv_weiss", hin(geom.merge(geom.box(g * 0.78, g * 0.24, 0.004).move(0, -g * 0.12, 0.003), geom.box(g * 0.24, g * 0.78, 0.0035).move(0, -g * 0.39, 0.003))), {bis: 1})
+}
+
+let W = haus.tabelle(fn(add, E, nr) {
+  let K = T.bank(add, nr, 2.86, {})
+  let x = 1.05
+  let y0 = 0.75
+  let y1 = 2.78
+  let z0 = -2.90
+  let z1 = 0.26
+  T.kiste(K, "ziv_dunkel", 0.38, 0.46, z0, 0.47, 0.62, 0.30, {s: true, bis: 2})
+  // ---- der Koffer: Kanten gerundet
+  let q = K.nr == 0 ? [[0.0, 0.10], [0.012, 0.050], [0.050, 0.012], [0.10, 0.0]] : (K.nr < 3 ? [[0.0, 0.08], [0.08, 0.0]] : [[0.0, 0.0]])
+  let ring = fn(z, e) { let r = []; for p in q { r.push([x - e - p[0], y0 + p[1] * 0.4, z]) }; for p in q { r.push([x - e - 0.10 + p[1], y0, z]) }; return r }
+  let ecke = fn(z, e) {
+    let l = []
+    for p in q { l.push([x - e - p[1], y1 - e - 0.10 + p[0] * 1.0, z]) }
+    let o = [[x - e, y0, z]] + [[x - e - 0.10 + 0.10 * math.cos_deg(w), y1 - e - 0.10 + 0.10 * math.sin_deg(w), z] for w in T.stellen(0.0, 90.0, K.nr == 0 ? 5 : (K.nr < 3 ? 2 : 1))]
+    return o + [[-o[len(o) - 1 - i][0], o[len(o) - 1 - i][1], z] for i in 0..len(o)]
+  }
+  T.koerper(K, "ziv_lack_weiss", [ecke(z0, 0.02), ecke(z0 + 0.02, 0.0), ecke(z1 - 0.10, 0.0), ecke(z1 - 0.03, 0.03), ecke(z1, 0.09)], {glatt: 40, wichtig: 2.0})
+  // die Schürze darunter mit dem Radausschnitt
+  let lauf = [[-1.78 + 0.40 * math.cos_deg(w), 0.352 + 0.40 * math.sin_deg(w)] for w in T.stellen(142.0, 38.0, K.nr == 0 ? 10 : 4)]
+  T.platte(K, "ziv_lack_weiss", [[z0 + 0.03, 0.598], [z0 + 0.03, 0.80]] + [[z1 - 0.06, 0.80], [z1 - 0.06, 0.598]] + [lauf[len(lauf) - 1 - i] for i in 0..len(lauf)], x - 0.05, x, {s: true, wichtig: 1.6, glatt: 50})
+  T.kiste(K, "ziv_lack_weiss", -x + 0.04, 0.60, z0, x - 0.04, 0.80, z0 + 0.04, {bis: 3})
+  // der Spoiler über der Kabine
+  T.wangen(K, "ziv_lack_weiss", [0.0, 0.62, 0.80, 0.86], fn(a) { let e = a > 0.84 ? 0.14 : (a > 0.7 ? 0.04 : 0.0); return [[z1 - 0.05, 2.16], [z1 - 0.05, 2.70 - e], [z1 + 0.12, 2.70 - e], [z1 + 0.92 - e, 2.36 - 0.4 * e], [z1 + 1.02 - e, 2.24], [z1 + 0.96 - e, 2.18]] }, {glatt: 45, wichtig: 1.5})
+  for z in [-1.78] {
+    // Radlauf: ein dunkler Bogen mit weißer Lippe
+    let b = fn(r, a, c) { return [[z + r * math.cos_deg(w), 0.352 + r * math.sin_deg(w)] for w in T.stellen(a, c, K.nr == 0 ? 10 : 4)] }
+    T.platte(K, "ziv_dunkel", b(0.47, 30.0, 150.0), 0.50, 0.62, {s: true, bis: 2, glatt: 50})
+    T.platte(K, "ziv_schwarz", b(0.50, 28.0, 152.0) + b(0.46, 152.0, 28.0), x - 0.06, x + 0.020, {s: true, bis: 1, glatt: 50})
+  }
+  T.kiste(K, "ziv_schwarz", x - 0.05, 0.50, -1.26, x + 0.004, 0.64, z1 - 0.02, {s: true, bis: 2, f: 0.01})
+  // ---- Streifen: ein breites rotes Band, gelbe Felder darunter, das Zeichen
+  T.kiste(K, "ziv_rot", x - 0.001, 1.30, z0 + 0.03, x + 0.0025, 1.52, z1 - 0.10, {s: true, bis: 3, wichtig: 1.6})
+  T.kiste(K, "ziv_gelb", x - 0.001, 1.18, z0 + 0.03, x + 0.0025, 1.27, z1 - 0.10, {s: true, bis: 2, wichtig: 1.6})
+  zeichen(K, fn(m) { return m.rotate_y(90).move(x + 0.004, 2.14, -2.10) }, 0.52)
+  zeichen(K, fn(m) { return m.rotate_y(-90).move(-x - 0.004, 2.14, -2.10) }, 0.52)
+  if K.nr < 2 {
+    // Fenster (matt) links und in der Tür rechts
+    let fe = fn(x0, a, c, o) { T.kiste(K, "ziv_dichtung", x0 - 0.010, 1.72, a, x0 + 0.006, 2.36, c, {f: 0.004, bis: 1}); T.kiste(K, "ziv_scheibe", x0 - 0.008, 1.75, a + 0.03, x0 + 0.009, 2.33, c - 0.03, {bis: 1}) }
+    fe(x, -1.55, -0.85, 0)
+    N.versetzt(K, fn(m) { return m.mirror("x") }, fn() {
+      fe(x, -0.72, -0.10, 0)
+      if K.nr == 0 {
+        for z in [-0.88, 0.04] { T.kiste(K, "ziv_fuge", x - 0.002, 0.70, z - 0.004, x + 0.0030, 2.52, z + 0.004) }
+        for y in [0.70, 2.52] { T.kiste(K, "ziv_fuge", x - 0.002, y - 0.004, -0.88, x + 0.0030, y + 0.004, 0.04) }
+        T.kiste(K, "ziv_schwarz", x - 0.004, 1.56, -0.80, x + 0.030, 1.62, -0.62, {f: 0.010})
+        T.kiste(K, "ziv_blech", x - 0.004, 2.60, -1.95, x + 0.030, 2.63, 0.08, {f: 0.008})
+      }
+    })
+    if K.nr == 0 {
+      // Klappen für Gerät und Sauerstoff links
+      for f in [[0.72, 1.12, -1.12, -0.42], [0.72, 1.12, -0.36, 0.12]] { for z in [f[2], f[3]] { T.kiste(K, "ziv_fuge", x - 0.002, f[0], z - 0.003, x + 0.003, f[1], z + 0.003) }; for y in [f[0], f[1]] { T.kiste(K, "ziv_fuge", x - 0.002, y - 0.003, f[2], x + 0.003, y + 0.003, f[3]) }; T.drehung(K, "ziv_schwarz", [[0.0, 0.0], [0.030, 0.0], [0.030, 0.010], [0.0, 0.014]], "x", [x, 0.92, f[2] + 0.10]) }
+    }
+    // hinten: zwei Türen mit Fenstern, Bänder, Griff, Haltestange, Trittbrett
+    for s in [1.0, -1.0] {
+      T.kiste(K, "ziv_dichtung", s * 0.44 - 0.34, 1.72, z0 - 0.006, s * 0.44 + 0.34, 2.40, z0 + 0.01, {f: 0.004, bis: 1})
+      T.kiste(K, "ziv_scheibe", s * 0.44 - 0.31, 1.75, z0 - 0.010, s * 0.44 + 0.31, 2.37, z0 + 0.01, {bis: 1})
+      if K.nr == 0 {
+        for y in [0.90, 1.60, 2.48] { T.kiste(K, "ziv_schwarz", s * 0.93 - 0.05, y - 0.035, z0 - 0.022, s * 0.93 + 0.05, y + 0.035, z0 + 0.004, {f: 0.006}) }
+        T.kiste(K, "ziv_fuge", s * 0.885 - 0.003, 0.68, z0 - 0.002, s * 0.885 + 0.003, 2.56, z0 + 0.004)
+      }
+      // Leuchten: hochgesetzt Blaulicht und Blinker, unten die Rückleuchten
+      T.kiste(K, "ziv_blau", s * 0.72 - 0.13, 2.60, z0 - 0.020, s * 0.72 + 0.13, 2.68, z0 + 0.01, {bis: 2, f: 0.006, wichtig: 1.5})
+      for i in 0..4 { T.balken(K, i % 2 == 0 ? "ziv_rot" : "ziv_gelb", [s * (0.10 + 0.19 * i), 0.72, z0 - 0.003], [s * (0.24 + 0.19 * i), 1.10, z0 - 0.003], 0.004, 0.09, {bis: 0}) }
+    }
+    if K.nr == 0 { T.kiste(K, "ziv_fuge", -0.004, 0.66, z0 - 0.003, 0.004, 2.58, z0 + 0.004); T.kiste(K, "ziv_schwarz", 0.03, 1.20, z0 - 0.030, 0.09, 1.42, z0 + 0.002, {f: 0.010}) }
+  }
+  T.kiste(K, "ziv_schwarz", -0.86, 0.40, z0 - 0.10, 0.86, 0.52, z0 + 0.10, {f: 0.02, bis: 2})
+  T.heckleuchten(K, 1.02, 0.54, z0 - 0.020, 0.30, 0.10)
+  T.kennzeichen(K, 0.0, 0.60, z0 - 0.016)
+  // ---- auf dem Dach: Blaulichtbalken vorn, Lüfter
+  T.kiste(K, "ziv_schwarz", -0.66, 2.700, z1 - 0.02, 0.66, 2.735, z1 + 0.20, {bis: 1, f: 0.01})
+  T.kiste(K, "ziv_blau", -0.62, 2.73, z1, 0.62, 2.84, z1 + 0.18, {bis: 3, f: 0.03, wichtig: 1.6})
+  T.kiste(K, "ziv_lack_weiss", -0.30, 2.775, -1.80, 0.30, 2.84, -1.10, {f: 0.03, bis: 1})
+  for s in [1.0, -1.0] { T.leuchte(K, "abblend", s * 1.02, 2.62, -0.60, 0.05, 0.10, {gier: s * 90.0, vorn: true, mat: "ziv_klarglas"}) }
+})
+W["lichter"] = {schluss: [[0.98, 0.54, -2.93]], brems: [[0.90, 0.54, -2.93]], rueckfahr: [[0.76, 0.54, -2.93]], blink: [[0.94, 0.54, -2.93]]}
+W["hoch"] = 2.86
+wagen.bauen(W, "Rettungswagen")

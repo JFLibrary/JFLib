@@ -1,0 +1,137 @@
+// (Landstrich) Was Schienenfahrzeugen gemeinsam ist: Drehgestelle, Puffer, Schraubenkupplung, Untergestell, Tritte und Griffe.  y = 0 ist die Schienenoberkante.
+//
+//   untergestell(K, o)    o: {l: halbe Länge ohne Puffer, gest: ± Mitte der Drehgestelle, y: Oberkante, breit: halbe Breite, stoff, spreng: Sprengwerk}
+//   gestell(K, z, o)      ein Drehgestell mit zwei Radsätzen (o.antrieb: eine Lok, größere Räder)
+//   masse(o)              was die Tabelle eines Wagens braucht
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let R = 0.46
+
+/// ein Radsatz: Räder mit Spurkranz und gewölbter Scheibe, Welle
+fn radsatz(K, z, r) {
+  for s in [1.0, -1.0] {
+    let p = K.nr < 2 ? [[0.0, -0.085], [0.12, -0.085], [0.12, -0.045], [r - 0.09, -0.020], [r - 0.07, -0.070], [r, -0.066], [r + 0.004, 0.052], [r + 0.028, 0.060], [r + 0.028, 0.082], [r - 0.07, 0.086], [r - 0.09, 0.030], [0.12, 0.060], [0.12, 0.10], [0.0, 0.10]] : [[0.0, -0.07], [r, -0.066], [r, 0.08], [0.0, 0.08]]
+    T.drehung(K, "ziv_rohstahl", s > 0 ? [[q[0], -q[1]] for q in p.reverse()] : p, "x", [s * 0.752, r, z], {bis: 3, wichtig: 1.6})
+  }
+  T.stab(K, "ziv_stahl", [-0.70, r, z], [0.70, r, z], 0.075, {bis: 2})
+}
+
+/// ein Drehgestell: Rahmen, Achslager mit Federn, Bremsklötze, Wiege
+fn gestell(K, z, o = {}) {
+  let r = o.get("rad", R)
+  let a = o.get("achse", 0.90)
+  let la = o.get("stoff", "ziv_dunkel")
+  for d in [-a, a] { radsatz(K, z + d, r) }
+  let u = [[z - a - 0.30, r + 0.05], [z - a - 0.30, r + 0.26], [z - 0.52, r + 0.30], [z - 0.40, r + 0.16], [z + 0.40, r + 0.16], [z + 0.52, r + 0.30], [z + a + 0.30, r + 0.26], [z + a + 0.30, r + 0.05], [z + 0.62, r - 0.02], [z + 0.40, r - 0.16], [z - 0.40, r - 0.16], [z - 0.62, r - 0.02]]
+  if K.nr < 3 { T.platte(K, la, u, 0.90, 1.02, {s: true, f: 0.012, bis: 2}) } else { T.kiste(K, "ziv_dunkel", -1.0, 0.06, z - a - 0.4, 1.0, r + 0.30, z + a + 0.4, {}) }
+  T.kiste(K, la, -0.90, r + 0.10, z - 0.16, 0.90, r + 0.34, z + 0.16, {f: 0.015, bis: 2})
+  for d in [-a, a] {
+    // (das Lager mit Deckel, zwei Schraubenfedern, der Halter darüber)
+    T.kiste(K, la, 0.96, r - 0.14, z + d - 0.15, 1.10, r + 0.13, z + d + 0.15, {s: true, f: 0.03, bis: 1})
+    if K.nr == 0 {
+      T.stab(K, "ziv_stahl", [1.09, r, z + d], [1.135, r, z + d], 0.085, {s: true})
+      T.schrauben(K, [[1.135, r + 0.055 * p[0], z + d + 0.055 * p[1]] for p in [[1, 1], [1, -1], [-1, 1], [-1, -1]]], 0.010, [1.0, 0, 0], {s: true})
+      for e in [-0.24, 0.24] {
+        let w = [vec(1.0 + 0.052 * math.cos_deg(60.0 * i), r - 0.10 + 0.20 * i / 27.0, z + d + e + 0.052 * math.sin_deg(60.0 * i)) for i in 0..28]
+        T.zu(K, "ziv_schwarz", geom.sweep(profile.circle(0.013, 5), w, false, 50), {s: true})
+        T.stab(K, la, [1.0, r - 0.13, z + d + e], [1.0, r - 0.10, z + d + e], 0.075, {s: true})
+      }
+    }
+    if K.nr < 2 { for e in [-1.0, 1.0] { T.kiste(K, "ziv_rohstahl", 0.70, r - 0.16, z + d + e * (r + 0.055) - 0.035, 0.80, r + 0.14, z + d + e * (r + 0.055) + 0.035, {s: true, f: 0.01, bis: 1, rx: e * 6.0}); if K.nr == 0 { T.balken(K, "ziv_dunkel", [0.75, r + 0.10, z + d + e * (r + 0.09)], [0.75, r + 0.46, z + d + e * (r + 0.06)], 0.03, 0.05, {s: true}) } } }
+  }
+  if K.nr == 0 { T.rohr(K, "ziv_dunkel", [[0.62, r - 0.16, z - a - 0.42], [0.62, r - 0.20, z], [0.62, r - 0.16, z + a + 0.42]], 0.018, {s: true}) }
+}
+
+/// Puffer mit Teller, Kupplung mit Haken und Spindel, zwei Bremsschläuche, an einem Ende (s: +1 vorn)
+fn ende(K, l, s, o = {}) {
+  let la = o.get("stoff", "ziv_dunkel")
+  for x in [0.875, -0.875] {
+    T.kiste(K, la, x - 0.20, 0.86, s * l - 0.03, x + 0.20, 1.24, s * l + 0.02, {f: 0.01, bis: 1})
+    let p = [[0.0, 0.0], [0.135, 0.0], [0.135, 0.05], [0.095, 0.07], [0.095, 0.30], [0.070, 0.31], [0.070, 0.43], [0.220, 0.45], [0.225, 0.475], [0.0, 0.50]]
+    let q = K.nr < 3 ? p : [[0.0, 0.0], [0.09, 0.0], [0.09, 0.44], [0.22, 0.45], [0.22, 0.49], [0.0, 0.49]]
+    T.drehung(K, "ziv_stahl", s > 0 ? q : [[e[0], -e[1]] for e in q.reverse()], "z", [x, 1.05, s * l], {bis: 3, wichtig: 2.0})
+    if K.nr == 0 { T.schrauben(K, [[x + 0.15 * e[0], 1.05 + 0.14 * e[1], s * (l + 0.02)] for e in [[1, 1], [1, -1], [-1, 1], [-1, -1]]], 0.018, [0, 0, s], {}) }
+  }
+  if K.nr > 1 { return nil }
+  let z = fn(d) { return s * (l + d) }
+  T.kiste(K, "ziv_stahl", -0.10, 0.94, math.min(z(0.0), z(0.05)), 0.10, 1.16, math.max(z(0.0), z(0.05)), {f: 0.01, bis: 1})
+  T.rohr(K, "ziv_stahl", [[0, 1.04, z(0.02)], [0, 1.04, z(0.24)], [0, 1.12, z(0.34)], [0, 1.20, z(0.30)], [0, 1.19, z(0.22)]], 0.034, {rund: 0.05, bis: 1})
+  if K.nr > 0 { return nil }
+  for x in [0.055, -0.055] { T.rohr(K, "ziv_stahl", [[x, 1.02, z(0.16)], [x, 0.80, z(0.22)], [x, 0.60, z(0.13)]], 0.014, {}) }
+  T.stab(K, "ziv_rohstahl", [-0.11, 0.80, z(0.22)], [0.11, 0.80, z(0.22)], 0.028, {})
+  T.stab(K, "ziv_stahl", [0, 0.86, z(0.21)], [0, 0.64, z(0.15)], 0.020, {})
+  T.rohr(K, "ziv_stahl", [[-0.07, 0.60, z(0.13)], [-0.06, 0.50, z(0.10)], [0.06, 0.50, z(0.10)], [0.07, 0.60, z(0.13)]], 0.018, {})
+  for x in [0.32, -0.32] {
+    T.rohr(K, "ziv_gummi", [[x, 0.90, z(0.0)], [x, 0.88, z(0.12)], [x * 1.05, 0.62, z(0.17)], [x * 0.95, 0.56, z(0.06)]], 0.024, {rund: 0.07})
+    T.kiste(K, x > 0 ? "ziv_rot" : "ziv_gelb", x - 0.03, 0.90, math.min(z(0.0), z(0.05)), x + 0.03, 0.96, math.max(z(0.0), z(0.05)), {f: 0.006})
+  }
+}
+
+fn untergestell(K, o) {
+  let l = o.l
+  let y = o.y
+  let b = o.breit
+  let la = o.get("stoff", "ziv_dunkel")
+  for s in [1.0, -1.0] {
+    gestell(K, s * o.gest, o)
+    ende(K, l, s, o)
+    T.kiste(K, la, -b, y - 0.34, s > 0 ? l - 0.10 : -l, b, y, s > 0 ? l : -l + 0.10, {f: 0.012, bis: 3, wichtig: 1.6})
+  }
+  // (zwei Langträger als liegendes U, Querträger, das Sprengwerk mit seinen Druckstäben)
+  for q in [[y - 0.26, y - 0.23, b - 0.09, b], [y - 0.03, y, b - 0.09, b], [y - 0.26, y, b - 0.09, b - 0.07]] { T.kiste(K, la, q[2], q[0], -l + 0.10, q[3], q[1], l - 0.10, {s: true, bis: 2, f: 0.003}) }
+  T.kiste(K, "ziv_dunkel", -b + 0.10, y - 0.14, -l + 0.12, b - 0.10, y - 0.02, l - 0.12, {bis: 3, wichtig: 1.4})
+  if K.nr == 0 { for i in 0..9 { let z = -l + 0.9 + (2.0 * l - 1.8) * i / 8.0; T.kiste(K, la, b - 0.075, y - 0.235, z - 0.012, b - 0.004, y - 0.03, z + 0.012, {s: true}) } }
+  if o.get("spreng", true) {
+    let g = o.gest - 1.55
+    for q in [[[-g, y - 0.24], [-0.9, 0.52]], [[-0.9, 0.52], [0.9, 0.52]], [[0.9, 0.52], [g, y - 0.24]]] { T.balken(K, la, [b - 0.12, q[0][1], q[0][0]], [b - 0.12, q[1][1], q[1][0]], 0.05, 0.05, {s: true, bis: 1}) }
+    for z in [-0.9, 0.9] { T.balken(K, la, [b - 0.12, 0.52, z], [b - 0.12, y - 0.24, z], 0.06, 0.06, {s: true, bis: 1}) }
+    // (Luftbehälter, Bremszylinder, der Umsteller mit seinem Hebel)
+    T.stab(K, "ziv_dunkel", [-0.55, 0.78, -0.62], [0.50, 0.78, -0.62], 0.17, {bis: 1})
+    T.stab(K, "ziv_dunkel", [0.10, 0.76, 0.16], [0.10, 0.76, 0.66], 0.15, {bis: 1})
+    if K.nr == 0 {
+      T.kiste(K, "ziv_gelb", b - 0.05, 0.74, 0.18, b - 0.03, 0.90, 0.42, {s: true, f: 0.006})
+      T.balken(K, "ziv_rot", [b - 0.02, 0.82, 0.30], [b + 0.01, 0.70, 0.42], 0.014, 0.03, {s: true})
+      T.rohr(K, "ziv_schwarz", [[0.36, y - 0.18, -l + 0.2], [0.36, y - 0.20, 0.0], [0.36, y - 0.18, l - 0.2]], 0.02, {})
+    }
+  }
+  // Tritte und Griffe an den Ecken, die Zettelkästen
+  if K.nr < 2 && o.get("tritte", true) { for s in [1.0, -1.0] {
+    let z = s * (l - 0.32)
+    for y1 in [0.42, 0.74] { T.kiste(K, "ziv_blech", b - 0.16, y1, z - 0.17, b + 0.03, y1 + 0.02, z + 0.17, {s: true, bis: 1}) }
+    for e in [-0.17, 0.17] { T.balken(K, "ziv_dunkel", [b + 0.01, 0.42, z + e], [b + 0.01, y - 0.10, z + e], 0.012, 0.045, {s: true, bis: 1}) }
+  }; if K.nr == 0 { T.kiste(K, "ziv_schwarz", b - 0.004, y - 0.22, 1.72, b + 0.010, y - 0.04, 2.12, {s: true}); T.kiste(K, "ziv_weiss", b + 0.008, y - 0.20, 1.76, b + 0.0125, y - 0.06, 1.96, {s: true}) } }
+}
+
+fn griff(K, a, b, o = {}) {
+  let x = o.get("ab", 0.06)
+  if K.nr > 1 { return nil }
+  let n = o.get("n", [1.0, 0.0, 0.0])
+  let f = fn(p) { return [p[0] + n[0] * x, p[1] + n[1] * x, p[2] + n[2] * x] }
+  T.rohr(K, o.get("stoff", "ziv_gelb"), [a, f(a), f(b), b], 0.012, {rund: 0.03, s: o.get("s", false), bis: 1})
+}
+
+/// eine Leiter: zwei Holme, Sprossen, an der Seite x (quer: an einer Stirn)
+fn leiter(K, x, z, y0, y1, o = {}) {
+  let h = o.get("halb", 0.19)
+  let q = fn(e, y) { return o.get("quer", false) ? [x + e, y, z] : [x, y, z + e] }
+  let la = o.get("stoff", "ziv_dunkel")
+  for e in [-h, h] { T.stab(K, la, q(e, y0), q(e, y1), 0.017, {bis: 2, s: o.get("s", false), wichtig: 1.5}) }
+  let n = int((y1 - y0) / 0.30)
+  if K.nr < 2 { for i in 0..n { let y = y0 + 0.16 + 0.30 * i; T.stab(K, la, q(-h, y), q(h, y), 0.012, {bis: 1, s: o.get("s", false)}) } }
+}
+
+/// die Handbremse an einem Ende: Kurbelrad auf der Stirn
+fn bremsrad(K, x, y, z) {
+  if K.nr > 1 { return nil }
+  T.rohr(K, "ziv_rot", [[x + 0.17 * math.cos_deg(30.0 * i), y + 0.17 * math.sin_deg(30.0 * i), z] for i in 0..12], 0.013, {zu: true, bis: 1})
+  if K.nr == 0 { for i in 0..3 { T.stab(K, "ziv_rot", [x, y, z], [x + 0.17 * math.cos_deg(120.0 * i + 20.0), y + 0.17 * math.sin_deg(120.0 * i + 20.0), z], 0.009) } }
+  T.stab(K, "ziv_stahl", [x, y, z - 0.10], [x, y, z + 0.02], 0.022, {bis: 1})
+}
+
+fn masse(o) {
+  return {
+    antrieb: "keiner", achsen: [o.gest, -o.gest], rad: o.get("rad", R), spuren: [0.75, 0.75], reifen: 0.13, lenken: [0.0, 0.0], einschlag: 0, angetrieben: [0, 0], dach: o.hoch, kmh: 0,
+    gelenke: o.get("gelenke", []), insassen: [], auge: [0, 1.7, 0], ausstieg: [], lichter: {}, wanne: [[0.0, 0.8, 0.0], [o.breit, 0.4, o.l]], haus: [[0.0, 0.5 * (o.hoch + 1.2), 0.0], [o.breit, 0.5 * (o.hoch - 1.2), o.l]],
+    koerper: [[-o.breit, o.breit, [[-o.l, 1.2], [-o.l, o.hoch], [o.l, o.hoch], [o.l, 1.2]], ["Stirnwand", "Dach", "Stirnwand", "Boden"], [4, 2, 4, 6], 3, "Wand"]], module: [],
+  }
+}

@@ -1,0 +1,74 @@
+// (Landstrich) Ein Ruderboot aus Holz, 4,2 m: sechs Klinkergänge auf Spanten, drei Duchten, Bodenbretter, zwei Riemen in ihren Dollen gelegt, Ösfass, Leine.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let B = import("ziv_boot.jfs")
+
+let F = B.form({
+  L: 2.02, kb: 0.030,
+  breit: [[-1.0, 0.52], [-0.6, 0.665], [-0.1, 0.735], [0.3, 0.690], [0.65, 0.480], [0.88, 0.205], [1.0, 0.022]],
+  bord: [[-1.0, 0.345], [-0.5, 0.285], [0.0, 0.270], [0.5, 0.320], [1.0, 0.455]],
+  kiel: [[-1.0, -0.06], [-0.6, -0.125], [0.2, -0.155], [0.75, -0.120], [1.0, -0.055]],
+  bauch: [[-1.0, 0.55, 0.92, 0.45, 0.10], [0.0, 0.78, 1.02, 0.42, 0.03], [0.6, 0.50, 0.86, 0.50, 0.10], [1.0, 0.30, 0.60, 0.60, 0.20]],
+  vorn: [[-0.2, -0.16], [0.10, 0.0], [0.46, 0.10]], hinten: [[-0.2, -0.10], [0.0, 0.0], [0.35, 0.07]],
+})
+
+let ducht = fn(K, z, b, y) {
+  let x = math.min(F.x(z - b / 2.0, y), F.x(z + b / 2.0, y)) - 0.012
+  T.kiste(K, "ziv_planken", -x, y, z - b / 2.0, x, y + 0.028, z + b / 2.0, {f: 0.006})
+  // (Knie an den Enden)
+  if K.nr == 0 { for q in [0.0] { T.balken(K, "ziv_planken", [x - 0.15, y + 0.036, z + q * b], [x + 0.008, y + 0.125, z + q * b], 0.026, 0.030, {s: true, f: 0.004}) } }
+}
+
+let teile = fn(K) {
+  B.haut(K, F, {gaenge: 6, n: 24, m: 6, vor: 0.013})
+  B.kiel(K, F, {dick: 0.022, tief: 0.055, vor: 0.030, ueber: 0.035})
+  B.spiegel(K, F, {stoff: "ziv_planken", dick: 0.026})
+  B.innen(K, F, {y: -1.0, dick: 0.014, spanten: 0.27, u1: 0.95, n: 22, spant: [0.024, 0.016]})
+  // Dollbord, Scheuerleiste
+  B.leiste(K, F, "ziv_planken", 1.0, 0.062, 0.022, {oben: true, vor: -0.018, wichtig: 2.0})
+  B.leiste(K, F, "ziv_planken", 0.965, 0.030, 0.016, {vor: 0.010})
+  // Boden: Bretter mit Lücken auf den Spanten
+  if K.nr < 2 {
+    let n = K.nr == 0 ? 5 : 1
+    let b = K.nr == 0 ? 0.108 : 0.60
+    for i in 0..n {
+      let x = (i - (n - 1) / 2.0) * 0.122
+      let l = 1.62 - 0.55 * math.abs(x)
+      T.kiste(K, "ziv_planken", x - b / 2.0, -0.075, -l * 0.92, x + b / 2.0, -0.058, l * 0.70, {f: 0.004})
+    }
+    for z in [-1.05, -0.30, 0.45] { T.kiste(K, "ziv_planken", -0.31, -0.057, z - 0.03, 0.31, -0.040, z + 0.03, {bis: 0, f: 0.004}) }
+  } else { T.kiste(K, "ziv_planken", -0.33, -0.075, -1.45, 0.33, -0.05, 0.95) }
+  ducht(K, -1.52, 0.40, 0.125)
+  ducht(K, -0.38, 0.235, 0.120)
+  ducht(K, 0.62, 0.225, 0.130)
+  ducht(K, 1.42, 0.30, 0.190)
+  // (Stützen unter den Duchten)
+  for z in [-0.38, 0.62] { T.kiste(K, "ziv_planken", -0.022, -0.06, z - 0.03, 0.022, 0.122, z + 0.03, {bis: 0}) }
+  // Dollen: Backen, Pflöcke
+  for z in [-0.02, 0.98] {
+    let x = F.P(z / 2.02, 1.0)[0]
+    let y = F.bord(z)
+    T.kiste(K, "ziv_planken", x - 0.050, y + 0.018, z - 0.13, x + 0.012, y + 0.044, z + 0.13, {s: true, f: 0.008, bis: 1})
+    for q in [-0.045, 0.045] { T.stab(K, "ziv_planken", [x - 0.020, y + 0.03, z + q], [x - 0.020, y + 0.135, z + q], 0.0095, {s: true, bis: 0}) }
+  }
+  // zwei Riemen, über die Duchten gelegt
+  for q in [[0.21, 1.0, 1.4], [-0.16, -1.0, -2.2]] {
+    let hin = fn(m) { return m.rotate_z(q[1] * 12.0).rotate_y(q[2]).rotate_x(-1.2).move(q[0], 0.180, 0.10) }
+    T.stab(K, "ziv_holz", [0, 0, -1.36], [0, 0, 0.72], 0.021, {r2: 0.018, hin: hin, wichtig: 1.6})
+    T.stab(K, "ziv_leder", [0, 0, -0.62], [0, 0, -0.40], 0.026, {hin: hin, bis: 0})
+    T.stab(K, "ziv_holz", [0, 0, -1.50], [0, 0, -1.36], 0.015, {hin: hin, bis: 0})
+    T.platte(K, "ziv_holz", [[0.68, -0.020], [0.86, -0.062], [1.28, -0.072], [1.36, -0.060], [1.36, 0.060], [1.28, 0.072], [0.86, 0.062], [0.68, 0.020]], -0.007, 0.007, {hin: fn(m) { return hin(m.rotate_z(90)) }, f: 0.004, wichtig: 1.6})
+  }
+  // Ring am Steven, Leine, Ösfass
+  let s = F.P(1.0, 0.9)
+  if K.nr == 0 {
+    T.zu(K, "ziv_stahl", geom.torus(0.035, 0.006, 14, 5).rotate_x(78).move(0, s[1] - 0.05, s[2] + 0.055), {})
+    T.taurolle(K, [0.06, 0.222, 1.42], 0.105, 0.016, 3)
+    T.rohr(K, "ziv_tau", [[0.10, 0.24, 1.50], [0.05, 0.36, 1.78], [0.0, 0.468, 2.04], [0.0, 0.40, 2.16], [0.0, 0.372, 2.175]], 0.0075, {rund: 0.06})
+    T.drehung(K, "ziv_blech", [[0.0, 0.004], [0.088, 0.004], [0.100, 0.150], [0.094, 0.150], [0.084, 0.010], [0.0, 0.010]], "y", [-0.24, -0.040, 0.18])
+    T.rohr(K, "ziv_stahl", [[-0.34, 0.105, 0.18], [-0.33, 0.150, 0.26], [-0.24, 0.165, 0.29], [-0.15, 0.150, 0.26], [-0.14, 0.105, 0.18]], 0.003, {rund: 0.05})
+  }
+  B.klampe(K, 0.0, 0.352, -2.02, 90.0, 0.07, {s: false})
+}
+
+G.bauen({L: 2.12, B: 0.74, H: 0.62, gross: 2.2, teile: teile, masse: B.masse({l: 2.12, b: 0.74, tief: 0.16, deck: 0.42, dach: 0.62, sitz: [0.0, 0.34, -0.10], auge: [0.0, 1.08, -0.10], mit: [[0.0, 0.34, -1.30]], aus: [0.5, 0.0], kmh: 6, gruppe: ""})}, "Ruderboot")

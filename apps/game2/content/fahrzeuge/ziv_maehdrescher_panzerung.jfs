@@ -1,0 +1,11 @@
+// (Landstrich) Mähdrescher: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -1.18, bis: 1.18, punkte: [[-3.94, 1.06], [-4.02, 1.98], [-3.1, 2.62], [1.22, 2.62], [1.22, 1.06]],
+   platten: ["Strohhaube", "Haube", "Tank", "Stirnwand", "Rahmen"], dicke: [1.5, 2, 2, 3, 8], seite: 1.5, seitenname: "Seitenklappe"},
+  {gruppe: "wanne", art: "zy", von: -0.84, bis: 0.84, punkte: [[0.6, 2.0], [0.6, 3.76], [2.2, 3.76], [2.1, 2.0]],
+   platten: ["Rückwand", "Dach", "Scheibe", "Boden"], dicke: [2, 2, 0.1, 4], seite: 0.1, seitenname: "Kabine"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.6, 2.6, -3.1], hi: [0.6, 3.06, -2.0]},
+  {name: "tank", gruppe: "wanne", lo: [-1.05, 1.9, -3.4], hi: [-0.4, 2.45, -2.6]},
+]

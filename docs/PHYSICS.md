@@ -1360,3 +1360,17 @@ Die sechs Zeilen von physicstest sind auch in den drei WebAssembly-Bündeln in N
 kamen mit ihrer Mitte in der Ebene des Netzes zur Ruhe. Ein Netz ist eine Fläche ohne Inneres und hält sie dort. Der Test verlangt jetzt weniger als 1 von 150.
 
 **Offen.** EPA selbst ist nicht geändert. Die Abfragen (`query::contacts`, Casts) können den falschen Weg bei tiefem Eindringen weiterhin melden.
+
+## Schräge Kanten auf einem Hang (Spiel 2, Häuser)
+
+Der Anlass (25.12.2026): Figuren gehen durch die Häuser des Landes, die Treppen sind dort Schrägen. Zwei Stellen hielten sie für immer fest: die Kante des Deckenlochs über der Treppe, wenn man
+nah an ihr hinaufgeht, und die Seite der Schräge an ihrem Fuß, wenn man dort schräg heruntergeht.
+
+**Warum.** Auf dem Boden zählt eine steile Fläche als senkrechte Wand, damit niemand an ihr hochgeschoben wird. Beide Kanten sind aber schräg. Gegen die senkrecht gestellte Wand lief die Figur nicht, ihre
+Geschwindigkeit entlang der Schräge führte trotzdem in die Kante hinein: Der nächste Cast traf sofort wieder, viermal je Takt, und sie blieb stehen.
+
+**Was jetzt geschieht** (`character.rs`, `slide`): Trifft die Figur dieselbe Fläche noch einmal und geht es immer noch in sie hinein, bewegt sie sich entlang der Falte aus Boden und wirklicher Fläche. In
+einem Keil, dessen Falte quer liegt, steht sie still wie vorher.
+
+**Geprüft** (Gruppe `character`, 300 Treppen mit Deckenloch, 27° bis 37°, zufällig gedreht): vorher kamen 149 hinauf und 283 über die Seite hinunter, jetzt alle 300, ohne Überlappung. Von den sechs
+Prüfsummen ändert sich nur die der Höhenfelder: `4e56ae4b97d6af2b` (vorher `8cd25cf25dbdd6b5`), bisher nur unter Windows gerechnet.

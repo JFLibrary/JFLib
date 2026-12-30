@@ -75,7 +75,8 @@ fn see_art(s: &landstrich::seen::See) -> [u8; 4] {
         Seeart::Moorsee => [40, 0, 215, 0],
         Seeart::Altarm => [200, 0, 55, 0],
         Seeart::Stausee => [90, 125, 0, 40],
-        Seeart::Teich => [235, 0, 20, 0],
+        Seeart::Teich | Seeart::Weiher => [235, 0, 20, 0],
+        Seeart::Zierbecken => [170, 65, 0, 20],
     }
 }
 
@@ -149,10 +150,13 @@ fn zellen(w: &Welt, munster: &Water, a: &Auftrag, t: usize) -> Streifen {
                 // (fastest where it is deepest: towards the outer bank)
                 let mitte = s.clamp(-1.0, 1.0) - 0.35 * la.bogen;
                 let v = la.tempo * (1.0 - 0.8 * (mitte * mitte).min(1.0)) * if tief_in > 0.0 { (1.0 - tief_in as f32 / 260.0).max(0.0) } else { 1.0 };
+                // (a fast current foams along its banks: in a brook of three metres that is all of it, and its banks are both there)
+                let schmal = 1.0 - stufe(1.2, 4.5, st.halb[0].max(st.halb[1]) as f64) as f32;
+                let v = v.min(3.0 - 2.5 * schmal);
                 let e = { let (a, b) = ((st.b.0 - st.a.0) as f64, (st.b.1 - st.a.1) as f64); let l = sqrt(a * a + b * b).max(0.01); [(a / l) as f32, (b / l) as f32] };
                 let z = l.wasser.zelle(fx, fz);
                 let band = &l.wasser.baender[la.band as usize];
-                c[k] = WaterCell { flow: [e[0] * v, e[1] * v], foam: schaum(la.schaum, la.tempo, x, z_(fz)), deep: saum(d, z.map_or(0.05, |z| z.tief), je), ..WaterCell::at(y as f64) };
+                c[k] = WaterCell { flow: [e[0] * v, e[1] * v], foam: schaum(la.schaum, la.tempo, x, z_(fz)) * (1.0 - 0.6 * schmal), deep: saum(d, z.map_or(0.05, |z| z.tief), je), ..WaterCell::at(y as f64) };
                 let klar = if la.kiesbett { 200.0 } else { (255.0 * stufe(0.75, 1.7, la.tempo as f64)).max(120.0 * stufe(0.3, 0.9, la.hang as f64 - 0.5)) };
                 let mut q = match band.art { Gewaesser::Graben => [95.0, 0.0, 160.0, 0.0], _ => [255.0 - klar, klar, 0.0, 0.0] };
                 // (towards an airfield as brown as its own river: that comes out of the heath)
@@ -172,7 +176,7 @@ fn zellen(w: &Welt, munster: &Water, a: &Auftrag, t: usize) -> Streifen {
                 let meer = se.art == Seeart::Meer;
                 let z = l.wasser.zelle(fx, fz);
                 // (the wind drives it; the sea breaks on its shore)
-                let wind = if meer { 0.55 } else { 0.10 };
+                let wind = if meer { 0.55 } else if se.art.im_ort() { 0.05 } else { 0.10 };
                 let brandung = if meer && a.nr == 0 { 0.55 * stufe(-16.0, -1.0, d as f64) } else { 0.0 };
                 c[k] = WaterCell { flow: [0.8 * wind, 0.35 * wind], foam: brandung as f32, deep: saum(d, z.map_or(0.1, |z| z.tief), je), ..WaterCell::at(se.y as f64) };
                 art[k] = see_art(se);
@@ -228,7 +232,8 @@ fn schaum(s: f32, tempo: f32, x: f64, z: f64) -> f32 {
     }
     let fleck = game2_core::munster::rausch(x, z, 5.0, 71);
     let schnell = 0.16 * stufe(0.9, 1.8, tempo as f64);
-    ((s as f64 + schnell) * (0.25 + 1.3 * stufe(0.35, 0.75, fleck))) as f32
+    // (never a white sheet: water is to be seen between it)
+    ((s as f64 + schnell) * (0.25 + 1.3 * stufe(0.35, 0.75, fleck))).min(0.35 + 0.3 * fleck) as f32
 }
 
 pub struct Karten {

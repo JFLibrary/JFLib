@@ -3,10 +3,11 @@
 //! meet the others squarely, crossings of railways and motorways that are not too slanting.  Points at junctions are shared, so what met on the net
 //! meets still.
 
+use crate::flusslauf::misch;
 use crate::form::Feld;
 use crate::gitter::{lage, Gitter, Planer, M, RANDNETZ, RICHTUNG, STRASSEN};
 use crate::netz::{tor, Linie, Netz, AUSFAHRT};
-use crate::noise::floor_i;
+use crate::noise::{floor_i, smooth};
 use crate::orte::{Ort, OrtArt};
 use crate::siedlung::geo::*;
 use crate::typen::{Klasse, P};
@@ -254,6 +255,18 @@ fn am_kreis(aussen: P, innen: P, m: P, r: f32) -> P {
         if abstand(q, m) < r { b = q } else { a = q }
     }
     b
+}
+
+/// a place's way in lies on dry ground, not in a brook that runs along its edge or through it: the nearest such spot on its circle, some forty metres to both
+/// sides; else a little further in, on this side of it, or further out (else where it was)
+fn trocken_am_rand(p: P, m: P, w: &Wasser) -> P {
+    const LUFT: f32 = 14.0;
+    let frei = |q: P| w.fluss(q.0, q.1).is_none_or(|f| f[0] > LUFT || f[2] <= crate::bruecken::ROHR) && w.see(q.0, q.1).is_none_or(|s| s.0 > LUFT);
+    let (r, d) = (abstand(p, m).max(1.0), einheit(minus(p, m)));
+    (0..13).map(|i| if i % 2 == 0 { -(i / 2) } else { (i + 1) / 2 }).map(|i| {
+        let (s, c) = crate::noise::sin_cos(7.0 * i as f32 / r);
+        plus(m, mal((d.0 * c - d.1 * s, d.0 * s + d.1 * c), r))
+    }).chain([-8.0f32, -16.0, -24.0, -32.0, 8.0, 16.0, 24.0, 32.0].into_iter().filter(|a| r + a > 0.7 * r).map(|a| hin(m, d, r + a))).find(|q| frei(*q)).unwrap_or(p)
 }
 
 // ---- the lines while they find their place
@@ -710,7 +723,7 @@ impl Planer<'_> {
                         // (here it comes into a place)
                         let o = innen[m] as usize - 1;
                         let ort = &orte[o];
-                        let p = am_kreis(self.g.stellen[k], self.g.stellen[m], (ort.x, ort.z), ort.rand());
+                        let p = trocken_am_rand(am_kreis(self.g.stellen[k], self.g.stellen[m], (ort.x, ort.z), ort.rand()), (ort.x, ort.z), self.w);
                         let e = z.dazu(p, true);
                         z.kante(nr[k], e, klasse, 1);
                         ein_punkte.push((e, o as u32, klasse));
@@ -740,9 +753,34 @@ impl Planer<'_> {
             }
             linien.extend(neu);
         }
-        // ---- the railway goes on through a town, which hears where
+        ohne_stummel(&mut linien);
+        kuerzen(&mut linien);
+        let mut zahl: BTreeMap<u32, u32> = BTreeMap::new();
+        for k in linien.iter().flat_map(|l| &l.knoten) {
+            *zahl.entry(k.1).or_insert(0) += 1;
+        }
+        linien.iter_mut().filter(|l| !matches!(l.klasse, Klasse::Waldweg | Klasse::Feldweg)).for_each(|l| hinaus(l, &zahl));
+        self.zu_den_toren(orte, &mut linien, &mut nummern, &mut netz, &tor_knoten);
+        einzelne(orte, &mut linien, &mut nummern, &mut netz, self.w, self.f);
+        neben_dem_bach(&mut linien, self.w);
+        nicht_zweimal_hinueber(&mut linien, orte, self.w);
+        quer_ueber_schienen(&mut linien, self.w);
+        ueber_wasser_eins(&mut linien, self.w, &netz);
+        weite_boegen(&mut linien, self.f, self.w, &netz);
+        // (what a place hears: which way each road comes in now)
+        for e in netz.ein.iter_mut().flatten().filter(|e| e.1 != KEINER) {
+            let d = linien.iter().filter(|l| l.klasse.strasse()).find_map(|l| {
+                let n = l.p.len();
+                let k = l.knoten.iter().find(|k| k.1 == e.1)?.0 as usize;
+                if n < 2 { None } else if k == 0 { Some(minus(l.p[0], an_stelle(&l.p, 9.0).0)) } else if k + 1 == n { Some(minus(l.p[n - 1], an_stelle(&l.p, bogenmass(&l.p) - 9.0).0)) } else { None }
+            });
+            if let Some(d) = d.filter(|d| laenge(*d) > 1.0) {
+                e.0 = einheit(d);
+            }
+        }
+        // ---- the railway goes on through a town, beside a single site: they hear where
         for l in linien.iter().filter(|l| l.klasse == Klasse::Bahn) {
-            for o in orte.iter_mut().filter(|o| eigener_kreis(o)) {
+            for o in orte.iter_mut().filter(|o| o.art != OrtArt::Platz) {
                 let r = o.rand();
                 let mut teil: Vec<P> = Vec::new();
                 for q in &l.p {
@@ -760,15 +798,6 @@ impl Planer<'_> {
                 }
             }
         }
-        ohne_stummel(&mut linien);
-        kuerzen(&mut linien);
-        let mut zahl: BTreeMap<u32, u32> = BTreeMap::new();
-        for k in linien.iter().flat_map(|l| &l.knoten) {
-            *zahl.entry(k.1).or_insert(0) += 1;
-        }
-        linien.iter_mut().filter(|l| !matches!(l.klasse, Klasse::Waldweg | Klasse::Feldweg)).for_each(|l| hinaus(l, &zahl));
-        self.zu_den_toren(orte, &mut linien, &mut nummern, &mut netz, &tor_knoten);
-        einzelne(orte, &mut linien, &mut nummern, &mut netz, self.w, self.f);
         netz.knoten = nummern;
         netz.hoehen(self.f, self.w, self.salz, linien, werk);
         netz
@@ -852,6 +881,554 @@ fn ohne_stummel(linien: &mut Vec<Linie>) {
     }).collect();
     let mut i = 0;
     linien.retain(|_| { i += 1; !weg[i - 1] });
+}
+
+/// A road that crosses a railway and a little farther on crosses it back does neither: it stays on its side, beside the rails, where there is no junction, no
+/// place, no brook in between
+fn nicht_zweimal_hinueber(linien: &mut [Linie], orte: &[Ort], w: &Wasser) {
+    // (so long a way on the other side at the most, so far from the rails there; so far beside them it runs then)
+    const LANG: f32 = 280.0;
+    const WEIT: f32 = 70.0;
+    const NEBEN: f32 = 15.0;
+    let bahn: Vec<(P, P, u32)> = linien.iter().enumerate().filter(|l| l.1.klasse == Klasse::Bahn).flat_map(|(nr, l)| l.p.windows(2).map(move |w| (w[0], w[1], nr as u32))).collect();
+    if bahn.is_empty() {
+        return;
+    }
+    let schienen: BTreeMap<u32, Vec<P>> = linien.iter().enumerate().filter(|l| l.1.klasse == Klasse::Bahn).map(|(nr, l)| (nr as u32, l.p.clone())).collect();
+    let korb = Verzeichnis::mit(100.0, &bahn.iter().map(|s| [s.0.0.min(s.1.0) - 2.0, s.0.1.min(s.1.1) - 2.0, s.0.0.max(s.1.0) + 2.0, s.0.1.max(s.1.1) + 2.0]).collect::<Vec<_>>());
+    let nass = |p: P| w.fluss(p.0, p.1).is_some_and(|q| q[0] < 3.0) || w.see(p.0, p.1).is_some_and(|q| q.0 < 3.0);
+    let im_ort = |p: P| orte.iter().any(|o| (o.x - p.0).abs() < o.radius && (o.z - p.1).abs() < o.radius && abstand((o.x, o.z), p) < o.rand());
+    for l in linien.iter_mut().filter(|l| matches!(l.klasse, Klasse::Haupt | Klasse::Neben | Klasse::Weg | Klasse::Waldweg) && !l.rampe) {
+        // ---- which piece of it goes over which railway
+        let mut stellen: Vec<(usize, u32)> = Vec::new();
+        for i in 1..l.p.len() {
+            let (a, b) = (l.p[i - 1], l.p[i]);
+            for t in korb.kasten([a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]) {
+                let t = bahn[t as usize];
+                if schnitt(a, b, t.0, t.1).is_some() {
+                    stellen.push((i, t.2));
+                }
+            }
+        }
+        let mut k = 0;
+        while k + 1 < stellen.len() {
+            let ((a, nr), (b, auch)) = (stellen[k], stellen[k + 1]);
+            k += 1;
+            let halt = |i: usize| l.knoten.iter().any(|q| q.0 as usize == i) || l.fest.iter().any(|q| q.0 as usize == i);
+            if nr != auch || b <= a || bogenmass(&l.p[a - 1..=b]) > LANG || (a..b).any(halt) {
+                continue;
+            }
+            let bahn = &schienen[&nr];
+            // (which side it comes from: of the rails where they are nearest to it)
+            let neben = |p: P| { let (_, s) = an_linie(bahn, p); let (q, d) = an_stelle(bahn, s); (q, innen(d)) };
+            let (q, n) = neben(l.p[a - 1]);
+            let seite = if skalar(minus(l.p[a - 1], q), n) < 0.0 { -1.0 } else { 1.0 };
+            let neu: Vec<P> = (a..b).map(|i| { let (q, n) = neben(l.p[i]); hin(q, n, seite * NEBEN) }).collect();
+            if (a..b).any(|i| an_linie(bahn, l.p[i]).0 > WEIT) || neu.iter().zip(&l.p[a..b]).any(|(q, p)| nass(*q) && !nass(*p) || im_ort(*q)) {
+                continue;
+            }
+            l.p[a..b].copy_from_slice(&neu);
+            k += 1;
+        }
+    }
+}
+
+/// Roads cross the railway straight on and nearly squarely: where one comes at a slant or in a bend it swings over before the rails and back behind them,
+/// as far as its next junctions leave it room
+fn quer_ueber_schienen(linien: &mut [Linie], w: &Wasser) {
+    let bahn: Vec<(P, P)> = linien.iter().filter(|l| l.klasse == Klasse::Bahn).flat_map(|l| l.p.windows(2).map(|w| (w[0], w[1]))).collect();
+    if bahn.is_empty() {
+        return;
+    }
+    let korb = Verzeichnis::mit(100.0, &bahn.iter().map(|s| [s.0.0.min(s.1.0) - 2.0, s.0.1.min(s.1.1) - 2.0, s.0.0.max(s.1.0) + 2.0, s.0.1.max(s.1.1) + 2.0]).collect::<Vec<_>>());
+    let nass = |p: P| w.fluss(p.0, p.1).is_some_and(|q| q[0] < 1.0) || w.see(p.0, p.1).is_some_and(|q| q.0 < 1.0);
+    for l in linien.iter_mut().filter(|l| l.klasse.strasse() && l.klasse != Klasse::Autobahn && !l.rampe) {
+        // ---- where: how far along it, which way the rails run there
+        let mut s = vec![0.0f32];
+        for w in l.p.windows(2) {
+            s.push(s[s.len() - 1] + abstand(w[0], w[1]));
+        }
+        let ganz = s[s.len() - 1];
+        let mut stellen: Vec<(f32, P)> = Vec::new();
+        for i in 1..l.p.len() {
+            let (a, b) = (l.p[i - 1], l.p[i]);
+            for t in korb.kasten([a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]) {
+                let t = bahn[t as usize];
+                if let Some((u, _)) = schnitt(a, b, t.0, t.1) {
+                    stellen.push((s[i - 1] + (s[i] - s[i - 1]) * u, einheit(minus(t.1, t.0))));
+                }
+            }
+        }
+        stellen.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let (weit, eng) = match l.klasse { Klasse::Haupt => (120.0f32, 55.0f32), Klasse::Neben => (95.0, 36.0), Klasse::Weg => (70.0, 20.0), _ => (50.0, 12.0) };
+        let alt = l.p.clone();
+        for (k, &(x, r)) in stellen.iter().enumerate() {
+            let (o, d) = an_stelle(&alt, x);
+            let (vor, nach) = (an_stelle(&alt, (x - 14.0).max(0.0)).1, an_stelle(&alt, (x + 14.0).min(ganz)).1);
+            if kreuz(d, r).abs() > 0.90 && kreuz(vor, nach).abs() < 0.14 {
+                continue;
+            }
+            // (room to the next junctions and to the next crossing)
+            let mut frei = [x, ganz - x];
+            for q in l.knoten.iter().map(|q| s[q.0 as usize]) {
+                if q < x { frei[0] = frei[0].min(x - q) } else { frei[1] = frei[1].min(q - x) }
+            }
+            if k > 0 {
+                frei[0] = frei[0].min(0.5 * (x - stellen[k - 1].0));
+            }
+            if k + 1 < stellen.len() {
+                frei[1] = frei[1].min(0.5 * (stellen[k + 1].0 - x));
+            }
+            if frei[0] < 18.0 || frei[1] < 18.0 {
+                continue;
+            }
+            let quer = { let n = innen(r); if skalar(n, d) < 0.0 { mal(n, -1.0) } else { n } };
+            let laengs = if skalar(r, d) < 0.0 { mal(r, -1.0) } else { r };
+            // (how it lies: slanting, bent, too tight; the squarest that its bends allow, a few steps along the rails if that helps)
+            let wert = |schraeg: f32, knick: f32, spitz: f32| 2.4 * (0.97 - schraeg).max(0.0) + 1.6 * (knick - 0.10).max(0.0) + 0.9 * (spitz * eng - 1.0).max(0.0);
+            let spitz_von = |v: &[P]| v.windows(3).map(|w| { let (e, f) = (minus(w[1], w[0]), minus(w[2], w[1])); if skalar(e, f) < 0.0 { 1.0 } else { kreuz(einheit(e), einheit(f)).abs() / (0.5 * (laenge(e) + laenge(f))).max(0.5) } }).fold(0.0f32, f32::max);
+            let mut best: (f32, Option<(Vec<P>, f32, f32)>) = (wert(kreuz(d, r).abs(), kreuz(vor, nach).abs(), 0.0) - 0.03, None);
+            for m in [1.0f32, 1.5, 2.2] {
+                let (la, lb) = (frei[0].min(weit * m), frei[1].min(weit * m));
+                if m > 1.0 && la + lb < (frei[0].min(weit) + frei[1].min(weit)) + 5.0 {
+                    break;
+                }
+                let ((p1, t1), (p2, t2)) = (an_stelle(&alt, x - la), an_stelle(&alt, x + lb));
+                let vorher = (0..=20).filter(|i| nass(an_stelle(&alt, x - la + (la + lb) * *i as f32 / 20.0).0)).count();
+                for ab in [0.0f32, 12.0, -12.0, 26.0, -26.0, 44.0, -44.0] {
+                    let o = hin(o, laengs, ab);
+                    // (the rails bend: there it is them all the same that it crosses)
+                    for c in [0.0f32, 0.17, 0.34, 0.5] {
+                        let n = einheit(plus(mal(quer, crate::math::sqrt(1.0 - c * c)), mal(laengs, c)));
+                        let g = |frei: f32| (0.3 * frei).clamp(7.0, 17.0);
+                        let (a, b) = (hin(o, n, -g(la)), hin(o, n, g(lb)));
+                        if skalar(minus(a, p1), quer) < 2.0 || skalar(minus(p2, b), quer) < 2.0 {
+                            continue;
+                        }
+                        let bogen = |p: P, t: P, q: P, u: P| -> Vec<P> {
+                            let m = 1.05 * abstand(p, q);
+                            (0..=14).map(|i| { let t_ = i as f32 / 14.0; let (t2, t3) = (t_ * t_, t_ * t_ * t_); plus(plus(mal(p, 2.0 * t3 - 3.0 * t2 + 1.0), mal(t, m * (t3 - 2.0 * t2 + t_))), plus(mal(q, 3.0 * t2 - 2.0 * t3), mal(u, m * (t3 - t2)))) }).collect()
+                        };
+                        let mut v = bogen(p1, t1, a, n);
+                        let mitte = bogenmass(&v) + 0.5 * abstand(a, b);
+                        v.extend(bogen(b, n, p2, t2));
+                        let ganz = bogenmass(&v);
+                        let knick = kreuz(an_stelle(&v, (mitte - 14.0).max(0.0)).1, an_stelle(&v, (mitte + 14.0).min(ganz)).1).abs();
+                        let w = wert(kreuz(n, r).abs(), knick, spitz_von(&v)) + 0.004 * ab.abs() + 0.03 * m;
+                        if w < best.0 && v.iter().filter(|q| nass(**q)).count() <= vorher + 1 {
+                            best = (w, Some((v, la, lb)));
+                        }
+                    }
+                }
+            }
+            let Some((v, la, lb)) = best.1 else { continue };
+            let neu = bogenmass(&v);
+            for i in 0..l.p.len() {
+                if s[i] > x - la + 0.01 && s[i] < x + lb - 0.01 && !l.knoten.iter().any(|q| q.0 as usize == i) {
+                    l.p[i] = an_stelle(&v, neu * (s[i] - x + la) / (la + lb)).0;
+                }
+            }
+        }
+    }
+}
+
+/// A road up a narrow valley runs beside the brook, not in its bed (it would stand on a bridge as long as the valley): where it goes along with running water it
+/// moves to the bank it comes from; if it leaves on the other one it crosses once, where that is nearest
+fn neben_dem_bach(linien: &mut [Linie], w: &Wasser) {
+    // (so far from the water its edge stays; no farther than this does a road move; so long a way it takes to change sides)
+    const RAND: f32 = 4.5;
+    const WEIT: f32 = 26.0;
+    const WECHSEL: f32 = 22.0;
+    for l in linien.iter_mut().filter(|l| l.klasse.strasse() && l.klasse != Klasse::Autobahn && !l.rampe && l.p.len() > 6) {
+        let n = l.p.len();
+        let halb = l.halb();
+        let mut weg = vec![0.0f32; n];
+        for i in 1..n {
+            weg[i] = weg[i - 1] + abstand(l.p[i - 1], l.p[i]);
+        }
+        let mut fest = vec![false; n];
+        (fest[0], fest[n - 1]) = (true, true);
+        for k in l.knoten.iter().map(|k| k.0).chain(l.fest.iter().map(|f| f.0)) {
+            fest[k as usize] = true;
+        }
+        // ---- at each point: the middle of the water beside it, which way is its right hand, so far to that side the point lies, so far it should at least
+        let bei: Vec<Option<(P, P, f32, f32)>> = (0..n).map(|i| {
+            let (lauf, _, [_, t, _]) = w.lauf(l.p[i].0, l.p[i].1)?;
+            let u = einheit(minus(lauf.b, lauf.a));
+            let m = mi(lauf.a, lauf.b, t);
+            let r = innen(u);
+            let ab = skalar(minus(l.p[i], m), r);
+            let soll = misch(lauf.halb[0], lauf.halb[1], t) + halb + RAND;
+            let hin = einheit(minus(l.p[(i + 1).min(n - 1)], l.p[i.saturating_sub(1)]));
+            (ab.abs() < soll && soll < WEIT && skalar(hin, u).abs() > 0.62).then_some((m, r, ab, soll))
+        }).collect();
+        let mut i = 0;
+        while i < n {
+            if bei[i].is_none() {
+                i += 1;
+                continue;
+            }
+            // (one stretch: short gaps in it count)
+            let (a, mut e) = (i, i);
+            while let Some(j) = (e + 1..(e + 5).min(n)).find(|&j| bei[j].is_some()) {
+                e = j;
+            }
+            i = e + 1;
+            if weg[e] - weg[a] < 45.0 || !(a..=e).any(|j| bei[j].is_some_and(|b| b.2.abs() < b.3 - halb - 1.0)) {
+                continue;
+            }
+            // ---- on which side it comes, on which it goes (the water may turn: its right hand is taken from piece to piece)
+            let alt = l.p.clone();
+            let seite = |j: usize| -> f32 {
+                let Some((_, _, [_, _, s])) = w.lauf(alt[j].0, alt[j].1) else { return 0.0 };
+                if s < 0.0 { -1.0 } else { 1.0 }
+            };
+            let (vor, nach) = (seite(a.saturating_sub(1)), seite((e + 1).min(n - 1)));
+            let hand = |b: &(P, P, f32, f32), j: usize| if (b.2 < 0.0) == (seite(j) < 0.0) { 1.0f32 } else { -1.0 };
+            let ab = |j: usize| bei[j].map_or(0.0, |b| b.2 * hand(&b, j));
+            let wo = if vor == nach || vor == 0.0 || nach == 0.0 { f32::MAX } else {
+                // (cheapest: where least has to move)
+                let kosten = |k: usize| (a..=e).map(|j| { let z = if j < k { vor } else { nach }; let b = bei[j].map_or(0.0, |b| b.3); (b - z * ab(j)).max(0.0) }).sum::<f32>();
+                (a..=e + 1).min_by(|x, y| kosten(*x).total_cmp(&kosten(*y))).map_or(weg[a], |k| weg[k.min(e)])
+            };
+            let erst = if vor != 0.0 { vor } else if nach != 0.0 { nach } else { 1.0 };
+            for j in (a..=e).filter(|&j| !fest[j]) {
+                let Some(b) = bei[j] else { continue };
+                let z = if wo == f32::MAX { erst } else { misch(vor, nach, (0.5 + 0.5 * (weg[j] - wo) / WECHSEL).clamp(0.0, 1.0)) };
+                let ist = ab(j);
+                // (it never comes nearer to the water than it lies)
+                let ziel = if z.abs() > 0.99 && z * ist > b.3 { ist } else { z * b.3 };
+                // (a junction stays: up to it so much less)
+                let frei = (0..n).filter(|&k| fest[k]).map(|k| (weg[k] - weg[j]).abs()).fold(f32::MAX, f32::min);
+                let d = (ziel - ist).clamp(-1.6 * WEIT, 1.6 * WEIT) * (frei / 30.0).min(1.0);
+                l.p[j] = hin(alt[j], b.1, d * hand(&b, j));
+            }
+            // (even again: the brook winds more than the road)
+            let (von, bis) = (a.saturating_sub(4).max(1), (e + 5).min(n - 1));
+            for _ in 0..6 {
+                let v = l.p.clone();
+                for j in (von..bis).filter(|&j| !fest[j]) {
+                    l.p[j] = mi(v[j], mi(v[j - 1], v[j + 1], 0.5), 0.5);
+                }
+            }
+        }
+    }
+}
+
+/// Two roads of a kind that end on each other at a river, where nothing else meets them, are one: it has one bridge from bank to bank (two would meet over the
+/// water, and the junction stand in it)
+fn ueber_wasser_eins(linien: &mut Vec<Linie>, w: &Wasser, netz: &Netz) {
+    let nah = |p: P| w.fluss(p.0, p.1).is_some_and(|f| f[0] < 9.0 && f[2] > crate::bruecken::ROHR);
+    // ---- at each junction: how many ways lead from it, does it lie there
+    let mut an: BTreeMap<u32, (u32, bool)> = BTreeMap::new();
+    for l in linien.iter() {
+        for k in &l.knoten {
+            let e = an.entry(k.1).or_insert((0, nah(l.p[k.0 as usize])));
+            e.0 += if k.0 == 0 || k.0 as usize + 1 == l.p.len() { 1 } else { 2 };
+        }
+    }
+    let ein: Vec<u32> = netz.ein.iter().flatten().map(|e| e.1).collect();
+    for (k, _) in an.into_iter().filter(|(k, e)| *e == (2, true) && !ein.contains(k)) {
+        let enden: Vec<(usize, bool)> = linien.iter().enumerate().flat_map(|(nr, l)| l.knoten.iter().filter(|x| x.1 == k).map(move |x| (nr, x.0 > 0))).collect();
+        let [(a, ha), (b, hb)] = enden[..] else { continue };
+        let passt = |l: &Linie| matches!(l.klasse, Klasse::Haupt | Klasse::Neben | Klasse::Weg | Klasse::Waldweg | Klasse::Feldweg) && !l.rampe && l.keil == [0.0; 2];
+        if a == b || linien[a].klasse != linien[b].klasse || !passt(&linien[a]) || !passt(&linien[b]) {
+            continue;
+        }
+        // ---- the first one's end, the other one's beginning
+        let mut z = core::mem::take(&mut linien[b]);
+        for (l, um) in [(&mut linien[a], !ha), (&mut z, hb)] {
+            if um {
+                let n = l.p.len() as u32 - 1;
+                l.p.reverse();
+                l.knoten.iter_mut().for_each(|x| x.0 = n - x.0);
+                l.fest.iter_mut().for_each(|x| x.0 = n - x.0);
+            }
+        }
+        let l = &mut linien[a];
+        let n = l.p.len() as u32 - 1;
+        l.p.extend_from_slice(&z.p[1..]);
+        l.knoten.extend(z.knoten.iter().map(|x| (x.0 + n, x.1)));
+        l.knoten.retain(|x| x.1 != k);
+        l.knoten.sort_unstable();
+        l.fest.extend(z.fest.iter().map(|x| (x.0 + n, x.1)));
+    }
+    linien.retain(|l| !l.p.is_empty());
+}
+
+/// No bend of a road is tighter than one drives it at its own pace, on a bridge least of all: where it is, its points give way to each other
+/// (siedlung/bogen.rs), a few metres each.  Up a steep slope the hairpins stay tight: a shorter way would be a steeper one.  Junctions stay where they are,
+/// so does a road between the barriers and a lorry's length before them, and where one comes into a place; where no more than two lines meet, one road goes
+/// on in the other
+fn weite_boegen(linien: &mut [Linie], f: &Feld, w: &Wasser, netz: &Netz) {
+    const WEG: f32 = 18.0;
+    let bahn: Vec<(P, P, u32)> = linien.iter().enumerate().filter(|l| l.1.klasse == Klasse::Bahn).flat_map(|(nr, l)| l.p.windows(2).map(move |w| (w[0], w[1], nr as u32))).collect();
+    let korb = Verzeichnis::mit(100.0, &bahn.iter().map(|s| [s.0.0.min(s.1.0) - 18.0, s.0.1.min(s.1.1) - 18.0, s.0.0.max(s.1.0) + 18.0, s.0.1.max(s.1.1) + 18.0]).collect::<Vec<_>>());
+    let nass = |p: P| w.fluss(p.0, p.1).is_some_and(|q| q[0] < 6.0) || w.see(p.0, p.1).is_some_and(|q| q.0 < 6.0);
+    let dabei = |l: &Linie| matches!(l.klasse, Klasse::Haupt | Klasse::Neben | Klasse::Weg) && !l.rampe && l.p.len() > 1;
+    // ---- what goes on in what: at each junction the lines' ends, how many ways lead from it (a track into the wood comes along with it)
+    let nebenbei = |l: &Linie| matches!(l.klasse, Klasse::Waldweg | Klasse::Feldweg);
+    let mut an: BTreeMap<u32, (u32, Vec<(usize, bool)>)> = BTreeMap::new();
+    for (nr, l) in linien.iter().enumerate().filter(|l| !nebenbei(l.1)) {
+        for k in &l.knoten {
+            let e = an.entry(k.1).or_default();
+            let (vorn, hinten) = (k.0 == 0, k.0 as usize + 1 == l.p.len());
+            e.0 += if vorn || hinten { 1 } else { 2 };
+            if (vorn || hinten) && dabei(l) {
+                e.1.push((nr, hinten));
+            }
+        }
+    }
+    let ein: BTreeMap<u32, P> = netz.ein.iter().flatten().filter(|e| e.1 != KEINER).map(|e| (e.1, e.0)).collect();
+    let am_ende = |linien: &[Linie], nr: usize, hinten: bool| { let l = &linien[nr]; let i = if hinten { l.p.len() as u32 - 1 } else { 0 }; l.knoten.iter().find(|k| k.0 == i).map(|k| k.1) };
+    // (the next line of the chain, does it begin with its last point)
+    let weiter = |linien: &[Linie], nr: usize, hinten: bool| -> Option<(usize, bool)> {
+        let k = am_ende(linien, nr, hinten)?;
+        let e = an.get(&k).filter(|e| e.0 == 2 && e.1.len() == 2 && !ein.contains_key(&k))?;
+        e.1.iter().copied().find(|x| *x != (nr, hinten)).filter(|x| x.0 != nr)
+    };
+    let mut getan = vec![false; linien.len()];
+    let mut versetzt: BTreeMap<u32, P> = BTreeMap::new();
+    for anfang in 0..linien.len() {
+        if getan[anfang] || !dabei(&linien[anfang]) {
+            continue;
+        }
+        // ---- back to where the chain begins, then along it: its lines, which way each runs
+        let (mut nr, mut hinten) = (anfang, false);
+        for _ in 0..200 {
+            let Some((n, h)) = weiter(linien, nr, hinten).filter(|n| !getan[n.0] && n.0 != anfang) else { break };
+            (nr, hinten) = (n, !h);
+        }
+        let mut kette = vec![(nr, hinten)];
+        getan[nr] = true;
+        while let Some((n, h)) = { let (nr, r) = kette[kette.len() - 1]; weiter(linien, nr, !r) } {
+            if core::mem::replace(&mut getan[n], true) {
+                break;
+            }
+            kette.push((n, h));
+        }
+        let (mut p, mut fest, mut weit): (Vec<P>, Vec<bool>, Vec<f32>) = Default::default();
+        for (t, &(nr, rueck)) in kette.iter().enumerate() {
+            let l = &linien[nr];
+            let n = l.p.len();
+            let mut halt = vec![false; n];
+            for k in l.knoten.iter().filter(|k| an.get(&k.1).is_none_or(|e| e.0 > 2) || ein.contains_key(&k.1)).map(|k| k.0).chain(l.fest.iter().map(|f| f.0)) {
+                halt[k as usize] = true;
+            }
+            let r = match l.klasse { Klasse::Haupt => 55.0f32, Klasse::Neben => 34.0, _ => 20.0 };
+            for j in 0..n {
+                let i = if rueck { n - 1 - j } else { j };
+                if j == 0 && t > 0 {
+                    let q = weit.len() - 1;
+                    weit[q] = weit[q].min(r);
+                    continue;
+                }
+                p.push(l.p[i]);
+                weit.push(r);
+                fest.push(halt[i] && (j + 1 < n || t + 1 == kette.len()));
+            }
+        }
+        let n = p.len();
+        if n < 4 {
+            continue;
+        }
+        (fest[0], fest[n - 1]) = (true, true);
+        let an_bahn = |q: P| korb.an(q.0, q.1).iter().map(|&t| { let t = bahn[t as usize]; let (d, s) = lot(q, t.0, t.1); (d, mi(t.0, t.1, s), einheit(minus(t.1, t.0))) }).filter(|q| q.0 < 13.0 * 13.0).min_by(|a, b| a.0.total_cmp(&b.0)).map(|q| (q.1, q.2));
+        let quert = |a: P, b: P| korb.kasten([a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]).into_iter().filter_map(|t| { let t = bahn[t as usize]; schnitt(a, b, t.0, t.1).map(|_| t.2) }).collect::<Vec<u32>>();
+        neben_der_bahn(&mut p, &fest, &an_bahn, &quert, &nass);
+        steiler_queren(&mut p, &fest, &|a, b| korb.kasten([a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]).into_iter().find_map(|t| { let t = bahn[t as usize]; schnitt(a, b, t.0, t.1).map(|q| (q.0, einheit(minus(t.1, t.0)))) }), &nass);
+        let alt = p.clone();
+        for (f, p) in fest.iter_mut().zip(&alt) {
+            *f |= korb.an(p.0, p.1).iter().any(|&t| { let t = bahn[t as usize]; lot(*p, t.0, t.1).0 < 17.0 * 17.0 });
+        }
+        let soll: Vec<f32> = alt.iter().zip(&weit).map(|(p, r)| {
+            const D: f32 = 40.0;
+            let v = [(D, 0.0), (-D, 0.0), (0.0, D), (0.0, -D)].map(|d| f.spline(p.0 + d.0, p.1 + d.1));
+            misch(*r, 13.0, smooth(0.04, 0.10, laenge((v[0] - v[1], v[2] - v[3])) / (2.0 * D)))
+        }).collect();
+        // (into a place it goes on the way it comes in there)
+        let ins = |k: Option<u32>, s: f32| k.and_then(|k| ein.get(&k)).map(|d| mal(*d, s));
+        let enden = [ins(am_ende(linien, kette[0].0, kette[0].1), -1.0), { let z = kette[kette.len() - 1]; ins(am_ende(linien, z.0, !z.1), 1.0) }];
+        crate::siedlung::bogen::weiten(&mut p, &fest, &soll, enden, &|i, von, q| abstand2(q, alt[i]) < WEG * WEG && (!nass(q) || nass(von)));
+        let mut i = 0;
+        for (t, &(nr, rueck)) in kette.iter().enumerate() {
+            let l = &mut linien[nr];
+            let n = l.p.len();
+            i -= usize::from(t > 0);
+            for j in 0..n {
+                l.p[if rueck { n - 1 - j } else { j }] = p[i];
+                i += 1;
+            }
+            for k in &l.knoten {
+                versetzt.insert(k.1, l.p[k.0 as usize]);
+            }
+        }
+    }
+    // ---- the tracks that meet them there
+    for l in linien.iter_mut().filter(|l| nebenbei(l)) {
+        const BIS: f32 = 50.0;
+        let ab: Vec<(usize, P)> = l.knoten.iter().filter_map(|k| versetzt.get(&k.1).map(|p| (k.0 as usize, minus(*p, l.p[k.0 as usize])))).filter(|a| laenge(a.1) > 0.01).collect();
+        let alt = l.p.clone();
+        for (i, d) in ab {
+            for (r, bis) in [(1isize, l.p.len() as isize), (-1, -1)] {
+                let (mut j, mut weg) = (i as isize + if r > 0 { 0 } else { -1 }, 0.0f32);
+                let mut vor = alt[i];
+                while j != bis {
+                    weg += abstand(vor, alt[j as usize]);
+                    vor = alt[j as usize];
+                    if weg >= BIS || (j as usize != i && l.knoten.iter().any(|k| k.0 as isize == j)) {
+                        break;
+                    }
+                    l.p[j as usize] = hin(l.p[j as usize], d, 1.0 - weg / BIS);
+                    j += r;
+                }
+            }
+        }
+    }
+}
+
+/// a road that comes to the rails and leaves them again on the side it came from never touches them: it runs so far beside them that both have room
+/// (`bahn`: the nearest rails, are they near: where on them, which way they run; `quert`: the lines it crosses there)
+fn neben_der_bahn(p: &mut [P], fest: &[bool], bahn: &dyn Fn(P) -> Option<(P, P)>, quert: &dyn Fn(P, P) -> Vec<u32>, nass: &dyn Fn(P) -> bool) {
+    const NEBEN: f32 = 13.0;
+    const AUS: f32 = 60.0;
+    let n = p.len();
+    let da: Vec<Option<(P, P)>> = p.iter().map(|q| bahn(*q)).collect();
+    let mut i = 1;
+    while i + 1 < n {
+        if da[i].is_none() {
+            i += 1;
+            continue;
+        }
+        let a = i;
+        while i + 1 < n && da[i].is_some() {
+            i += 1;
+        }
+        let b = i;
+        // (where two lines meet it may have both on one side at last, and yet have crossed one of them)
+        let ueber: Vec<u32> = (a..=b).flat_map(|j| quert(p[j - 1], p[j])).collect();
+        if ueber.iter().any(|q| ueber.iter().filter(|v| *v == q).count() % 2 == 1) {
+            continue;
+        }
+        // (all pieces of the rails looked at the same way round; on which side of them it comes, on which it goes)
+        let (mut v, mut quer): (Vec<(P, P)>, Vec<P>) = Default::default();
+        for (fuss, d) in da[a..b].iter().flatten() {
+            let q = innen(*d);
+            quer.push(if quer.last().is_some_and(|w| skalar(*w, q) < 0.0) { mal(q, -1.0) } else { q });
+            v.push((*fuss, *d));
+        }
+        // (a road that goes along them into a place has no side there: the one it is on most of the way)
+        let meist: f32 = (a..b).map(|j| skalar(quer[j - a], minus(p[j], v[j - a].0))).sum();
+        let z0 = if da[a - 1].is_some() { meist } else { skalar(quer[0], minus(p[a - 1], v[0].0)) };
+        let z1 = if da[b].is_some() { meist } else { skalar(quer[b - a - 1], minus(p[b], v[b - a - 1].0)) };
+        if z0 * z1 <= 0.0 {
+            continue;
+        }
+        let z = if z0 > 0.0 { 1.0 } else { -1.0 };
+        // ---- how far each point gives way: as far as it has to, less beside what stays (a junction), nowhere in a step
+        let mut m: Vec<f32> = (a..b).map(|j| (NEBEN - skalar(quer[j - a], minus(p[j], v[j - a].0)) * z).max(0.0)).collect();
+        let l: Vec<f32> = (a + 1..b).map(|j| abstand(p[j - 1], p[j])).collect();
+        let k = m.len();
+        for i in 1..k {
+            m[i] = m[i].max(m[i - 1] - 0.22 * l[i - 1]);
+        }
+        for i in (1..k).rev() {
+            m[i - 1] = m[i - 1].max(m[i] - 0.22 * l[i - 1]);
+        }
+        let frei = |von: usize, weiter: isize| {
+            let (mut j, mut weg) = (von as isize + weiter, 0.0f32);
+            while j >= 0 && (j as usize) < n && weg < AUS {
+                weg += abstand(p[j as usize], p[(j - weiter) as usize]);
+                if fest[j as usize] {
+                    break;
+                }
+                j += weiter;
+            }
+            weg
+        };
+        m[0] = m[0].min(0.45 * frei(a, -1));
+        m[k - 1] = m[k - 1].min(0.45 * frei(b - 1, 1));
+        for i in 0..k {
+            m[i] = if fest[a + i] { 0.0 } else if i > 0 { m[i].min(m[i - 1] + 0.3 * l[i - 1]) } else { m[i] };
+        }
+        for i in (1..k).rev() {
+            m[i - 1] = m[i - 1].min(m[i] + 0.3 * l[i - 1]);
+        }
+        let neu: Vec<P> = (a..b).map(|j| hin(p[j], quer[j - a], z * m[j - a])).collect();
+        // ---- before and behind it goes back to where it was, as far as the next point that stays
+        let mut alle: Vec<(usize, P)> = (a..b).zip(neu.iter().copied()).collect();
+        for (von, weiter) in [(a, -1isize), (b - 1, 1)] {
+            let d = minus(neu[von - a], p[von]);
+            let (mut j, mut weg, mut v) = (von as isize + weiter, 0.0f32, Vec::new());
+            while j >= 0 && (j as usize) < n && weg < AUS {
+                weg += abstand(p[j as usize], p[(j - weiter) as usize]);
+                if fest[j as usize] {
+                    break;
+                }
+                v.push((j as usize, weg));
+                j += weiter;
+            }
+            let weg = weg.min(AUS);
+            alle.extend(v.into_iter().map(|(j, s)| (j, hin(p[j], d, 1.0 - smooth(0.0, weg.max(1.0), s)))));
+        }
+        // (a brook it crosses it still crosses; it never comes to run along one)
+        if alle.iter().filter(|x| nass(x.1)).count() <= alle.iter().filter(|x| nass(p[x.0])).count() + 2 {
+            alle.into_iter().for_each(|(j, q)| p[j] = q);
+        }
+    }
+}
+
+/// a road that goes over rails at a sharp angle turns: more across them for a lorry's length on both sides, back into its own line behind that; where nothing it
+/// has to go through lies too near
+fn steiler_queren(p: &mut [P], fest: &[bool], bahn: &dyn Fn(P, P) -> Option<(f32, P)>, nass: &dyn Fn(P) -> bool) {
+    const GERADE: f32 = 19.0;
+    const ZURUECK: f32 = 75.0;
+    // (the cosine of 50 degrees; what it gets: 57)
+    const SPITZ: f32 = 0.643;
+    const SOLL: (f32, f32) = (0.839, 0.545);
+    let n = p.len();
+    let mut s = vec![0.0f32; n];
+    for i in 1..n {
+        s[i] = s[i - 1] + abstand(p[i - 1], p[i]);
+    }
+    let quer: Vec<(f32, P, P)> = (1..n).filter_map(|i| bahn(p[i - 1], p[i]).map(|(t, d)| (s[i - 1] + (s[i] - s[i - 1]) * t, mi(p[i - 1], p[i], t), d))).collect();
+    for (nr, &(m, q, d)) in quer.iter().enumerate() {
+        let (a, b) = (s.partition_point(|x| *x < m - GERADE), s.partition_point(|x| *x <= m + GERADE));
+        if a == 0 || b >= n || quer.iter().enumerate().any(|(j, x)| j != nr && (x.0 - m).abs() < GERADE + ZURUECK) || (a..b).any(|i| fest[i]) {
+            continue;
+        }
+        let r = einheit(minus(p[b], p[a - 1]));
+        let (c, k) = (skalar(d, r), kreuz(d, r));
+        if c.abs() < SPITZ {
+            continue;
+        }
+        // (over them the way it goes already, only steeper)
+        let (laengs, hinueber) = (mal(d, if c < 0.0 { -1.0 } else { 1.0 }), mal(innen(d), if k * kreuz(d, innen(d)) < 0.0 { -1.0 } else { 1.0 }));
+        let neu = plus(mal(laengs, SOLL.1), mal(hinueber, SOLL.0));
+        // ---- how far each end of that stretch moves; as far as the next point that stays it has gone back
+        let platz = |i: usize, vor: bool| { let v = if vor { (0..i).rev().find(|&j| fest[j]).map(|j| s[i] - s[j]) } else { (i..n).find(|&j| fest[j]).map(|j| s[j] - s[i]) }; v.unwrap_or(ZURUECK).min(ZURUECK) };
+        let (va, vb) = (minus(hin(q, neu, -GERADE), hin(q, r, -GERADE)), minus(hin(q, neu, GERADE), hin(q, r, GERADE)));
+        let (pa, pb) = (platz(a, true), platz(b - 1, false));
+        if pa < 3.0 * laenge(va) || pb < 3.0 * laenge(vb) {
+            continue;
+        }
+        let ort: Vec<(usize, P)> = (0..n).filter_map(|i| {
+            let w = s[i] - m;
+            let x = if (a..b).contains(&i) {
+                hin(q, neu, w)
+            } else if i < a && s[a] - s[i] < pa {
+                hin(p[i], va, 1.0 - smooth(0.0, pa, s[a] - s[i]))
+            } else if i >= b && s[i] - s[b - 1] < pb {
+                hin(p[i], vb, 1.0 - smooth(0.0, pb, s[i] - s[b - 1]))
+            } else {
+                return None;
+            };
+            Some((i, x))
+        }).collect();
+        if ort.iter().all(|&(i, x)| !nass(x) || nass(p[i])) {
+            ort.into_iter().for_each(|(i, x)| p[i] = x);
+        }
+    }
 }
 
 /// a road that ends right behind a motorway ends before it

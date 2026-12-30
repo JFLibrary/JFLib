@@ -127,6 +127,7 @@ mod bild_arme;
 mod bild_handwaffe;
 mod bild_fernglas;
 mod fernglas_hud;
+mod feuerkarte;
 mod handwaffe_hud;
 mod bild_schiessbahn;
 mod bild_tieflader;
@@ -220,8 +221,12 @@ mod t_arme;
 mod t_arme_bilder;
 mod t_autobilder;
 mod t_autoland;
+mod t_fahrbilder;
+mod t_fahrzeugbilder;
 mod t_land_autos;
+mod t_land_fahren;
 mod t_autos;
+mod t_gefahren;
 mod t_auto;
 mod t_boden;
 mod t_schloss;
@@ -230,6 +235,7 @@ mod t_fahrten;
 mod t_schicht;
 mod t_tag;
 mod t_gelaende;
+mod t_umschau;
 mod t_rundgang;
 mod t_grenzen;
 mod t_hud;
@@ -266,7 +272,9 @@ mod t_baeume;
 mod t_baumfilm;
 mod t_laden;
 mod t_landstrich;
+mod t_dingbild;
 mod t_hausbild;
+mod t_innen;
 mod t_malen;
 mod t_stadtrundgang;
 mod t_spectator;
@@ -274,9 +282,26 @@ mod t_strassen;
 mod t_wege_bilder;
 mod t_land_boden;
 mod t_land_haus;
+mod t_land_wand;
 mod t_land_schliff;
 mod t_land_waende;
+mod t_land_rand;
+mod t_aufbau;
+mod t_betreten;
+mod t_hallen;
+mod t_gehen;
+mod t_grundriss;
+mod t_schutt;
+mod t_hausfahrt;
+mod t_reste;
+mod t_schweben;
+mod t_splitter;
+mod t_truemmer;
+mod t_zerstoerung;
+mod t_feuerauftrag;
+mod t_gefecht_bilder;
 mod t_munster;
+mod t_querung;
 mod t_kaserne;
 mod t_schiessbahn;
 mod t_schiessbahn_bilder;
@@ -390,17 +415,19 @@ const FENSTER: &[&str] = &["--mitschnitt", "--stadt", "--bilder-je", "--ort", "-
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "gelaende", "rundgang", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "schwimmen", "militaer", "waffen", "handwaffen", "arme", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "container", "abschleppen", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke", "sanitaet", "baeume", "spuren", "landstrich", "autos", "spectator"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "gelaende", "rundgang", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "schwimmen", "militaer", "waffen", "handwaffen", "arme", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "container", "abschleppen", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke", "sanitaet", "baeume", "spuren", "landstrich", "autos", "gefahren", "spectator"];
 /// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs), or in
-/// two: a long one with some of its pieces in one ("GROUP:A,B") and with all but these in the other ("GROUP:-A,B"), so that none is left out
+/// several: a long one with some of its pieces in each ("GROUP:A,B") and with all but these in the last one ("GROUP:-A,B"), so that none is left out
 pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
     ("wege", include_str!("../tests/check_wege.uis"), &["kapitel", "fahrten"]),
     ("gelaende", include_str!("../tests/check_gelaende.uis"), &["tal", "gelaende", "rundgang"]),
     ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
-    ("land", include_str!("../tests/check_land.uis"), &["landstrich:-strasse,damm,auffahrt", "autos"]),
+    ("land", include_str!("../tests/check_land.uis"), &["landstrich:-strasse,damm,auffahrt,feuerauftrag,zerstoerung,schutt,splitter,wagenschutt,truemmerbild,innenbild,schweben,reste,abwurf,betreten,einsteigen,wagenstrasse,wagenacker,wagensteil,wagenwasser,wagenhalle,kachel", "autos"]),
     ("landweg", include_str!("../tests/check_landweg.uis"), &["landstrich:strasse,damm,auffahrt"]),
-    ("landflug", include_str!("../tests/check_landflug.uis"), &["baeume", "spuren", "spectator"]),
+    ("landkampf", include_str!("../tests/check_landkampf.uis"), &["landstrich:feuerauftrag,zerstoerung,schutt,splitter,wagenschutt,truemmerbild,innenbild,schweben,reste,abwurf"]),
+    ("landrad", include_str!("../tests/check_landrad.uis"), &["landstrich:betreten,einsteigen,wagenstrasse,wagenacker,wagensteil,wagenwasser,wagenhalle,kachel"]),
+    ("landflug", include_str!("../tests/check_landflug.uis"), &["baeume", "spuren", "spectator", "gefahren"]),
     ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
     ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "arme", "soldat", "werfer", "visiere", "hud", "mast", "sanitaet"]),
     ("luft", include_str!("../tests/check_luft.uis"), &["flug", "pegasus", "c5", "ladung", "versorgung", "kran", "abschleppen", "drohnenkisten", "drohnenflug"]),
@@ -469,6 +496,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "landstrich" => t_landstrich::run(&mut c),
             // (the region) the cars that were left behind
             "autos" => t_autos::run(&mut c),
+            "gefahren" => t_gefahren::run(&mut c),
             // the pause menu's free camera, the player fetched to it
             "spectator" => t_spectator::run(&mut c),
             // (the region's trees by themselves)
@@ -581,7 +609,10 @@ fn run() -> i32 {
     if let Some(dir) = arg("--malen") {
         return t_malen::lauf(&dir);
     }
-    if let Some(dir) = arg("--hausbild") {
+    if let Some(dir) = arg("--dingbild") {
+        return t_dingbild::lauf(&dir);
+    }
+    if let Some(dir) = arg("--hausbild").or_else(|| arg("--ruinen")) {
         return t_hausbild::lauf(&dir);
     }
     if let Some(dir) = arg("--bodenkarte") {

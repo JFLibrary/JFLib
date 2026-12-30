@@ -139,6 +139,7 @@
 //                    (landtest.rs)
 //        compact     (GAME2 L3) vertices in 16 bytes: their errors, a scene of every kind of list against 32 bytes with the same values,
 //                    no holes at seams between meshes, thin stickers over a wall, the pools (compacttest.rs)
+//        blank       (game 2, the region) a part of a mesh goes while frames are on their way (blanktest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -289,6 +290,9 @@ mod skingltf;
 mod compactscene;
 #[cfg(not(target_arch = "wasm32"))]
 mod compacttest;
+// (game 2, the region) a part of a mesh goes
+#[cfg(not(target_arch = "wasm32"))]
+mod blanktest;
 #[cfg(target_arch = "wasm32")]
 mod web;
 

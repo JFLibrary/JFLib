@@ -1,0 +1,65 @@
+// (Landstrich) Ein Müllwagen: Sammelbehälter mit Rippen, Heckteil mit Schüttung und Kammschwinge, Trittbretter, Haltegriffe, Rundumleuchten.  Gelenk "schuettung".
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+let L = import("ziv_lkw.jfs")
+
+let HAUS = {b: 1.20, z0: 2.12, z1: 3.96, av: 2.60, rad: 0.50, y0: 0.92, yb: 1.72, y1: 2.66, lack: "ziv_lack_orange", stoss: "ziv_lack_orange"}
+let UNTEN = {z0: -2.90, z1: 3.10, achsen: [["v", 2.60, false], ["m", -0.85, true], ["h", -2.18, true]], rad: 0.50, radb: 0.29, y: 0.96, b: 1.20, tank: [1.20, 0.76], heck: false}
+
+let teile = fn(K) {
+  L.fahrerhaus(K, HAUS)
+  L.fahrgestell(K, UNTEN)
+  for z in [-0.85, -2.18] { L.kotfluegel(K, z, 0.50, 0.615, 0.64, 1.21, z < -2 ? 40.0 : 8.0, z < -2 ? 172.0 : 140.0, {lappen: z < -2}) }
+  T.rundum(K, 0.80, 2.79, 2.60)
+  T.rundum(K, -0.80, 2.79, 2.60)
+  let O = "ziv_lack_orange"
+  // ---- der Behälter: Seiten gewölbt, oben gerundet
+  let z0 = -2.50
+  let z1 = 1.92
+  let s2 = fn(e) { return [[-1.10 + e, 1.06], [1.10 - e, 1.06], [1.235 - e, 1.50], [1.235 - e, 2.70], [1.12 - e, 3.10 - e], [0.90 - e, 3.24 - e], [-0.90 + e, 3.24 - e], [-1.12 + e, 3.10 - e], [-1.235 + e, 2.70], [-1.235 + e, 1.50]] }
+  T.koerper(K, O, [[[p[0], p[1], z] for p in s2(e)] for q in [[z0, 0.0], [z1 - 0.10, 0.0], [z1, 0.10]] for z in [q[0]] for e in [q[1]]], {glatt: 25, wichtig: 2.0})
+  if K.nr < 2 {
+    for z in T.stellen(z0 + 0.35, z1 - 0.45, 5) {
+      let p = [[1.10, 1.07], [1.24, 1.50], [1.24, 2.70], [1.125, 3.105], [0.90, 3.25], [0.0, 3.25]]
+      for i in 0..5 { T.balken(K, O, [p[i][0], p[i][1], z], [p[i + 1][0], p[i + 1][1], z], 0.085, 0.055, {s: true, bis: 1, f: 0.010}) }
+    }
+    if K.nr == 0 { for y in [1.40] { T.zu(K, "ziv_warn", geom.merge([geom.box(0.006, 0.10, 0.28).move(1.238, y, z0 + 0.20 + 0.62 * i) for i in 0..7]), {s: true}); T.zu(K, "ziv_weiss", geom.merge([geom.box(0.006, 0.10, 0.28).move(1.238, y, z0 + 0.50 + 0.62 * i) for i in 0..6]), {s: true}) } }
+  }
+  T.kiste(K, "ziv_dunkel", -0.60, 0.96, z0, 0.60, 1.08, z1, {bis: 2})
+  // ---- das Heckteil: Umriss von der Seite, unten die Wanne
+  let hu = [[z0 - 0.01, 1.00], [z0 - 0.01, 3.24], [z0 - 0.34, 3.30], [z0 - 0.86, 3.02], [z0 - 1.10, 2.44], [z0 - 1.06, 2.10], [z0 - 0.52, 1.92], [z0 - 0.46, 1.20], [z0 - 0.30, 1.00]]
+  for s in [1.0, -1.0] { T.platte(K, O, [[z0 - 0.01, 1.00], [z0 - 0.01, 3.24], [z0 - 0.34, 3.30], [z0 - 0.86, 3.02], [z0 - 1.10, 2.44], [z0 - 1.10, 1.86], [z0 - 1.30, 1.18], [z0 - 1.22, 0.92], [z0 - 0.76, 0.74], [z0 - 0.26, 0.82]], s * 1.10, s * 1.235, {f: 0.012, wichtig: 1.6}) }
+  T.platte(K, O, hu, -1.11, 1.11, {bis: 3})
+  // die Wanne, innen dunkel; die Preßplatte
+  T.platte(K, "ziv_rohstahl", [[z0 - 0.30, 0.86], [z0 - 0.76, 0.78], [z0 - 1.20, 0.95], [z0 - 1.28, 1.17], [z0 - 1.24, 1.18], [z0 - 1.16, 0.99], [z0 - 0.75, 0.83], [z0 - 0.33, 0.92]], -1.11, 1.11, {bis: 2})
+  T.platte(K, "ziv_rohstahl", [[z0 - 0.52, 1.90], [z0 - 0.90, 1.50], [z0 - 0.94, 1.12], [z0 - 0.88, 1.12], [z0 - 0.82, 1.46], [z0 - 0.46, 1.84]], -1.10, 1.10, {bis: 1})
+  for s in [0.55, -0.55] { T.zylinder(K, [s, 2.30, z0 - 1.12], [s, 1.62, z0 - 0.86], 0.045, {bis: 0}) }
+  // ---- die Schüttung: Kammleiste, Arme, Anschlag
+  K["gruppe"] = "gelenk schuettung"
+  T.kiste(K, "ziv_schwarz", -1.02, 1.16, z0 - 1.40, 1.02, 1.34, z0 - 1.30, {f: 0.010, bis: 2, wichtig: 1.4})
+  if K.nr == 0 { T.zu(K, "ziv_rohstahl", geom.merge([geom.box(0.030, 0.085, 0.024).move(-0.96 + 0.0835 * i, 1.33, z0 - 1.375) for i in 0..24])) }
+  T.kiste(K, "ziv_gummi", -0.98, 0.62, z0 - 1.36, 0.98, 0.70, z0 - 1.30, {f: 0.010, bis: 1})
+  for s in [0.32, 0.92] { T.balken(K, "ziv_schwarz", [s, 0.64, z0 - 1.32], [s, 1.24, z0 - 1.34], 0.055, 0.055, {s: true, bis: 1}) }
+  T.balken(K, "ziv_schwarz", [1.06, 1.26, z0 - 1.34], [1.06, 1.76, z0 - 1.06], 0.06, 0.09, {s: true, bis: 1})
+  K["gruppe"] = "karosse"
+  // Trittbretter mit Griffen, Tasterkasten, Leuchten
+  for s in [1.0, -1.0] {
+    T.kiste(K, "ziv_rohstahl", s * 1.00 - 0.18, 0.46, z0 - 1.36, s * 1.00 + 0.18, 0.49, z0 - 1.00, {bis: 1})
+    T.balken(K, "ziv_schwarz", [s * 1.14, 0.48, z0 - 1.02], [s * 1.14, 0.90, z0 - 0.94], 0.04, 0.04, {bis: 0})
+    T.rohr(K, "ziv_gelb", [[s * 1.20, 1.55, z0 - 1.14], [s * 1.30, 1.55, z0 - 1.20], [s * 1.30, 2.30, z0 - 1.20], [s * 1.20, 2.30, z0 - 1.08]], 0.018, {rund: 0.05, bis: 1})
+    T.kiste(K, "ziv_schwarz", s * 1.18 - 0.05, 1.86, z0 - 1.17, s * 1.18 + 0.05, 2.08, z0 - 1.08, {f: 0.008, bis: 0})
+    T.drehung(K, "ziv_rot", [[0.0, 0.0], [0.016, 0.0], [0.016, 0.012], [0.0, 0.016]], "z", [s * 1.18, 2.03, z0 - 1.184], {bis: 0})
+    T.rundum(K, s * 1.05, 3.24, z0 - 0.34)
+    T.leuchte(K, "schluss", s * 1.17, 2.52, z0 - 1.115, 0.10, 0.16, {vorn: false})
+    T.leuchte(K, s > 0 ? "blink_l" : "blink_r", s * 1.17, 2.36, z0 - 1.115, 0.10, 0.12, {vorn: false})
+    T.leuchte(K, "brems", s * 1.17, 2.24, z0 - 1.115, 0.10, 0.09, {vorn: false})
+  }
+  T.warnstreifen(K, -1.05, 1.05, 2.62, 2.76, z0 - 1.035, {vorn: false})
+  T.kennzeichen(K, 0.0, 0.70, z0 - 0.90)
+  if K.nr < 2 { for s in [1.0, -1.0] { T.zylinder(K, [s * 1.16, 3.30, z0 + 0.62], [s * 1.16, 2.86, z0 - 0.72], 0.050, {}) } }
+}
+let M = L.masse(HAUS, UNTEN, {dach: 3.28, kmh: 90, gelenke: [["schuettung", [0.0, 1.76, -3.56], [-1, 0, 0], "dreh", 0, 115, 0, 45, "klappe"]],
+  koerper: [[-1.235, 1.235, [[-2.50, 1.06], [-2.50, 3.24], [1.82, 3.24], [1.92, 1.06]], ["Heckteil", "Behälter", "Behälter", "Behälter"], [5, 4, 4, 6], 4, "Behälter"],
+    [-1.235, 1.235, [[-2.76, 0.80], [-2.50, 3.24], [-2.84, 3.30], [-3.60, 2.44], [-3.78, 1.18], [-3.26, 0.74]], ["Behälter", "Heckteil", "Heckteil", "Heckteil", "Wanne", "Wanne"], [4, 6, 6, 6, 8, 8], 8, "Heckteil"]]})
+G.bauen({L: 3.98, B: 1.25, H: 3.30, felge: 0.22, gross: 3.6, teile: teile, masse: M}, "Müllwagen")

@@ -1,0 +1,57 @@
+// (Landstrich) Autokran: die Maße zum Fahren (FAHRZEUG.md, „Zivile Wagen“), geschrieben von tools/ziv_masse.py aus der Tabelle des Modells; nicht von Hand ändern.
+let NAME = "Autokran"
+let ANTRIEB = "rad"
+let ACHSEN_Z = [3.1, 1.55, -1.75, -3.25]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.62
+let ROLLE_Y = 0.62
+let AUS = 0.10
+let EIN = 0.08
+let SPUR = 1.03
+let SPUR_JE = [1.03, 1.03, 1.03, 1.03]
+let REIFEN = 0.42
+let KETTENBREITE = 0.42
+let LENKEN = [1.0, 0.7, 0.0, -0.3]
+let EINSCHLAG = 38
+let ANGETRIEBEN = [0, 1, 1, 0]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+let DACH = 3.4
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let GELENKE = [
+  {name: "tuer vl", an: "wanne", ort: [1.24, 0.92, 4.72], achse: [0.0, -1.0, 0.0], art: "dreh", von: 0.0, bis: 70.0, ruhe: 0.0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer vr", an: "wanne", ort: [-1.24, 0.92, 4.72], achse: [0.0, 1.0, 0.0], art: "dreh", von: 0.0, bis: 70.0, ruhe: 0.0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer hl", an: "oberwagen", ort: [1.27, 1.68, -0.55], achse: [0.0, -1.0, 0.0], art: "dreh", von: 0.0, bis: 75.0, ruhe: 0.0, tempo: 100, nutzen: "tuer"},
+  {name: "oberwagen", an: "wanne", ort: [0.0, 1.46, -1.4], achse: [0.0, 1.0, 0.0], art: "dreh", von: -180.0, bis: 180.0, ruhe: 0.0, tempo: 12, nutzen: "arm"},
+  {name: "ausleger", an: "oberwagen", ort: [0.0, 2.72, -2.66], achse: [1.0, 0.0, 0.0], art: "dreh", von: -80.0, bis: 0.0, ruhe: 0.0, tempo: 6, nutzen: "arm"},
+  {name: "kran", an: "ausleger", ort: [0.0, 2.98, 4.72], achse: [0.0, 0.044, 0.999], art: "schub", von: 0.0, bis: 16.0, ruhe: 0.0, tempo: 0.6, nutzen: "arm"},
+  {name: "stuetzen", an: "wanne", ort: [1.14, 0.5, 0.62], achse: [0.0, 1.0, 0.0], art: "schub", von: -0.38, bis: 0.0, ruhe: 0.0, tempo: 0.1, nutzen: "arm"},
+]
+let INSASSEN = [[0.62, 1.58, 3.94, 0.0], [-0.62, 1.58, 3.94, 0.0], [0.9, 2.22, -1.44, 0.0]]
+let SEHSCHLITZ = [0.62, 2.22, 3.81]
+let AUSSTIEG = [[1.89, 0.0, 4.32, 90.0], [-1.89, 0.0, 4.32, -90.0]]
+let LENKRAD = {ort: [0.62, 1.7, 4.32], neigung: 36.0, halbmesser: 0.225, uebersetzung: 20}
+let UHREN = {tacho: [0.72, 1.61, 4.489], dreh: [0.52, 1.61, 4.489], neigung: 22.0, von: -135, bis: 135, kmh: 80, umdrehungen: 3000}
+let LICHTER = {abblend: [[0.94, 0.61, 5.1]], schluss: [[1.14, 0.81, -4.84]], brems: [[0.9, 0.81, -4.84]], rueckfahr: [[0.8, 0.81, -4.84]], blink: [[1.02, 0.81, -4.84]]}
+let WANNE_MITTE = [0.0, 1.04, 0.0]
+let WANNE_HALB = [1.27, 0.42, 4.7]
+let HAUS_MITTE = [0.0, 1.7, 4.26]
+let HAUS_HALB = [1.26, 0.9, 0.76]

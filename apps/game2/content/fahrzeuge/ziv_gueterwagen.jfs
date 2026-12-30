@@ -1,0 +1,58 @@
+// (Landstrich) Ein gedeckter Güterwagen: Bretterwände zwischen Stahlrungen, eine Schiebetür je Seite auf ihrer Schiene, Lüfterklappen, ein Tonnendach aus Blech.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let B = import("ziv_bahn.jfs")
+let L = 5.60
+let BB = 1.33
+let Y0 = 1.20
+let Y1 = 3.24
+let dach = fn(d) { return [[1.0 * BB * math.cos_deg(a) * (1.0 + d), Y1 + (0.50 + d) * math.sin_deg(a)] for a in [0, 20, 40, 60, 80, 100, 120, 140, 160, 180]] }
+let teile = fn(K) {
+  B.untergestell(K, {l: L, gest: 3.65, y: Y0, breit: 1.30})
+  let la = "ziv_lack"
+  // ---- die Wände: Bretter waagrecht, davor Rungen, unten und oben ein Winkel
+  T.kiste(K, "ziv_planken", BB - 0.05, Y0, -L + 0.04, BB - 0.012, Y1, L - 0.04, {s: true, wichtig: 2.0})
+  T.kiste(K, "ziv_dunkel", -BB + 0.05, Y0, -L + 0.10, BB - 0.05, Y0 + 0.02, L - 0.10, {bis: 1})
+  if K.nr < 3 { for i in 0..8 { T.kiste(K, la, BB - 0.014, Y0 + 0.02 + 0.254 * i, -L + 0.05, BB - 0.004, Y0 + 0.250 + 0.254 * i, L - 0.05, {s: true, f: 0.005, bis: 1}) }; if K.nr == 2 { T.kiste(K, la, BB - 0.014, Y0 + 0.02, -L + 0.05, BB - 0.004, Y1 - 0.02, L - 0.05, {s: true}) } } else { T.kiste(K, la, -BB, Y0, -L + 0.04, BB, Y1, L - 0.04, {}) }
+  for z in [-L + 0.05, -4.45, -3.30, -2.15, -0.98, 0.98, 2.15, 3.30, 4.45, L - 0.05] { T.kiste(K, la, BB - 0.01, Y0 - 0.04, z - 0.045, BB + 0.045, Y1, z + 0.045, {s: true, f: 0.008, bis: 2, wichtig: 1.4}) }
+  // (die Streben zwischen den Rungen)
+  for q in [[-4.45, -3.30], [3.30, 4.45]] { let v = q[0] < 0 ? 1.0 : -1.0; T.balken(K, la, [BB + 0.012, v > 0 ? Y0 + 0.06 : Y1 - 0.06, q[0]], [BB + 0.012, v > 0 ? Y1 - 0.06 : Y0 + 0.06, q[1]], 0.03, 0.07, {s: true, bis: 1}) }
+  for y in [Y0 - 0.03, Y1 - 0.06] { T.kiste(K, la, BB - 0.012, y, -L + 0.05, BB + 0.030, y + 0.07, L - 0.05, {s: true, f: 0.005, bis: 2}) }
+  // ---- die Stirnen
+  for s in [1.0, -1.0] {
+    let z = s * (L - 0.03)
+    T.schild(K, "ziv_planken", [[-BB + 0.03, Y0], [BB - 0.03, Y0], [BB - 0.03, Y1]] + dach(-0.02).slice(1, 9) + [[-BB + 0.03, Y1]], 0.018, fn(m) { return m.move(0, 0, z - 0.009) }, {wichtig: 1.6})
+    if K.nr < 2 { for x in [-0.86, 0.0, 0.86] { T.kiste(K, la, x - 0.05, Y0, z + (s > 0 ? 0.015 : -0.075), x + 0.05, Y1 + (x == 0 ? 0.42 : 0.30), z + (s > 0 ? 0.075 : -0.015), {f: 0.008, bis: 1}) } }
+    if K.nr < 2 { for i in 0..8 { T.kiste(K, la, -BB + 0.04, Y0 + 0.02 + 0.254 * i, z + (s > 0 ? 0.016 : -0.026), BB - 0.04, Y0 + 0.25 + 0.254 * i, z + (s > 0 ? 0.026 : -0.016), {f: 0.004, bis: 1}) } } else { T.schild(K, la, [[-BB + 0.03, Y0], [BB - 0.03, Y0], [BB - 0.03, Y1], [0.0, Y1 + 0.46], [-BB + 0.03, Y1]], 0.012, fn(m) { return m.move(0, 0, z + s * 0.018) }, {bis: 3}) }
+    // (Leiter, Griffe, Signalhalter)
+    B.leiter(K, 1.06, z + s * 0.10, Y0 - 0.02, Y1 + 0.18, {quer: true, halb: 0.17})
+    if K.nr == 0 { for x in [1.0, -1.0] { T.kiste(K, "ziv_dunkel", x * 1.18 - 0.05, 1.42, z + (s > 0 ? 0.03 : -0.09), x * 1.18 + 0.05, 1.54, z + (s > 0 ? 0.09 : -0.03), {f: 0.006}) } }
+  }
+  B.bremsrad(K, -0.44, 1.76, L + 0.13)
+  // ---- das Dach: gewölbt, mit Falzen, einer Regenleiste, vier Lüftern
+  T.schild(K, "ziv_blech", dach(0.03) + [[-BB * 1.03, Y1 - 0.03], [BB * 1.03, Y1 - 0.03]], 2.0 * L + 0.04, fn(m) { return m.move(0, 0, -L - 0.02) }, {wichtig: 2.0, glatt: 60})
+  if K.nr < 2 { for i in 0..11 { let z = -L + 0.02 + (2.0 * L - 0.04) * i / 10.0; T.schild(K, "ziv_blech", dach(0.045) + [[-BB * 1.045, Y1 - 0.02], [BB * 1.045, Y1 - 0.02]], 0.028, fn(m) { return m.move(0, 0, z - 0.014) }, {bis: 1, wichtig: 2.0}) } }
+  if K.nr < 3 { for z in [-4.2, -1.5, 1.5, 4.2] { T.drehung(K, "ziv_blech", [[0.0, 0.0], [0.10, 0.0], [0.10, 0.10], [0.21, 0.12], [0.21, 0.17], [0.0, 0.23]], "y", [0, Y1 + 0.50, z], {bis: 2}) } }
+  // ---- die Tür: Rahmen, Bretter, Diagonale, Rollen auf der Schiene, Riegel; darüber die Laufleiste, daneben die Lüfterklappen
+  K["gruppe"] = "schiebetuer l"
+  T.kiste(K, la, BB + 0.048, Y0 + 0.02, -0.92, BB + 0.078, Y1 - 0.10, 0.92, {s: true, f: 0.006, wichtig: 1.8})
+  if K.nr < 2 {
+    for z in [-0.88, 0.88] { T.kiste(K, la, BB + 0.076, Y0 + 0.02, z - 0.04, BB + 0.102, Y1 - 0.10, z + 0.04, {s: true, f: 0.006, bis: 1}) }
+    for y in [Y0 + 0.02, 2.12, Y1 - 0.18] { T.kiste(K, la, BB + 0.076, y, -0.84, BB + 0.100, y + 0.08, 0.84, {s: true, f: 0.006, bis: 1}) }
+    T.balken(K, la, [BB + 0.088, Y0 + 0.08, -0.82], [BB + 0.088, 2.14, 0.82], 0.024, 0.07, {s: true, bis: 1})
+    if K.nr == 0 {
+      for z in [-0.62, 0.62] { T.stab(K, "ziv_stahl", [BB + 0.050, Y0 - 0.02, z], [BB + 0.085, Y0 - 0.02, z], 0.06, {s: true}) }
+      T.balken(K, "ziv_stahl", [BB + 0.115, 1.86, 0.52], [BB + 0.115, 1.86, 1.02], 0.018, 0.05, {s: true}); T.kiste(K, "ziv_stahl", BB + 0.09, 1.78, 0.60, BB + 0.13, 1.94, 0.68, {s: true, f: 0.006})
+      B.griff(K, [BB + 0.10, 1.62, -0.70], [BB + 0.10, 2.02, -0.70], {s: true, stoff: "ziv_stahl"})
+    }
+  }
+  K["gruppe"] = "karosse"
+  T.kiste(K, "ziv_dunkel", BB + 0.02, Y1 - 0.10, -0.98, BB + 0.115, Y1 - 0.04, 2.94, {s: true, f: 0.006, bis: 2, wichtig: 1.3})
+  T.kiste(K, "ziv_dunkel", BB + 0.02, Y0 - 0.09, -0.98, BB + 0.100, Y0 - 0.055, 2.94, {s: true, f: 0.004, bis: 1})
+  for z in [-3.87, 3.87] {
+    T.kiste(K, "ziv_dunkel", BB - 0.002, 2.72, z - 0.40, BB + 0.006, 3.08, z + 0.40, {s: true, bis: 2})
+    if K.nr == 0 { for i in 0..6 { T.kiste(K, la, BB + 0.002, 2.735 + 0.058 * i, z - 0.385, BB + 0.030, 2.755 + 0.058 * i, z + 0.385, {s: true, rz: -22.0}) } }
+    if K.nr < 2 { for q in [[2.70, 2.73], [3.07, 3.10]] { T.kiste(K, la, BB - 0.002, q[0], z - 0.43, BB + 0.034, q[1], z + 0.43, {s: true, bis: 1}) } }
+  }
+}
+G.bauen({L: 6.10, B: 1.40, H: 3.90, felge: 0.0, gross: 3.4, teile: teile, masse: B.masse({l: L, gest: 3.65, breit: BB, hoch: 3.72})}, "Gedeckter Güterwagen")

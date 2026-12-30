@@ -42,6 +42,7 @@ pub mod daten;
 /// (wave 5) the story's data; the six chapters; the train of the arrival
 pub mod erzaehlung;
 pub mod kapitel;
+pub mod zerstoerung;
 pub mod zug;
 /// the figure at the wheel
 pub mod fahrer;
@@ -99,9 +100,14 @@ pub mod flugplatz;
 pub mod jet;
 pub mod faltbruecke;
 /// (the region) solid ground between its two airfields: tiles round whatever moves
+pub mod betreten;
 pub mod land_boden;
+pub mod land_technik;
 /// (the region) the cars that were left behind: pushed, driven over
 pub mod autos;
+/// (the region) ... and driven: into any of them and off; the semi-trailer of one
+pub mod gefahren;
+pub mod auflieger;
 pub mod land_spiel;
 pub mod lichtung;
 pub mod land_kaserne;
@@ -129,6 +135,7 @@ pub mod aufklaerung;
 pub mod pegasus;
 /// (Munster) the flying radar E-3A: its cabin, its ears, its radar
 pub mod awacs;
+pub mod feuerauftrag;
 pub mod gefecht;
 /// (Munster, water) the river, the test ditch, the paved place on the bank; what water does to a body
 pub mod fluss;
@@ -150,6 +157,8 @@ pub mod sicht;
 pub mod soldat;
 /// the free camera of the pause menu, the player fetched to where it is
 pub mod spectator;
+/// (the region) where one stands when the battle for a town begins
+pub mod startplatz;
 pub mod waffen;
 /// (Munster, the model list) the shelter where the hand weapons and the gear lie
 pub mod waffenausgabe;

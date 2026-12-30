@@ -128,6 +128,10 @@ pub fn auffahrt(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String
         let r = if vor { r } else { (-r.0, -r.1) };
         kn.arme.iter().filter(|a| a.kante as usize != n && a.mit && frei(&w.kanten[a.kante as usize])).map(|a| { let d = w.arm(a).weg(); (d.0 * r.0 + d.1 * r.1, a) }).filter(|a| a.0 > 0.3).max_by(|a, b| a.0.total_cmp(&b.0)).map(|a| (a.1.kante, !a.1.hinten))
     };
+    // (--bei X,Z: only the one there)
+    if let Some(v) = crate::arg("--bei").map(|v| v.split(',').filter_map(|v| v.parse().ok()).collect::<Vec<f32>>()).filter(|v| v.len() == 2) {
+        orte.retain(|&(n, h)| { let k = &w.kanten[n]; let p = k.ort(0.5 * (h[0] + h[1]), 0.0); (k.um.0 + p.0 - v[0]).abs().max((k.um.1 + p.1 - v[1]).abs()) < 5.0 });
+    }
     let je = (orte.len() / 100).max(1);
     // (who bumps against a parapet once backs up and goes on; nobody hangs there, nobody ends beside it on the bank)
     let (mut funde, mut haengt) = (Vec::new(), 0u32);
@@ -159,7 +163,8 @@ pub fn auffahrt(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String
         let unten = |p: &[f64; 2]| w.an(p[0] as f32, p[1] as f32).is_some_and(|s| s.y.is_nan() || (s.y as f64 - g.hoehe(p[0], p[1])).abs() < 0.4) && land.0.netz.bruecken.iter().all(|b| b.linie.iter().all(|q| (q.0 .0 as f64 - p[0]).abs() + (q.0 .1 as f64 - p[1]).abs() > 14.0));
         let (Some(a), Some(z)) = ((0..=a).rev().take(40).find(|&i| unten(&alle[i])), (z..alle.len()).take(40).find(|&i| unten(&alle[i]))) else { continue };
         let weg = &alle[a..=z];
-        if weg.len() < 8 || !weg.iter().all(|p| land_boden::im_land(p[0], p[1], 150.0)) {
+        // (nor where the game itself holds back who drives out of the region: land_spiel.rs)
+        if weg.len() < 8 || !weg.iter().all(|p| land_boden::im_land(p[0], p[1], 150.0) && game2_core::land_spiel::draussen(Vec3::new(p[0], 0.0, p[1])).0 <= 0.0) {
             continue;
         }
         n += 1;
@@ -176,7 +181,7 @@ pub fn auffahrt(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String
     for f in funde.iter().take(20) {
         c.note(&format!("  {f}"));
     }
-    c.check(haengt == 0 && funde.len() <= 6 && n > 80 || crate::arg("--nr").is_some(), || format!("{} Fahrten über {n} Brücken gehen nicht glatt, {haengt} davon hängen fest, kommen nicht an oder stehen schief", funde.len()));
+    c.check(haengt == 0 && funde.len() <= 6 && n > 80 || crate::arg("--nr").or(crate::arg("--bei")).is_some(), || format!("{} Fahrten über {n} Brücken gehen nicht glatt, {haengt} davon hängen fest, kommen nicht an oder stehen schief", funde.len()));
     Ok(())
 }
 
@@ -193,10 +198,10 @@ pub fn haufen(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> 
                 }
                 let m = [(o.x + d.x) as f64, (o.z + d.z) as f64];
                 // (a way over it from which nothing else keeps him)
-                let frei = (0..8).map(|i| { let (s, c) = sincos(i as f64 * 0.785); [s, c] }).find(|r| (-9..=9).all(|i| [-2.4f64, 0.0, 2.4].iter().all(|q| {
+                let frei = (0..24).map(|i| { let (s, c) = sincos(i as f64 * core::f64::consts::PI / 12.0); [s, c] }).find(|r| (-9..=9).all(|i| [-2.4f64, 0.0, 2.4].iter().all(|q| {
                     let t = 2.0 * i as f64;
                     let (x, z) = ((m[0] + r[0] * t + r[1] * q) as f32, (m[1] + r[1] * t - r[0] * q) as f32);
-                    l.dach(x, z) == 0.0 && !l.wasser.nass(x, z, 1.0) && o.bestand.dinge.iter().all(|e| core::ptr::eq(e, d) || (e.x + o.x - x) * (e.x + o.x - x) + (e.z + o.z - z) * (e.z + o.z - z) > 16.0)
+                    l.dach(x, z) == 0.0 && !l.wasser.nass(x, z, 1.0) && (l.hoehe(x, z) - l.hoehe(m[0] as f32, m[1] as f32)).abs() < 1.6 && o.bestand.dinge.iter().all(|e| core::ptr::eq(e, d) || (e.x + o.x - x) * (e.x + o.x - x) + (e.z + o.z - z) * (e.z + o.z - z) > 16.0)
                         && o.bestand.zaeune.iter().all(|z2| z2.punkte.windows(2).all(|w| landstrich::lot(x - o.x, z - o.z, w[0].0, w[0].1, w[1].0, w[1].1)[0] > 9.0)) && o.bestand.baeume.iter().all(|b| (b.x + o.x - x) * (b.x + o.x - x) + (b.z + o.z - z) * (b.z + o.z - z) > 9.0)
                 })) && { let h = |t: f64| g.hoehe(m[0] + r[0] * t, m[1] + r[1] * t); (h(16.0) - h(-16.0)).abs() < 1.0 });
                 let Some(r) = frei else { continue };
@@ -215,7 +220,9 @@ pub fn haufen(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> 
     for f in funde.iter().take(10) {
         c.note(&format!("  {f}"));
     }
-    c.check(funde.is_empty() && n[0] >= 4, || format!("{} von {} Fahrten über Haufen misslingen", funde.len(), 2 * (n[0] + n[1])));
+    c.check(funde.is_empty(), || format!("{} von {} Fahrten über Haufen misslingen", funde.len(), 2 * (n[0] + n[1])));
+    // (a yard's heaps have little room about them: in some lands only one lies free)
+    c.check(n[0] >= 1 && n[1] >= 4 && n[0] + n[1] >= 8, || format!("nur {} Haufen Schüttgut und {} Misthaufen liegen so frei, dass man darüberfahren kann: zu wenige zum Prüfen", n[0], n[1]));
     Ok(())
 }
 

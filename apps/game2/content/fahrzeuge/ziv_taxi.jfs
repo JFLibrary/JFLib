@@ -1,0 +1,5 @@
+// (Landstrich) Ein Taxi: die heutige Limousine (ziv_mittelklasse.jfs) mit einem Schild auf dem Dach.
+let wagen = import("ziv_wagen.jfs")
+let W = import("ziv_mittelklasse.jfs").limousine()
+W["schild_dach"] = true
+wagen.bauen(W, "Taxi")

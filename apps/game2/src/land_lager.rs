@@ -6,6 +6,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use game2_core::zerstoerung::Zerstoerung;
 use landstrich::{ablage, Landstrich, Zone};
 use rt::sync::SpinLock;
 
@@ -106,6 +107,24 @@ pub fn holen(seed: u64, zone: Zone, werk: &landstrich::Werk) -> Option<Landstric
     Landstrich::holen(&d, k, seed, zone, werk)
 }
 
+/// what the war did to a region before its games (zerstoerung/vorher.rs) lies beside it
+fn beim_land(seed: u64, kennung: u64) -> String {
+    format!("{ORDNER}/{seed}-{kennung:016x}.vorher")
+}
+
+pub fn vorher_holen(seed: u64) -> Option<Zerstoerung> {
+    let k = kennung()?;
+    Zerstoerung::holen(&auspacken(&plat::read_file(&beim_land(seed, k))?)?, k)
+}
+
+pub fn vorher_ablegen(seed: u64, mut z: Zerstoerung) {
+    let Some(k) = kennung() else { return };
+    let (ziel, neben) = (beim_land(seed, k), format!("{ORDNER}/neu-vorher.tmp"));
+    if plat::write_file(&neben, &packen(&z.ablegen(k))) {
+        plat::rename(&neben, &ziel);
+    }
+}
+
 /// keeps a region; the oldest ones go
 pub fn ablegen(l: &Landstrich, werk: &landstrich::Werk) {
     let Some(k) = kennung() else { return };
@@ -124,12 +143,24 @@ pub fn ablegen(l: &Landstrich, werk: &landstrich::Werk) {
     let (gut, alt): (Vec<_>, Vec<_>) = da.into_iter().partition(|d| d.1.ends_with(&meins));
     for (_, p) in alt.into_iter().chain(gut.into_iter().skip(BEHALTEN - 1)) {
         plat::delete(&p);
+        plat::delete(&p.replace(".land", ".vorher"));
     }
     // (written beside it first: a file that is there is whole)
     let (ziel, neben) = (datei(l.seed, k), format!("{ORDNER}/neu.tmp"));
     if plat::write_file(&neben, &d) {
         plat::rename(&neben, &ziel);
     }
+}
+
+/// (pictures, `--landdatei FILE`) the region out of that file, whichever program wrote it, or made anew and written there: for who looks at the same land with
+/// one build after the other.  Where the plan itself was changed the file has to go first
+pub fn datei_oder(p: &str, seed: u64, zone: Zone, werk: &landstrich::Werk) -> Landstrich {
+    if let Some(l) = plat::read_file(p).and_then(|d| auspacken(&d)).and_then(|d| Landstrich::holen(&d, 1, seed, zone, werk)) {
+        return l;
+    }
+    let l = Landstrich::neu(seed, zone, werk);
+    plat::write_file(p, &packen(&l.ablegen(1, werk)));
+    l
 }
 
 /// (tests) a region packed and back again: is it the same, what does it cost, does nothing come of a file that is broken or another's

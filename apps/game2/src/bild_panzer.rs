@@ -42,6 +42,10 @@ const GRUPPEN: [&str; 21] = ["rumpf", "rotor 1", "rotor 2", "heckrotor", "rakete
 
 /// a kind's own: its joints besides ("gelenk NAME")
 pub(crate) fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
+    if b.art.wagen().is_some() {
+        // (a civil one: its near stage in one piece, as the small picture shows it; the land draws it itself, bild_land/autos)
+        return Arc::new(|name: &str| name.starts_with("s0 ").then(|| String::from("wanne")));
+    }
     let mut namen: Vec<String> = b.gelenke.iter().map(|g| alloc::format!("gelenk {}", g.name)).collect();
     // (the longer names first: "bein links" before "bein")
     namen.sort_by_key(|n| core::cmp::Reverse(n.len()));
@@ -555,6 +559,11 @@ fn waerme(name: &str) -> f32 {
 fn auspuff(b: &Bauart) -> [f64; 3] {
     match b.art {
         Art::Tiger => [0.42, 1.86, -3.12],
+        // (a car's under its tail; a tractor's and a machine's stack beside the bonnet)
+        Art::Zivil(a) => {
+            let h = a.mass().halb;
+            if b.zivil.as_ref().is_some_and(|z| z.fahrart.gaenge.len() == 1 || a == game2_core::autos::Wagenart::Traktor) { [0.35 * h[0], 0.80 * h[1], a.mass().motor[2] * h[2]] } else { [0.55 * h[0], 0.30, -h[2] + 0.08] }
+        }
         _ => [0.50, b.dach - 0.55, b.mitte.z - b.halb.z - 0.12],
     }
 }
@@ -565,7 +574,8 @@ impl Teile {
     pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt, gelaende: &Arc<Gelaende>, fein: Option<&render3d::SmokeDetail>, sofort: bool) -> Result<Teile, String> {
         let t0 = plat::time_us();
         let e = |x: gpu::GpuError| alloc::format!("Panzer: {x}");
-        let bau = Bauart::alle()?;
+        // (after the army's the region's civil ones: bild_land/autos draws those, here are their exhaust and their dust)
+        let bau = Bauart::mit_zivilen()?;
         let mut v = Vorrat::default();
         // ((L2, R2) --mip-strom: the vehicles' textures as large as they are seen.  Off by default: the strips did not differ, but 143 of the
         // 270 still pictures of Munster came out a few steps apart (docs/ENGINE_LEISTUNG.md "Umsetzung L2: Speicher")
@@ -575,7 +585,7 @@ impl Teile {
                 m.sofort = sofort;
             }
         }
-        let mut mip: Vec<[Vec<usize>; 3]> = (0..Art::ALLE.len()).map(|_| Default::default()).collect();
+        let mut mip: Vec<[Vec<usize>; 3]> = (0..Art::MIT_ZIVILEN).map(|_| Default::default()).collect();
         // every kind that is there, its two wrecks after it
         let da: Vec<Art> = Art::ALLE.into_iter().filter(|a| crate::leicht(*a) && welt.hat_munster(a.datei())).collect();
         let mut namen: Vec<(usize, usize, String)> = Vec::new();
@@ -592,7 +602,7 @@ impl Teile {
             }
         }
         let mut l = Lader::neu(namen.iter().map(|n| (welt.munster_ordner(&n.2), Some(gruppierung(&bau[n.0])))).collect());
-        let mut arten: Vec<Option<Artteile>> = (0..Art::ALLE.len()).map(|_| None).collect();
+        let mut arten: Vec<Option<Artteile>> = (0..Art::MIT_ZIVILEN).map(|n| (n >= Art::ALLE.len()).then(|| Artteile { gruppen: Vec::new(), glas: Vec::new(), wrack: [None, None], flaechen: [Vec::new(), Vec::new(), Vec::new()] })).collect();
         // (game2 --speicher: what the wrecks bring of textures and meshes)
         let mut wracks = (0u64, 0u64);
         let mut warm: Vec<(MaterialId, render3d::MaterialDesc, f32)> = Vec::new();
@@ -1144,8 +1154,12 @@ impl Teile {
                 s.remove(id)?;
             }
         }
+        crate::stoppuhr::runde("f.wetter");
         // ---- each tank's own
         for (i, st) in g.panzer.iter().enumerate() {
+            if self.eins[i].still(st) {
+                continue;
+            }
             let b = self.bau[st.art].clone();
             let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze;
             let weit = (st.lage.pos - auge).length();
@@ -1154,6 +1168,7 @@ impl Teile {
                 j.wolken(s, &mut self.rauch, &b, st, dt)?;
             }
         }
+        crate::stoppuhr::runde("f.wolken");
         let arten = &self.arten;
         self.jet.frei(s, &mut self.rauch, &g.fackeln, g.schirm, dt, &|k, n| arten.get(k).and_then(|a| a.as_ref()).map_or(Vec::new(), |a| a.gruppe(n).to_vec()))?;
         self.abwurf.setzen(s, &mut self.rauch, &gel, g)?;
@@ -1353,6 +1368,12 @@ impl Eins {
             }
         }
         Ok(())
+    }
+
+    /// nothing comes out of it: it stands there whole, its motor off, no shot since the last picture
+    fn still(&self, st: &Stand) -> bool {
+        self.gesetzt.is_some() && !st.laeuft && st.ende.is_none() && !st.brennt && st.motor >= 0.65 && st.rotor[1] <= 0.55 && !st.luft && self.kurz.is_empty() && self.abblasen.is_none() && self.quellen.saeule.is_none()
+            && st.schuss.map_or(0, |x| x.nr) == self.schuss && self.kugel == 0 && st.kugeln.iter().all(|k| k.is_none())
     }
 
     /// every instance where the Stand says
@@ -1650,7 +1671,14 @@ impl Eins {
         let dt = blick.dt;
         let q = &mut self.quellen;
         let d = Dose::new(st.lage.transform_point(deck(b)).to_array());
-        if st.brennt && st.jet.as_ref().is_some_and(|j| !j.boden) {
+        if let Some(a) = b.art.wagen() {
+            // (a small motor's smoke does not hide the road; its fire is bild_autowolken.rs')
+            let k = 0.30 + 0.70 * clamp(sqrt(a.mass().masse / 12_000.0), 0.0, 1.0);
+            if !st.brennt && st.motor < 0.65 {
+                let (gross, stark, ton) = if st.motor <= 0.0 { (1.2, 1.1, 1.0) } else { (0.8, 1.2 * (1.0 - st.motor), 4.5) };
+                fx.run(s, &mut q.rauch[0], &d.sized(gross * k).strong(stark * k).tinted([ton; 3]), dt)?;
+            }
+        } else if st.brennt && st.jet.as_ref().is_some_and(|j| !j.boden) {
             // (in the air it trails behind it: bild_jet)
         } else if st.brennt {
             fx.run(s, &mut q.feuer[0], &d.sized(1.15).strong(1.2), dt)?;
@@ -1721,8 +1749,10 @@ impl Eins {
         if blick.weit < AUSPUFF_WEIT {
             let hinten = l.rot.rotate(Vec3::new(0.0, 0.75, -1.0)).to_array();
             let [x, y, z] = auspuff(b);
-            for (quelle, x) in q.auspuff.iter_mut().zip([-x, x]) {
-                fx.run(s, quelle, &Dose::towards(l.transform_point(Vec3::new(x, y, z)).to_array(), hinten).sized(1.1).strong(0.45 + 1.1 * st.gas), dt)?;
+            // (a civil one has one pipe, and a car's gives off little)
+            let (n, zart) = b.art.wagen().map_or((2, 1.0), |a| (1, clamp(sqrt(a.mass().masse / 14_000.0), 0.12, 0.8)));
+            for (quelle, x) in q.auspuff.iter_mut().zip([-x, x]).take(n) {
+                fx.run(s, quelle, &Dose::towards(l.transform_point(Vec3::new(x, y, z)).to_array(), hinten).sized(0.45 + 0.65 * zart).strong((0.45 + 1.1 * st.gas) * zart), dt)?;
             }
         }
         if b.schwimmer() && blick.weit < AUSPUFF_WEIT {
@@ -1737,6 +1767,10 @@ impl Eins {
                 let d = l.rot.rotate(Vec3::new(0.0, 0.8, if st.tempo[k] > 0.0 { -1.0 } else { 1.0 }));
                 let o = l.transform_point(Vec3::new(x, 0.34, z));
                 let (ton, viel) = boden_staub(gel, o.x, o.z);
+                // (a car throws up less than what weighs ten times as much, a motorcycle hardly any)
+                let zart = b.art.wagen().map_or(1.0, |a| clamp(sqrt(a.mass().masse / 10_000.0), 0.12, 1.0));
+                let viel = viel * zart;
+                let gross = 0.5 + 0.5 * zart;
                 let schnell = clamp((v - 0.6) / 8.0, 0.0, 1.0);
                 // (water) out of it they throw water: the more the faster, less of it once they are deep under
                 if let (Some(im), Some(y)) = (game2_core::waten::wirbelt(gel, o - Vec3::new(0.0, 0.34, 0.0)), gel.spiegel(o.x, o.z)) {
@@ -1749,10 +1783,10 @@ impl Eins {
                     continue;
                 }
                 let dose = Dose::towards(o.to_array(), d.to_array()).over_ground(gel.hoehe(o.x, o.z)).tinted(ton);
-                fx.run(s, quelle, &dose.sized(0.9 + 0.6 * schnell).strong(2.4 * viel * (0.25 + 0.75 * schnell)), dt)?;
+                fx.run(s, quelle, &dose.sized((0.9 + 0.6 * schnell) * gross).strong(2.4 * viel * (0.25 + 0.75 * schnell)), dt)?;
                 // (what hangs on behind it, far longer the faster it goes)
                 if schnell > 0.05 {
-                    fx.run(s, &mut q.fahne[k], &dose.sized(0.85 + 0.85 * schnell).strong(3.0 * viel * (0.10 + 0.90 * schnell)), dt)?;
+                    fx.run(s, &mut q.fahne[k], &dose.sized((0.85 + 0.85 * schnell) * gross).strong(3.0 * viel * (0.10 + 0.90 * schnell)), dt)?;
                 }
             }
         }
@@ -1776,7 +1810,7 @@ impl Teile {
         let st = g.meiner().filter(|st| st.platz == panzer::Platz::Kommandant && st.ende.is_none())?;
         let b = &self.bau[st.art];
         let &(o, gier) = b.insassen.first()?;
-        Some((st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier))), if b.einschlag > 0.0 && b.luft.is_none() { st.lenk / b.einschlag } else { 0.0 }))
+        Some((st.lage.mul(&st.kabine).mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier))), if b.einschlag > 0.0 && b.luft.is_none() { st.lenk / b.einschlag } else { 0.0 }))
     }
 
     /// (the Pegasus) its desks and their screens
@@ -1806,7 +1840,8 @@ impl Teile {
             let kabine = self.zentrale(st.art).is_some();
             // (in a car one sees who sits beside the driver from every seat)
             let luft = self.bau[st.art].luft.is_some();
-            if weit > 80.0 || st.ende.is_some() || !st.laeuft && !kabine && g.mein != Some(i) || st.jet.is_some_and(|j| j.leer) {
+            // (nobody rides in a civil car but who took it)
+            if weit > 80.0 || self.bau[st.art].zivil.is_some() || st.ende.is_some() || !st.laeuft && !kabine && g.mein != Some(i) || st.jet.is_some_and(|j| j.leer) {
                 continue;
             }
             let eigener = g.pult.map_or(0, |n| 2 + n);

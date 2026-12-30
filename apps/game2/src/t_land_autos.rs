@@ -44,10 +44,20 @@ pub fn run(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
 /// where they stand
 fn stehen(c: &mut Ctx, land: Land) {
     let l = land.0;
-    let mut je = [0usize; 18];
-    let (mut haus, mut spur, mut wasser, mut gleich, mut alle) = (Vec::new(), Vec::new(), 0, Vec::new(), 0);
+    let mut je = [0usize; Wagenart::ZAHL];
+    // (of what somebody drove here: in towns, elsewhere)
+    let (mut wo, mut grau, mut alt, mut pkw) = ([[0usize; Wagenart::ZAHL]; 2], 0, 0, 0);
+    let (mut haus, mut spur, mut wasser, mut trocken, mut gleich, mut alle) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), 0);
     for o in &l.orte {
         let mut v: Vec<(&landstrich::typen::Ding, Wagenart)> = o.bestand.dinge.iter().filter_map(|d| autos::von_ding(o, d).map(|a| (d, a.0))).collect();
+        for (d, (a, farbe)) in o.bestand.dinge.iter().filter_map(|d| Some((d, autos::von_ding(o, d)?))) {
+            if d.art == Dingart::Auto {
+                wo[usize::from(!matches!(o.art, OrtArt::Stadt | OrtArt::Grossstadt))][a as usize] += 1;
+                pkw += 1;
+                alt += usize::from(farbe >= autos::LACKE);
+                grau += usize::from(matches!(farbe % autos::LACKE, 0..=4 | 6 | 9));
+            }
+        }
         v.sort_by(|a, b| a.0.x.total_cmp(&b.0.x));
         for (i, (d, a)) in v.iter().enumerate() {
             alle += 1;
@@ -57,8 +67,16 @@ fn stehen(c: &mut Ctx, land: Land) {
             if l.dach(p.0, p.1) > 0.0 && d.art != Dingart::Wohnwagen {
                 haus.push(p);
             }
-            if l.wasser.spiegel(p.0, p.1).is_some_and(|y| y > l.hoehe(p.0, p.1) + 0.3) {
-                wasser += 1;
+            // (a boat floats, everything else stands on dry ground)
+            let nass = l.wasser.spiegel(p.0, p.1).is_some_and(|y| y > l.hoehe(p.0, p.1) + 0.3);
+            if a.mass().tief > 0.0 {
+                if !nass {
+                    trocken.push((p, a.mass().name, o.art, l.wasser.spiegel(p.0, p.1).map(|y| y - l.hoehe(p.0, p.1))));
+                }
+            } else {
+                if nass {
+                    wasser.push((p, a.mass().name));
+                }
             }
             // (a bus at its stop and what broke down on a motorway's shoulder stand on a carriageway)
             let darf = matches!(d.art, Dingart::Bus | Dingart::Bagger) || landstrich::abgestellt::ist_streifen(o) || landstrich::sperren::ist(o);
@@ -69,7 +87,7 @@ fn stehen(c: &mut Ctx, land: Land) {
                 let n = b.mass().halb;
                 if matches!(d.art, Dingart::Lastwagen | Dingart::Bus) || matches!(e.art, Dingart::Lastwagen | Dingart::Bus) {
                     if kisten((d.x, d.z), d.hin, m[2] as f32, m[0] as f32, (e.x, e.z), e.hin, n[2] as f32, n[0] as f32, 0.05) {
-                        gleich.push(p);
+                        gleich.push((p, a.mass().name, b.mass().name));
                     }
                 }
             }
@@ -80,7 +98,18 @@ fn stehen(c: &mut Ctx, land: Land) {
     c.check(haus.len() * 400 < alle, || format!("{} Fahrzeuge in Häusern: {:?}", haus.len(), &haus[..haus.len().min(6)]));
     c.check(spur.is_empty(), || format!("{} Fahrzeuge auf Fahrbahnen: {:?}", spur.len(), &spur[..spur.len().min(6)]));
     c.check(gleich.is_empty(), || format!("{} Lastwagen und Busse stehen in anderen: {:?}", gleich.len(), &gleich[..gleich.len().min(6)]));
-    c.check(wasser == 0, || format!("{wasser} Fahrzeuge im Wasser"));
+    c.check(wasser.is_empty(), || format!("{} Fahrzeuge im Wasser: {:?}", wasser.len(), &wasser[..wasser.len().min(6)]));
+    c.check(trocken.is_empty(), || format!("{} Boote auf dem Trockenen: {:?}", trocken.len(), &trocken[..trocken.len().min(16)]));
+    // ---- a mixture as on real streets: no kind everywhere, most of them silver, grey, black or white, some old; taxis and patrol cars only in towns
+    for (n, w) in wo.iter().enumerate() {
+        let summe = w.iter().sum::<usize>().max(1);
+        let (viel, a) = Wagenart::ALLE.iter().map(|a| (w[*a as usize] * 100 / summe, a)).max_by_key(|q| q.0).unwrap_or((0, &Wagenart::Kompakt));
+        c.check(viel <= 30, || format!("{viel} % der Autos ({}) sind {}", if n == 0 { "Städte" } else { "Dörfer" }, a.mass().name));
+    }
+    c.check(wo[1][Wagenart::Taxi as usize] + wo[1][Wagenart::Streifenwagen as usize] == 0, || String::from("Taxis oder Streifenwagen auf den Dörfern"));
+    let (g, a) = (grau * 100 / pkw.max(1), alt * 100 / pkw.max(1));
+    c.note(&format!("{pkw} Autos: {g} % grau, schwarz oder weiß, {a} % verwittert"));
+    c.check((60..=80).contains(&g) && (20..=45).contains(&a), || format!("Farben: {g} % unbunt, {a} % verwittert"));
     c.check(Wagenart::ALLE.iter().all(|a| je[*a as usize] > 0), || format!("nicht jede Art kommt vor: {je:?}"));
 }
 
@@ -226,8 +255,8 @@ fn zaeune(c: &mut Ctx, s: &mut Spiel, land: Land) -> Result<(), String> {
         })
     }).ok_or("keine Laterne")?;
     anfahrt(s, land, 0, p, d, 11.0, 30.0 * KMH, 110);
-    let g = boden(s).alle_gekippt();
-    c.check(g.iter().any(|g| (g.0, g.1) == (ort, nr) && g.3 > 0.3), || format!("die Laterne bei {:.0}, {:.0} steht noch: {g:?}", p.x, p.z));
+    let g = boden(s).umgelegt();
+    c.check(g.0.gekippt.iter().any(|g| (g.0, g.1) == (ort, nr)) || g.1.iter().any(|g| (g.0, g.1) == (ort, nr) && g.3 > 0.3), || format!("die Laterne bei {:.0}, {:.0} steht noch: {g:?}", p.x, p.z));
     Ok(())
 }
 

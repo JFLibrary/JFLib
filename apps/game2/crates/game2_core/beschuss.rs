@@ -44,8 +44,9 @@ pub struct Ziel {
     pub stoert: bool,
     /// a container on it (container.rs): a box, half its size
     pub last: Option<(Iso, Vec3)>,
-    /// (a region) the land they are all in
+    /// (a region) the land they are all in, what is left of its buildings (Gefecht::ziele: the first of them has it)
     pub land: Option<crate::flugplatz::Land>,
+    pub reste: Option<Arc<crate::zerstoerung::Reste>>,
 }
 
 /// the first thing on a ray
@@ -174,9 +175,9 @@ pub fn strahl(sim: &Simulation, ziele: &[Ziel], ohne: Option<usize>, o: Vec3, d:
     crate::uhren::zaehle(crate::uhren::Uhr::StrahlSchuss, 1);
     let mut best = sim.world().ray_cast(o, d, weit, &Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_AUTO)).map(|(k, h)| Treff { t: h.t, ort: h.point, normal: h.normal, koerper: Some(k), panzer: None });
     // (a region: beyond the tiles of solid ground its land and its houses are there by their heights: land_boden.rs)
-    if let Some(l) = ziele.first().and_then(|z| z.land) {
+    if let Some((l, reste)) = ziele.first().and_then(|z| z.land.map(|l| (l, z.reste.as_deref()))) {
         let bis = best.map_or(weit, |b| b.t);
-        if let Some((t, n)) = crate::land_boden::strahl(l, o, d, bis).filter(|x| x.0 < 0.97 * bis - 0.6 || best.is_none()) {
+        if let Some((t, n)) = crate::land_boden::strahl_mit(l, reste, o, d, bis).filter(|x| x.0 < 0.97 * bis - 0.6 || best.is_none()) {
             best = Some(Treff { t, ort: o + d * t, normal: n, koerper: None, panzer: None });
         }
     }

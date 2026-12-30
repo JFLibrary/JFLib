@@ -1,0 +1,9 @@
+// (Landstrich) Motorrad: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.13, bis: 0.13, punkte: [[-0.3, 0.22], [-0.2, 0.9], [0.4, 0.92], [0.24, 0.22]],
+   platten: ["Rahmen", "Tank", "Gabel", "Motor"], dicke: [4, 1, 4, 8], seite: 6, seitenname: "Motor"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.13, 0.22, -0.24], hi: [0.13, 0.68, 0.16]},
+  {name: "tank", gruppe: "wanne", lo: [-0.14, 0.75, -0.1], hi: [0.14, 0.94, 0.4]},
+]

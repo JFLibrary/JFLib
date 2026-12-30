@@ -29,6 +29,17 @@ pub enum Seeart {
     Stausee,
     /// behind a small dam
     Teich,
+    /// a pond of a village, a park, a moat, a pool in a quarry (weiher.rs)
+    Weiher,
+    /// a basin with a kerb of stone on a square, in a palace's garden
+    Zierbecken,
+}
+
+impl Seeart {
+    /// a water men dug in a place: no lake with jetties, boats, a name
+    pub fn im_ort(self) -> bool {
+        matches!(self, Seeart::Weiher | Seeart::Zierbecken)
+    }
 }
 
 /// a lake
@@ -88,6 +99,9 @@ impl See {
             Seeart::Moorsee => (0.40, 2.2),
             Seeart::Stausee | Seeart::Maar | Seeart::Bergsee => (0.30, 18.0),
             Seeart::See => (0.075, 7.0),
+            Seeart::Weiher => (0.26, 2.3),
+            // (its kerb stands on ground that no grid shows steeper)
+            Seeart::Zierbecken => return (0.03 + 0.35 * d).min(0.9),
         };
         (0.12 + steil * d).min(unten.min(self.tief.max(1.0)))
     }
@@ -262,19 +276,8 @@ impl Seekarte {
         if (self.d[q] as i32).abs() > 780 {
             return Some((fern(), self.wer[q]));
         }
-        // ---- near by: the shore's own pieces.  The side of the nearest says whether it is water; at a corner the one that is passed more squarely
-        let mut best = (f32::MAX, 0.0f32, 0u16);
-        for &n in self.korb.an(x, z) {
-            let k = &self.kanten[n as usize];
-            let l = lot(x, z, k.0.0, k.0.1, k.1.0, k.1.1);
-            if l[0] > best.0 + 0.02 {
-                continue;
-            }
-            let quer = l[2] / weit(k.0, k.1).max(0.01);
-            if l[0] < best.0 - 0.02 || quer.abs() > best.1.abs() {
-                best = (l[0].min(best.0), quer, k.2);
-            }
-        }
+        // ---- near by: the shore's own pieces
+        let best = naechste_kante(&self.kanten, self.korb.an(x, z), x, z, 0.0);
         // (farther than the pieces are kept for: between the raster's nodes, not the next one's value, else the bed has a step there)
         if best.0 > 78.0 * 78.0 {
             return Some((fern(), self.wer[q]));
@@ -282,6 +285,69 @@ impl Seekarte {
         let d = sqrt_fast(best.0);
         Some((if best.1 > 0.0 { -d } else { d }, best.2))
     }
+}
+
+/// so far outside its shore the pond of a place is known (m)
+pub const WEIHER_AB: f32 = 64.0;
+
+/// where the shores of the places' ponds are: only near by, they are small
+#[derive(Clone, Debug, Default)]
+pub struct Weiherkarte {
+    /// the first of them in Wasser::seen
+    pub erster: u32,
+    kanten: Vec<(P, P, u16)>,
+    korb: Korb,
+}
+
+crate::ablage::ablegbar!(Weiherkarte { erster, kanten, korb });
+
+impl Weiherkarte {
+    pub fn neu(seen: &[See], erster: usize) -> Weiherkarte {
+        let mut kanten: Vec<(P, P, u16)> = Vec::new();
+        for (n, s) in seen.iter().enumerate().skip(erster) {
+            for r in core::iter::once(&s.rand).chain(&s.inseln) {
+                kanten.extend((0..r.len()).map(|i| (r[i], r[(i + 1) % r.len()], n as u16)));
+            }
+        }
+        // (as far as the middle of the largest park's pond lies from its shore)
+        let korb = if kanten.is_empty() { Korb::default() } else {
+            Korb::neu(160.0, kanten.len(), &|n| { let k = &kanten[n]; let r = 100.0; [k.0.0.min(k.1.0) - r, k.0.1.min(k.1.1) - r, k.0.0.max(k.1.0) + r, k.0.1.max(k.1.1) + r] })
+        };
+        Weiherkarte { erster: erster as u32, kanten, korb }
+    }
+
+    /// how far the nearest pond's shore is (< 0: in the water), whose it is; None: farther than WEIHER_AB
+    #[inline]
+    pub fn an(&self, x: f32, z: f32) -> Option<(f32, u16)> {
+        let nah = self.korb.an(x, z);
+        if nah.is_empty() {
+            return None;
+        }
+        let best = naechste_kante(&self.kanten, nah, x, z, 0.002);
+        let d = sqrt_fast(best.0);
+        if best.1 > 0.0 { Some((-d, best.2)) } else { (d < WEIHER_AB).then_some((d, best.2)) }
+    }
+}
+
+/// the piece of a shore nearest to a place: the distance's square, on which side of it (> 0: in the water), whose it is.  The side of the nearest says
+/// whether it is water; at a corner the one that is passed more squarely (`grob`: how far, as a part of the square, two may differ that end in one corner:
+/// a right angle's edge goes straight on past it, and far off the last bits of its place decide)
+#[inline]
+fn naechste_kante(kanten: &[(P, P, u16)], welche: &[u32], x: f32, z: f32, grob: f32) -> (f32, f32, u16) {
+    let mut best = (f32::MAX, 0.0f32, 0u16);
+    for &n in welche {
+        let k = &kanten[n as usize];
+        let l = lot(x, z, k.0.0, k.0.1, k.1.0, k.1.1);
+        let gleich = 0.02 + grob * (20.0 + l[0]);
+        if l[0] > best.0 + gleich {
+            continue;
+        }
+        let quer = l[2] / weit(k.0, k.1).max(0.01);
+        if l[0] < best.0 - gleich || quer.abs() > best.1.abs() {
+            best = (l[0].min(best.0), quer, k.2);
+        }
+    }
+    best
 }
 
 /// rings turned so that the water lies on their left as Seekarte wants it (islands the other way)

@@ -1,0 +1,96 @@
+// (Landstrich) Ein Fischkutter, 12 m, aus Holz auf Spanten oder Stahl: hoher Bug, Schanzkleid mit Speigatten, Steuerhaus, Mast mit Ladebaum, Netztrommel, Winde, Luke, Kisten,
+// Scherbretter, Autoreifen als Fender.  Gelenk "ruder".
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let B = import("ziv_boot.jfs")
+let H = import("ziv_haut.jfs")
+let F = B.form({
+  L: 5.75, kb: 0.05,
+  breit: [[-1.0, 1.32], [-0.6, 1.72], [0.0, 1.90], [0.4, 1.76], [0.7, 1.22], [0.9, 0.55], [1.0, 0.06]],
+  bord: [[-1.0, 1.42], [-0.5, 1.22], [0.0, 1.24], [0.5, 1.58], [1.0, 2.22]],
+  kiel: [[-1.0, -0.40], [-0.7, -1.02], [0.0, -1.20], [0.6, -1.05], [0.9, -0.60], [1.0, -0.20]],
+  bauch: [[-1.0, 0.62, 1.0, 0.46, 0.10], [0.0, 0.72, 1.04, 0.44, 0.08], [0.7, 0.45, 0.88, 0.52, 0.16], [1.0, 0.30, 0.62, 0.58, 0.24]],
+  vorn: [[-0.6, -0.30], [0.0, 0.0], [2.2, 0.36]], hinten: [[-0.4, -0.10], [0.0, 0.0], [1.4, 0.22]],
+})
+let w = "ziv_lack_weiss_alt"
+let D = 0.62
+let teile = fn(K) {
+  B.haut(K, F, {n: 30, m: 14, gaenge: 11, vor: 0.012})
+  B.spiegel(K, F, {stoff: w, dick: 0.05})
+  B.kiel(K, F, {dick: 0.07, tief: 0.12, vor: 0.09, ueber: 0.10})
+  for q in [[0.99, 0.10, 0.045], [0.72, 0.09, 0.050]] { B.leiste(K, F, "ziv_planken", q[0], q[1], q[2], {}) }
+  B.leiste(K, F, "ziv_planken", 1.0, 0.150, 0.045, {oben: true, vor: -0.05, wichtig: 1.6})
+  // Schanzkleid innen, Deck
+  B.innen(K, F, {y: D, dick: 0.07, stoff: w, u1: 0.965, n: 22, spanten: 0.55, spant: [0.07, 0.05], spantstoff: w})
+  let dy = fn(z) { return D + 0.012 * z * (z > 0 ? z * 0.9 : 0.3) }
+  T.zu(K, "ziv_planken", H.netz(fn(u, v) { let z = u; let x = math.max(F.x(z, dy(z)) - 0.06, 0.01); return [x * v, dy(z) + 0.04 * (1.0 - v * v), z] }, T.stellen(-5.55, 5.25, [18, 10, 6, 4, 3][K.nr]), [-1.0, -0.5, 0.0, 0.5, 1.0], [0, -9, 0], 40))
+  // (Speigatten)
+  if K.nr == 0 { for z in [-3.4, -1.9, -0.4, 1.1] { let x = F.x(z, D + 0.08); T.kiste(K, "ziv_fuge", x - 0.03, D + 0.04, z - 0.16, x + 0.022, D + 0.12, z + 0.16, {s: true}) } }
+  // ---- das Steuerhaus
+  let ft = {r: 0.05, rahmen: "ziv_schwarz"}
+  T.aufbau(K, {stoff: w, unten: [[0.98, -0.95], [0.98, 1.35], [0.72, 1.72]], oben: [[0.94, -0.95], [0.94, 1.46], [0.68, 1.84]], y0: D, y1: 3.02, dick: 0.05, f: 0.01,
+    seite: [{z: [0.72, 1.30], y: [2.12, 2.72], r: 0.05, rahmen: "ziv_schwarz"}, {z: [0.02, 0.58], y: [2.12, 2.72], r: 0.05, rahmen: "ziv_schwarz"}, {z: [-0.60, -0.28], y: [1.90, 2.22], r: 0.155, rahmen: "ziv_chrom"}, {z: [1.46, 1.68], y: [2.12, 2.72], r: 0.04, rahmen: "ziv_schwarz"}],
+    vorn: [{x: [-0.20, 0.20], y: [2.12, 2.74], r: 0.05, rahmen: "ziv_schwarz", g: "scheibe v"}, {x: [0.26, 0.64], y: [2.12, 2.74], r: 0.05, rahmen: "ziv_schwarz", g: "scheibe v"}, {x: [-0.64, -0.26], y: [2.12, 2.74], r: 0.05, rahmen: "ziv_schwarz", g: "scheibe v"}],
+    hinten: [{x: [-0.72, -0.38], y: [2.10, 2.60], r: 0.05, rahmen: "ziv_schwarz"}], dach: {stoff: w, ueber: 0.16, dick: 0.07, wolb: 0.07}})
+  T.kiste(K, "ziv_holz", 0.02, D + 0.10, -0.985, 0.70, 2.62, -0.955, {f: 0.01, bis: 2})
+  T.kiste(K, "ziv_chrom", 0.08, 1.60, -1.01, 0.11, 1.74, -0.985, {bis: 0})
+  T.kiste(K, "ziv_planken", -0.90, D + 0.35, -0.90, 0.90, D + 0.40, 1.45, {bis: 1})
+  T.platte(K, "ziv_holz", [[1.52, 1.0], [1.52, 2.00], [1.40, 2.05], [0.98, 1.88], [1.08, 1.0]], -0.85, 0.85, {f: 0.02, bis: 1, g: "innen"})
+  T.lenkrad(K, [-0.30, 1.92, 0.88], 18.0, 0.26, {art: "alt"})
+  T.uhren(K, [-0.30, 1.985, 1.18], 0.30, 0.11, 66.0)
+  T.sitz(K, -0.30, 1.62, 0.10, 0.46, 0.45, 6.0, 1.05, {mat: "ziv_leder", mitte: "ziv_leder", kopf: false})
+  if K.nr == 0 { T.kiste(K, "ziv_schwarzglanz", 0.10, 2.02, 1.15, 0.45, 2.30, 1.42, {f: 0.02}); T.kiste(K, "ziv_schirm", 0.13, 2.05, 1.142, 0.42, 2.27, 1.150) }
+  T.leuchte(K, "abblend", 0.42, 3.30, 1.60, 0.24, 0.24, {rund: true})
+  // ---- der Mast vor dem Haus, der Bock achtern
+  let mz = 2.10
+  T.stab(K, "ziv_holz", [0, D, mz], [0, 7.10, mz], 0.105, {r2: 0.065, wichtig: 2.0})
+  T.stab(K, "ziv_holz", [0, 1.75, mz + 0.16], [0, 5.40, mz + 2.55], 0.060, {r2: 0.042, wichtig: 1.8})
+  T.rohr(K, "ziv_stahl", [[0, 6.6, mz], [0, 5.42, mz + 2.52]], 0.010, {bis: 1, wichtig: 2.0})
+  T.rohr(K, "ziv_stahl", [[0, 5.38, mz + 2.50], [0, 1.9, mz + 1.75]], 0.007, {bis: 1, wichtig: 2.0})
+  T.drehung(K, "ziv_rohstahl", [[0.0, -0.03], [0.07, -0.03], [0.055, 0.0], [0.07, 0.03], [0.0, 0.03]], "x", [0, 5.30, mz + 2.50], {bis: 0})
+  T.zu(K, "ziv_rohstahl", geom.torus(0.055, 0.014, 12, 5).rotate_x(90).move(0, 1.82, mz + 1.75), {bis: 0})
+  T.rohr(K, "ziv_stahl", [[1.62, 1.30, mz - 0.7], [0.05, 6.55, mz]], 0.008, {s: true, bis: 1, wichtig: 2.0})
+  T.rohr(K, "ziv_stahl", [[0, 2.36, 6.0], [0, 6.65, mz]], 0.008, {bis: 1, wichtig: 2.0})
+  T.rohr(K, "ziv_stahl", [[0, 6.65, mz], [0, 3.25, -4.75]], 0.008, {bis: 1, wichtig: 2.0})
+  T.stab(K, w, [-0.45, 5.75, mz], [0.45, 5.75, mz], 0.022, {bis: 1})
+  T.kiste(K, w, -0.42, 6.02, mz + 0.12, 0.42, 6.10, mz + 0.20, {f: 0.02, bis: 2})
+  T.kiste(K, w, -0.13, 5.88, mz + 0.05, 0.13, 6.02, mz + 0.27, {f: 0.03, bis: 2})
+  for y in [6.45, 6.75, 7.10] { T.drehung(K, "ziv_klarglas", [[0.05, 0.0], [0.05, 0.12], [0.0, 0.14]], "y", [0, y, mz + 0.10], {bis: 1}) }
+  let bz = -4.55
+  T.rohr(K, "ziv_lack_blau_alt", [[1.30, D, bz], [1.18, 3.30, bz], [-1.18, 3.30, bz], [-1.30, D, bz]], 0.065, {rund: 0.25})
+  T.stab(K, "ziv_lack_blau_alt", [-1.20, 2.55, bz], [1.20, 2.55, bz], 0.045, {})
+  for x in [-0.85, 0.85] { T.drehung(K, "ziv_rohstahl", [[0.0, -0.05], [0.15, -0.05], [0.10, 0.0], [0.15, 0.05], [0.0, 0.05]], "x", [x, 3.06, bz], {}); T.stab(K, "ziv_rohstahl", [x, 3.06, bz], [x, 3.28, bz], 0.025, {bis: 0}) }
+  // Netztrommel mit dem Netz, Winde, Luke, Kisten, Scherbretter
+  let nt = [0.0, 1.38, -3.55]
+  T.drehung(K, "ziv_lack_blau_alt", [[0.10, -1.02], [0.62, -1.02], [0.62, -0.97], [0.12, -0.97]], "x", nt, {})
+  T.drehung(K, "ziv_lack_blau_alt", [[0.12, 0.97], [0.62, 0.97], [0.62, 1.02], [0.10, 1.02]], "x", nt, {})
+  T.koerper(K, "ziv_gruen", [[vec(nt[0] + x, nt[1] + r * math.cos_deg(30.0 * k) * (1.0 + 0.04 * ((k * 5 + int(x * 7)) % 3)), nt[2] + r * math.sin_deg(30.0 * k)) for k in 0..12] for q in [[-0.96, 0.33], [-0.7, 0.44], [-0.3, 0.41], [0.1, 0.46], [0.5, 0.42], [0.8, 0.45], [0.96, 0.34]] for x in [q[0]] for r in [q[1]]], {glatt: 60})
+  T.platte(K, "ziv_lack_blau_alt", [[-4.0, D], [-3.10, D], [-3.42, 1.50], [-3.68, 1.50]], 1.04, 1.10, {s: true, f: 0.01})
+  if K.nr == 0 { for i in 0..9 { T.drehung(K, "ziv_orange", [[0.0, -0.05], [0.045, -0.03], [0.045, 0.03], [0.0, 0.05]], "x", [-0.8 + 0.2 * i, nt[1] + 0.46 * math.cos_deg(20.0 + 23.0 * (i % 3)), nt[2] + 0.46 * math.sin_deg(20.0 + 23.0 * (i % 3))]) } }
+  T.kiste(K, "ziv_rohstahl", -0.55, D, -1.75, 0.55, D + 0.12, -1.20, {f: 0.01})
+  for x in [-0.36, 0.36] { T.drehung(K, "ziv_rohstahl", [[0.0, -0.20], [0.27, -0.20], [0.27, -0.18], [0.15, -0.17], [0.15, 0.17], [0.27, 0.18], [0.27, 0.20], [0.0, 0.20]], "x", [x, D + 0.42, -1.47], {}) }
+  T.kiste(K, "ziv_lack_blau_alt", -0.09, D + 0.10, -1.72, 0.09, D + 0.78, -1.22, {f: 0.03})
+  T.kiste(K, w, -0.62, D, -2.72, 0.62, D + 0.34, -1.92, {f: 0.02})
+  T.kiste(K, "ziv_planken", -0.66, D + 0.34, -2.76, 0.66, D + 0.39, -1.88, {f: 0.01})
+  T.kiste(K, w, -0.50, D, 2.75, 0.50, D + 0.42, 3.55, {f: 0.02})
+  T.kiste(K, w, -0.54, D + 0.42, 2.71, 0.54, D + 0.48, 3.59, {f: 0.02})
+  for i in 0..5 { let y = D + 0.05 + 0.20 * (i % 3); let z = -0.55 + 0.62 * int(i / 3); T.kiste(K, i % 2 == 0 ? "ziv_streifen" : "ziv_warn", 1.12, y, z - 0.28, 1.52, y + 0.185, z + 0.28, {f: 0.015, bis: 3}); T.kiste(K, "ziv_fuge", 1.15, y + 0.170, z - 0.25, 1.49, y + 0.187, z + 0.25, {bis: 0}) }
+  for s in [1.0, -1.0] { T.kiste(K, "ziv_planken", s * 1.36, 1.10, -5.15, s * 1.43, 2.10, -4.05, {rz: s * 4.0, f: 0.01}); for z in [-5.05, -4.60, -4.15] { T.kiste(K, "ziv_rohstahl", s * 1.425, 1.10, z - 0.04, s * 1.45, 2.10, z + 0.04, {rz: s * 4.0, bis: 1}) } }
+  // Ankerwinde, Poller, Anker, Klampen, Reifen, Ring, Schornstein, Lüfter
+  T.drehung(K, "ziv_rohstahl", [[0.0, -0.42], [0.13, -0.42], [0.10, -0.33], [0.13, -0.22], [0.13, 0.22], [0.10, 0.33], [0.13, 0.42], [0.0, 0.42]], "x", [0, 1.18, 4.15], {bis: 2})
+  T.kiste(K, "ziv_rohstahl", -0.20, dy(4.15), 3.98, 0.20, 1.20, 4.32, {bis: 2, f: 0.02})
+  B.poller(K, 0.95, dy(3.55), 3.55, 0.075)
+  B.poller(K, 1.05, D, -5.05, 0.075)
+  B.anker(K, [0.0, 2.30, 6.15], 0.8)
+  for z in [-3.2, -0.6, 2.0] { B.fender(K, F, z, 0.27, 0.0, {reifen: true, tief: 0.12}) }
+  for s in [1.0, -1.0] { B.rettungsring(K, 0.36, fn(m) { return m.rotate_y(90.0 * s).move(s * 1.00, 1.42, -0.20) }) }
+  T.stab(K, "ziv_schwarz", [-0.55, 3.0, -0.55], [-0.55, 4.05, -0.62], 0.085, {})
+  T.drehung(K, "ziv_auspuff", [[0.075, 0.0], [0.095, 0.0], [0.095, 0.12], [0.075, 0.12]], "y", [-0.55, 4.0, -0.62], {bis: 1})
+  T.rohr(K, w, [[0.55, 3.05, -0.55], [0.55, 3.42, -0.55], [0.55, 3.50, -0.36]], 0.075, {rund: 0.12, bis: 2})
+  T.taurolle(K, [-0.95, D + 0.05, 2.55], 0.24, 0.035, 4)
+  T.taurolle(K, [0.95, D + 0.03, -4.0], 0.24, 0.035, 5)
+  K["gruppe"] = "gelenk ruder"
+  T.platte(K, "ziv_rumpf", [[-5.95, 0.25], [-5.72, 0.25], [-5.50, -1.05], [-6.05, -1.08]], -0.04, 0.04, {f: 0.015, bis: 2})
+  K["gruppe"] = "karosse"
+}
+G.bauen({L: 6.15, B: 1.95, H: 4.20, gross: 6.5, teile: teile, masse: B.masse({l: 6.15, b: 1.95, tief: 1.20, deck: 0.90, dach: 3.20, rad: [[-0.30, 1.92, 0.88], 18.0, 0.26], uhr: [-0.30, 1.985, 1.18], uw: 66, sitz: [-0.30, 1.62, 0.10], auge: [-0.30, 2.42, 0.18], aus: [0.95, -1.5], kmh: 16, ruder: [-5.72, 0.2], module: [["motor", [-0.6, -0.4, -1.6], [0.6, 0.6, 0.2]], ["tank", [-1.2, -0.3, 0.6], [1.2, 0.5, 1.8]]]})}, "Fischkutter")

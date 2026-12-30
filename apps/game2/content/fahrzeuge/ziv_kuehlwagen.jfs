@@ -1,0 +1,38 @@
+// (Landstrich) Ein Kühlwagen: glatter weißer Kasten, das Kühlgerät über dem Fahrerhaus, Hecktüren mit Drehstangen, Kälteplatten, Rammschutz.
+let G = import("ziv_geraet.jfs")
+let T = import("ziv_teil.jfs")
+let N = import("ziv_maschine.jfs")
+let L = import("ziv_lkw.jfs")
+let A = import("ziv_kasten.jfs")
+
+let HAUS = {b: 1.20, z0: 2.08, z1: 3.96, av: 2.55, rad: 0.47}
+let UNTEN = {z0: -3.90, z1: 3.10, achsen: [["v", 2.55, false], ["h", -1.95, true]], rad: 0.47, radb: 0.27, y: 0.95, b: 1.20, tank: [0.95, 0.90], schutz: [[-1.20, 0.35]]}
+
+let teile = fn(K) {
+  L.fahrerhaus(K, HAUS)
+  L.fahrgestell(K, UNTEN)
+  L.kotfluegel(K, -1.95, 0.47, 0.585, 0.64, 1.21, 8.0, 172.0, {lappen: true})
+  let z0 = -3.94
+  let z1 = 1.86
+  A.kasten(K, 1.27, 1.08, 3.60, z0, z1, {profil: "ziv_blech", dick: 0.07})
+  A.hecktuer(K, 1.27, 1.08, 3.60, z0, {})
+  if K.nr == 0 {
+    for y in [1.86, 2.72] { T.kiste(K, "ziv_fuge", 1.254, y, z0 + 0.08, 1.2575, y + 0.006, z1 - 0.08, {s: true}) }
+    for z in T.stellen(z0 + 1.45, z1 - 1.45, 2) { T.kiste(K, "ziv_fuge", 1.254, 1.16, z, 1.2575, 3.52, z + 0.006, {s: true}) }
+    T.kiste(K, "ziv_streifen", 1.254, 2.96, z0 + 0.10, 1.2585, 3.10, z1 - 0.10, {s: true})
+    for s in [1.0, -1.0] { T.kiste(K, "ziv_gummi", s * 1.10 - 0.09, 0.90, z0 - 0.09, s * 1.10 + 0.09, 1.06, z0, {f: 0.015}) }
+  }
+  for z in T.stellen(-3.5, 1.4, 6) { T.kiste(K, "ziv_blech", -1.20, 0.95, z - 0.03, 1.20, 1.08, z + 0.03, {bis: 1}) }
+  // ---- das Kühlgerät an der Stirnwand, über dem Dach
+  T.koerper(K, "ziv_lack_weiss", [[[-0.94, y, z1 - 0.01], [-0.94 + d, y, z1 + 0.46 - e], [-0.72, y, z1 + 0.56 - e], [0.72, y, z1 + 0.56 - e], [0.94 - d, y, z1 + 0.46 - e], [0.94, y, z1 - 0.01]] for q in [[2.92, 0.0, 0.04], [2.98, 0.0, 0.0], [3.44, 0.02, 0.02], [3.54, 0.08, 0.12]] for y in [q[0]] for d in [q[1]] for e in [q[2]]], {glatt: 35, wichtig: 1.4})
+  if K.nr < 2 {
+    for s in [1.0, -1.0] {
+      T.drehung(K, "ziv_fuge", [[0.0, 0.0], [0.19, 0.0], [0.19, 0.012], [0.0, 0.012]], "z", [s * 0.36, 3.22, z1 + 0.548], {bis: 1})
+      if K.nr == 0 { for r in [0.06, 0.12, 0.185] { T.zu(K, "ziv_schwarz", geom.torus(r, 0.006, 20, 4).rotate_x(90).move(s * 0.36, 3.22, z1 + 0.572)) }; for w in [0.0, 60.0, 120.0] { T.zu(K, "ziv_schwarz", geom.box(0.37, 0.010, 0.008).move(0, -0.005, 0).rotate_z(w).move(s * 0.36, 3.22, z1 + 0.572)) } }
+    }
+    for i in 0..5 { T.kiste(K, "ziv_schwarz", 0.925, 3.04 + 0.075 * i, z1 + 0.08, 0.946, 3.075 + 0.075 * i, z1 + 0.40, {s: true, bis: 0, rz: 0.0}) }
+  }
+  T.stab(K, "ziv_schwarz", [0.90, 0.96, z1 + 0.03], [0.90, 2.92, z1 + 0.03], 0.022, {bis: 0})
+}
+let M = L.masse(HAUS, UNTEN, {dach: 3.60, koerper: [[-1.27, 1.27, [[-3.94, 1.08], [-3.94, 3.60], [1.86, 3.60], [1.86, 1.08]], ["Hecktür", "Kofferdach", "Kofferwand", "Kofferboden"], [40, 40, 40, 40], 40, "Kofferwand"]]})
+G.bauen({L: 3.98, B: 1.27, H: 3.60, felge: 0.20, gross: 3.7, teile: teile, masse: M}, "Kühlwagen")

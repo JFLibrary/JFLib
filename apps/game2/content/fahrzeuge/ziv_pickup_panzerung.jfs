@@ -1,0 +1,13 @@
+// (Landstrich) Pickup: Bleche und innere Teile in Millimetern (PANZER.md), geschrieben von tools/ziv_masse.py; nicht von Hand ändern.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.9, bis: 0.9, punkte: [[1.18, 0.305], [2.54, 0.265], [2.655, 0.485], [2.61, 0.9], [1.18, 1.105]],
+   platten: ["Unterseite", "Stoßfänger", "Kühlergrill", "Motorhaube", "Spritzwand"], dicke: [1, 1.5, 1, 1, 1.2], seite: 1, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -0.945, bis: 0.945, punkte: [[-2.555, 0.305], [1.18, 0.285], [1.18, 1.051], [-2.595, 1.095]],
+   platten: ["Boden", "Spritzwand", "offen", "Heck"], dicke: [1.2, 1.2, 0.1, 1], seite: 1.2, seitenname: "Tür"},
+  {gruppe: "wanne", art: "zy", von: -0.795, bis: 0.795, punkte: [[-0.945, 1.09], [1.23, 1.125], [0.62, 1.715], [-0.14, 1.77], [-0.9, 1.708]],
+   platten: ["offen", "Frontscheibe", "Dach", "Dach", "Heckscheibe"], dicke: [0.1, 0.5, 1, 1, 0.5], seite: 0.5, seitenname: "Seitenscheibe"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.36, 0.345, 1.46], hi: [0.36, 0.85, 1.98]},
+  {name: "tank", gruppe: "wanne", lo: [-0.5, 0.255, -1.26], hi: [0.1, 0.375, -0.82]},
+]

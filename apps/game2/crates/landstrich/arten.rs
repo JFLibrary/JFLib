@@ -36,12 +36,12 @@ fn lage(nr: usize, o: &Ort, f: &Feld, w: &Wasser) -> Lage {
     for q in 0..16 {
         let (s, c) = sin_cos(q as f32 * core::f32::consts::TAU / 16.0);
         for i in 1..=5 {
-            let r = 0.12 * i as f32 * o.radius;
+            let r = 0.12 * i as f32 * o.gedacht();
             let (x, z) = (o.x + c * r, o.z + s * r);
             if let Some(q) = w.fluss(x, z).filter(|q| q[0] < 30.0) {
                 fluss = fluss.max(2.0 * q[2]);
                 if q[2] > 4.5 {
-                    nah = nah.min(r / o.radius);
+                    nah = nah.min(r / o.gedacht());
                 }
             }
             see |= w.see(x, z).is_some_and(|q| q.0 < 0.0);
@@ -51,7 +51,7 @@ fn lage(nr: usize, o: &Ort, f: &Feld, w: &Wasser) -> Lage {
             steil += f.neigung(x, z, 60.0) / 80.0;
         }
     }
-    Lage { nr, gross, x: o.x, z: o.z, ha: 0.000_314 * o.radius * o.radius, fluss, nah, see, huegel, steil, bahn: !o.gleise.is_empty() }
+    Lage { nr, gross, x: o.x, z: o.z, ha: 0.000_314 * o.gedacht() * o.gedacht(), fluss, nah, see, huegel, steil, bahn: !o.gleise.is_empty() }
 }
 
 /// kinds that would look too much alike in one land count as one
