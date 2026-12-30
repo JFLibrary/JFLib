@@ -186,6 +186,7 @@ mod win {
             TIME.store(time, SeqCst);
             send(w, WM_POINTERUPDATE, 20);
             let e = evq_pop().unwrap_or_default();
+            t.check(e.typ == E_MOVE, "touch: ... comes as a move");
             t.expect_i(((e.data >> PD_AGE_SHIFT) & PD_AGE_MASK) as i64, age, "touch: an old sample's age, one from the future");
         }
         evq_clear();

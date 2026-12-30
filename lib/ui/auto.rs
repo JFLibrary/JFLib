@@ -1819,8 +1819,7 @@ impl Ui {
         self.sc.sc_x = x;
         self.sc.sc_y = y;
         let btn = if typ == plat::E_MOVE { 0 } else { BTN_LEFT };
-        let age = self.sc.finger_age.min(plat::PD_AGE_MASK);
-        self.inject(app, typ, btn, x, y, PTR_TOUCH << plat::PD_TYPE_SHIFT | age << plat::PD_AGE_SHIFT);
+        self.inject(app, typ, btn, x, y, PTR_TOUCH << plat::PD_TYPE_SHIFT | self.sc.finger_age << plat::PD_AGE_SHIFT);
     }
 
     // tap S / longpress S [MS]: a finger down and up at S, MS ms apart
@@ -1946,12 +1945,14 @@ impl Ui {
     // finger_at with what follows on its line: nothing, or `age MS`
     fn finger_aged(&mut self, app: &mut dyn App, typ: u8, x: i32, y: i32, rest: &[u8]) {
         let q = skip_ws(rest);
-        let ms = word_eq(q, "age").map(skip_ws).filter(|r| r.first().is_some_and(|c| c.is_ascii_digit())).map(parse_int);
-        if !q.is_empty() && ms.is_none_or(|(_, r)| !skip_ws(r).is_empty()) {
+        let ms = word_eq(q, "age").map(skip_ws).unwrap_or_default();
+        let n = ms.iter().take_while(|c| c.is_ascii_digit()).count();
+        if !q.is_empty() && (n == 0 || !skip_ws(&ms[n..]).is_empty()) {
             self.bad_option("finger", q);
             return;
         }
-        self.sc.finger_age = ms.map_or(0, |(n, _)| n.max(0) as u32);
+        // (at most what an event can say: plat::finger_event)
+        self.sc.finger_age = ms[..n].iter().fold(0, |a, c| (a * 10 + (c - b'0') as u32).min(plat::PD_AGE_MASK));
         self.finger_at(app, typ, x, y);
         self.sc.finger_age = 0;
     }
