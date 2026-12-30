@@ -394,7 +394,10 @@ extern "C" fn render_cb(refcon: *mut c_void, _flags: *mut u32, _stamp: *const c_
     let was_done = r.silence > 0 || core.ended.load(Ordering::Acquire);
     let more = r.feed.render(buf, 0);
     let buffer = r.ctl.buffer.load(Ordering::Relaxed).max(n);
-    core.dev_queued.store(buffer as u32, Ordering::Relaxed);
+    if !core.ended.load(Ordering::Acquire) {
+        // (after the end the unit may ask once more before the thread stops it: nothing is left to play)
+        core.dev_queued.store(buffer as u32, Ordering::Relaxed);
+    }
     if more {
         r.silence = 0;
         return 0;
@@ -405,8 +408,7 @@ extern "C" fn render_cb(refcon: *mut c_void, _flags: *mut u32, _stamp: *const c_
         r.silence = 1; // the last real frames are in this buffer
     }
     if r.silence > buffer && !core.ended.load(Ordering::Acquire) {
-        core.ended.store(true, Ordering::Release);
-        core.dev_queued.store(0, Ordering::Relaxed);
+        core.set_ended();
         r.silence = 0;
         r.ctl.end.store(true, Ordering::Release);
         r.ctl.sem.post(1);

@@ -369,6 +369,31 @@ fn t_silent(t: &mut T) {
         Err(e) => t.check(false, &format!("silent: open a fill stream that ends ({e})")),
     }
 
+    // 2b. who sees Ended finds every frame in played() at once: asked without a pause, five short streams (the
+    //     browser renders on this thread: it has to sleep)
+    let mut least = u64::MAX;
+    for _ in 0..5 {
+        let mut left = 2_400usize;
+        let Ok(f) = Stream::open_fill(&cfg, move |buf: &mut [f32]| {
+            left = left.saturating_sub(buf.len() / 2);
+            left > 0
+        }) else {
+            least = 0;
+            break;
+        };
+        f.set_volume(0.0);
+        let t0 = plat::time_us();
+        while f.state() != State::Ended && plat::time_us() - t0 < 3_000_000 {
+            if cfg!(target_arch = "wasm32") {
+                plat::sleep_ms(4);
+            } else {
+                core::hint::spin_loop();
+            }
+        }
+        least = least.min(if f.state() == State::Ended { f.played() } else { 0 });
+    }
+    t.check(least >= 2_400, &format!("silent: five streams of 2400 frames, all of them played the moment each ends (at least {least})"));
+
     // 3. a push stream: 600 ms of zeros written as the ring takes them; finish -> Ended, not sooner than real time
     let pcfg = Config { rate: 48_000, channels: 2, latency_ms: 60, name: "audiotest silent push" };
     match Stream::open(&pcfg) {

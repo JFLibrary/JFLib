@@ -660,7 +660,7 @@ fn stream_loop(feed: &mut Feed, ctl: &Ctl, notify: &Notify, en: usize, audio_eve
             match c.padding() {
                 Ok(0) => {
                     // everything played: the end; the device stops until start()
-                    core.ended.store(true, Ordering::Release);
+                    core.set_ended();
                     c.stop();
                     more = true;
                 }

@@ -18,6 +18,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `audio::Capture::device` names the microphone on iOS (it gave the loudspeaker's name)
 - Sound and the microphone on Linux with a sound server that hangs: opening one gives up after a second (`AudioError::Unavailable`) and a stream whose server takes nothing is lost after some seconds; both waited forever, and the app with them
 - Android: a mouse move no longer forgets a held Ctrl, Shift or Alt; a key of a hardware keyboard while the on-screen one composes writes the word first
+- `audio::Stream::played` gives every frame the moment the stream is `State::Ended`; on Windows it was up to one device period (10 ms) short for a moment, on macOS and iOS it could stay a buffer short
 
 ## [0.2.3] - 2026-12-30
 

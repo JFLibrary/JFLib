@@ -139,8 +139,7 @@ pub extern "C" fn jfgui_audio_pull(id: u32, want: u32, played: u32, base_us: u32
     let mut n = 0u32;
     let mut end = ending;
     if ending && flags & F_DRAINED != 0 {
-        core.ended.store(true, Ordering::Release);
-        core.dev_queued.store(0, Ordering::Relaxed);
+        core.set_ended();
         end = false;
     } else if want > 0 && dev_rate > 0 && !ending && feed.wants_device() {
         let frames = want.min(16_384) as usize;

@@ -199,7 +199,7 @@ pub(crate) struct Core {
     pub(crate) underruns: AtomicU32,
     pub(crate) device: SpinLock<String>,
     pub(crate) changes: AtomicU32,
-    /// everything was played (platform, after draining the device)
+    /// everything was played (platform, after draining the device: set_ended)
     pub(crate) ended: AtomicBool,
     /// the server's id of the stream (PulseAudio: the sink input; tests)
     pub(crate) server_id: AtomicU32,
@@ -213,6 +213,13 @@ pub(crate) struct Core {
 impl Core {
     pub(crate) fn want(&self) -> u8 {
         self.want.load(Ordering::Acquire)
+    }
+
+    /// everything was played: the device's buffer is empty, then the end -- in this order, so that who sees
+    /// State::Ended finds every frame in played()
+    pub(crate) fn set_ended(&self) {
+        self.dev_queued.store(0, Ordering::Relaxed);
+        self.ended.store(true, Ordering::Release);
     }
 
     /// stop() asked to empty the device's buffer too (taken once, by the platform)
