@@ -4550,7 +4550,8 @@ Script syntax (one command per line, '#' starts a comment; coordinates in DIP):
   finger [N] down S | move S | up | cancel   one raw finger event (`wait` between them): it stays
                   down across other commands; N: the finger's id (default 0), for a second one;
                   cancel: the system took it; `age MS` after down S, move S or up: the app gets
-                  the sample late, it is MS ms old by now (default 0)
+                  the sample late, it is MS ms old by now (default 0; from 8191 on: that old or
+                  older, as from a platform)
   pinch S D0 D1 [MS]   two fingers around S, D0 DIP apart, go to D1 DIP apart in MS ms (default 300),
                   then they lift
   pan2 S DX DY [MS]   two fingers around S (80 DIP apart) move by DX, DY (DIP) in MS ms (default 300),
@@ -4583,7 +4584,8 @@ Script syntax (one command per line, '#' starts a comment; coordinates in DIP):
                   sleep()s of async tasks); nothing else happens meanwhile: the same run
                   every time
   wait busy MS    the app is busy for MS ms: the virtual clock jumps, nothing is handled and no
-                  frame comes meanwhile (what came in the meantime follows with its `age`)
+                  frame comes meanwhile (what came in the meantime follows with its `age`; the
+                  timers and animations due by then come with the next `wait MS`)
   wait real MS    MS of real time pass while the app's own threads work: their wake-ups
                   (plat::wake) reach App::command (UIC_WAKE) as they come, and the virtual
                   clock follows the real one (timers, animations, frames asked for); for apps
@@ -43423,7 +43425,7 @@ PD_TYPE_SHIFT: u32 = 16  // bits 16..17 PTR_*
 PD_TILTX_SHIFT: u32 = 18  // bits 18..24 i7 tilt x in degrees (-63..63, + = right)
 PD_TILTY_SHIFT: u32 = 25  // bits 25..31 i7 tilt y in degrees (+ = towards the user)
 // a finger (finger_event, PTR_TOUCH) has no tilt: bits 18..30 how old the sample was when it was
-// pushed (ms), bit 31 it was cancelled; Event::btn is the finger's id
+// pushed (ms; PD_AGE_MASK: that old or older), bit 31 it was cancelled; Event::btn is the finger's id
 PD_AGE_SHIFT: u32 = 18
 PD_AGE_MASK: u32 = 0x1FFF
 PD_CANCEL: u32 = 1 << 31
@@ -43458,7 +43460,8 @@ PRESSURE_ONE: i32 = 65535
 - **`fn finger_event(win: u8, phase: FingerPhase, id: u8, x: i32, y: i32, age_ms: u32) -> Event`**
   the Event of a raw finger: E_DOWN / E_MOVE / E_UP with PTR_TOUCH in its data.  id: the host's
   number of this finger while it is down (a second one has another); age_ms: how old the sample
-  is now (the velocity needs it; 0 when the host does not know)
+  is now (the velocity needs it, and the UI tells a late tap from a long press by it; 0 when the
+  host does not know; from PD_AGE_MASK on: that old or older)
 
 - **`fn finger(win: u8, phase: FingerPhase, id: u8, x: i32, y: i32, age_ms: u32) -> bool`**
   A host's raw finger, in px of its window (Event::win as for every pointer event): this is all a

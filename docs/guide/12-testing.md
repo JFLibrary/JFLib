@@ -615,7 +615,8 @@ finger [N] cancel
 
 The finger stays down across other commands. `N` is its number, `0` when you leave it out. Use a second
 number for a second finger. `cancel` means that the system took the finger away, for a gesture of its own.
-`age` says that the app gets the step late: it happened `MS` milliseconds ago. See also [`wait busy`](#wait-busy-let-the-app-be-busy).
+`age` says that the app gets the step late: it happened `MS` milliseconds ago. From 8191 on it means "that long ago or
+longer", because a platform can tell no more. See also [`wait busy`](#wait-busy-let-the-app-be-busy).
 
 ```uis
 finger down slider:"Volume"
@@ -803,7 +804,8 @@ wait busy MS
 ```
 
 The virtual clock jumps by `MS` milliseconds, as when one frame of the app takes that long. There are no frames in
-between. What is due by then comes with the next command. Input from that time follows with its `age`:
+between. Timers and animations that are due by then come with the next `wait MS`. Input from that time follows with
+its `age`:
 
 ```uis
 finger down button:"Save"

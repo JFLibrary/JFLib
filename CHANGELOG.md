@@ -25,7 +25,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 ### Fixed
 
 - **build:** tools/publish.py uploads the crates a dev-dependency names with a version first (the upload of 0.2.3 stopped at jflib-geom, whose tests use jflib-gfx)
-- **ui:** A short tap that the app handles late stays a click: while it was busy (a slow first frame, a stall) a waiting tap became a long press. The long press, the hover of a resting finger and the press and hold count by the finger's own time as far as its samples tell it, else from the moment the touch was handled, and come only once no input waits
+- **ui:** A short tap that the app handles late stays a click: while it was busy (a slow first frame, a stall) a waiting tap became a long press. The long press, the hover of a resting finger and the press and hold count by the finger's own time as far as its samples tell it, else from the moment the touch was handled, and come only once no input waits. On Windows and Linux a finger's sample that waited longer than 5 s keeps its age (it counted as new)
 
 ## [0.2.3] - 2026-12-30
 

@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Fixed
+
+- (Windows, Linux) A finger's sample that waited longer than 5 s for the app keeps its age (`finger_event`; it counted as new, so a tap during a long stall looked like a long press). From `PD_AGE_MASK` (8191 ms) on the age says: that old or older
+
 ## [0.2.3] - 2026-12-30
 
 ### Added

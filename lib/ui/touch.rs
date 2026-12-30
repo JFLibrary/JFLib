@@ -227,9 +227,12 @@ pub(crate) struct S {
     /// last sample waited for the app (touch_input)
     down_t: u32,
     rest_t: u32,
-    /// the last look at the resting finger (touch_rest); the long press is due, held back once by a stall
+    /// the down was older than its age can tell (touch_age): down_t is the latest it can have been
+    down_old: bool,
+    /// the last look at the resting finger (touch_rest); what a stall held back already: the hover
+    /// (HOVER_MS), the long press (its time), 0 nothing
     look_t: u32,
-    due: bool,
+    held_back: u32,
     /// when the press went out
     press_t: u32,
     /// the widget under the down point: its id (TF_HOLD_LONG shows on it, and the press finds it again)
@@ -295,8 +298,9 @@ impl Default for S {
             off: [0; 2],
             down_t: 0,
             rest_t: 0,
+            down_old: false,
             look_t: 0,
-            due: false,
+            held_back: 0,
             press_t: 0,
             down_id: 0,
             last_t: 0,
@@ -651,9 +655,16 @@ impl Ui {
         t.out.push_back(Event { typ, btn, mods, win, x, y, data });
     }
 
-    // the sample's time on the UI's clock: as old as the host said when it pushed it
+    // how old the sample was when the host pushed it (ms); PD_AGE_MASK: that old or older
+    fn touch_age(ev: &Event) -> u32 {
+        (ev.data >> plat::PD_AGE_SHIFT) & plat::PD_AGE_MASK
+    }
+
+    // the sample's time on the UI's clock.  One older than its age can tell: now (a host whose clock is
+    // another one says so of every sample, and a fling needs their times apart)
     fn touch_time(&self, ev: &Event) -> u32 {
-        self.now_ms.wrapping_sub((ev.data >> plat::PD_AGE_SHIFT) & plat::PD_AGE_MASK)
+        let age = Self::touch_age(ev);
+        self.now_ms.wrapping_sub(if age == plat::PD_AGE_MASK { 0 } else { age })
     }
 
     fn touch_sample(&mut self, t: u32, x: i32, y: i32) {
@@ -677,8 +688,14 @@ impl Ui {
         let t = self.touch_time(ev);
         let id = ev.btn;
         if self.touch_resting() && ev.data & plat::PD_CANCEL == 0 {
-            // how long it had rested when this sample was made; since then the sample waited
-            let rested = (t.wrapping_sub(self.m.touch.down_t) as i32).max(0) as u32;
+            // how long it had rested when this sample was made; since then the sample waited.  One that is
+            // older than its age can tell, after a down that was not, tells nothing: from now on
+            let age = Self::touch_age(ev);
+            let rested = if age == plat::PD_AGE_MASK && !self.m.touch.down_old {
+                0
+            } else {
+                (self.now_ms.wrapping_sub(age).wrapping_sub(self.m.touch.down_t) as i32).max(0) as u32
+            };
             self.m.touch.rest_t = self.now_ms.wrapping_sub(rested);
             if rested >= self.touch_long_ms() {
                 self.touch_long();
@@ -799,10 +816,11 @@ impl Ui {
         s.cur = s.down;
         s.off = [0; 2];
         s.took_back = false;
-        s.down_t = t;
+        s.down_t = now.wrapping_sub(Self::touch_age(ev));
+        s.down_old = Self::touch_age(ev) == plat::PD_AGE_MASK;
         s.rest_t = now;
         s.look_t = now;
-        s.due = false;
+        s.held_back = 0;
         s.last_t = t;
         s.no_click = stopped;
         s.hovered = false;
@@ -1210,22 +1228,31 @@ impl Ui {
         if !self.touch_resting() {
             return;
         }
+        let long = self.touch_long_ms();
         let s = &mut self.m.touch;
         let held = self.now_ms.wrapping_sub(s.rest_t);
         let stalled = self.now_ms.wrapping_sub(core::mem::replace(&mut s.look_t, self.now_ms)) > STALL_MS;
         if s.grab & G_HOLD_LONG != 0 {
             s.repaint = true; // (it shows how far the hold is: touch_hold_part)
         }
+        // the app is only just back: an up from meanwhile may still be on its way to the queue
+        let due = if held >= long {
+            long
+        } else if held >= HOVER_MS && !s.hovered {
+            HOVER_MS
+        } else {
+            0
+        };
+        if stalled && due > s.held_back {
+            s.held_back = due;
+            return;
+        }
         if held >= HOVER_MS && !s.hovered {
             s.hovered = true;
             let [x, y] = self.touch_aimed(self.m.touch.down);
             self.touch_out(plat::E_MOVE, 0, x, y);
         }
-        if held >= self.touch_long_ms() {
-            // (the app is only just back: an up from meanwhile may still be on its way to the queue)
-            if stalled && !core::mem::replace(&mut self.m.touch.due, true) {
-                return;
-            }
+        if held >= long {
             self.touch_long();
         }
     }

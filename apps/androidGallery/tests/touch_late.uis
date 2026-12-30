@@ -40,15 +40,31 @@ wait 200
 finger down #100
 wait busy 1000
 wait 8
+expect #100 nohover
 finger move 159,303 age 960
 finger up age 948
 expect text:"Klicks: 5" exists
+wait 200
+# ... a stall longer than an age can tell (8191 ms), after the down and before it
+finger down #100
+wait busy 9000
+finger move 159,303 age 8970
+finger up age 8940
+expect text:"Klicks: 6" exists
+wait 200
+finger down #100 age 9000
+finger up age 8940
+expect text:"Klicks: 7" exists
+wait 200
+finger down #100 age 8200
+finger up age 8140
+expect text:"Klicks: 8" exists
 wait 200
 # ... the system took the finger: neither a click nor a long press
 finger down #100
 wait busy 1000
 finger cancel
-expect text:"Klicks: 5" exists
+expect text:"Klicks: 8" exists
 wait 200
 
 # ---- the hover of a resting finger: 100 ms from the moment the late down was handled
@@ -124,6 +140,12 @@ expect menuitem:"Eigenschaften" missing
 finger down #2020
 wait busy 1000
 finger up age 550
+expect menuitem:"Eigenschaften" exists
+tap menuitem:"Eigenschaften"
+expect menuitem:"Eigenschaften" missing
+# ... and when the down waited longer than its age can tell, the up for at least 400 ms less
+finger down #2020 age 9000
+finger up age 7000
 expect menuitem:"Eigenschaften" exists
 tap menuitem:"Eigenschaften"
 expect menuitem:"Eigenschaften" missing

@@ -35,7 +35,8 @@
 //   finger [N] down S | move S | up | cancel   one raw finger event (`wait` between them): it stays
 //                   down across other commands; N: the finger's id (default 0), for a second one;
 //                   cancel: the system took it; `age MS` after down S, move S or up: the app gets
-//                   the sample late, it is MS ms old by now (default 0)
+//                   the sample late, it is MS ms old by now (default 0; from 8191 on: that old or
+//                   older, as from a platform)
 //   pinch S D0 D1 [MS]   two fingers around S, D0 DIP apart, go to D1 DIP apart in MS ms (default 300),
 //                   then they lift
 //   pan2 S DX DY [MS]   two fingers around S (80 DIP apart) move by DX, DY (DIP) in MS ms (default 300),
@@ -68,7 +69,8 @@
 //                   sleep()s of async tasks); nothing else happens meanwhile: the same run
 //                   every time
 //   wait busy MS    the app is busy for MS ms: the virtual clock jumps, nothing is handled and no
-//                   frame comes meanwhile (what came in the meantime follows with its `age`)
+//                   frame comes meanwhile (what came in the meantime follows with its `age`; the
+//                   timers and animations due by then come with the next `wait MS`)
 //   wait real MS    MS of real time pass while the app's own threads work: their wake-ups
 //                   (plat::wake) reach App::command (UIC_WAKE) as they come, and the virtual
 //                   clock follows the real one (timers, animations, frames asked for); for apps
@@ -1068,11 +1070,11 @@ impl Ui {
             }
             "wait" => {
                 if let Some(r) = word_eq(a, "real") {
-                    let (ms, _) = parse_int(r);
+                    let (ms, _) = parse_int(skip_ws(r));
                     self.wait_real(app, ms);
                 } else if let Some(r) = word_eq(a, "busy") {
-                    let t = self.now_ms.wrapping_add(parse_int(r).0.max(0) as u32);
-                    self.set_time(t); // (what is due by now comes with the next command)
+                    let t = self.now_ms.wrapping_add(parse_int(skip_ws(r)).0.max(0) as u32);
+                    self.set_time(t);
                 } else {
                     let (ms, _) = parse_int(a);
                     self.advance_time(app, ms);
@@ -1944,12 +1946,12 @@ impl Ui {
     // finger_at with what follows on its line: nothing, or `age MS`
     fn finger_aged(&mut self, app: &mut dyn App, typ: u8, x: i32, y: i32, rest: &[u8]) {
         let q = skip_ws(rest);
-        let ms = word_eq(q, "age").map(skip_ws).filter(|r| r.first().is_some_and(|c| c.is_ascii_digit()));
-        if !q.is_empty() && ms.is_none() {
+        let ms = word_eq(q, "age").map(skip_ws).filter(|r| r.first().is_some_and(|c| c.is_ascii_digit())).map(parse_int);
+        if !q.is_empty() && ms.is_none_or(|(_, r)| !skip_ws(r).is_empty()) {
             self.bad_option("finger", q);
             return;
         }
-        self.sc.finger_age = ms.map_or(0, |r| parse_int(r).0.max(0) as u32);
+        self.sc.finger_age = ms.map_or(0, |(n, _)| n.max(0) as u32);
         self.finger_at(app, typ, x, y);
         self.sc.finger_age = 0;
     }

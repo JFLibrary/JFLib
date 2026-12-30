@@ -619,7 +619,8 @@ finger [N] cancel
 
 Der Finger bleibt über andere Befehle hinweg unten. `N` ist seine Nummer, ohne Angabe `0`. Für einen zweiten Finger nimmst
 du eine zweite Nummer. `cancel` bedeutet, dass das System den Finger für eine eigene Geste übernommen hat.
-`age` sagt, dass die App den Schritt verspätet bekommt: Er geschah vor `MS` Millisekunden. Siehe auch
+`age` sagt, dass die App den Schritt verspätet bekommt: Er geschah vor `MS` Millisekunden. Ab 8191 heißt es „so lange her
+oder länger“, denn mehr kann eine Plattform nicht sagen. Siehe auch
 [`wait busy`](#wait-busy-die-app-beschäftigt-sein-lassen).
 
 ```uis
@@ -808,7 +809,8 @@ wait busy MS
 ```
 
 Die virtuelle Uhr springt um `MS` Millisekunden, wie wenn ein Frame der App so lange dauert. Dazwischen gibt es keine
-Frames. Was bis dahin fällig ist, kommt mit dem nächsten Befehl. Eingaben aus dieser Zeit folgen mit ihrem `age`:
+Frames. Timer und Animationen, die bis dahin fällig sind, kommen mit dem nächsten `wait MS`. Eingaben aus dieser Zeit
+folgen mit ihrem `age`:
 
 ```uis
 finger down button:"Save"
