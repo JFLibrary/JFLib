@@ -181,6 +181,15 @@ mod win {
         let e = evq_pop().unwrap_or_default();
         t.check(e.typ == E_MOVE && e.x == 80 && (e.data >> PD_AGE_SHIFT) & PD_AGE_MASK == 20, "touch: the sample's age from its time");
         evq_clear();
+        // one that waited 6 s for a stalled app keeps its age; a stamp ahead of our clock is new
+        for (time, age) in [(fake_now().wrapping_sub(6000), 6000), (fake_now() + 5, 0)] {
+            TIME.store(time, SeqCst);
+            send(w, WM_POINTERUPDATE, 20);
+            let e = evq_pop().unwrap_or_default();
+            t.check(e.typ == E_MOVE, "touch: ... comes as a move");
+            t.expect_i(((e.data >> PD_AGE_SHIFT) & PD_AGE_MASK) as i64, age, "touch: an old sample's age, one from the future");
+        }
+        evq_clear();
         TIME.store(0, SeqCst);
         // above the screen, not in contact: no move
         FLAGS.store(0, SeqCst);
@@ -399,6 +408,14 @@ mod lx {
         t.check(evq_count() == 10, "wl: ten fingers at once");
         ev("cancel", &[]);
         evq_clear();
+        // a sample that waited 6 s for a stalled app keeps its age, a longer wait is the most it can say
+        for (time, least) in [(1090 - 6000, 6000), (1090 - 9000, PD_AGE_MASK)] {
+            ev("down", &[20, time, 0, 1, 256, 256]);
+            let age = (evq_pop().unwrap_or_default().data >> PD_AGE_SHIFT) & PD_AGE_MASK;
+            t.check(age >= least && age < least + 1000, "wl: how old a sample is that waited long");
+            ev("cancel", &[]);
+            evq_clear();
+        }
 
         // ---- X11: XI 2.2 touch events
         let op = 131u8;

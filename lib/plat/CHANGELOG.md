@@ -15,6 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Fixed
 
+- (Windows, Linux) A finger's sample that waited longer than 5 s for the app keeps its age (`finger_event`; it counted as new, so a tap during a long stall looked like a long press). From `PD_AGE_MASK` (8191 ms) on the age says: that old or older
 - `audio::Capture::device` names the microphone on iOS (it gave the loudspeaker's name)
 - Sound and the microphone on Linux with a sound server that hangs: opening one gives up after a second (`AudioError::Unavailable`) and a stream whose server takes nothing is lost after some seconds; both waited forever, and the app with them
 - Android: a mouse move no longer forgets a held Ctrl, Shift or Alt; a key of a hardware keyboard while the on-screen one composes writes the word first

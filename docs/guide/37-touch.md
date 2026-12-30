@@ -212,6 +212,10 @@ A finger that stops a fling and then moves on scrolls again.
 After 400 ms the right button comes. On Android the system gives its long-press feedback. If the finger then moves, the
 same decision as for every other movement follows.
 
+An app that was busy gets the finger late. What counts then is how long the finger itself rested, by the times of its
+samples: a short tap stays a click however late it is handled. As long as only the late touch is known, the 400 ms count
+from the moment the app handled it. The same goes for the hover after 100 ms and for `TF_HOLD`.
+
 ### Second finger
 
 A second finger takes nothing from the first.
@@ -261,7 +265,7 @@ plat::finger(win, plat::FingerPhase::Down, id, x, y, age_ms);   // also Move, Up
 | `win` | the window, as for every pointer event |
 | `id` | the host's number of this finger while it is down. A second finger has another one. |
 | `x`, `y` | the position in pixels of that window |
-| `age_ms` | how old the sample is now. 0 if unknown. The speed needs it. |
+| `age_ms` | how old the sample is now. 0 if unknown. The speed needs it, and so does a tap that is handled late. |
 
 * A finger that goes away without an `Up` gets a `Cancel`.
 * The system's mouse emulation of these fingers must be off, because a mouse event ends the finger mode.
@@ -336,6 +340,7 @@ extra `jfgui_PERF` `1` logs `nativeRender` under the tag `jfgui-perf`.
 | Script | What it is for |
 |---|---|
 | `apps/androidGallery/tests/touch.uis`, `touch_rtl.uis` | the gallery, also from right to left |
+| `apps/androidGallery/tests/touch_late.uis` | a finger that a busy app handles late |
 | `apps/mdviewtest/tests/touch.uis` | the Markdown view |
 | `apps/editortest/tests/touch.uis` | the editor |
 | `apps/termtest/tests/touch.uis` | the console |
