@@ -19,6 +19,7 @@ bench = false
 workspace = true
 
 [dependencies]
+plat.workspace = true
 ui.workspace = true
 style = { package = "jflib-style-winui", path = "../../styles/winui" }
 

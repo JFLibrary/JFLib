@@ -68,7 +68,7 @@ Oberfläche schreiben, sehen und prüfen, mit denselben Mitteln. Das gehört in 
 | Android | Plan AN0 bis AN5 fertig ([ANDROID.md](ANDROID.md)), Emulator und ein Galaxy A56 | API 36, Tastatur, Maus, Stift, Pads, TalkBack, AAB |
 | Browser | Chromium, Firefox, Safari; Threads, SIMD, WebGPU auf dem Desktop | Drucken, Offline-Betrieb, WebGPU in Safari |
 | Bedienungshilfen | UIA, AT-SPI, NSAccessibility, UIAccessibility, Android, ARIA | nur VoiceOver hat je ein Mensch benutzt |
-| Sicherheit | Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Zeitkonstanz in CI, 47 Fuzz-Ziele | keine externe Prüfung; UI Automation, Apple und `gpu` nicht durchgesehen |
+| Sicherheit | Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Zeitkonstanz in CI, 98 Fuzz-Ziele jede Nacht, `cargo-deny`, Stückliste in jedem Paket | keine externe Prüfung; UI Automation, Apple und `gpu` nicht durchgesehen |
 | Fach-Crates | PDF lesen, schreiben, signieren; XLSX, DOCX, VSDX, DXF; HTTP/3, SSH, S3, WebDAV | DOCX nur im eigenen Profil vollständig, kein PDF/A |
 | 3D und Spiele | GPU-gesteuerter Renderer mit TAA, GTAO, Wasser, Wolken, Gelände; Physik, Netcode, Spielstände; zwei spielbare Spiele | viele Lichter, Lichtschatten, Szenenformat, Wegfindung, Editor |
 | Veröffentlichung | vier Versionen (0.1.0 bis 0.2.2), API-Vergleich, Changelog je Crate | 0.2.2 brach 253-mal die API unter einer PATCH-Nummer, `main` seither 132-mal |
@@ -122,7 +122,6 @@ Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
   Merge (QS1); Android und Apple laufen jede Nacht (QS2).
 - README, SECURITY und die Plattform-Tabellen stimmen (berichtigt am 29.12.2026, vor der Veröffentlichung noch einmal
   durchsehen); `capabilities()` meldet nur, was da ist, und `plattest --test caps` ruft jeden Dienst auf.
-- Die zwölf fehlenden Ziele laufen durch den Fuzzer (SEC3), die Lieferkette ist geprüft (SEC4).
 - Wer beitragen will, findet CONTRIBUTING und Vorlagen (DOK5).
 
 ### 0.4: Android gleichauf, Plattformen im Gleichstand
@@ -164,15 +163,14 @@ Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 
 ## Als Nächstes
 
-In dieser Reihenfolge. Die Arbeit an Android (3 und 4) läuft schon und geht neben 1 und 2 weiter.
+In dieser Reihenfolge. Die Arbeit an Android (2 und 3) läuft schon und geht neben 1 weiter.
 
-1. **SEC3** und **SEC4**: Fuzz-Ziele nachtragen, Lieferkette absichern.
-2. **REL1**: 0.3.0.
-3. **AND1**: API 36. Google Play nimmt seit dem 31.08.2026 weder neue Apps noch Updates mit API 35 an.
-4. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
-5. **ENG1**: Spiel 1 veröffentlichen.
-6. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
-7. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
+1. **REL1**: 0.3.0.
+2. **AND1**: API 36. Google Play nimmt seit dem 31.08.2026 weder neue Apps noch Updates mit API 35 an.
+3. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
+4. **ENG1**: Spiel 1 veröffentlichen.
+5. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
+6. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
 
 ## Arbeitsliste
 
@@ -217,8 +215,6 @@ jemand sah.
 | --- | --- | --- | --- |
 | SEC1 | **Externe Prüfung** von `crypto`, `x509`, `netio::tls` und `update`. Mögliche Förderer vorher ansprechen (etwa NLnet, Sovereign Tech Agency, OSTIF) | Bericht veröffentlicht, Funde behoben | 0.9 |
 | SEC2 | **Austauschbares TLS**: eine Schnittstelle, hinter der auch eine andere Umsetzung arbeiten kann (die des Systems oder rustls in einer App mit `std`). Eigene Kryptografie ist für viele Firmen der erste Ablehnungsgrund, auch nach einer Prüfung | `netio::http` läuft mit einem fremden TLS, ein Beispiel zeigt es | 0.5 |
-| SEC3 | Fuzzing vervollständigen: zwölf Ziele aus `tools/net_fuzz` fehlen in `cov_fuzz.py` (SSH, HPACK, HTTP/2, QUIC, QPACK, HTTP/3), dazu die Dateiformate aus [ROADMAP_2026.md](ROADMAP_2026.md) §13 (U25) | jede Nacht eine Runde in CI, der Korpus bleibt erhalten | 0.3 die zwölf, 0.4 der Rest |
-| SEC4 | Lieferkette: `cargo-deny` für die fremden Crates, Actions auf SHA festgelegt, SBOM aus `cargo jflib package` | jedes Paket bringt seine Stückliste mit | 0.3, SBOM 0.5 |
 | SEC5 | `unsafe` durchsehen: UI Automation (rund 370 Stellen), Apple, `gpu` (rund 300). `plat` hat rund 3300 Zeilen mit `unsafe` | [PLAT_INPUTS.md](PLAT_INPUTS.md) hat keine offenen Wege mehr; jeder neue Block sagt, warum er gilt | 0.9 |
 | SEC6 | Vorgaben für den Speicher: `IMG_MAXPX_DEF` lässt eine JPEG von 288 Byte rund 1 GiB anlegen, `gltf::Limits::DEFAULT` ebenso | kleinere Vorgaben, große Grenzen nur auf Wunsch | 0.3 (Bruch) |
 | SEC7 | RSA-Schlüssel erzeugen: zeitkonstant oder nur hinter einem Namen, der davor warnt | niemand nimmt es aus Versehen für echte Schlüssel | 0.4 |

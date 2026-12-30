@@ -428,6 +428,15 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **web:** The browser host hands `?page=` and `?style=` on to the app as `--page` and `--style`, beside `?theme=`: links to a page of an app, as the Feature Gallery (`apps/showcase`) has them
 - **plat:** `jfgui_AUDIO_INPUT=device`: a `Capture` opens the microphone also in a headless run or a dry run, where it hears silence otherwise
 - **docs:** The docs say above the text that they may be ahead of the last release, as long as the changelog has unreleased entries
+- **JFCode:** JFCode, a code editor in the arrangement of VSCode and the look of the NetLab style (`apps/JFCode`): explorer, tabs in two groups, search and replace over all files, Git, terminal, tasks with their errors in the text, command palette, language servers, previews of Markdown and HTML, a debugger for JFScript inside the app and for native programs through a debug adapter (lldb-dap, gdb); grammars for Rattle, AnTT, UIS, Python, C, shell, YAML, WGSL and diffs; German and English
+- **plat:** `plat::process::Command::spawn_pty(cols, rows)` -> `Pty`: a program in a terminal of its own (Linux and macOS a pseudo terminal, Windows ConPTY from version 10 1809; Android ENOTSUP): `read`, `write`, `resize`, `ended`, `foreground` (what a shell runs), `id`; a thread of its own waits for output and calls `plat::wake`, unread output is bounded, dropping it hangs up. Tested on Linux, Windows 11 and macOS 27
+- **ui:** `ui.vt` and `VtState`: the screen of a terminal for real programs (a shell, vim, top), xterm's control sequences with 256 and RGB colours, the second screen, scrolling regions, mouse and bracketed paste, a scrollback that wraps anew at another width, wide characters, links; selecting, copying, search, Ctrl+click (`VtEv::Open`). `apps/termtest/tests/vt_ref.py` compares it with tmux
+- **rt:** `os::SYS_PIDFD_OPEN` (x86-64 and ARM64)
+- **ui:** `CompItem::back`, `CompItem::after` and `CompItem::edits`: a completion item may replace bytes before the list's start (a CSS name with `-`), which count as typed, say where what it replaces ends, and bring changes elsewhere (an import), one undo step with the item. Code that writes out every field of `CompItem` needs `..CompItem::default()`
+- **cargo-jflib:** Every package carries the list of the crates it is built from: `licenses/sbom.cdx.json` (CycloneDX 1.6), in all formats of `cargo jflib package`, `android`, `mac` and `web`
+- **build:** `build_rs.py check` wants every action of a workflow at a full commit; `cargo-deny` (deny.toml) checks the crates from outside: known holes, licences, sources
+- **build:** Coverage-guided fuzzing every night (.github/workflows/fuzz.yml) with a corpus that grows; tools/cov_fuzz.py also runs SSH, HTTP/2, HPACK, QUIC, QPACK and HTTP/3 and 39 readers of files (archives, tables, documents, pictures, fonts, PDF, drawings, glTF, dictionaries), 98 targets in one program instead of one per target
+- **Tests:** agenttest: who has standard output is checked with `--agent-mcp` too, for what an app prints after the last request (UIC_EXIT), and with `--script` and `--shot`, which keep printing to stdout
 
 ### Changed
 
@@ -653,6 +662,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **ui:** Test scripts: `click`, `rclick` and `move` fail with a word they do not know, as `down`, `up` and `dblclick` do: `click "x" foo` pressed the left button, `rclick` and `move` ignored the rest of the line. A modifier is a whole word: `click "x" ctrl+shift` held Ctrl only and fails now, also in `dblclick`, `drag`, `wheel` and `bench` (write `ctrl shift`); so are `right`, `middle`, `pen` and `eraser` of `drag`, where `right+shift` lost Shift
 - **ui:** A session with `--agent-json` or `--agent-mcp` has nothing but responses on standard output: what a headless run prints instead of doing it (`sound: ...`, `tray: ...`, `taskbar: ...`, `ui_open_url: ...`) and what the app writes with `plat::write_stdout` goes to standard error, from before `App::init` on; it stood between the JSON lines before
 - **agent_io:** `agent_io::serve_stdio` has standard output for its responses alone: `plat::write_stdout` goes to standard error as long as it runs
+- **ui:** A focused widget with `HB_KEYS` keeps Alt, Alt+mnemonic and F10 too: the menu bar took them
+- **base:** An INI file with two byte order marks, or a key that begins with one on the first line, reads back from `Ini::to_bytes` as it was (the key had another name after it)
 
 ### Security
 

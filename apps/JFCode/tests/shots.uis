@@ -1,0 +1,43 @@
+#!args --copy apps/JFCode/tests/projekt apps/JFCode/tests/projekt/README.md apps/JFCode/tests/projekt/seite.html apps/JFCode/tests/projekt/tests/klick.uis apps/JFCode/tests/projekt/rattle/specs/Lib.antt apps/JFCode/tests/projekt/rattle/src/lib.rt apps/JFCode/tests/projekt/zaehler.jfs
+size 1360 860
+theme dark
+wait 200
+# Haltepunkte in Zeile 9 (mit Bedingung) und 16
+cmd 70
+type "9"
+key enter
+wait 50
+cmd 98
+cmd 70
+type "16"
+key enter
+wait 50
+cmd 98
+key f5
+wait 200
+shot build/jfcode_debug.png
+key f10
+wait 50
+key f10
+wait 50
+shot build/jfcode_step.png
+key shift+f5
+wait 50
+click tab:"lib.rt"
+cmd 48
+wait 50
+shot build/jfcode_rattle.png
+click tab:"klick.uis"
+cmd 49
+wait 50
+shot build/jfcode_uis.png
+click tab:"README.md"
+cmd 54
+wait 50
+shot build/jfcode_md.png
+theme light
+click tab:"seite.html"
+cmd 54
+wait 100
+shot build/jfcode_html.png
+expect_nowarn

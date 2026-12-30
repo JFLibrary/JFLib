@@ -1,0 +1,24 @@
+#!args --vt apps/termtest/tests/vt/full.bin
+#!only windows linux
+# ui.vt with a program on the second screen that asked for the mouse and for application cursor keys
+size 1000 640
+click button:"Abspielen"
+expect text:" Vollbild" exists
+expect text:"    Mitte" exists
+key up f1
+expect text:"\\u{1b}OA" exists
+expect text:"\\u{1b}OP" exists
+# Ctrl+F and Shift+PgUp are the program's here
+key ctrl+f shift+pgup
+expect text:"\\u{6}" exists
+expect text:"\\u{1b}[5;2~" exists
+click 60,50
+expect text:"\\u{1b}[<0;6;3M" exists
+expect text:"\\u{1b}[<0;6;3m" exists
+wheel 60,50 120
+expect text:"\\u{1b}[<64;6;3M" exists
+# with Shift the mouse stays here: selecting
+drag 53,50 94,50 shift
+key ctrl+shift+c ctrl+shift+v
+expect text:"Mitte" exists
+expect_nowarn

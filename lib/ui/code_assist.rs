@@ -9,10 +9,13 @@
 //                           word at a position (lines by '\n'; long ones are wrapped)
 //                           signature(doc, at) -> Option<SigHelp>   inside a call's parentheses
 //                           Every method has a default that offers nothing.
-//   CompItem { label, detail, doc, kind: CI_*, insert }   an item: what the list shows, a short
-//                           line beside it (a signature), a description (shown under the list
-//                           for the selected item), its kind (a letter in a badge), the text
-//                           it inserts ("": the label)
+//   CompItem { label, detail, doc, kind: CI_*, insert, back, after, edits }   an item: what the list
+//                           shows, a short line beside it (a signature), a description (shown
+//                           under the list for the selected item), its kind (a letter in a
+//                           badge), the text it inserts ("": the label); back: so many bytes
+//                           before the list's start belong to the word too (the `font-` of
+//                           `font-f`); after: so many bytes behind the caret go (None: the
+//                           rest of the word); edits: what else changes with it (an import at the top)
 //   CompList { start, items }   the items replace the word from start to the end of the word
 //                           at the caret
 //   SigHelp { label, params, active, doc }   "split(sep, n)", the byte ranges of the
@@ -39,7 +42,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::code_doc::{is_word, CodeDoc};
+use crate::code_doc::{is_word, CodeDoc, TextEdit};
 use crate::consts::*;
 use crate::ed_core::TextPos;
 use crate::highlight::*;
@@ -73,11 +76,18 @@ pub struct CompItem {
     pub kind: u8,
     /// the text it inserts ("": the label)
     pub insert: String,
+    /// bytes before the list's start that it replaces too; they count as typed
+    pub back: usize,
+    /// bytes behind the caret complete() saw that it replaces (None: to the end of the word)
+    pub after: Option<usize>,
+    /// changes elsewhere that come with it (an import), positions in the text complete() saw; one
+    /// undo step with the item
+    pub edits: Vec<TextEdit>,
 }
 
 impl CompItem {
     pub fn new(label: &str, kind: u8, detail: &str) -> CompItem {
-        CompItem { label: String::from(label), detail: String::from(detail), doc: String::new(), kind, insert: String::new() }
+        CompItem { label: String::from(label), detail: String::from(detail), doc: String::new(), kind, ..CompItem::default() }
     }
 }
 
@@ -144,6 +154,10 @@ pub enum CodeEv {
 pub(crate) struct Pop {
     pub(crate) open: bool,
     pub(crate) start: TextPos,
+    /// the line when the list was made (the caret may move without typing), and the caret's byte then: places behind
+    /// it have moved by what the line grew since
+    pub(crate) line: String,
+    pub(crate) from: usize,
     pub(crate) items: Vec<CompItem>,
     /// the items that match the typed part, in the order shown
     pub(crate) shown: Vec<usize>,
@@ -171,6 +185,8 @@ impl Pop {
             Some(l) if !l.items.is_empty() && l.start.line == caret.line && l.start.byte <= caret.byte => {
                 self.open = true;
                 self.start = l.start;
+                self.from = caret.byte;
+                self.line = String::from(doc.line(caret.line));
                 self.items = l.items;
                 self.typed = None;
                 self.quiet = None;
@@ -198,6 +214,11 @@ impl Pop {
             self.close();
             return false;
         }
+        // places behind the caret hold only as long as the text there does
+        if t != self.line && t[c.byte..] != self.line[self.from..] && self.items.iter().any(|i| i.after.is_some() || !i.edits.is_empty()) {
+            self.close();
+            return false;
+        }
         let typed = &t[self.start.byte..c.byte];
         if !typed.chars().all(is_word) {
             self.close();
@@ -210,9 +231,11 @@ impl Pop {
         let mut exact: Vec<usize> = Vec::new();
         let mut other: Vec<usize> = Vec::new();
         for (i, it) in self.items.iter().enumerate() {
-            if it.label.starts_with(typed) {
+            let head = head(t, self.start.byte, it.back);
+            let Some(rest) = it.label.get(..head.len()).filter(|h| h.eq_ignore_ascii_case(head)).map(|h| &it.label[h.len()..]) else { continue };
+            if rest.starts_with(typed) && it.label.starts_with(head) {
                 exact.push(i);
-            } else if it.label.to_lowercase().starts_with(&low) {
+            } else if rest.to_lowercase().starts_with(&low) {
                 other.push(i);
             }
         }
@@ -240,10 +263,14 @@ impl Pop {
     }
 
     /// the typed part is the chosen item's text already
-    pub(crate) fn typed_whole(&self) -> bool {
+    pub(crate) fn typed_whole(&self, doc: &CodeDoc) -> bool {
         let it = self.shown.get(self.sel).and_then(|&i| self.items.get(i));
         match (it, self.typed.as_deref()) {
-            (Some(it), Some(t)) => t == if it.insert.is_empty() { it.label.as_str() } else { it.insert.as_str() },
+            (Some(it), Some(t)) => {
+                let text = if it.insert.is_empty() { it.label.as_str() } else { it.insert.as_str() };
+                let c = doc.selection().caret;
+                it.edits.is_empty() && self.end(it, doc.line(c.line), c.byte) <= c.byte && text.strip_prefix(head(doc.line(self.start.line), self.start.byte, it.back)) == Some(t)
+            }
             _ => false,
         }
     }
@@ -258,6 +285,17 @@ impl Pop {
         self.scroll_to_sel();
     }
 
+    // a byte behind the caret of the request, in the line t as it is now
+    fn moved(&self, t: &str, b: usize) -> usize {
+        (b + t.len()).saturating_sub(self.line.len()).min(t.len())
+    }
+
+    // where what an item replaces ends in line t, the caret at byte c
+    fn end(&self, it: &CompItem, t: &str, c: usize) -> usize {
+        let word = c + t[c.min(t.len())..].chars().take_while(|&ch| is_word(ch)).map(char::len_utf8).sum::<usize>();
+        it.after.map(|n| self.moved(t, self.from + n)).filter(|&e| t.is_char_boundary(e) && e >= self.start.byte).unwrap_or(word)
+    }
+
     /// insert the chosen item (one undo step) and close
     pub(crate) fn accept(&mut self, doc: &mut CodeDoc) {
         // the start still where the caret's word begins (an edit since the list opened moved
@@ -269,11 +307,25 @@ impl Pop {
         let text = if it.insert.is_empty() { it.label.clone() } else { it.insert.clone() };
         let c = doc.selection().caret;
         let t = doc.line(c.line);
-        let end = c.byte + t[c.byte.min(t.len())..].chars().take_while(|&ch| is_word(ch)).map(char::len_utf8).sum::<usize>();
-        let (a, b) = (self.start, TextPos::new(c.line, end));
-        let _ = doc.replace_kind(a, b, &text, crate::code_doc::CK_NONE, tr("Vervollständigen"));
+        let end = self.end(it, t, c.byte);
+        let (a, b) = (TextPos::new(c.line, self.start.byte - head(t, self.start.byte, it.back).len()), TextPos::new(c.line, end));
+        let label = tr("Vervollständigen");
+        let mut all = it.edits.clone();
+        for p in all.iter_mut().flat_map(|e| [&mut e.a, &mut e.b]).filter(|p| p.line == c.line && p.byte >= self.from) {
+            p.byte = self.moved(t, p.byte);
+        }
+        all.push(TextEdit::new(a, b, &text));
+        // (changes that overlap the word are none that go together with it)
+        if all.len() == 1 || !doc.apply_edits(&all, label) {
+            let _ = doc.replace_kind(a, b, &text, crate::code_doc::CK_NONE, label);
+        }
         self.close();
     }
+}
+
+// the `back` bytes of line t before byte a ("" when they do not fit any more)
+fn head(t: &str, a: usize, back: usize) -> &str {
+    a.checked_sub(back).and_then(|i| t.get(i..a)).unwrap_or("")
 }
 
 /// signature help of an editor: open, what it shows, the revision and caret it belongs to

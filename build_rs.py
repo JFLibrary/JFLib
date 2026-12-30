@@ -840,9 +840,57 @@ def manifest_lint():
     return bad + crates_accept.template_problems()
 
 
+def workflow_lint(folder=None):
+    """every action a workflow uses stands at a full commit, with its version behind it: a tag can be moved to
+    other code, and what an action runs sees the job's token.  It stands in a line of its own, so that this can be
+    checked without a YAML parser -> list of problems"""
+    bad = []
+    folder = folder or ROOT / ".github" / "workflows"
+    for f in sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]):
+        lines = f.read_text(encoding="utf-8").splitlines()
+        i = 0
+        while i < len(lines):
+            ln, at = lines[i], i + 1
+            i += 1
+            head = re.match(r"\s*(?:-\s+)*", ln)[0]    # (the indent of a list's entry is that of its first key)
+            rest = re.sub(r"^(?:[&!]\S*\s+)+", "", ln[len(head):])
+            if not rest or rest[0] == "#":
+                continue
+            if re.match(r"(?:uses|'uses'|\"uses\")\s*:(?:\s|$)", rest):
+                m = re.match(r"\S+\s*:\s+(['\"]?)([^'\"\s#,{}&*]+)\1\s*(#.*)?$", rest)
+                if not m:
+                    bad.append(f"{f.name}:{at}: {rest.strip()}: an action is written as uses: owner/name@COMMIT # v1.2.3")
+                elif m[2].startswith("./"):
+                    pass
+                elif not re.search(r"@[0-9a-f]{40}$|@sha256:[0-9a-f]{64}$", m[2]):
+                    bad.append(f"{f.name}:{at}: {m[2]}: an action stands at its full commit (git ls-remote --tags), as "
+                               "owner/name@COMMIT # v1.2.3")
+                elif not re.match(r"#\s*v?\d", m[3] or ""):
+                    bad.append(f"{f.name}:{at}: {m[2]}: the version of this commit as a comment (# v1.2.3)")
+                continue
+            key = re.match(r"(?:[\w.-]+|'[^']*'|\"[^\"]*\")\s*:\s+(?:[&!]\S*\s+)*", rest)
+            value = rest[key.end():] if key else rest
+            if value[:1] not in ("|", ">", "{", "["):
+                continue
+            # a text of several lines, or YAML in braces: all that is indented deeper belongs to it
+            text, deep = [value], len(head) if key else len(head.rstrip()) - 1
+            while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > deep
+                                      or value[0] in "{[" and lines[i].lstrip()[0] in "}]"):
+                text.append(lines[i])
+                i += 1
+            if value[0] in "{[":
+                # its strings (a quote opens one only where a value or a key begins) and comments away: then a comma
+                # or a brace before "uses" makes it a key
+                plain = re.sub(r"([{\[,:]\s*(?:(?<=\s)#[^\n]*\s*)*)(?:'((?:[^']|'')*)'|\"((?:[^\"\\]|\\.)*)\")|(?:^|\s)#[^\n]*",
+                               lambda m: re.sub(r"#.*", "", m[1] or "") + ("uses" if "uses" in (m[2], m[3]) else ""), "\n".join(text), flags=re.S)
+                if re.search(r"[{\[,]\s*uses\s*:", plain):
+                    bad.append(f"{f.name}:{at}: an action stands in a line of its own, not in braces")
+    return bad
+
+
 def lint():
     """the rules of the module docstring -> list of problems"""
-    bad = kernel_table_lint() + keycode_lint()
+    bad = kernel_table_lint() + keycode_lint() + workflow_lint()
     libs = all_libs()
     roots = [(n, RS / r, "lib") for n, (r, _) in libs.items()] + \
             [(a, entrypoint(RS / "apps" / a, "app"), "app") for a in apps()] + \

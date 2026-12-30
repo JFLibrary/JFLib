@@ -1,0 +1,5 @@
+let a = [1, 2, 3]
+fn dritte(l) {
+    return l[7] + 1
+}
+print(dritte(a))

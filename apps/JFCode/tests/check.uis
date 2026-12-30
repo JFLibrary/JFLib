@@ -1,0 +1,3 @@
+#!args --check
+# JFCode --check runs in the console: every test group of src/t_core.rs (paths, grammars, UIS, languages, tasks, the
+# protocols' frames, git, files, a debug session of JFScript, broken texts); exit code 1 when a check fails.
