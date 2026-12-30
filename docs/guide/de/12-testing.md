@@ -346,7 +346,7 @@ Alle Befehle der Skriptsprache, nach Aufgabe geordnet. Der Code dahinter ist `li
 | Maus oder Stift benutzen | `click`, `rclick`, `dblclick`, `move`, `down`, `up`, `drag`, `wheel`, `pointer`, `motion` | [Maus und Stift](#befehle-maus-und-stift) |
 | Einen Finger benutzen | `tap`, `longpress`, `swipe`, `flick`, `pinch`, `pan2`, `finger` | [Berührung](#befehle-berührung) |
 | Tasten drücken, Text eingeben | `key`, `type`, `focus`, `cmd`, `keys`, `keydown`, `keyup`, `commit`, `preedit` | [Tastatur und Text](#befehle-tastatur-und-text) |
-| Zeit vergehen lassen | `wait`, `wait real`, `sync` | [Warten](#befehle-warten) |
+| Zeit vergehen lassen | `wait`, `wait busy`, `wait real`, `sync` | [Warten](#befehle-warten) |
 | Das Ergebnis prüfen | `expect`, `expect_warn`, `expect_nowarn` | [Prüfungen](#befehle-prüfungen) |
 | Fenster, Größe und Theme | `window`, `size`, `scale`, `theme`, `style`, `close`, `movewin`, `resizewin`, `activate`, `screen` | [Fenster, Größe und Theme](#befehle-fenster-größe-und-theme) |
 | Etwas speichern oder ausgeben | `shot`, `dump`, `print`, `bench`, `quit` | [Ausgabe](#befehle-ausgabe) |
@@ -611,20 +611,26 @@ pan2 canvas:"Map" 100 0
 ### `finger`: einzelne Schritte eines Fingers
 
 ```syntax
-finger [N] down TARGET
-finger [N] move TARGET
-finger [N] up
+finger [N] down TARGET [age MS]
+finger [N] move TARGET [age MS]
+finger [N] up [age MS]
 finger [N] cancel
 ```
 
 Der Finger bleibt über andere Befehle hinweg unten. `N` ist seine Nummer, ohne Angabe `0`. Für einen zweiten Finger nimmst
 du eine zweite Nummer. `cancel` bedeutet, dass das System den Finger für eine eigene Geste übernommen hat.
+`age` sagt, dass die App den Schritt verspätet bekommt: Er geschah vor `MS` Millisekunden. Siehe auch
+[`wait busy`](#wait-busy-die-app-beschäftigt-sein-lassen).
 
 ```uis
 finger down slider:"Volume"
 finger move 300,80
 expect slider:"Volume" pressed
 finger up
+
+# ein Tippen, das eine Sekunde gewartet hat, bleibt ein Tippen
+finger down button:"Save" age 1000
+finger up age 940
 ```
 
 ## Befehle: Tastatur und Text
@@ -753,6 +759,7 @@ braucht. Außer den Befehlen unten sind das Gesten, die Zeit brauchen, etwa `dbl
 |---|---|
 | `wait MS` | eine Animation, ein Timer oder eine Verzögerung der Oberfläche soll zu Ende laufen |
 | `sync` | deine App lädt etwas im Hintergrund, und du brauchst das Ergebnis |
+| `wait busy MS` | die App soll hängen, wie bei einem langsamen Frame |
 | `wait real MS` | eigene Threads brauchen echte Zeit zum Arbeiten |
 
 ### `wait`: die virtuelle Uhr weiterstellen
@@ -792,6 +799,23 @@ Die virtuelle Uhr steht währenddessen still, deshalb lösen Timer der App währ
 click "Load"
 sync
 expect text:"42 entries" exists
+```
+
+### `wait busy`: die App beschäftigt sein lassen
+
+```syntax
+wait busy MS
+```
+
+Die virtuelle Uhr springt um `MS` Millisekunden, wie wenn ein Frame der App so lange dauert. Dazwischen gibt es keine
+Frames. Was bis dahin fällig ist, kommt mit dem nächsten Befehl. Eingaben aus dieser Zeit folgen mit ihrem `age`:
+
+```uis
+finger down button:"Save"
+wait busy 1000
+
+# der Finger hob sich 60 ms, nachdem er aufgesetzt hatte
+finger up age 940
 ```
 
 ### `wait real`: echte Zeit vergehen lassen

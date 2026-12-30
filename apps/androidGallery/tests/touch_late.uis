@@ -1,0 +1,161 @@
+#!args --size 390x780 --anim off --theme light --verify-dirty
+# A finger the app handles late (lib/ui/touch.rs): it was busy -- a slow first frame, a stall --, the
+# samples waited, and `age` says how old each one is when it comes.  A tap stays a click however late it
+# is handled, a finger that rests still gives the long press, a flick keeps its speed.
+# The start page's scroll view is #10; #100 counts its clicks.
+
+# ---- the down waited 1000 ms, the up as long: a click
+expect text:"Klicks: 0" exists
+pointer touch
+finger down #100 age 1000
+finger up age 1000
+expect text:"Klicks: 1" exists
+wait 200
+# ... the up 60 ms after it, a frame between them, the finger rolled a little within the slop
+finger down #100 age 1000
+expect #100 nohover
+finger move 159,303 age 970
+wait 16
+expect #100 nohover
+finger up age 956
+expect text:"Klicks: 2" exists
+wait 200
+
+# ---- the stall comes after the down: the samples behind it come before the long press
+finger down #100
+wait busy 1000
+finger up age 940
+expect text:"Klicks: 3" exists
+wait 200
+# ... each sample is handed over by itself: the first one says that the finger had not rested long
+finger down #100
+wait 16
+wait busy 1000
+finger move 159,303 age 960
+finger move 160,303 age 950
+finger up age 940
+expect text:"Klicks: 4" exists
+wait 200
+# ... a frame comes before them (the browser's tick was already on its way)
+finger down #100
+wait busy 1000
+wait 8
+finger move 159,303 age 960
+finger up age 948
+expect text:"Klicks: 5" exists
+wait 200
+# ... the system took the finger: neither a click nor a long press
+finger down #100
+wait busy 1000
+finger cancel
+expect text:"Klicks: 5" exists
+wait 200
+
+# ---- the hover of a resting finger: 100 ms from the moment the late down was handled
+finger down #100 age 1000
+wait 96
+expect #100 nohover
+wait 16
+expect #100 hover
+finger move 195,600
+finger up
+wait 200
+
+# ---- a flick keeps its speed: the samples' own times count
+swipe 195,100 195,700 300 hold
+expect #10 value 0
+finger down 195,700 age 1000
+finger move 195,650 age 980
+finger move 195,600 age 960
+finger move 195,550 age 940
+finger move 195,500 age 920
+finger up age 920
+wait 16
+expect #10 value 400..4000
+wait 4000
+swipe 195,100 195,700 300 hold
+swipe 195,100 195,700 300 hold
+swipe 195,100 195,700 300 hold
+swipe 195,100 195,700 300 hold
+swipe 195,100 195,700 300 hold
+swipe 195,100 195,700 300 hold
+
+# ---- a finger that really rests: the long press after the usual 400 ms ...
+pointer mouse
+click #900
+click menuitem:"Menüs & Auswahl"
+pointer touch
+finger down #2020
+wait 384
+expect menuitem:"Eigenschaften" missing
+wait 16
+expect menuitem:"Eigenschaften" exists
+finger up
+tap menuitem:"Eigenschaften"
+expect menuitem:"Eigenschaften" missing
+# ... counted from when a late down was handled ...
+finger down #2020 age 1000
+wait 384
+expect menuitem:"Eigenschaften" missing
+wait 16
+expect menuitem:"Eigenschaften" exists
+finger up
+tap menuitem:"Eigenschaften"
+expect menuitem:"Eigenschaften" missing
+# ... or from the finger's own time, once a later sample tells it (300 ms of rest by then)
+finger down #2020 age 1000
+finger move #2020 age 700
+wait 80
+expect menuitem:"Eigenschaften" missing
+wait 32
+expect menuitem:"Eigenschaften" exists
+finger up
+tap menuitem:"Eigenschaften"
+expect menuitem:"Eigenschaften" missing
+# ... after a stall in which it rested on, with the second frame ...
+finger down #2020
+wait busy 1000
+wait 32
+expect menuitem:"Eigenschaften" exists
+finger up
+tap menuitem:"Eigenschaften"
+expect menuitem:"Eigenschaften" missing
+# ... and also when it lifted during the stall, after 450 ms: it was no tap
+finger down #2020
+wait busy 1000
+finger up age 550
+expect menuitem:"Eigenschaften" exists
+tap menuitem:"Eigenschaften"
+expect menuitem:"Eigenschaften" missing
+# ... or moved off then: the menu that opened has it, the page stays
+expect #22 value 0
+finger down #2020
+wait busy 1000
+finger move 195,300 age 500
+finger move 195,200 age 480
+expect menuitem:"Eigenschaften" exists
+expect #22 value 0
+finger up
+pointer mouse
+key esc
+key esc
+pointer touch
+
+# ---- a widget that wants a press and hold (TF_HOLD): the drag starts, late or not
+pointer mouse
+click #900
+click menuitem:"Container"
+click tab:"Rollen"
+pointer touch
+expect #5042 value 0
+finger down #5042 age 1000
+finger move 300,0 age 980
+finger up age 960
+expect #5042 value 0
+finger down #5042
+wait busy 1000
+finger move 300,0 age 450
+finger up age 400
+expect #5042 value 50..100
+pointer mouse
+print done

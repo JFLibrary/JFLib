@@ -55,6 +55,21 @@ finger move 130,50
 finger up
 window any
 expect window 601 rect 54 78 260 120
+# a finger handled late: the hold counts from then, or by its own time once a sample tells it (550 ms)
+window 601
+finger down 100,20 age 1000
+wait 500
+finger move 70,-10 age 950
+finger up
+window any
+expect window 601 rect 54 78 260 120
+window 601
+finger down 100,20 age 1000
+wait 700
+finger move 70,-10
+finger up
+window any
+expect window 601 rect 24 48 260 120
 window 601
 tap 240,20
 window any

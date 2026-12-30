@@ -2,7 +2,9 @@
 //
 //   touch_takes(ev) -> a raw finger event (pointer data PTR_TOUCH, process_events)
 //   touch_input(ev)                 the raw finger: the recogniser's state, events for the widgets
-//   touch_tick()                    the clock: the long press, the hover of a resting finger
+//   touch_tick()                    the clock, before the events: the hover goes after the finger left
+//   touch_rest()                    the clock, once no event waits: the long press, the hover of a
+//                                   resting finger
 //   touch_apply()                   run_passes: what the finger and the fling moved, into the views
 //   pan_view(...) / pan_take(id)    a view with its own position rolls by finger (vlist, md_view,
 //                                   text views, the console)
@@ -54,6 +56,12 @@
 // the left button, no context menu: a canvas); if it moves after that, the same decision.  After the
 // finger left, the hover goes.
 //
+// An app that was busy (a slow first frame, a stall) gets the samples late, and a tap stays a tap then:
+// what waits in the queue comes before the long press, and the rest counts by the finger's own time as far
+// as its samples tell it, from there on by the clock (rest_t).  Where a host's frame may come before the
+// input that waited (the browser's tick), the first look after a stall leaves it one more round.  Pan and
+// fling go by the samples' own times.
+//
 // With a finger (and at the start on Android, and in a phone's browser) there are no scroll bars:
 // no pixels and no hit box in sbar_core, the room they would have stays, so nothing jumps (a phone or
 // a tablet has none: list.rs, scr_room); a mouse brings them back.  ui.touch_drag() marks a rectangle whose hit box is someone else's (the handle
@@ -87,6 +95,8 @@ const FLING_MIN_DIP: i32 = 50;
 const FLING_MAX_DIP: i32 = 8000;
 /// the resting finger shows on the widget (ViewConfiguration's tap timeout)
 const HOVER_MS: u32 = 100;
+/// the clock jumped by more than this between two looks at a resting finger: the app stalled
+const STALL_MS: u32 = 100;
 /// after the finger left the hover stays this long: a quick tap shows on the widget too
 const LEAVE_MS: u32 = 120;
 const TIP_LEAVE_MS: u32 = 1500;
@@ -213,7 +223,13 @@ pub(crate) struct S {
     cur: [i32; 2],
     /// what the finger means minus where it is (touch_aim): the widget sees that much further
     off: [i32; 2],
+    /// when it came down, by its own time; since when it rests: that by the UI's clock, less the time its
+    /// last sample waited for the app (touch_input)
     down_t: u32,
+    rest_t: u32,
+    /// the last look at the resting finger (touch_rest); the long press is due, held back once by a stall
+    look_t: u32,
+    due: bool,
     /// when the press went out
     press_t: u32,
     /// the widget under the down point: its id (TF_HOLD_LONG shows on it, and the press finds it again)
@@ -242,6 +258,8 @@ pub(crate) struct S {
     fling: Option<Fling>,
     /// what the widgets get next, before the platform's next event
     out: VecDeque<Event>,
+    /// a sample behind the long press that came due before it: its turn is after `out`
+    behind: Option<Event>,
     /// this frame's way for the views with their own position
     take: Vec<(u32, i32, i32)>,
     spline: Vec<f64>,
@@ -276,6 +294,9 @@ impl Default for S {
             cur: [0; 2],
             off: [0; 2],
             down_t: 0,
+            rest_t: 0,
+            look_t: 0,
+            due: false,
             press_t: 0,
             down_id: 0,
             last_t: 0,
@@ -295,6 +316,7 @@ impl Default for S {
             n: 0,
             fling: None,
             out: VecDeque::new(),
+            behind: None,
             take: Vec::new(),
             spline: Vec::new(),
             conf: [SLOP_DIP, FLING_MIN_DIP, FLING_MAX_DIP, LONG_PRESS_MS as i32],
@@ -467,7 +489,7 @@ impl Ui {
         }
         match s.mode {
             Mode::Wait if !s.no_click => {
-                let held = self.now_ms.wrapping_sub(s.down_t);
+                let held = self.now_ms.wrapping_sub(s.rest_t);
                 (held >= HOLD_SHOW_MS).then(|| ((held - HOLD_SHOW_MS) * 1000 / (HOLD_LONG_MS - HOLD_SHOW_MS)).min(1000))
             }
             Mode::Widget => Some(1000),
@@ -612,6 +634,11 @@ impl Ui {
 
     // the next event for the widgets from the recogniser
     pub(crate) fn touch_next(&mut self) -> Option<Event> {
+        if self.m.touch.out.is_empty()
+            && let Some(ev) = self.m.touch.behind.take()
+        {
+            self.touch_input(&ev);
+        }
         self.m.touch.out.pop_front()
     }
 
@@ -649,6 +676,16 @@ impl Ui {
         self.touch_conf();
         let t = self.touch_time(ev);
         let id = ev.btn;
+        if self.touch_resting() && ev.data & plat::PD_CANCEL == 0 {
+            // how long it had rested when this sample was made; since then the sample waited
+            let rested = (t.wrapping_sub(self.m.touch.down_t) as i32).max(0) as u32;
+            self.m.touch.rest_t = self.now_ms.wrapping_sub(rested);
+            if rested >= self.touch_long_ms() {
+                self.touch_long();
+                self.m.touch.behind = Some(*ev);
+                return;
+            }
+        }
         let s = &mut self.m.touch;
         match ev.typ {
             plat::E_DOWN => {
@@ -753,6 +790,7 @@ impl Ui {
             self.touch_out(plat::E_UP, BTN_LEFT as u8, OUTSIDE, OUTSIDE);
         }
         let stopped = self.m.touch.fling.take().is_some();
+        let now = self.now_ms;
         let s = &mut self.m.touch;
         s.mode = Mode::Wait;
         s.grab = 0;
@@ -762,6 +800,9 @@ impl Ui {
         s.off = [0; 2];
         s.took_back = false;
         s.down_t = t;
+        s.rest_t = now;
+        s.look_t = now;
+        s.due = false;
         s.last_t = t;
         s.no_click = stopped;
         s.hovered = false;
@@ -1154,50 +1195,74 @@ impl Ui {
         self.animating = true;
     }
 
-    /// the clock: the resting finger, the hover after it lifted
+    /// the clock, before the events: the hover goes a while after the finger lifted
     pub(crate) fn touch_tick(&mut self) {
-        let now = self.now_ms;
+        let s = &mut self.m.touch;
+        if s.mode == Mode::Idle && s.leave_at.is_some_and(|at| self.now_ms.wrapping_sub(at) as i32 >= 0) {
+            s.leave_at = None;
+            self.touch_out(plat::E_LEAVE, 0, -1, -1);
+        }
+    }
+
+    /// the clock, once no event waits any more (an up that waited comes before the long press): the
+    /// resting finger
+    pub(crate) fn touch_rest(&mut self) {
+        if !self.touch_resting() {
+            return;
+        }
+        let s = &mut self.m.touch;
+        let held = self.now_ms.wrapping_sub(s.rest_t);
+        let stalled = self.now_ms.wrapping_sub(core::mem::replace(&mut s.look_t, self.now_ms)) > STALL_MS;
+        if s.grab & G_HOLD_LONG != 0 {
+            s.repaint = true; // (it shows how far the hold is: touch_hold_part)
+        }
+        if held >= HOVER_MS && !s.hovered {
+            s.hovered = true;
+            let [x, y] = self.touch_aimed(self.m.touch.down);
+            self.touch_out(plat::E_MOVE, 0, x, y);
+        }
+        if held >= self.touch_long_ms() {
+            // (the app is only just back: an up from meanwhile may still be on its way to the queue)
+            if stalled && !core::mem::replace(&mut self.m.touch.due, true) {
+                return;
+            }
+            self.touch_long();
+        }
+    }
+
+    // a finger is down that may still become a long press
+    fn touch_resting(&self) -> bool {
         let s = &self.m.touch;
-        if s.mode == Mode::Wait && !s.no_click && !s.long_done {
-            let held = now.wrapping_sub(s.down_t);
-            let [x, y] = self.touch_aimed(s.down);
-            let s = &mut self.m.touch;
-            if s.grab & G_HOLD_LONG != 0 {
-                s.repaint = true; // (it shows how far the hold is: touch_hold_part)
-            }
-            if held >= HOVER_MS && !s.hovered {
-                self.m.touch.hovered = true;
-                self.touch_out(plat::E_MOVE, 0, x, y);
-            }
-            let long = if self.m.touch.grab & G_HOLD_LONG != 0 { HOLD_LONG_MS } else { self.m.touch.conf[3] as u32 };
-            if held >= long {
-                self.uiw_use(self.m.touch.win);
-                let (hit, grab) = self.touch_under();
-                if grab & (G_HOLD | G_REST) != 0 {
-                    // it wanted a press and hold: its drag starts here (a canvas: the press)
-                    if grab & G_HOLD != 0 {
-                        plat::touch_long_press();
-                    }
-                    self.touch_press();
-                    return;
-                }
-                let c = &self.wp.ctx;
-                let id = hit.map_or(0, |i| c.hits[c.hit_cur ^ 1][i].id);
-                self.m.touch.long_id = id;
-                self.m.touch.long_done = true;
-                self.touch_out(plat::E_MOVE, 0, x, y);
-                self.touch_out(plat::E_DOWN, BTN_RIGHT as u8, x, y);
-                self.touch_out(plat::E_UP, BTN_RIGHT as u8, x, y);
+        s.mode == Mode::Wait && !s.no_click && !s.long_done
+    }
+
+    // how long it has to rest for that (ms)
+    fn touch_long_ms(&self) -> u32 {
+        let s = &self.m.touch;
+        if s.grab & G_HOLD_LONG != 0 { HOLD_LONG_MS } else { s.conf[3] as u32 }
+    }
+
+    // it rested that long
+    fn touch_long(&mut self) {
+        self.uiw_use(self.m.touch.win);
+        let (hit, grab) = self.touch_under();
+        if grab & (G_HOLD | G_REST) != 0 {
+            // it wanted a press and hold: its drag starts here (a canvas: the press)
+            if grab & G_HOLD != 0 {
                 plat::touch_long_press();
             }
-        } else if self.m.touch.mode == Mode::Idle {
-            if let Some(at) = self.m.touch.leave_at {
-                if (now.wrapping_sub(at) as i32) >= 0 {
-                    self.m.touch.leave_at = None;
-                    self.touch_out(plat::E_LEAVE, 0, -1, -1);
-                }
-            }
+            self.touch_press();
+            return;
         }
+        let [x, y] = self.touch_aimed(self.m.touch.down);
+        let c = &self.wp.ctx;
+        let id = hit.map_or(0, |i| c.hits[c.hit_cur ^ 1][i].id);
+        self.m.touch.long_id = id;
+        self.m.touch.long_done = true;
+        self.touch_out(plat::E_MOVE, 0, x, y);
+        self.touch_out(plat::E_DOWN, BTN_RIGHT as u8, x, y);
+        self.touch_out(plat::E_UP, BTN_RIGHT as u8, x, y);
+        plat::touch_long_press();
     }
 
     /// the host keeps drawing (and a script's clock looks here): a finger is down, a fling runs,

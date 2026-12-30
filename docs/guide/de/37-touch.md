@@ -218,6 +218,11 @@ Ein Finger, der das Rollen anhält und sich dann weiterbewegt, scrollt erneut.
 Nach 400 ms kommt die rechte Taste. Unter Android gibt das System seine Rückmeldung für langes Drücken. Bewegt sich der
 Finger danach, folgt dieselbe Entscheidung wie bei jeder anderen Bewegung.
 
+Eine App, die beschäftigt war, bekommt den Finger verspätet. Dann zählt, wie lange der Finger selbst geruht hat, nach den
+Zeiten seiner Messpunkte: Ein kurzes Tippen bleibt ein Klick, egal wie spät es behandelt wird. Solange nur das verspätete
+Aufsetzen bekannt ist, zählen die 400 ms ab dem Moment, in dem die App es behandelt hat. Dasselbe gilt für den Hover nach
+100 ms und für `TF_HOLD`.
+
 ### Zweiter Finger
 
 Ein zweiter Finger nimmt dem ersten nichts weg.
@@ -268,7 +273,7 @@ plat::finger(win, plat::FingerPhase::Down, id, x, y, age_ms);   // auch Move, Up
 | `win` | das Fenster, wie bei jedem Zeigerereignis |
 | `id` | die Nummer des Hosts für diesen Finger, solange er aufliegt. Ein zweiter Finger hat eine andere. |
 | `x`, `y` | die Position in Pixeln dieses Fensters |
-| `age_ms` | wie alt der Messpunkt jetzt ist. 0, wenn unbekannt. Die Geschwindigkeit braucht das. |
+| `age_ms` | wie alt der Messpunkt jetzt ist. 0, wenn unbekannt. Die Geschwindigkeit braucht das, und ein Tippen, das spät behandelt wird, auch. |
 
 * Ein Finger, der ohne `Up` verschwindet, bekommt ein `Cancel`.
 * Die Maus-Emulation des Systems für diese Finger muss aus sein, denn ein Mausereignis beendet den Fingermodus.
@@ -351,6 +356,7 @@ Linux:
 | Skript | Wofür |
 |---|---|
 | `apps/androidGallery/tests/touch.uis`, `touch_rtl.uis` | die Galerie, auch von rechts nach links |
+| `apps/androidGallery/tests/touch_late.uis` | ein Finger, den eine beschäftigte App spät behandelt |
 | `apps/mdviewtest/tests/touch.uis` | die Markdown-Ansicht |
 | `apps/editortest/tests/touch.uis` | der Editor |
 | `apps/termtest/tests/touch.uis` | die Konsole |

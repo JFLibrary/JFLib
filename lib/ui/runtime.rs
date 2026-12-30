@@ -591,14 +591,24 @@ impl Ui {
     pub(crate) fn process_events_deferred(&mut self, app: &mut dyn App, render: bool) {
         let mut text_pending = false;
         let mut text_win: i32 = -1;
-        self.touch_tick(); // the resting finger, the hover after it (touch.rs)
+        self.touch_tick(); // the hover after a finger (touch.rs)
         self.uiw_use(0);
+        let mut rested = false;
         loop {
             // what the gesture recogniser sends to the widgets goes first: it belongs to the raw
             // finger event before the next one (and has the UI's window already)
             let made = self.touch_next();
             let synth = made.is_some();
-            let Some(mut ev) = made.or_else(plat::evq_pop) else { break };
+            let Some(mut ev) = made.or_else(plat::evq_pop) else {
+                // no event waits any more: the resting finger (touch.rs), once.  Not in the middle of a
+                // host's batch, whose next event may be the finger's up: with its frame
+                if !render || core::mem::replace(&mut rested, true) {
+                    break;
+                }
+                self.touch_rest();
+                self.uiw_use(0);
+                continue;
+            };
             self.self_frames = 0; // an event: the frames after it are not ones the app asked for alone
             if !synth && self.hr_on() {
                 self.hr_popped(&ev); // (hotreload.rs) replayed or recorded
