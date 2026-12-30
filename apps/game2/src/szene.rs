@@ -1422,12 +1422,16 @@ impl Szene {
         if !welt.hat_munster(&name) {
             name = String::from("munster_soldat");
         }
+        let mut arme = None;
         let soldat = match welt.munster.as_ref().filter(|_| heide && welt.hat_munster(&name)) {
             Some(_) => {
-                let modell = crate::mannschaft::Soldatenmodell::laden(&mut r, &mut stoffe, &welt, &name)?;
+                let (modell, doc, imp) = crate::mannschaft::Soldatenmodell::laden_mit(&mut r, &mut stoffe, &welt, &name)?;
                 let fig = modell.figur(&mut r, &mut s).map_err(|x| e("Soldat", x))?;
                 let srig = modell.rig;
-                Some(Soldatfigur { gang: Gang::neu(&self.gd, &srig.skeleton)?, fahrer: Fahrer::neu(&self.fd, &srig.skeleton)?, haltungen: Haltungen::neu(&self.soldat, &srig.skeleton)?, puffer: Puffer::neu(&srig.skeleton), fig, rig: srig })
+                let haltungen = Haltungen::neu(&self.soldat, &srig.skeleton)?;
+                // (2026-12-29) his arms once more, before the camera
+                arme = Some(crate::bild_arme::Arme::neu(&mut r, &mut s, &doc, &imp, &srig, &haltungen, &game2_core::handwaffen::Handwaffe::alle()?)?);
+                Some(Soldatfigur { gang: Gang::neu(&self.gd, &srig.skeleton)?, fahrer: Fahrer::neu(&self.fd, &srig.skeleton)?, haltungen, puffer: Puffer::neu(&srig.skeleton), fig, rig: srig })
             }
             None => None,
         };
@@ -1505,7 +1509,8 @@ impl Szene {
                 crate::ledger::posten(&r, "Fahrzeuge");
                 let munster = crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?;
                 crate::ledger::posten(&r, "Übungsplatz");
-                let waffen = crate::bild_handwaffe::Teile::neu(&mut r, &mut s, &welt)?;
+                let mut waffen = crate::bild_handwaffe::Teile::neu(&mut r, &mut s, &welt)?;
+                waffen.arme = arme.take();
                 crate::ledger::posten(&r, "Waffen");
                 // ((L2, R1) all it draws is up now: what growing by doubling left empty in the texture arrays and the meshes' pools goes,
                 // an eighth more stays for what comes in play (craters))
