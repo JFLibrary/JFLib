@@ -273,8 +273,7 @@ fn run(mut feed: Feed, ctl: Arc<Ctl>, name: String) {
                 pulse::CMD_REPLY | pulse::CMD_ERROR if Some(tag) == p.drain_tag => {
                     // everything played: the end, corked until start()
                     p.drain_tag = None;
-                    core.ended.store(true, Ordering::Release);
-                    core.dev_queued.store(0, Ordering::Relaxed);
+                    core.set_ended();
                     p.cork(true);
                     more = true;
                 }

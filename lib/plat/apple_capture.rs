@@ -109,7 +109,10 @@ fn open_unit(hear: *mut Hear, core: &InCore) -> Result<Unit, i32> {
     #[cfg(target_os = "macos")]
     let device = INPUT.device().ok_or(NO_DEVICE)?;
     #[cfg(not(target_os = "macos"))]
-    let (name, rate) = (session::start(core.dev_ms).ok_or(NO_DEVICE)?, session_rate().unwrap_or(core.rate as f64));
+    let (name, rate) = {
+        session::start(core.dev_ms).ok_or(NO_DEVICE)?; // (its name is the output's)
+        (session::port_name(c"inputs"), session_rate().unwrap_or(core.rate as f64))
+    };
     #[cfg(target_os = "macos")]
     let rate = hal::get::<f64>(device, hal::NOMINAL_RATE, hal::SCOPE_GLOBAL).filter(|r| *r > 0.0).unwrap_or(core.rate as f64);
     let au = new_unit(if core.voice { SUBTYPE_VOICE } else { SUBTYPE })?;

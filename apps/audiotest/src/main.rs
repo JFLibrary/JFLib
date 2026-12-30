@@ -19,6 +19,7 @@
 extern crate alloc;
 
 mod capture;
+mod room;
 mod selftest;
 mod tests;
 mod tone;
@@ -355,7 +356,19 @@ ui::main!({
 
 fn audiotest() -> i32 {
     if let Some(name) = plat::arg_value("--test") {
-        return tests::run(&name);
+        // (iOS ends a program without a window after 20 s, and asks for the microphone over a window only)
+        #[cfg(target_os = "ios")]
+        let beside = matches!(name.as_str(), "hear" | "listen")
+            && plat::thread_spawn(256 * 1024, alloc::boxed::Box::new({
+                let name = name.clone();
+                move || plat::exit(tests::run(&name))
+            }))
+            .is_some();
+        #[cfg(not(target_os = "ios"))]
+        let beside = false;
+        if !beside {
+            return tests::run(&name);
+        }
     }
     ui::launch(&DESC.translated(), Audiotest::default(), &style::STYLE)
 }

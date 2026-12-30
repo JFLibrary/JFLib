@@ -20,9 +20,11 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ### Added
 
+- **ui:** Scripts: `finger ... age MS` (the app gets that step of a finger late) and `wait busy MS` (the virtual clock jumps, nothing is handled meanwhile)
+- **plat:** The system's sounds on macOS and iOS: `audio::sound` and `ui.beep` play the alert sound the user chose on macOS (false at alert volume 0) and a generated tone on iOS; message dialogs open without a sound there, as the system's own do
+- **Tests:** audiotest `--test hear` and `--test listen` (by hand): the real microphone hears the loudspeaker of the same device or of one beside it; audiotest builds for iOS
 - **plat:** Android: the keys of a hardware keyboard as on Windows and Linux: every key (F keys, Page Up and Down, the number block, Ctrl with digits and signs), pressed, repeated and let go each on its own, with its place (`KeyEvent::code`), the character of the layout, AltGr and dead keys; `plat::key_label`
 - **Tests:** inputtest is an Android app too, with a text field; `apps/inputtest/tests/android_keys.py` plugs a keyboard into an emulator
-- **ui:** Scripts: `finger ... age MS` (the app gets that step of a finger late) and `wait busy MS` (the virtual clock jumps, nothing is handled meanwhile)
 
 ### Changed
 
@@ -30,9 +32,12 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ### Fixed
 
-- **build:** tools/publish.py uploads the crates a dev-dependency names with a version first (the upload of 0.2.3 stopped at jflib-geom, whose tests use jflib-gfx)
-- **plat:** Android: a mouse move no longer forgets a held Ctrl, Shift or Alt
 - **ui:** A short tap that the app handles late stays a click: while it was busy (a slow first frame, a stall) a waiting tap became a long press. The long press, the hover of a resting finger and the press and hold count by the finger's own time as far as its samples tell it, else from the moment the touch was handled, and come only once no input waits. On Windows and Linux a finger's sample that waited longer than 5 s keeps its age (it counted as new)
+- **build:** tools/publish.py uploads the crates a dev-dependency names with a version first (the upload of 0.2.3 stopped at jflib-geom, whose tests use jflib-gfx)
+- **plat:** `audio::Capture::device` names the microphone on iOS (it gave the loudspeaker's name)
+- **plat:** Sound and the microphone on Linux with a sound server that hangs: opening one gives up after a second (`AudioError::Unavailable`) and a stream whose server takes nothing is lost after some seconds; both waited forever, and the app with them
+- **plat:** Android: a mouse move no longer forgets a held Ctrl, Shift or Alt
+- **plat:** `audio::Stream::played` gives every frame the moment the stream is `State::Ended`; on Windows it was up to one device period (10 ms) short for a moment, on macOS and iOS it could stay a buffer short
 
 ## [0.2.3] - 2026-12-30
 

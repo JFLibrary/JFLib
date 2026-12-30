@@ -23,7 +23,7 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use rt::os::{syscall6, SYS_CLOSE, SYS_CONNECT, SYS_GETUID, SYS_READ, SYS_SOCKET, SYS_WRITE};
+use rt::os::{syscall6, SYS_CLOSE, SYS_CONNECT, SYS_GETUID, SYS_READ, SYS_SETSOCKOPT, SYS_SOCKET, SYS_WRITE};
 
 
 pub(crate) const VERSION: u32 = 32;
@@ -405,7 +405,8 @@ impl Drop for Conn {
     }
 }
 
-/// a connected Unix stream socket to path
+/// a connected Unix stream socket to path.  A server that hangs takes no connection and lets the ones that wait
+/// for it stand in line: connect gives up after a second then (and a write returns, for write_all to count)
 fn connect_unix(path: &str) -> Option<i32> {
     let p = path.as_bytes();
     if p.is_empty() || p.len() >= 108 {
@@ -419,6 +420,11 @@ fn connect_unix(path: &str) -> Option<i32> {
     if fd < 0 {
         return None;
     }
+    const SOL_SOCKET: usize = 1;
+    const SO_SNDTIMEO: usize = 21;
+    let second = [1i64, 0]; // struct timeval
+    // SAFETY: a timeval of 16 bytes that lives during the call.
+    unsafe { syscall6(SYS_SETSOCKOPT, fd as usize, SOL_SOCKET, SO_SNDTIMEO, second.as_ptr() as usize, 16, 0) };
     // SAFETY: the address record lives during the call.
     if unsafe { syscall6(SYS_CONNECT, fd as usize, addr.as_ptr() as usize, 2 + p.len() + 1, 0, 0, 0) } < 0 {
         // SAFETY: the socket just made.
@@ -463,7 +469,9 @@ impl Conn {
         self.fd
     }
 
+    /// false: the connection is broken, or the server took nothing for some seconds
     fn write_all(&mut self, mut b: &[u8]) -> bool {
+        let mut stuck = 0;
         while !b.is_empty() {
             // SAFETY: a valid slice on our socket.
             let n = unsafe { syscall6(SYS_WRITE, self.fd as usize, b.as_ptr() as usize, b.len(), 0, 0, 0) };
@@ -471,7 +479,12 @@ impl Conn {
                 // interrupted, or the socket's buffer is full: wait until it takes more
                 let mut pfd = [self.fd as u32 as u64 | (4u64 << 32)]; // POLLOUT
                 // SAFETY: one pollfd record.
-                unsafe { rt::os::poll(pfd.as_mut_ptr() as usize, 1, 1000) };
+                let ready = unsafe { rt::os::poll(pfd.as_mut_ptr() as usize, 1, 1000) };
+                stuck += i32::from(n == -11 && ready == 0);
+                if stuck == 3 {
+                    self.broken = true;
+                    return false;
+                }
                 continue;
             }
             if n <= 0 {
@@ -479,6 +492,7 @@ impl Conn {
                 return false;
             }
             b = &b[n as usize..];
+            stuck = 0;
         }
         true
     }

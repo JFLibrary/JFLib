@@ -4,6 +4,7 @@ one and never a real microphone: the server speaks the native protocol on a sock
 "records" a 440 Hz tone.  audiotest --test capture-server does the app's side (it refuses any other server):
 the stream's properties, the tone, cork and uncork, a source that moves, a stream that is killed and made
 anew, one that is moved to a monitor (what the speakers play), the refusals (access, no source, only a monitor).
+Then a server that hangs, its queue of connections full: audiotest --test stuck-server gives up soon.
   python build_rs.py app audiotest --target linux
   python3 apps/audiotest/tests/pulse_capture.py [build/linux/audiotest]
 """
@@ -203,7 +204,25 @@ def main():
         threading.Thread(target=accept, daemon=True).start()
         env = {k: v for k, v in os.environ.items() if not k.startswith(("jfgui_AUDIO", "PULSE_"))}
         code = subprocess.run([program, "--test", "capture-server"], env={**env, "PULSE_SERVER": "unix:" + path}, timeout=60).returncode
+        # a server that hangs: it listens, its queue is full, and nobody takes a connection
+        path = os.path.join(folder, "stuck-pulse")
+        hung = socket.socket(socket.AF_UNIX)
+        hung.bind(path)
+        hung.listen(0)
+        waiting = []
+        while len(waiting) < 100:
+            waiting.append(socket.socket(socket.AF_UNIX))
+            waiting[-1].setblocking(False)
+            try:
+                waiting[-1].connect(path)
+            except BlockingIOError:
+                break
+        try:
+            stuck = subprocess.run([program, "--test", "stuck-server"], env={**env, "PULSE_SERVER": "unix:" + path}, timeout=40).returncode
+        except subprocess.TimeoutExpired:
+            stuck = "no end after 40 s"
     check(code == 0, "the app's side")
+    check(stuck == 0, f"a server that hangs holds the app up for a moment only ({stuck})")
     check(clients[0].corks == [True, False], f"server: pause corks the stream, start uncorks it ({clients[0].corks})")
     check(len(clients) == 6, f"server: {len(clients)} connections, one for each stream")
     print(f"pulse_capture: {failures} failure(s)")

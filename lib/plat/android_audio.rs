@@ -94,8 +94,7 @@ pub extern "C" fn jfgui_audio_render(user: *mut c_void, out: *mut f32, frames: i
         r.silence = 1; // the last real frames are in this buffer
     }
     if r.silence > buffer {
-        core.ended.store(true, Ordering::Release);
-        core.dev_queued.store(0, Ordering::Relaxed);
+        core.set_ended();
         r.silence = 0;
         r.stopped.store(true, Ordering::Release);
         return 0;

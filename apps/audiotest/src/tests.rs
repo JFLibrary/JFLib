@@ -24,7 +24,9 @@
 //                   still while paused); a device change (Windows, Linux, macOS, iOS); play()'s
 //                   mixer closes after 2 s of silence and the next play() opens it again
 //   --test capture  the microphone's side (capture.rs) with fake input only: never opens a device
+//   --test hear / listen   (room.rs) the real microphone hears the loudspeaker: by hand only, no script starts them
 //   --test capture-server   (Linux) the same against the sound server tests/pulse_capture.py makes up, no other
+//   --test stuck-server     (Linux) a sound server that hangs, from the same script: open gives up soon
 //
 // The tones of play, sounds and pulse are quiet (-26 dBFS) and short; they are audible on the
 // speakers.  silent plays nothing that can be heard.
@@ -73,10 +75,14 @@ pub fn run(name: &str) -> i32 {
         "pulse" => t_pulse(&mut t),
         "silent" => t_silent(&mut t),
         "capture" => crate::capture::run(&mut t),
+        "hear" => crate::room::hear_itself(&mut t),
+        "listen" => crate::room::listen(&mut t),
         #[cfg(target_os = "linux")]
         "capture-server" => crate::capture::server(&mut t),
+        #[cfg(target_os = "linux")]
+        "stuck-server" => crate::capture::stuck_server(&mut t),
         _ => {
-            plat::write_stderr(b"usage: audiotest --test play|sounds|pulse|silent|capture\n");
+            plat::write_stderr(b"usage: audiotest --test play|sounds|pulse|silent|capture|hear|listen\n");
             return 2;
         }
     }
@@ -98,7 +104,7 @@ fn sine(freq: f32, rate: u32, ms: u32, channels: usize) -> Vec<f32> {
 }
 
 /// wait up to ms until f() holds -> whether it did
-fn wait_for(ms: u32, mut f: impl FnMut() -> bool) -> bool {
+pub fn wait_for(ms: u32, mut f: impl FnMut() -> bool) -> bool {
     let end = plat::time_us() + ms as u64 * 1000;
     while plat::time_us() < end {
         if f() {
@@ -109,9 +115,8 @@ fn wait_for(ms: u32, mut f: impl FnMut() -> bool) -> bool {
     f()
 }
 
-/// the highest level of freq in 100 ms windows of channel 0 (Windows: the loopback capture)
-#[cfg(windows)]
-fn peak_level(data: &[f32], ch: usize, rate: u32, freq: f32) -> f32 {
+/// the highest level of freq in 100 ms windows of channel 0 (what the loopback or the microphone heard)
+pub fn peak_level(data: &[f32], ch: usize, rate: u32, freq: f32) -> f32 {
     let w = (rate / 10) as usize * ch;
     let mut best = 0.0f32;
     let mut at = 0;
@@ -363,6 +368,31 @@ fn t_silent(t: &mut T) {
         }
         Err(e) => t.check(false, &format!("silent: open a fill stream that ends ({e})")),
     }
+
+    // 2b. who sees Ended finds every frame in played() at once: asked without a pause, five short streams (the
+    //     browser renders on this thread: it has to sleep)
+    let mut least = u64::MAX;
+    for _ in 0..5 {
+        let mut left = 2_400usize;
+        let Ok(f) = Stream::open_fill(&cfg, move |buf: &mut [f32]| {
+            left = left.saturating_sub(buf.len() / 2);
+            left > 0
+        }) else {
+            least = 0;
+            break;
+        };
+        f.set_volume(0.0);
+        let t0 = plat::time_us();
+        while f.state() != State::Ended && plat::time_us() - t0 < 3_000_000 {
+            if cfg!(target_arch = "wasm32") {
+                plat::sleep_ms(4);
+            } else {
+                core::hint::spin_loop();
+            }
+        }
+        least = least.min(if f.state() == State::Ended { f.played() } else { 0 });
+    }
+    t.check(least >= 2_400, &format!("silent: five streams of 2400 frames, all of them played the moment each ends (at least {least})"));
 
     // 3. a push stream: 600 ms of zeros written as the ring takes them; finish -> Ended, not sooner than real time
     let pcfg = Config { rate: 48_000, channels: 2, latency_ms: 60, name: "audiotest silent push" };
