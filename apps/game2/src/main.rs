@@ -29,6 +29,7 @@
 //   game2 --visiere FILE [--nur NAME,..]   (military round 3) every seat's view and every weapon against its sight as a table (src/t_visiere.rs)
 //   game2 --munster-bilder DIR --nur schiessbahn[_NN_NAME] [--zeit daemmerung]   (military round 3) the infantry's range (src/t_schiessbahn_bilder.rs)
 //   game2 --autos-bilder DIR [--zivil DIR] [--nur bogen,film,wracks,stufen] [--art NAME,..]   (the region) the cars that were left behind (src/t_autobilder.rs)
+//   game2 --arme-bilder DIR [--nur g95,fernglas] [--uniform us_mg] [--uniformen] [--messen]   (2026-12-29) the player's own hands on his weapons (src/t_arme_bilder.rs)
 //   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
 //   game2 --schornsteine FILE       (engine wave 1) where the chimneys' tops are in the baked town (src/stadtrauch.rs)
 //   game2 --abend                  the evening light instead of the morning's
@@ -122,6 +123,7 @@ mod kapitel_text;
 mod bild_zug;
 mod zwischen;
 mod bild_panzer;
+mod bild_arme;
 mod bild_handwaffe;
 mod bild_fernglas;
 mod fernglas_hud;
@@ -214,6 +216,8 @@ mod t_lasten;
 mod t_versorgung;
 mod takt;
 mod taktfenster;
+mod t_arme;
+mod t_arme_bilder;
 mod t_autobilder;
 mod t_autoland;
 mod t_land_autos;
@@ -386,7 +390,7 @@ const FENSTER: &[&str] = &["--mitschnitt", "--stadt", "--bilder-je", "--ort", "-
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "gelaende", "rundgang", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "schwimmen", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "container", "abschleppen", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke", "sanitaet", "baeume", "spuren", "landstrich", "autos", "spectator"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "gelaende", "rundgang", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "schwimmen", "militaer", "waffen", "handwaffen", "arme", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "container", "abschleppen", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke", "sanitaet", "baeume", "spuren", "landstrich", "autos", "spectator"];
 /// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs), or in
 /// two: a long one with some of its pieces in one ("GROUP:A,B") and with all but these in the other ("GROUP:-A,B"), so that none is left out
 pub const TEILE: &[(&str, &str, &[&str])] = &[
@@ -398,7 +402,7 @@ pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("landweg", include_str!("../tests/check_landweg.uis"), &["landstrich:strasse,damm,auffahrt"]),
     ("landflug", include_str!("../tests/check_landflug.uis"), &["baeume", "spuren", "spectator"]),
     ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
-    ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud", "mast", "sanitaet"]),
+    ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "arme", "soldat", "werfer", "visiere", "hud", "mast", "sanitaet"]),
     ("luft", include_str!("../tests/check_luft.uis"), &["flug", "pegasus", "c5", "ladung", "versorgung", "kran", "abschleppen", "drohnenkisten", "drohnenflug"]),
     ("jet", include_str!("../tests/check_jet.uis"), &["jet"]),
     ("abwurf", include_str!("../tests/check_abwurf.uis"), &["abwurf", "lasten", "container"]),
@@ -502,6 +506,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "schloss" => t_schloss::run(&mut c),
             // (military wave 2) carrying, aiming, firing and reloading them on foot
             "handwaffen" => t_handwaffen::run(&mut c),
+            // (2026-12-29) the player's own hands on them
+            "arme" => t_arme::run(&mut c),
             "soldat" => t_soldat::run(&mut c),
             // (military wave 2) the launchers fire
             "werfer" => t_werfer::run(&mut c),
@@ -598,6 +604,9 @@ fn run() -> i32 {
     }
     if let Some(datei) = arg("--schornsteine") {
         return stadtrauch::suchen(&datei);
+    }
+    if let Some(dir) = arg("--arme-bilder") {
+        return t_arme_bilder::run(&dir);
     }
     if let Some(dir) = arg("--autos-bilder") {
         return t_autobilder::run(&dir);

@@ -14,11 +14,12 @@
 //                                     ("KeyW", "ShiftLeft"); "" / 0 unknown
 //   key_label(code) -> Option<String> what the current layout prints on that key ("Z" for KC_W
 //                                     on a French keyboard), None where the platform does not
-//                                     say (the browser, Android, iOS) or the key has no label
+//                                     say (the browser, iOS) or the key has no label
 //
 // What Event::x of E_KEY_DOWN / E_KEY_UP holds per platform: Windows' scan code (set 1, 0xE0..
-// extended), Linux's evdev code (X11 and Wayland), the usage itself on macOS, iOS and in the
-// browser (their own codes are turned into usages where the event is made); Android 0.
+// extended), Linux's evdev code (X11, Wayland; Android too, 0 for the on-screen keyboard), the usage
+// itself on macOS, iOS and in the browser (their own codes are turned into usages where the event is
+// made).
 //
 // The rows follow the USB HID usage tables (keyboard page) and the mapping of the UI Events
 // KeyboardEvent.code specification (W3C) to the native codes of each system.
@@ -411,8 +412,9 @@ pub fn key_scancode(code: u32) -> u32 {
 /// without Shift in upper case ("Z" for KC_W on a French keyboard, "Ü" for KC_BRACKET_LEFT on a
 /// German one), else the system's name of the key where it has one (Windows: "Esc", "Enter" in
 /// the system's language).  Windows (the thread's layout), Linux (the keymap of X11 or Wayland,
-/// once a window has the keyboard), macOS (the current input source); None in the browser, on
-/// Android and iOS and for keys the layout gives nothing
+/// once a window has the keyboard), macOS (the current input source), Android (the layout of the
+/// hardware keyboard, None without one; before Android 13 the letters of a US keyboard); None in
+/// the browser, on iOS and for keys the layout gives nothing
 pub fn key_label(code: u32) -> Option<String> {
     if row(code).is_none() {
         return None;
@@ -423,7 +425,9 @@ pub fn key_label(code: u32) -> Option<String> {
     return crate::xkb_key_label(evdev_of(code));
     #[cfg(target_os = "macos")]
     return mac_of(code).and_then(crate::mac_key_label);
-    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+    #[cfg(target_os = "android")]
+    return crate::web::system_host::android_key_label(code);
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos", target_os = "android")))]
     return None;
 }
 

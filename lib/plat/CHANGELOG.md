@@ -8,8 +8,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- Android: the keys of a hardware keyboard as on Windows and Linux: every key (F keys, Page Up and Down, the number block, Ctrl with digits and signs), pressed, repeated and let go each on its own, with its place (`KeyEvent::code`), the character of the layout, AltGr and dead keys; `plat::key_label` asks the keyboard used last. `Event::x` is the evdev code, 0 for the on-screen keyboard. The mapping is `android_key_event`, `key_code_android`, `key_android` (android_keys.rs, built on every target)
+
 ### Fixed
 
+- Android: a mouse move no longer forgets a held Ctrl, Shift or Alt; a key of a hardware keyboard while the on-screen one composes writes the word first
 - (Windows, Linux) A finger's sample that waited longer than 5 s for the app keeps its age (`finger_event`; it counted as new, so a tap during a long stall looked like a long press). From `PD_AGE_MASK` (8191 ms) on the age says: that old or older
 
 ## [0.2.3] - 2026-12-30

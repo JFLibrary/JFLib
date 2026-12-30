@@ -418,6 +418,9 @@ mod evq;
 // (G7a) where a key sits: USB HID usages on every platform, the tables of the platforms' codes
 mod keycode;
 pub use keycode::*;
+// (AND2) Android's key events as those of every platform (the host: android/GalleryKeys.java)
+mod android_keys;
+pub use android_keys::*;
 // (G7a) the pointer lock and the raw relative motion (the shared part; win_plock.rs,
 // linux_wl_lock.rs, linux_x11_lock.rs, apple_mac.rs, web_windows.rs)
 mod plock;

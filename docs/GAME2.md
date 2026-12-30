@@ -6932,6 +6932,61 @@ trotzdem noch rund 10 cm über der Schulter. Drei benannte Ausnahmen mit Maß un
 
 **Waffenausgabe.** Jedes Rohr liegt auf seinen zwei Wandhaltern mit seiner eigenen Unterseite auf (`waffenausgabe.rs`, `ROHRE`): J4FFs Rohre haben Griffstücke, Kappen und Riemen, die sonst darin steckten.
 
+## Munster: die eigenen Hände (Stand 29.12.2026)
+
+Aus dem Auge schwebte die Waffe frei vor der Kamera, das Fernglas auch: Von außen hält der Soldat beides seit der zweiten Militär-Welle, vom Spieler selbst war nie etwas zu sehen. Jetzt
+sieht er seine Unterarme und Hände, in Ärmeln und Handschuhen der Uniform, die er gewählt hat.
+
+| Was | Wo |
+|---|---|
+| Arme aus dem gebackenen Soldaten schneiden, an die Waffe legen, beim Nachladen führen | `src/bild_arme.rs` |
+| wie die Finger an jeder Waffe liegen und wohin eine Hand beim Nachladen greift | `content/militaer/armhaltung.jfs`, geschrieben von `tools/arm_posen.py` |
+| Prüfung und Bilder | `src/t_arme.rs` (`game2 --test arme`), `src/t_arme_bilder.rs` (`game2 --arme-bilder DIR`) |
+
+**Kein zweites Modell.** Die Arme sind die Dreiecke des Soldaten, deren Ecken an Oberarm, Unterarm, Hand und Fingern hängen, mit seinen Texturen, die ohnehin auf der Karte liegen. Dazu kommt
+nur ein weiterer Satz Netze (5.200 bis 5.500 Dreiecke, rund 620 kB für Ecken und Indizes). Sie stehen im Viewmodel von `render3d` neben der Waffe, stecken also nie in einer Wand.
+
+**Die Haltung.** Schultern und Ellbogen liegen zur Waffe wie in der Pose, in der der Soldat sie stehend zielt (`waffenhaltung.jfs`). Damit gehen sie überall mit, wohin die Waffe geht: an der
+Hüfte, beim Zielen, Ziehen, Wegstecken, Schwanken und im Rückstoß. Von außen genügt diese Pose, eine Handbreit vor dem Auge sieht man aber, wo eine Handfläche absteht oder ein Finger im
+Griff steckt. `arm_posen.py` sucht deshalb jeden Griff noch einmal: Die rechte Hand umfasst den Pistolengriff, die linke den Handschutz, den Kasten oder an einer Pistole die Finger der
+rechten; der Handschuh gibt 1,5 mm nach, jeder Finger wird gebeugt, bis er aufliegt. Der Zeigefinger liegt gestreckt neben dem Abzug und geht beim Zielen und Schießen darauf. Um jede
+Visierlinie bleibt ein Streifen frei.
+
+**Nachladen.** An jeder Waffe gibt es die Stellen, die sie braucht: Magazin, Ladehebel, Deckel, Gurt, Rohr, Kammer, Klappe. Jede hängt an ihrem Gelenk, die Hand geht also mit dem Teil mit,
+das `Schuetze::gelenke` bewegt. Dazwischen schwingt sie mit offenen Fingern hinüber (`ablauf`, `weg`), der Arm folgt mit zwei Knochen (`anim::ik::two_bone`). Während er die Waffe kippt oder
+eine Hand ihren Griff verlässt, sinkt der Ellbogen, und die Schulter bleibt neben dem Auge: So kommt der Unterarm von unten ins Bild und nicht quer davor. Der Ellbogen neigt sich dabei halb
+dorthin, wo das Handgelenk gerade wäre. Ist der Arm zu kurz, kommt die Schulter mit; die ist nie zu sehen. Den Deckel eines Maschinengewehrs hebt die Hand nur an, den Rest fällt er von selbst
+auf. Flinten laden Patrone um Patrone; liegt der Ladehebel rechts, holt ihn die rechte Hand.
+
+**Der Ärmel.** Das Skelett hat im Unterarm einen Knochen. Dreht sich nur die Hand, wird der Ärmel am Handgelenk ausgewrungen; von außen fällt das nicht auf, aus dem Auge schon. Hier dreht
+sich deshalb der ganze Arm mit der Hand um seine Achse, und die Verwindung landet an der Schulter, die nie im Bild ist.
+
+**Hände nah am Auge.** Ladehebel, Deckel, Gurt und Kammer liegen bei vielen Waffen eine Handbreit vor dem Gesicht; eine Hand dort füllte das halbe Bild. Solange sie dort arbeitet, hält er
+die Waffe weiter von sich weg, bis die Handfläche 36 cm vor dem Auge ist, höchstens 22 cm weiter als sonst (`Armwerk::lage`; Waffe und Arme gehen zusammen). Den Granatwerfer unter dem Lauf
+lädt er von vorn; dafür nimmt er die Waffe bis zu 14 cm an sich heran, sonst wäre der Arm zu kurz.
+
+**Das Fernglas** hat eigene Griffe (`fernglas` in `armhaltung.jfs`): beide Hände von den Seiten, die Daumen unten, nichts vor den Linsen.
+
+**Was es kostet** (`--messen`, 1920 x 1080, abwechselnd mit und ohne Arme, Median von elf Runden zu 60 Bildern; auf der Karte lief nebenher anderes):
+
+| Waffe | an der Hüfte | am Auge |
+|---|---|---|
+| G95 | +0,11 ms | +0,07 ms |
+| MG5 | +0,02 ms | +0,02 ms |
+| P8 | +0,06 ms | +0,03 ms |
+| Stinger | +0,07 ms | +0,08 ms |
+
+**Geprüft** (`--test arme`, Teil `heer`): 58 Waffen und das Fernglas, die ganze Nachladebewegung Bild für Bild. Die Ärmel und Handschuhe selbst: eine Uniform durch
+jede Bewegung, die fünf anderen beim Zielen und Schießen und in Stichproben. Die Hände sitzen an ihrem
+Platz (Toleranz 1 mm), kein Handgelenk ist über 100 Grad gebeugt (höchstens 97), keine Hand springt (höchstens 3,9 m/s). Beim Zielen bleibt die Visierlinie auf 12 mm frei, und bis 64:27,
+also auch bei 16:9, 21:9 und 4:3, ist nirgends das Ende eines Ärmels im Bild. Ohne gebackene Welt entfällt die Prüfung der Ärmel selbst.
+
+```
+python apps/game2/tools/arm_posen.py [--nur g95,mg5] [--netze build/soldat_posen]     # die Griffe neu, nach einer Änderung an einer Waffe oder am Soldaten
+build/win/game2.exe --test arme                                                       # mit --munster ORDNER auch die Ärmel und Handschuhe selbst
+build/win/game2.exe --arme-bilder DIR --welt build/game2-stadt [--nur g95] [--uniform us_mg] [--uniformen] [--einzeln --res 1920x1080] [--messen]
+```
+
 ## Spectator Cam (Stand 23.12.2026)
 
 Wunsch des Nutzers: Esc → „Spectator Cam“, durch die Welt fliegen und sie ansehen, das Mausrad schneller und langsamer, eine Taste holt die Figur dorthin, sonst
