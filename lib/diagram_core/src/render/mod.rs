@@ -229,7 +229,7 @@ pub enum Note {
     Guide,
     /// (JD22) an inner shadow (the page's ShdwType 3) was drawn as a simple one; it is drawn as
     /// an inner shadow now (`SoftItem::inner`) and no longer noted
-    #[deprecated(since = "0.3.0", note = "inner shadows are drawn (SoftItem::inner); never noted")]
+    #[deprecated(since = "0.2.3", note = "inner shadows are drawn (SoftItem::inner); never noted")]
     SimpleShadow,
 }
 

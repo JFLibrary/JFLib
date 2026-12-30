@@ -124,7 +124,7 @@ img_all::use_all_codecs();                        // or use_core_codecs(): PNG, 
 transforms; an app's runtime passes the platform's worker pool. Without one everything runs on
 the calling thread and gives the same bytes.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 A picture with a side over the limit is refused at once with `ERR_DIMS`, also under a memory budget.
 Everything is in the [changelog](https://docs.rs/crate/jflib-img-core/latest/source/CHANGELOG.md).

@@ -76,9 +76,9 @@ Like all of JFLib, the crate comes through the one dependency
 version and are released together. File names may be paths of the operating system or the
 names with a scheme that JFLib's platform layer knows, such as `documents://`.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
-Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-doc-io/latest/source/CHANGELOG.md) says the
 same.
 

@@ -178,7 +178,7 @@ target. jflib's features `std` (an app that uses crates with the standard librar
 (panics an app catches leave it running) turn on the features of the same names here. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 The microphone (`audio::Capture`, with the permission `audio.input`), sound on macOS and iOS,
 programs in a terminal of their own (`Command::spawn_pty`), the machine's network interfaces, mDNS

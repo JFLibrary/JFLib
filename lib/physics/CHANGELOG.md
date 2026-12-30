@@ -8,7 +8,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-30
+## [0.2.3] - 2026-12-30
 
 ### Added
 
@@ -49,8 +49,8 @@ First release on crates.io.
 - (military wave 1) A convex body against a mesh or a field of heights: contacts on an edge or a corner whose corners all belong to triangles the body touches with their own normal are dropped from the simulation's manifolds (as Jolt's InternalEdgeRemovingCollector). A hull corner resting on one triangle and grazing the corner of the next got a sideways normal from that one alone and stopped as at a wall; the active edges did not catch it at a corner where one of the triangle's edges bends. The queries are unchanged; physicstest's dynamics and heights checksums change (docs/PHYSICS.md "Innere Kanten an Ecken")
 - Simulation::add refuses a static or kinematic body whose sphere or capsule radius, capsule half height or box half size is not finite or not positive (BodyError::Shape, Shape::sizes_ok): one NaN size broke the tree of the bodies near it. A convex against a mesh makes at most 16 manifolds, the deepest (a box on 2 cm bumps of 5 cm made 34, each new point matched against all of them).
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.3.0
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 - The kinematic character controller (G7c part 2): `CharacterController::new(CharacterParams)` and `step(&state, &world, &filter, &input, dt) -> (CharacterState, StepEvents)`, an upright capsule that walks, runs, jumps and crouches (standing up only with room), takes steps up to `step_height` (an edge carries when the surface beyond it is walkable), ramps up to `max_slope_deg` (steeper surfaces are walls it slides down), slides along walls and into corners with Quake 3's clip planes (no jitter), snaps down ramps and stairs, steers in the air (Quake's air acceleration, `air_control`) and pushes itself out of overlaps by casts. On the ground the velocity approaches the wish velocity (`accel`), without input Quake's friction brakes; gravity uses the tick's mean velocity (free flight is exact). The same bits on every target; a step reads only position, velocity and crouched. `CharacterInput`, `StepEvents` (landed, impact speed, jumped, left ground, ceiling, walls, stepped up, snapped down, stand blocked, pushed out, casts), `Touch`, `MAX_WALL_TOUCHES`; defaults for a fast cartoon arena shooter. docs/PHYSICS.md section Der Character-Controller
 

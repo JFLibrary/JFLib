@@ -28,7 +28,7 @@ cargo jflib package           # a setup for Windows and a .deb, every style insi
 ```
 
 `cargo jflib new` writes the template that lies in this package as `template/`. Without the tool,
-copy it (`cp -r ~/.cargo/registry/src/*/jflib-0.3.*/template hallo`, then rename `Cargo.toml.in`
+copy it (`cp -r ~/.cargo/registry/src/*/jflib-0.2.*/template hallo`, then rename `Cargo.toml.in`
 to `Cargo.toml`).
 
 | File | What it is for |
@@ -53,7 +53,7 @@ where you can, and look in `docs/API.md` before adding a crate. An app that need
 `std` turns on the feature `std` (`cargo jflib new --std` writes such an app):
 
 ```toml
-jflib = { features = ["std"], version = "0.3" }
+jflib = { features = ["std"], version = "0.2" }
 ```
 
 Then `src/lib.rs` has no `#![no_std]`, `src/main.rs` is `extern crate hallo; fn main() {
@@ -131,12 +131,14 @@ switch at run time (`jflib::style_kde::STYLE`).
   only the `sandbox` line confines it, as far as the operating system enforces the manifest
   (docs/PERMISSIONS.md, "OS sandbox").
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
-**0.3.0 breaks parts of the API.** Most apps change two numbers and are done; what changes for SSH,
+**0.2.3 breaks parts of the API, although its number does not say so:** `cargo update` brings it to
+every app that asks for `jflib = "0.2"`. Most apps build unchanged; what changes for SSH,
 `datastore`, the widgets of diagram editors and in what an app sees and does is in the [upgrade
 guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md). Copy the folder of a
-`datastore` store before its first open with 0.3.
+`datastore` store before its first open with 0.2.3: 0.2.2 cannot read it afterwards. To stay on 0.2.2
+for now, ask for `jflib = "=0.2.2"` and `jflib-build = "=0.2.2"`.
 
 New crates: `netfs` (S3, WebDAV, SFTP), `voice` (voice chat) and `anim` (skeletal animation). HTTP
 clients and servers speak HTTP/2 and HTTP/3, SSH is written anew, names on the local network are

@@ -19,7 +19,7 @@ in German.
 | [PACKAGING.md](PACKAGING.md) | `tools/package.py`: setup.exe with a choice of style, the .deb, AppImage (runtime `apps/appimagert`), RPM .spec, Flatpak, MSIX, icons, `apps/NAME/PACKAGE`, signing (Authenticode, MSIX, apt repository, Android release key), `pkg_check.py`; the setup's languages, all-users installs and quiet mode, `setup_check.py` (Windows or Wine) |
 | [UPDATES.md](UPDATES.md) | `lib/update`: signed update channels, background download, putting in place at the next start, health marker, rollback |
 | [VERSIONING.md](VERSIONING.md) | the library's version and the apps' own (`rt::app_version!()`), what the public API is, the SemVer rules, deprecations, `build_rs.py api-diff` / `release`, the [changelog](../CHANGELOG.md) |
-| [UPGRADING.md](UPGRADING.md) | what an app has to change for a release that breaks the API: from 0.2 to 0.3 |
+| [UPGRADING.md](UPGRADING.md) | what an app has to change for a release that breaks the API: from 0.2.2 to 0.2.3 |
 | [AGENT_WEB.md](AGENT_WEB.md) | modular source layout, opt-in CLI/JSON/MCP control, shared browser host, capabilities and measured platform coverage |
 
 Every crate under `lib/` has a `README.md` with examples and a `CHANGELOG.md` of its own.

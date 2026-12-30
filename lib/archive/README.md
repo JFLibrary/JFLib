@@ -66,7 +66,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::archive`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 A damaged ZIP64 locator counts as none; it could overflow in a debug build. Found by fuzzing.
 Everything is in the [changelog](https://docs.rs/crate/jflib-archive/latest/source/CHANGELOG.md).

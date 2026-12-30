@@ -74,9 +74,9 @@ Windows, Linux and macOS; in the browser and on Android `jflib` leaves it out.
 `cargo jflib package --update DIR` writes a signed channel per style next to the packages. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
-Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-update/latest/source/CHANGELOG.md) says the
 same.
 

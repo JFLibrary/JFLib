@@ -27,7 +27,7 @@ funktioniert, und Programme, die jemand anderes damit gebaut hat.
 
 Deshalb gilt bis 1.0: **Kern vor Breite.** In dieser Reihenfolge:
 
-1. **0.3** bringt heraus, was auf `main` liegt, und macht die Prüfungen öffentlich.
+1. **0.3** macht die Prüfungen öffentlich. Was auf `main` lag, ist mit 0.2.3 heraus.
 2. **0.4** schließt Android und die übrigen Lücken zwischen den Plattformen.
 3. **0.5** macht JFLib für fremde Entwickler benutzbar.
 4. **0.9** friert die API ein und lässt sie prüfen, **1.0** gibt das Versprechen ab.
@@ -71,7 +71,7 @@ Oberfläche schreiben, sehen und prüfen, mit denselben Mitteln. Das gehört in 
 | Sicherheit | Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Zeitkonstanz in CI, 98 Fuzz-Ziele jede Nacht, `cargo-deny`, Stückliste in jedem Paket | keine externe Prüfung; UI Automation, Apple und `gpu` nicht durchgesehen |
 | Fach-Crates | PDF lesen, schreiben, signieren; XLSX, DOCX, VSDX, DXF; HTTP/3, SSH, S3, WebDAV | DOCX nur im eigenen Profil vollständig, kein PDF/A |
 | 3D und Spiele | GPU-gesteuerter Renderer mit TAA, GTAO, Wasser, Wolken, Gelände; Physik, Netcode, Spielstände; zwei spielbare Spiele | viele Lichter, Lichtschatten, Szenenformat, Wegfindung, Editor |
-| Veröffentlichung | vier Versionen (0.1.0 bis 0.2.2), API-Vergleich, Changelog je Crate | 0.2.2 brach 253-mal die API unter einer PATCH-Nummer, `main` seither 132-mal |
+| Veröffentlichung | fünf Versionen (0.1.0 bis 0.2.3), API-Vergleich, Changelog je Crate | 0.2.2 brach 253-mal die API unter einer PATCH-Nummer, 0.2.3 noch 133-mal |
 | Doku und Gemeinschaft | GUIDE und API englisch, Dokus der Engine und der Plattformen deutsch | kein Tutorial, kein CONTRIBUTING, kaum Beitragende von außen |
 
 ## Regeln
@@ -117,8 +117,8 @@ Ohne Datum, mit Bedingung: Eine Etappe ist fertig, wenn alles darunter stimmt. D
 
 Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 
-- 0.3.0 ist geschnitten (30.12.2026), mit einer [Anleitung für den Umstieg](UPGRADING.md) von 0.2; `build_rs.py release`
-  verlangt sie für jede Version mit Brüchen.
+- 0.2.3 ist geschnitten (30.12.2026), mit einer [Anleitung für den Umstieg](UPGRADING.md) von 0.2.2. Sie bricht die API unter
+  einer PATCH-Nummer (so entschieden, `--force`). `build_rs.py release` verlangt die Anleitung für jede neue MINOR mit Brüchen.
 - Jeder Push auf `main` und jeder Pull Request baut und testet auf Windows und Linux (steht), ein roter Test verhindert den
   Merge (QS1); Android und Apple laufen jede Nacht (QS2).
 - README, SECURITY und die Plattform-Tabellen stimmen (berichtigt am 29.12.2026, vor der Veröffentlichung noch einmal
@@ -340,7 +340,7 @@ Begründung geändert.
 | Wert | Heute | Ziel | bis |
 | --- | --- | --- | --- |
 | Skripte der Testreihe, die CI auf x86-64 bei jedem Push auf `main` und jedem Pull Request startet | alle schnellen: 919 Linux, 918 Windows | so bleiben | immer |
-| Brüche der API unter einer Nummer, die keine verspricht | 253 (0.2.2) | 0 | 0.3 |
+| Brüche der API unter einer Nummer, die keine verspricht | 253 (0.2.2), 133 (0.2.3) | 0 | 0.3 |
 | Bildschirmleser, die ein Mensch geprüft hat | VoiceOver | dazu Narrator, NVDA, Orca, TalkBack | 0.4 |
 | Hersteller von Grafikkarten in der nächtlichen Reihe | 0 | 4 | 0.5 |
 | Erster Bau einer App mit `jflib`, Entwicklung, 4 Kerne | 2:49 min | unter 1:30 min | 0.5 |

@@ -318,7 +318,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::pdf`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 PDFs are signed (`pdf::sign`: PAdES or PKCS #7, visible or not, with time stamps and certification)
 and signatures are checked, down to what was changed after them. Everything is in the

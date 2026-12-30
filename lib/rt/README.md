@@ -52,7 +52,7 @@ running, and `rt::panic_take()` tells what it said. The guide explains it under
 Windows (x86-64 and ARM64), Linux (x86-64 and ARM64), macOS and iOS on Apple silicon, Android,
 and the browser (wasm32).
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 `heap::stats` tells what the allocator holds. On Windows a program no longer ends when the page file
 has to grow first. Everything is in the

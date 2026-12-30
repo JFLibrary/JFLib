@@ -73,9 +73,9 @@ Like all of JFLib, the crate comes through the one dependency
 GIF and SVG at start-up by itself; DDS needs `img_all::use_all_codecs()` once. All of JFLib's
 crates share one version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
-Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-img-dds/latest/source/CHANGELOG.md) says the
 same.
 

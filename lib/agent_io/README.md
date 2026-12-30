@@ -71,7 +71,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::agent_io`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 While `agent_io::serve_stdio` runs, standard output has nothing but its responses: what the app
 writes with `plat::write_stdout` goes to standard error. Everything is in the

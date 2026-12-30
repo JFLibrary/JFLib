@@ -321,7 +321,7 @@ of JFLib's crates share one version and are released together. Its connections a
 go through the platform layer, so the network rules of an app's `PERMISSIONS` file apply to them:
 a name the rules do not cover fails before any query is sent.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 **Breaking:** `ssh::Transport` and the constants `ssh::MSG_*` are gone (a server is
 `netpkt::ssh::Core::server`); `dns::Config` and `ws::ClientConfig` have new fields.

@@ -6,7 +6,7 @@
 // wrong key and the other kind refused, torn, changed and planted frames, rekey from the clear,
 // to another key and back; sealed journals and their rekey.  The page file (store2.rs): a
 // random model with splits, joins, overflow pages and reopens, meta slots, damaged and old
-// pages, the conversion of stores of 0.2, vacuum and the limits
+// pages, the conversion of stores of 0.2.2, vacuum and the limits
 
 use alloc::format;
 use alloc::string::String;

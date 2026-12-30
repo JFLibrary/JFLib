@@ -91,7 +91,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::diagram_core`. All of JFLib's crates share
 one version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 **Breaking:** `render::ItemKind::Soft` and `render::Paint::Pattern` are new variants;
 `datagraphic::Item` is no longer `Ord`.

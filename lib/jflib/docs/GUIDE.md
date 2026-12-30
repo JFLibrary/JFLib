@@ -388,7 +388,7 @@ cargo jflib new --std notes  # the same template with std
 
 ```toml
 [dependencies]
-jflib = { features = ["std"], version = "0.3" }
+jflib = { features = ["std"], version = "0.2" }
 ```
 
 The program then has std's entry point, panic handler and allocator instead of JFLib's own. A panic still ends
@@ -440,7 +440,7 @@ catches a page's panic. For this turn on the feature `unwind`, which implies `st
 
 ```toml
 [dependencies]
-jflib = { features = ["unwind"], version = "0.3" }
+jflib = { features = ["unwind"], version = "0.2" }
 
 [profile.dev]
 panic = "unwind"      # the other lines as in the template
@@ -3252,7 +3252,7 @@ and for `allowed` in `plat::drag_query` and `plat::drag_decide`. Without a limit
 * a drag to another program offers linking too
 
 A source that names effects limits its drag to them, such as `d.effects = DE_MOVE | DE_COPY` above. Files are
-never moved, whatever the source says. Up to version 0.2 a 0 meant copy and move, except in `drag_allowed()` and
+never moved, whatever the source says. Up to version 0.2.2 a 0 meant copy and move, except in `drag_allowed()` and
 in the effects of a drop.
 
 #### Answer a drop later

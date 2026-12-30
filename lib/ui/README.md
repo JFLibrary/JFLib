@@ -62,7 +62,7 @@ Through the one dependency [`jflib`](https://crates.io/crates/jflib), as `jflib:
 `cargo install cargo-jflib` and `cargo jflib new hello` set up an app that runs at once. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 **Breaking**, for editors of diagrams: `SeModel`, `StencilPanel` and `StencilLabels` have new
 fields, `RulerEv` and `StencilEvent` new variants, `shape_edit_sems` wants a description too.

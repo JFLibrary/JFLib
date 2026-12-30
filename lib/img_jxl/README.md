@@ -75,7 +75,7 @@ Like all of JFLib, the crate comes through the one dependency
 GIF and SVG at start-up by itself; JPEG XL needs `img_all::use_all_codecs()` once. All of JFLib's
 crates share one version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 A file may announce a colour profile of at most 16 MiB (256 before): a few hundred bytes could cost
 seconds and 256 MiB. A file with a larger one is refused. Everything is in the

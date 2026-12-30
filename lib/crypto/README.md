@@ -72,7 +72,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::crypto`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 Blowfish and OpenBSD's `bcrypt_pbkdf`, for OpenSSH's encrypted key files; `gcm::AesGcm` is `Clone`.
 Everything is in the [changelog](https://docs.rs/crate/jflib-crypto/latest/source/CHANGELOG.md).

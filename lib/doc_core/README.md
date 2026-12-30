@@ -83,9 +83,9 @@ in a JFLib app. The word processor
 [jfWord](https://github.com/JFLibrary/JFLib/tree/main/apps/jfWord) in JFLib's repository uses all
 four.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
-Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-doc-core/latest/source/CHANGELOG.md) says the
 same.
 

@@ -56,7 +56,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::game_render3d`. All of JFLib's crates share
 one version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 `Figure` and `SkinnedFigure` move render3d's instances with lib/anim's skeletons. `cells::CellScene`
 draws a streamed world with its levels of detail and spreads the uploads over frames;

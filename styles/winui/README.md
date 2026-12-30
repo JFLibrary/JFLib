@@ -40,7 +40,7 @@ ui.set_style("winui");
 person installing it choose. Of this crate `jflib` promises only `STYLE`. All of JFLib's crates
 share one version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 Menus without icons have no empty column at the left; an entry that can be checked and has no icon
 says so with `CF_CHECKABLE` or `ST_CHECKABLE`. Lists and views keep the room of the scroll bar free.

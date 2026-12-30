@@ -92,7 +92,7 @@ its windows and leaves them off in headless runs, so screenshots match on every 
 Through the one dependency [`jflib`](https://crates.io/crates/jflib), as `jflib::text`. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 `Outline::polygons` gives a glyph's contours as polygons. Lines with Hebrew or Arabic whose font has
 extreme kerning no longer overflow. Found by fuzzing. Everything is in the

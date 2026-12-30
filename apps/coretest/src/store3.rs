@@ -1,4 +1,4 @@
-// store3 -- lib/datastore after the review of U27a: a conversion of 0.2 cut off is done again
+// store3 -- lib/datastore after the review of U27a: a conversion of 0.2.2 cut off is done again
 // (the old files stay); a damaged frame length is damage, not a torn end; a page file without a
 // meta page is kept as data.bad and the store starts again from a log that begins after a
 // checkpoint; the checkpoint before stays readable after a truncating one; data.new alone is
@@ -8,12 +8,12 @@
 // the newest meta page is refused; check() reads the disk, not the cache, and the meta slots; a
 // stored Index::by is not taken when its check fails; the length of an index definition; a
 // data.jfs lost with a log after a checkpoint; a torn meta page of add_index falls back; a
-// record of 0.2 over 16 MiB; add_index over damage; an emptied or small damaged meta slot; a
+// record of 0.2.2 over 16 MiB; add_index over damage; an emptied or small damaged meta slot; a
 // repair cut off in its replay; check() of the free list and the active slot; vacuum and rekey
-// write their meta page into both slots; a sealed store of 0.2 without a snapshot that checks
+// write their meta page into both slots; a sealed store of 0.2.2 without a snapshot that checks
 // the key (its log checks it, the files a repair could not use are kept as .bad); check() of an
 // older meta page in the active slot; a log whose emptying after drop_index was cut off; the
-// files of 0.2 to keep, named before the conversion's meta page; check() of another meta page of
+// files of 0.2.2 to keep, named before the conversion's meta page; check() of another meta page of
 // the current generation; a frame of the other kind in a store whose kind is known; an empty
 // collection gone from the catalog with its last index; the crash verifier (dstool.rs) against
 // stored index definitions that are wrong; an open of two different meta pages of one
@@ -23,11 +23,11 @@
 // the same seq or without wal.log; the replay of a log written with a larger threshold; a
 // damaged newest slot without wal.log after the first generation; a tie repaired; a unique key
 // kept by a record the transaction changes elsewhere; the replay of a repair bounded too; a kept
-// page file's name taken in another case; a log of 0.2 whose first frame shows its kind; a
+// page file's name taken in another case; a log of 0.2.2 whose first frame shows its kind; a
 // repair's replay over a damaged overflow chain; check() of index entries against the records;
 // files whose checks hold and whose content does not (forge): index entries no record's keys
-// hold, keys that are not their record's, a free list with a page in use; a snapshot of 0.2 whose
-// magic or key id is damaged, or that is cut to four bytes; the files of 0.2 kept when a conversion
+// hold, keys that are not their record's, a free list with a page in use; a snapshot of 0.2.2 whose
+// magic or key id is damaged, or that is cut to four bytes; the files of 0.2.2 kept when a conversion
 // leaves records out, the converted records or their free list are damaged or the page file is lost;
 // a record that is no JSON, or it or its id no UTF-8, behind checks that hold
 
@@ -149,8 +149,8 @@ fn has(files: &[String], name: &str) -> bool {
     files.iter().any(|f| f == name)
 }
 
-/// a conversion that stops half way (an id too long for 0.3) leaves no meta page: the next open
-/// converts again and the files of 0.2 stay until one succeeds
+/// a conversion that stops half way (an id too long for 0.2.3) leaves no meta page: the next open
+/// converts again and the files of 0.2.2 stay until one succeeds
 fn migration_cut(t: &mut T) {
     let dir = tmp("store3-migrate-cut");
     let _ = plat::fs::mkdir_private(&dir);
@@ -159,13 +159,13 @@ fn migration_cut(t: &mut T) {
     let old = "wal-0000000000000001.log";
     let _ = plat::write_file(&plat::fs::join(&dir, old), &log);
     t.check("migrate cut: refused", matches!(Store::open_with(&dir, opts()), Err(StoreError::TooLarge)));
-    t.check("migrate cut: the files of 0.2 stay", has(&files_of(&dir), old));
+    t.check("migrate cut: the files of 0.2.2 stay", has(&files_of(&dir), old));
     t.check("migrate cut: the next open converts again", matches!(Store::open_with(&dir, opts()), Err(StoreError::TooLarge)) && has(&files_of(&dir), old));
-    // with repair it converts without the record 0.3 cannot hold, and names it
+    // with repair it converts without the record 0.2.3 cannot hold, and names it
     let s = Store::open_with(&dir, Options { repair: true, ..opts() });
     t.check("migrate cut: repair converts without it", s.as_ref().is_ok_and(|s| s.recovery().migrated && s.count("c") == 1 && s.get("c", "a").is_some() && s.seq() == 2 && s.recovery().repaired.as_ref().is_some_and(|r| r.contains("over 1000 bytes"))));
     drop(s);
-    t.check("migrate cut: ... the files of 0.2 gone, and it opens", !has(&files_of(&dir), old) && Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1 && !s.recovery().migrated));
+    t.check("migrate cut: ... the files of 0.2.2 gone, and it opens", !has(&files_of(&dir), old) && Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1 && !s.recovery().migrated));
     rm(&dir);
 }
 
@@ -607,7 +607,7 @@ fn spec_length(t: &mut T) {
 }
 
 
-/// a record of 0.2 over 16 MiB of JSON (0.2 took it in a log frame): TooLarge, or with repair
+/// a record of 0.2.2 over 16 MiB of JSON (0.2.2 took it in a log frame): TooLarge, or with repair
 /// converted without it
 fn migrate_big_record(t: &mut T) {
     let dir = tmp("store3-migrate-big");
@@ -616,7 +616,7 @@ fn migrate_big_record(t: &mut T) {
     let mut log = raw_frame(b"BCW1", 1, br#"[["put","c","a",{"n":1}]]"#);
     log.extend(raw_frame(b"BCW1", 2, format!("[[\"put\",\"c\",\"big\",[\"{big}\",\"{big}\",\"{big}\"]]]").as_bytes()));
     log.extend(raw_frame(b"BCW1", 3, format!("[[\"put\",\"c\",\"{}\",{{\"n\":2}}]]", "i".repeat(1001)).as_bytes()));
-    // (0.2 took up to 400 000 in one array, 0.3 takes 200 000)
+    // (0.2.2 took up to 400 000 in one array, 0.2.3 takes 200 000)
     log.extend(raw_frame(b"BCW1", 4, format!("[[\"put\",\"c\",\"wide\",[0{}]]]", ",0".repeat(200_000)).as_bytes()));
     let old = "wal-0000000000000001.log";
     let _ = plat::write_file(&plat::fs::join(&dir, old), &log);
@@ -713,7 +713,7 @@ fn repair_cut_off(t: &mut T) {
     }
     let path = data_of(&dir);
     let _ = flip(&path, 40) && flip(&path, 4096 + 40);
-    // a frame the replay refuses (an id 0.3 does not take) stops the repair half way
+    // a frame the replay refuses (an id 0.2.3 does not take) stops the repair half way
     let wal = wal_of(&dir);
     let mut log = plat::read_file(&wal).unwrap_or_default();
     log.extend(raw_frame(b"BCW1", 7, format!("[[\"put\",\"c\",\"{}\",{{\"n\":7}}]]", "i".repeat(1001)).as_bytes()));
@@ -911,7 +911,7 @@ fn first_checkpoint_zeroed(t: &mut T) {
 }
 
 
-/// a conversion of 0.2 that fails changes none of the old files (the load cut nothing): a torn
+/// a conversion of 0.2.2 that fails changes none of the old files (the load cut nothing): a torn
 /// last frame stays as it was
 fn migrate_untouched(t: &mut T) {
     let dir = tmp("store3-migrate-untouched");
@@ -927,7 +927,7 @@ fn migrate_untouched(t: &mut T) {
     rm(&dir);
 }
 
-/// files of 0.2 left beside a converted store go only once it opened: not when its catalog
+/// files of 0.2.2 left beside a converted store go only once it opened: not when its catalog
 /// turns out damaged
 fn legacy_kept_on_damage(t: &mut T) {
     let dir = tmp("store3-legacy-kept");
@@ -1141,7 +1141,7 @@ fn rewrite_slots(t: &mut T, rekey: bool) {
     rm(&dir);
 }
 
-/// a sealed store of 0.2 whose only snapshot has a damaged header (it cannot check the key):
+/// a sealed store of 0.2.2 whose only snapshot has a damaged header (it cannot check the key):
 /// another key with repair is refused by the log's frames before anything changes (every sealed
 /// frame looked damaged under it, and the repair cut them all); its own key converts the log,
 /// and the snapshot it could not use is kept as .bad.  `torn`: the log holds no whole frame
@@ -1192,7 +1192,7 @@ fn legacy_unconfirmed_key(t: &mut T, torn: bool) {
     rm(&dir);
 }
 
-/// a file name of a store of 0.2
+/// a file name of a store of 0.2.2
 fn datastore_legacy(f: &str) -> bool {
     (f.starts_with("snap-") && f.ends_with(".bcs")) || (f.starts_with("wal-") && f.ends_with(".log"))
 }
@@ -1264,7 +1264,7 @@ fn stale_mark(t: &mut T) {
     rm(&dir);
 }
 
-/// a repair conversion cut off after its meta page, before the files of 0.2 were kept or
+/// a repair conversion cut off after its meta page, before the files of 0.2.2 were kept or
 /// removed: legacy.keep names the one the repair could not use, and the next open keeps it as
 /// .bad instead of removing it with the rest
 fn legacy_keep_after_crash(t: &mut T) {
@@ -1391,7 +1391,7 @@ fn empty_collection_dropped(t: &mut T) {
 }
 
 /// the rename of a file to keep fails at run time (and the removal of the others would work):
-/// the open succeeds, removes no file of 0.2 and keeps legacy.keep, so the next open tries again.
+/// the open succeeds, removes no file of 0.2.2 and keeps legacy.keep, so the next open tries again.
 /// Linux only: the store's folder is made so long (PATH_MAX, 4096 with the end) that
 /// the snapshot's path fits and its .bad name is 4 bytes too long -- ENAMETOOLONG for the
 /// rename, while a delete of the snapshot would go through
@@ -1429,7 +1429,7 @@ fn legacy_keep_rename_fails(t: &mut T) {
     t.check(&format!("legacy keep, rename fails: the conversion opens (made {made}: {why})"), made && s.as_ref().is_ok_and(|s| s.recovery().migrated && s.count("c") == 1 && s.recovery().repaired.as_deref().is_some_and(|r| r.contains("could not be renamed"))));
     drop(s);
     let files = files_of(&dir);
-    t.check("legacy keep, rename fails: ... removes no file of 0.2 and keeps the list", plat::read_file(&old).is_some_and(|b| b == snap) && has(&files, "wal-0000000000000003.log") && has(&files, "legacy.keep"));
+    t.check("legacy keep, rename fails: ... removes no file of 0.2.2 and keeps the list", plat::read_file(&old).is_some_and(|b| b == snap) && has(&files, "wal-0000000000000003.log") && has(&files, "legacy.keep"));
     t.check("legacy keep, rename fails: ... and the next open there loses nothing", Store::open_with(&dir, opts()).is_ok_and(|s| s.count("c") == 1) && plat::read_file(&old).is_some_and(|b| b == snap) && has(&files_of(&dir), "legacy.keep"));
     // the store moved (closed) to a short path: the next open does the keeping it could not
     let short = tmp("store3-legacy-short");
@@ -1856,7 +1856,7 @@ fn bad_name_any_case(t: &mut T) {
     rm(&dir);
 }
 
-/// a log of 0.2 without a snapshot: its first frame, read in the clear, shows the store's kind,
+/// a log of 0.2.2 without a snapshot: its first frame, read in the clear, shows the store's kind,
 /// so a second frame whose magic says sealed (outside its digest) is damage -- Corrupt, and
 /// repair converts the first -- not another key that repair cannot touch
 fn legacy_kind_in_segment(t: &mut T) {
@@ -1922,7 +1922,7 @@ fn index_entries_checked(t: &mut T) {
     rm(&dir);
 }
 
-/// a snapshot of 0.2 whose first bytes say it is of the other kind, or of another key, while the
+/// a snapshot of 0.2.2 whose first bytes say it is of the other kind, or of another key, while the
 /// rest is of the right one: a damaged snapshot, which a repair passes over for the one before --
 /// not StoreError::Key, which no repair gets past.  The other kind and another key stay Key
 fn legacy_snapshot_head(t: &mut T) {
@@ -1965,8 +1965,8 @@ fn legacy_snapshot_head(t: &mut T) {
     }
 }
 
-/// a conversion of 0.2 done, cut off before its old files went; the next open is a repair that
-/// leaves records of a damaged page out: the files of 0.2 still hold them, so they are kept as
+/// a conversion of 0.2.2 done, cut off before its old files went; the next open is a repair that
+/// leaves records of a damaged page out: the files of 0.2.2 still hold them, so they are kept as
 /// .bad instead of removed
 fn legacy_kept_on_lossy_repair(t: &mut T) {
     let dir = tmp("store3-legacy-lossy");
@@ -2193,7 +2193,7 @@ fn forged_names(t: &mut T) {
     }
 }
 
-/// a converted store whose page file is lost while files of 0.2 an earlier open could not remove are
+/// a converted store whose page file is lost while files of 0.2.2 an earlier open could not remove are
 /// still there: the repair starts again from wal.log, which does not hold what was converted, and
 /// keeps them all -- also those legacy.keep did not name -- through the opens after it
 fn legacy_kept_on_restart(t: &mut T) {
@@ -2289,7 +2289,7 @@ fn forged_free(t: &mut T) {
     rm(&dir);
 }
 
-/// the same store with a file of 0.2 beside it that an earlier open could not remove: an open without
+/// the same store with a file of 0.2.2 beside it that an earlier open could not remove: an open without
 /// repair finds the free list before its replay writes a checkpoint over the page, and leaves the
 /// old file
 fn legacy_kept_on_bad_free_list(t: &mut T) {

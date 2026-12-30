@@ -167,7 +167,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::cas`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 A repository may lie on a server: `remote::S3Store`, `DavStore` and `SftpStore` keep it in an S3
 bucket, a WebDAV folder or an SFTP folder, in the layout of a local one and under a lock that is

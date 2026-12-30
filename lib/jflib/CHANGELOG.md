@@ -10,18 +10,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-30
+## [0.2.3] - 2026-12-30
 
 ### Added
 
 - `netfs` (Amazon S3, WebDAV and SFTP; not in the browser), `voice` (voice chat) and `anim` (skeletal animation)
-- docs/UPGRADING.md in the repository: what an app on 0.2 has to change for 0.3, by the compiler's message and by
+- docs/UPGRADING.md in the repository: what an app on 0.2.2 has to change for 0.2.3, by the compiler's message and by
   what behaves differently
 
 ### Changed
 
-- 0.3.0 breaks parts of the API: `netpkt::ssh` and `netio::ssh`, `datastore` (whose stores are converted at their
-  first open; 0.2 cannot read them afterwards), the widgets of diagram editors in `ui`, `diagram_core`. The changelogs
+- 0.2.3 breaks parts of the API although its number does not say so (docs/VERSIONING.md would ask for a new middle
+  number; `jflib = "=0.2.2"` stays on the old one): `netpkt::ssh` and `netio::ssh`, `datastore` (whose stores are converted at their
+  first open; 0.2.2 cannot read them afterwards), the widgets of diagram editors in `ui`, `diagram_core`. The changelogs
   of these crates have the details
 - `docs/GUIDE.md` of the package is the whole developer guide in one file, written anew
 
@@ -146,8 +147,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.3.0
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

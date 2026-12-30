@@ -88,7 +88,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::diagram_io`. All of JFLib's crates share
 one version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 **Breaking:** `stencil::CATEGORIES` and `template::REGISTERS` are longer, and `stencil::Built` has
 more fields.

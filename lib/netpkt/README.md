@@ -89,7 +89,7 @@ Android included. The blocking clients and servers on real sockets (HTTP, TLS, Q
 [`jflib-netio`](https://crates.io/crates/jflib-netio), the EAP methods as state machines in
 [`jflib-eapm`](https://crates.io/crates/jflib-eapm).
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 **Breaking:** `ssh::Config`, `Event`, `Request`, `AuthMethod` and `KeyPair` are `#[non_exhaustive]`:
 make a `Config` from `Config::default()`.

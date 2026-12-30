@@ -13,10 +13,10 @@ the same version:
 
 ```toml
 [dependencies]
-jflib = "0.3"
+jflib = "0.2"
 
 [build-dependencies]
-jflib-build = "0.3"
+jflib-build = "0.2"
 ```
 
 ```rust
@@ -79,7 +79,7 @@ says so, and an error here names what is missing.
 `.part_of()`, `.run()` and the files it reads. All of JFLib's crates share one version and are
 released together; keep `jflib-build` at the version of `jflib`.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 `audio.input` is a known key of `PERMISSIONS`. Everything is in the
 [changelog](https://docs.rs/crate/jflib-build/latest/source/CHANGELOG.md).

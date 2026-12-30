@@ -102,9 +102,9 @@ Until 0.2.1, JSON and the typed records were `agent_core::json` and `agent_core:
 the encodings `base::xml` and `base::encoding`. Those paths remain as re-exports of this crate's
 modules, so existing code keeps compiling.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
-Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-formats/latest/source/CHANGELOG.md) says the
 same.
 

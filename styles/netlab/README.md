@@ -45,9 +45,9 @@ ui.set_style("netlab");
 the person installing it choose. Of this crate `jflib` promises only `STYLE`. All of JFLib's
 crates share one version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
-Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-style-netlab/latest/source/CHANGELOG.md) says
 the same.
 

@@ -129,7 +129,7 @@ version and are released together. To show a scene of your own inside a window b
 [`jflib-ui`](https://crates.io/crates/jflib-ui) has `ui.gpu_view`, which hands your content the
 UI's own device.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 `Device::memory_budget` tells what the system lets the device use. On Windows a request for GPU
 memory that fails while the page file grows is made again instead of costing the device, and large

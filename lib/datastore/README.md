@@ -158,7 +158,7 @@ read again; `check()` empties the cache first). Opening reads the newest meta pa
 catalog and the free list and replays the frames after the meta page, so its time grows with the
 number of collections and indexes, the length of the free list and the log (which a checkpoint
 empties once it passes its threshold; a checkpoint that failed leaves it longer), not with the
-records. Two opens do read every tree: one with `Options::repair`, and one that finds files of 0.2 an
+records. Two opens do read every tree: one with `Options::repair`, and one that finds files of 0.2.2 an
 earlier conversion could not remove (below). A new store writes its first meta page into both slots: an empty slot beside a valid one
 is damage, or a first open that was cut off (then there is no `wal.log` yet).
 
@@ -224,7 +224,7 @@ An encrypted store seals each page and the payload of each frame; a frame's chec
 the seal, so a torn frame is still found and cut without the key. The meta pages carry the key's id:
 it tells a wrong key from damage.
 
-A store of 0.2 (snapshots `snap-*.bcs` and logs `wal-*.log`) is converted at its first open, which
+A store of 0.2.2 or older (snapshots `snap-*.bcs` and logs `wal-*.log`) is converted at its first open, which
 holds its records in memory once; the old files go only at the end of an open that succeeded,
 after the converted page file is durable (a conversion cut off is done again, one that fails
 changes no old file, and what could not be removed goes at the next open, once that has read every
@@ -232,23 +232,23 @@ tree of the converted store: with damage in them the old files stay, and a repai
 `<name>.bad`). With
 `Options::durable` off nothing is synced: a power cut can then lose the old files and the
 converted ones -- convert with `durable` on. Either way, make a copy of the folder before the
-first open with 0.3: the conversion replaces the store of 0.2, which 0.2 can read again only from
+first open with 0.2.3: the conversion replaces the store of 0.2.2, which 0.2.2 can read again only from
 that copy. Ids over 1000 bytes, collection names over 255 and records over
-16 MiB of JSON, over 1 000 000 JSON values or with over 200 000 in one array or object, which 0.2
+16 MiB of JSON, over 1 000 000 JSON values or with over 200 000 in one array or object, which 0.2.2
 allowed (such a record only in its logs: it wrote no snapshot with one), stop the conversion with
 `StoreError::TooLarge`; an open with
-`Options::repair` converts without them, names them in `recovery()` and keeps the files of 0.2 as
+`Options::repair` converts without them, names them in `recovery()` and keeps the files of 0.2.2 as
 `<name>.bad`. A repair also converts
 what it can read past a damaged snapshot or log and keeps the files it could not use as
 `<name>.bad` (`snap-….bcs.bad`, `wal-….log.bad`), which no later open removes: `legacy.keep`
 names them before the converted meta page is written, so an open after a crash keeps them too.
 When nothing checks the key, every log with bytes in it is kept that way too, and so is every file of
-0.2 still there when a repair has to start a converted store again from `wal.log`. Without a snapshot
+0.2.2 still there when a repair has to start a converted store again from `wal.log`. Without a snapshot
 that checks the key, the logs' frames check it before a repair cuts anything: another key is
 `StoreError::Key`. Without a whole frame in them either, nothing can check the key, and a repair makes an
-empty store under whatever key is given; the old files stay as `<name>.bad`. Version 0.2 does not read `data.jfs`: it would open the
-converted folder as an empty store and write a log of its own there, which the next open of 0.3
-removes as a leftover. Go back to 0.2 only with a copy of the folder made before the conversion.
+empty store under whatever key is given; the old files stay as `<name>.bad`. Version 0.2.2 does not read `data.jfs`: it would open the
+converted folder as an empty store and write a log of its own there, which the next open of 0.2.3
+removes as a leftover. Go back to 0.2.2 only with a copy of the folder made before the conversion.
 
 ## Platforms
 
@@ -263,13 +263,14 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::datastore`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 **Breaking:** the records live in a file (`data.jfs`) and no longer in memory, so a store may be
-larger than memory and opens without reading every record. A store of 0.2 is converted at its first
-open, and 0.2 cannot read the result: copy its folder first. The closure of `Store::write` gets a
+larger than memory and opens without reading every record. A store of 0.2.2 is converted at its first
+open, and 0.2.2 cannot read the result: copy its folder first. The closure of `Store::write` gets a
 `View` whose reads can fail, the type `Data` is gone, `drop_index` returns a `Result`; ids and
-records have limits. Indexes are stored with the records. Everything is in the
+records have limits. Indexes are stored with the records. `cargo update` brings this version to an
+app that asks for `jflib = "0.2"`; `jflib = "=0.2.2"` stays on the old one. Everything is in the
 [changelog](https://docs.rs/crate/jflib-datastore/latest/source/CHANGELOG.md), what an app has to
 change in the [upgrade guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md).
 

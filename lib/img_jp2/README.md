@@ -67,7 +67,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::img_jp2`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 A header with sides near 2^32 is refused under a memory budget; the check could overflow in a debug
 build. Found by fuzzing. Everything is in the

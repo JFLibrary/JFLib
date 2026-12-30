@@ -1,18 +1,21 @@
 # Upgrading an app to a new JFLib
 
 While JFLib is 0.x, a release that raises the middle number may break an app ([VERSIONING.md](VERSIONING.md)
-says what counts). This page says for each such release what an app has to change, in the order in which you
-meet it. What is new without breaking anything is in the [changelog](../CHANGELOG.md).
+says what counts); 0.2.2 and 0.2.3 do so too, although their numbers do not say it. This page says for such a
+release what an app has to change, in the order in which you meet it. What is new without breaking anything is in the [changelog](../CHANGELOG.md).
 
-## From 0.2 to 0.3
+## From 0.2.2 to 0.2.3
 
-Most apps change two numbers and are done: of three programs that use JFLib from crates.io, two build unchanged,
+`cargo update` brings 0.2.3 to every app that asks for `jflib = "0.2"`. To stay on 0.2.2 until there is time for
+the steps below, write `jflib = "=0.2.2"` and `jflib-build = "=0.2.2"`.
+
+Most apps are done with the new version alone: of three programs that use JFLib from crates.io, two build unchanged,
 the third needed four small changes, three of them for SSH. The parts with changes are SSH, `datastore`, the
 widgets of diagram editors (`ui.shape_edit`, the stencil panel, the ruler) and `diagram_core`.
 
 ### 1. Before you start
 
-- **Copy the folder of a `datastore` store.** The first open with 0.3 converts it, and 0.2 cannot read the result.
+- **Copy the folder of a `datastore` store.** The first open with 0.2.3 converts it, and 0.2.2 cannot read the result.
 - **Update the tool with the app:** `cargo install cargo-jflib`. `cargo jflib web` refuses an app whose `jflib`
   is newer than the tool.
 - **Programs that talk to each other with `netchan`:** update servers and the rendezvous before the clients
@@ -22,10 +25,10 @@ widgets of diagram editors (`ui.shape_edit`, the stencil panel, the ruler) and `
 
 ```toml
 [dependencies]
-jflib = "0.3"
+jflib = "0.2.3"
 
 [build-dependencies]
-jflib-build = "0.3"
+jflib-build = "0.2.3"
 ```
 
 A program that names single crates (`jflib-ui`, `jflib-netpkt`, ...) sets all of them to the same version:
@@ -115,7 +118,7 @@ These compile as before. Go through the parts your app uses.
 
 #### Stored data
 
-- **`datastore`:** a store of 0.2 is converted at its first open, which needs the memory of all its records once.
+- **`datastore`:** a store of 0.2.2 or older is converted at its first open, which needs the memory of all its records once.
   An id has at most 1000 bytes, a record 16 MiB of JSON. A store that holds more does not open; with
   `Options::repair` it does, without those records, which `Recovery::repaired` names.
 - **JPEG XL:** a file whose colour profile is larger than 16 MiB is refused, by the reader and the writer.
@@ -130,7 +133,7 @@ These compile as before. Go through the parts your app uses.
 - **UDP on Windows:** a client's IPv6 socket (the unspecified address, port 0) reaches IPv4 addresses too, as on
   the other systems.
 - <a id="netchan"></a>**`netchan`:** a message larger than one packet is sent in pieces, which 0.2.2 does not
-  understand: it drops them over UDP and ends a WebSocket connection. While one side is still on 0.2, set
+  understand: it drops them over UDP and ends a WebSocket connection. While one side is still on 0.2.2, set
   `max_unreliable` to 0. A rendezvous on 0.2.2 ends the link of a client that asks it for an introduction.
 
 #### The interface
@@ -163,7 +166,7 @@ These compile as before. Go through the parts your app uses.
 
 #### The game engine
 
-- **`physics`** settles contacts at the edges of flat meshes differently: a recording or a checksum of 0.2 does not
+- **`physics`** settles contacts at the edges of flat meshes differently: a recording or a checksum of 0.2.2 does not
   play back the same.
 - **`render3d`:** pictures differ where smoke, clouds or anti-aliasing over time are on.
 

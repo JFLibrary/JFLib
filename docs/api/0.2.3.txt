@@ -1,4 +1,4 @@
-# JFLib public API 0.3.0 (python build_rs.py api-diff --snapshot; docs/VERSIONING.md)
+# JFLib public API 0.2.3 (python build_rs.py api-diff --snapshot; docs/VERSIONING.md)
 # PATH	KIND	SIGNATURE	FLAGS
 agent_core::Access	enum	enum Access	
 agent_core::Access	impl	impl Clone	

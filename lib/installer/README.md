@@ -62,9 +62,9 @@ administrator rights. The reason goes to standard output and into the log. The u
 carries this command as its `QuietUninstallString`. Without `--quiet`, the same options preset the
 pages.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
-Nothing in this crate. It is released again as 0.3.0 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-installer/latest/source/CHANGELOG.md) says the
 same.
 

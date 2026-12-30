@@ -60,7 +60,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::gltf`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 Skins, animations and morph targets are read, apart from the rest: a file whose animation breaks a
 rule loads without it. `load_without_images` leaves the pictures out. Everything is in the

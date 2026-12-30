@@ -8,7 +8,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-30
+## [0.2.3] - 2026-12-30
 
 ### Added
 
@@ -175,6 +175,6 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - An XML part with `<?>` (a processing instruction without a target) made the reader panic, which ends an app built with panic = abort; it is a syntax error now.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.3.0
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.2

@@ -584,7 +584,7 @@ impl Pager {
     }
 
     /// empty the file and leave both meta slots empty: it holds no store until the first commit
-    /// (the conversion of a store of 0.2 writes into it so; one cut off leaves no meta page that
+    /// (the conversion of a store of 0.2.2 writes into it so; one cut off leaves no meta page that
     /// could pass for a converted store)
     pub fn blank(&mut self) -> StoreResult<()> {
         if !self.f()?.set_len(0) {

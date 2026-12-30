@@ -103,7 +103,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::render3d`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 The large step of this crate: levels of detail with a cross-fade, impostors, terrain, plants, water,
 smoke and fire, an atmosphere with clouds, far shadows, skinning on the GPU, textures as BC7 and

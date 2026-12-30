@@ -68,7 +68,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::doc_layout`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 `Line::trailing` and `Line::wrapped` tell an editor where the caret stands behind the spaces at the
 end of a line, and `\r\n` is one line break. Pages look as before. Everything is in the

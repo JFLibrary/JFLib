@@ -250,9 +250,9 @@ version and are released together. Its sockets go through the platform layer, so
 of an app's `PERMISSIONS` file apply (`net.connect` for the server's address, `net.listen` for a
 server's sockets; in the browser `net.connect` on the WebSocket URL's host and port).
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
-**Peers on 0.2 and 0.3:** messages larger than a packet go out in pieces, which 0.2.2 does not
+**Peers on 0.2.2 and 0.2.3:** messages larger than a packet go out in pieces, which 0.2.2 does not
 understand. Update servers and the rendezvous first, or set `max_unreliable` to 0. `ServerConfig`
 and `ClientConfig` have new fields.
 

@@ -136,7 +136,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::compress`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 The Zstandard decoder is about twice as fast, LZ4 too, xxHash64 about seven times.
 `deflate::Encoder::with_window` writes for decoders with a small window, and the stream encoders

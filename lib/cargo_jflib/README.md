@@ -112,7 +112,7 @@ commands and their options, the `PACKAGE` keys and the environment variables thi
 part of what JFLib's version number promises. Keep it at the version of the app's `jflib`; the
 host pages it puts around the app for the browser and Android belong to that version.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 Every package carries the list of the crates it is built from (`licenses/sbom.cdx.json`, CycloneDX),
 and a .dmg the licence texts, which were missing. The permissions `net.mdns` and `audio.input` reach

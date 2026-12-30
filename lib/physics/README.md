@@ -147,9 +147,9 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::physics`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
-**Recordings of 0.2 play back differently:** contacts at the edges of flat meshes are settled anew.
+**Recordings of 0.2.2 play back differently:** contacts at the edges of flat meshes are settled anew.
 
 New are vehicles, moving platforms that carry and push a character, grounds as grids of heights that
 change while the simulation runs, and bodies whose shape or mass changes. A world of many still

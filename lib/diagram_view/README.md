@@ -73,7 +73,7 @@ let png = raster::render(&mut view, &opts).and_then(|sf| raster::png(&sf, 300.0)
 - PNG and JPEG: any resolution, a part of the page, the page's colour, another colour or a
   transparent background.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 Shadows, also blurred and inner ones, hatches with transparent colours and corrected pictures are
 drawn on the screen and in PNG, JPEG, PDF and SVG. `PageView::from_drawing` shows a display list

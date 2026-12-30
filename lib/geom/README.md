@@ -105,7 +105,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::geom`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 New are height fields (`height`), subdivision surfaces (`subdiv`), bone weights (`skin`), the plan
 of a town (`plan`), filled and extruded contours (`fill`) and levels of detail (`simplify`). Boolean

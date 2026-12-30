@@ -55,7 +55,7 @@ It has no I/O and no clock; the caller passes the time.
 Checked against x509-limbo and Wycheproof's ECDSA DER cases
 ([docs/EXTERNAL_SUITES.md](https://github.com/JFLibrary/JFLib/blob/main/docs/EXTERNAL_SUITES.md)).
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 Signed documents (`cms`), time stamps and PKCS #12 files (`pkcs12`): made, read and checked.
 `Usage::Document` and `Usage::TimeStamp` check a certificate for them; `Cert` has the field

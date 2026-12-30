@@ -207,7 +207,7 @@ cargo jflib new --std notes  # dieselbe Vorlage mit std
 
 ```toml
 [dependencies]
-jflib = { features = ["std"], version = "0.3" }
+jflib = { features = ["std"], version = "0.2" }
 ```
 
 Das Programm hat dann Einstiegspunkt, Panic-Handler und Allokator von std statt die von JFLib. Eine Panic endet
@@ -260,7 +260,7 @@ in einem eigenen Thread ausführt und deren Panic abfängt. Schalte dafür das F
 
 ```toml
 [dependencies]
-jflib = { features = ["unwind"], version = "0.3" }
+jflib = { features = ["unwind"], version = "0.2" }
 
 [profile.dev]
 panic = "unwind"      # die übrigen Zeilen wie in der Vorlage

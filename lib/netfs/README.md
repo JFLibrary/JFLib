@@ -139,7 +139,7 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::netfs`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 This crate is new: files on servers over JFLib's own network stack. `s3::Bucket` for Amazon S3 and
 services with its API, `dav::Dav` for WebDAV, `sftp::Sftp` for SFTP over any stream, with retries,

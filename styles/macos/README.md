@@ -43,7 +43,7 @@ ui.set_style("macos");
 person installing it choose. Of this crate `jflib` promises only `STYLE`. All of JFLib's crates
 share one version and are released together.
 
-## What's new in 0.3.0
+## What's new in 0.2.3
 
 Lists and views keep the room of the scroll bar free: it no longer lies over their content.
 Everything is in the
