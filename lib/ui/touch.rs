@@ -1235,7 +1235,8 @@ impl Ui {
         if s.grab & G_HOLD_LONG != 0 {
             s.repaint = true; // (it shows how far the hold is: touch_hold_part)
         }
-        // the app is only just back: an up from meanwhile may still be on its way to the queue
+        // the app is only just back: an up from meanwhile may still be on its way to the queue.  Once each:
+        // it comes before the next look, and without one the finger did rest that long
         let due = if held >= long {
             long
         } else if held >= HOVER_MS && !s.hovered {

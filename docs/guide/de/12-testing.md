@@ -809,8 +809,8 @@ wait busy MS
 ```
 
 Die virtuelle Uhr springt um `MS` Millisekunden, wie wenn ein Frame der App so lange dauert. Dazwischen gibt es keine
-Frames. Timer und Animationen, die bis dahin fällig sind, kommen mit dem nächsten `wait MS`. Eingaben aus dieser Zeit
-folgen mit ihrem `age`:
+Frames. Timer und Animationen, die bis dahin fällig sind, kommen mit dem nächsten Befehl, der Zeit vergehen lässt.
+Eingaben aus dieser Zeit folgen mit ihrem `age`:
 
 ```uis
 finger down button:"Save"

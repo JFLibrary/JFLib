@@ -5496,8 +5496,8 @@ wait busy MS
 ```
 
 The virtual clock jumps by `MS` milliseconds, as when one frame of the app takes that long. There are no frames in
-between. Timers and animations that are due by then come with the next `wait MS`. Input from that time follows with
-its `age`:
+between. Timers and animations that are due by then come with the next command that lets time pass. Input from that
+time follows with its `age`:
 
 ```uis
 finger down button:"Save"

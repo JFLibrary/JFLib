@@ -70,7 +70,8 @@
 //                   every time
 //   wait busy MS    the app is busy for MS ms: the virtual clock jumps, nothing is handled and no
 //                   frame comes meanwhile (what came in the meantime follows with its `age`; the
-//                   timers and animations due by then come with the next `wait MS`)
+//                   timers and animations due by then come with the next command that lets
+//                   time pass)
 //   wait real MS    MS of real time pass while the app's own threads work: their wake-ups
 //                   (plat::wake) reach App::command (UIC_WAKE) as they come, and the virtual
 //                   clock follows the real one (timers, animations, frames asked for); for apps

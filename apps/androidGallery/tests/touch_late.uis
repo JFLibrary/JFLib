@@ -131,7 +131,9 @@ expect menuitem:"Eigenschaften" missing
 # ... after a stall in which it rested on, with the second frame ...
 finger down #2020
 wait busy 1000
-wait 32
+wait 8
+expect menuitem:"Eigenschaften" missing
+wait 24
 expect menuitem:"Eigenschaften" exists
 finger up
 tap menuitem:"Eigenschaften"
