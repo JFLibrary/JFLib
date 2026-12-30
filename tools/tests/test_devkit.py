@@ -214,6 +214,12 @@ class ScaffoldTest(Temp):
         pkgs = {"jflib": {"version": "0.1.0", "deps": ["ui", "rt"]}, "ui": {"version": "0.1.0", "deps": ["rt"]},
                 "rt": {"version": "0.1.0", "deps": []}, "cargo-jflib": {"version": "0.1.0", "deps": []}}
         self.assertEqual(publish.order(pkgs), ["cargo-jflib", "rt", "ui", "jflib"])
+        # a dev-dependency with a version must be there first, one without is not in the package
+        geom = {"name": "geom", "dependencies": [
+            {"name": "rt", "kind": None, "req": "=0.2.3"}, {"name": "gfx", "kind": "dev", "req": "=0.2.3"},
+            {"name": "check", "kind": "dev", "req": "*"}, {"name": "geom", "kind": "dev", "req": "=0.2.3"},
+            {"name": "serde", "kind": "build", "req": "^1"}]}
+        self.assertEqual(publish.package_deps(geom, {"rt", "gfx", "check", "geom"}), ["gfx", "rt"])
         with self.assertRaisesRegex(publish.PublishError, "cycle"):
             publish.order({"a": {"version": "1", "deps": ["b"]}, "b": {"version": "1", "deps": ["a"]}})
         when = publish.retry_after("error: ... (status 429 Too Many Requests): You have published too many new crates in a "

@@ -18,6 +18,10 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **build:** tools/publish.py uploads the crates a dev-dependency names with a version first (the upload of 0.2.3 stopped at jflib-geom, whose tests use jflib-gfx)
+
 ## [0.2.3] - 2026-12-30
 
 ### Added
