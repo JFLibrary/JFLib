@@ -6988,6 +6988,7 @@ und in keiner Uniform. 33 Visiere ohne Vergrößerung haben eine, 13 sind nach o
 außen vor, ihr Bild liegt über allem. `arm_posen.py` rechnet die Öffnung genauso und hält die Hände heraus. Zwischen Öffnung und Handschutz ist wenig Platz, und der Handschutz ist hohl
 und voller Löcher: Der Daumen ging dort durch die Schiene, ohne dass die Suche es sah. Kommt eine Hand der Öffnung nahe (12 mm), gilt der Handschutz deshalb als massiv, und unter mehreren
 Griffen gewinnt der, bei dem alle Finger am wenigsten eindringen und die Daumenkuppe aufliegt. An den drei Waffen liegt der Daumen seither seitlich am Handschutz.
+Dasselbe gilt für den Gurtkasten, der oben offen ist: Am M240B stach die Daumenkuppe durch die Wand und war beim Zielen im Kasten zu sehen; MG5, MAG 58 und L7A2 sind mit neu gesucht.
 
 ```
 python apps/game2/tools/arm_posen.py [--nur g95,mg5] [--netze build/soldat_posen]     # die Griffe neu, nach einer Änderung an einer Waffe oder am Soldaten

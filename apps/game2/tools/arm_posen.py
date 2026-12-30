@@ -276,7 +276,8 @@ def weg(innen, weit, zelle):
 class Raum:
     """the distance to a weapon's surface about a point: negative inside.  The surface is laid into a grid, what the air reaches from the grid's border
     is outside (J4FF's parts are open here and there: no crossing is counted).  gefuellt: what has surface to its left and right, above and below
-    is inside too, whatever air reaches it: a handguard is hollow and full of holes, and a thumb went through its rail"""
+    is inside too, whatever air reaches it: a handguard is hollow and full of holes, and a thumb went through its rail; or to its left and right,
+    behind and before it: a belt's box is open at the top"""
 
     def __init__(self, netze, mitte, visiere=(), oeffnungen=(), gefuellt=False):
         self.visiere, self.oeffnungen = visiere, oeffnungen
@@ -294,8 +295,8 @@ class Raum:
             i = i[np.all((i >= 0) & (i < n), axis=1)]
             voll[i[:, 0], i[:, 1], i[:, 2]] = True
         if gefuellt:
-            um = [np.logical_or.accumulate(voll, axis=a) & np.flip(np.logical_or.accumulate(np.flip(voll, a), axis=a), a) for a in (0, 1)]
-            voll |= um[0] & um[1]
+            um = [np.logical_or.accumulate(voll, axis=a) & np.flip(np.logical_or.accumulate(np.flip(voll, a), axis=a), a) for a in range(3)]
+            voll |= um[0] & (um[1] | um[2] if gefuellt == "kasten" else um[1])
         luft = np.zeros_like(voll)
         for a in range(3):
             for k in (0, -1):
@@ -725,9 +726,11 @@ def eine(name):
         return r, o, tief, ab, k, liegt, raum.tief(q, raum(q)).max(), q
     r, o, tief, ab, k, liegt, durch, q = legen(raum)
     genug, eng = 0.004, False
-    if any(x.tief(q, 0.012).max() > 0.0 for x in durchsicht):
-        # (squeezed between a sight's opening and the handguard the thumb would go through its rail: there the handguard is solid)
-        raum, genug, eng = Raum(beide, zu, visiere, durchsicht, gefuellt=True), 0.002, True
+    kasten = "gurt" in teile and "magazin" not in gel
+    if kasten or any(x.tief(q, 0.012).max() > 0.0 for x in durchsicht):
+        # (squeezed between a sight's opening and the handguard the thumb would go through its rail: there the handguard is solid; so is a belt's
+        # box that hangs on the weapon)
+        raum, genug, eng = Raum(beide, zu, visiere, durchsicht, gefuellt="kasten" if kasten else True), 0.002, True
         r, o, tief, ab, k, liegt, durch, q = legen(raum)
 
     def eng_wert(q):
