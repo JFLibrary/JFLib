@@ -11472,7 +11472,7 @@ sound -- the system's sounds from the UI (plat::audio::sound)
   dialog_sound(SOUND_*)    right after dialog_begin returned true: the sound once, when the
                            dialog has just opened, where the platform's message dialogs play
                            one (plat::audio::dialog_sounds: Windows like MessageBox, Linux
-                           desktops while event sounds are on; not Android, not the browser)
+                           desktops while event sounds are on; not macOS, iOS, Android and the browser)
   set_sounds(on), sounds() the app's own switch (default on; an app setting "Klänge");
                            jfgui_SOUNDS=0 turns them off for the process
 
@@ -35892,7 +35892,7 @@ SOUND_NOTIFY: u32 = 5
 
 - **`fn dialog_sounds() -> bool`**
   whether message dialogs play the system's sound when they open (Windows like MessageBox;
-  Linux desktops while event sounds are on; not Android, not the browser)
+  Linux desktops while event sounds are on; not macOS, iOS, Android and the browser)
 
 - **`fn available() -> bool`**
   an output device / sound service exists here (a quick probe; false without `audio.output`,
