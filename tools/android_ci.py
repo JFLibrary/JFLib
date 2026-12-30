@@ -45,6 +45,7 @@ TESTS = [
                             "--file", "apps/asynctest/tests/copy.uis", "--dir", "build", "--", "--script", "copy.uis"]),
     ("jfWord", ["apps/jfWord/tests/android.py", "--quiet", "--serial", "SERIAL"]),
     ("inputtest keyboard", ["apps/inputtest/tests/android_keys.py", "--quiet", "--serial", "SERIAL"]),
+    ("inputtest German keyboard", ["apps/inputtest/tests/android_keys.py", "--quiet", "--serial", "SERIAL", "--layout", "de"]),
 ]
 
 

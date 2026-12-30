@@ -28,6 +28,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **build:** tools/publish.py uploads the crates a dev-dependency names with a version first (the upload of 0.2.3 stopped at jflib-geom, whose tests use jflib-gfx)
 - **Android:** Media keys, a headset's button and the brightness keys reach the system; the app swallowed them. A keyboard's keys arrive before the first touch
 - **Android:** Connecting a keyboard no longer starts the activity anew: the manifests name `keyboard|navigation` in `configChanges`, also the one `cargo jflib android` writes. An app with an AndroidManifest.xml of its own adds the two
+- **plat:** `key_label` says ß for the ß of a German keyboard (Linux, macOS), no longer its capital SS
 
 ## [0.2.3] - 2026-12-30
 

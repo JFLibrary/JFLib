@@ -148,6 +148,17 @@ ui.focus_group_end();
 `HB_KEYS` ist zum Beispiel für einen Canvas gedacht, der eine Webseite zeigt. Er holt sich die Tasten mit `ui.key_take()` und
 muss den Fokus selbst wieder abgeben, siehe [Kapitel 5](05-widgets.md).
 
+## Eine Tastatur an Android
+
+Eine Tastatur am Smartphone oder Tablet geht wie die am Computer: jede Taste, gehaltene Tasten, Tastenkürzel und
+Tottasten. Ein paar Dinge sind anders:
+
+* **Zurück, Lautstärke und Medientasten** gehören dem System, die App bekommt dafür kein Ereignis.
+* **Die rechte Alt-Taste** tippt die Zeichen, die das Layout für sie hat, auch auf dem US-Layout von Android (Alt+C ist
+  dort ç). Die linke Alt-Taste ist für die Menüleiste und Kürzel da.
+* **Eine App mit eigenem `android/AndroidManifest.xml`** nennt `keyboard|navigation` in `configChanges`. Sonst startet
+  Android die Activity neu, sobald die Tastatur kommt oder geht.
+
 ## Die Tastaturbedienung testen
 
 In einem Testskript ([Kapitel 12](12-testing.md)) drückst du Tasten und prüfst, wo der Fokus ist:

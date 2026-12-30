@@ -145,6 +145,16 @@ fn android(t: &mut T) {
         let bad: Vec<_> = ANDROID_US.iter().filter(|&&(s, c, b, _)| s < 183 && s != 86 && xkb_key(s).0 != 0
             && down(s, c, 0, b, b, false).map(|k| (k.0, k.2)) != Some((xkb_key(s).0, xkb_key_y(s)))).map(|&(s, ..)| (s, xkb_key(s))).collect();
         t.check(bad.is_empty(), &format!("input: and Linux gives the same for them {bad:x?}"));
+        // what a layout prints on its keys: letters as capitals, but ß as it is (its capital is SS)
+        let mut map = alloc::string::String::from("xkb_keymap { xkb_keycodes \"t\" { <A12> = 20; <A26> = 34; ");
+        (30..=53).for_each(|k| map.push_str(&format!("<A{k}> = {}; ", k + 8)));
+        map.push_str("}; xkb_symbols \"t\" { key <A12> { [ ssharp, question ] }; key <A26> { [ udiaeresis, Udiaeresis ] }; ");
+        (30..=53).for_each(|k| map.push_str(&format!("key <A{k}> {{ [ a, A ] }}; ")));
+        map.push_str("}; };");
+        let read = xkb_parse(map.as_bytes());
+        let label = [key_label(KC_MINUS), key_label(KC_BRACKET_LEFT), key_label(KC_A)];
+        xkb_use_fallback();
+        t.check(read == 0 && label.iter().map(|l| l.as_deref()).eq([Some("ß"), Some("Ü"), Some("A")]), &format!("input: labels of a German keyboard {label:?}"));
     }
     // the same keys without a scan code (a soft keyboard's, `input keyevent`)
     let bad: Vec<_> = ANDROID_US.iter().filter(|&&(_, c, b, vk)| c != 0 && down(0, c, 0, b, b, false).map(|k| k.0) != Some(vk)).collect();

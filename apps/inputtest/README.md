@@ -14,7 +14,7 @@ whatever the layout prints on them, and game pads. The calls are described in
   code, the character (*tot*: a dead key) and what the layout prints on the key, *gehalten* a repeat.
   *WASD gehalten* shows which of the
   keys at the places of W, A, S and D are held; *Beschriftung der Lagen* what the layout prints on
-  them. The text box below takes what the keys type: capitals, AltGr, dead keys (´ then e: é).
+  them. The text box at the top takes what the keys type: capitals, AltGr, dead keys (´ then e: é).
 - **Gamepads** lists every pad connected (`ui.gamepads`): *Pad N: name · style* (Xbox,
   PlayStation, Nintendo, andere; *eigene Belegung* for a browser pad without the standard
   mapping), *Knöpfe* the buttons held in the standard layout's names (A B X Y LB RB LT RT Back

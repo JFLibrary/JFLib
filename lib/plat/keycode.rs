@@ -457,15 +457,14 @@ pub fn key_label(code: u32) -> Option<String> {
     return None;
 }
 
-/// (crate) a key's character as its label: letters in upper case, nothing for control characters
+/// (crate) a key's character as its label: letters in upper case (but ß, whose capital is no key's:
+/// SS), nothing for control characters
 #[allow(dead_code)]
 pub(crate) fn label_of(c: u32) -> Option<String> {
     let ch = char::from_u32(c).filter(|c| !c.is_control() && *c != ' ')?;
-    let mut s = String::new();
-    for u in ch.to_uppercase() {
-        s.push(u);
-    }
-    Some(s)
+    let mut up = ch.to_uppercase();
+    let one = up.next().filter(|_| up.next().is_none());
+    Some(String::from(one.unwrap_or(ch)))
 }
 
 /// (test aid, plattest --test input) every row of the table: (usage, Windows scan code, evdev

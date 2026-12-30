@@ -1,6 +1,6 @@
 """Android: a hardware keyboard (android/GalleryKeys.java, lib/plat/android_keys.rs) on a device or emulator.
 
-    python apps/inputtest/tests/android_keys.py [--serial SERIAL] [--apk PATH] [--quiet]
+    python apps/inputtest/tests/android_keys.py [--serial SERIAL] [--apk PATH] [--layout de] [--quiet]
 
 Starts inputtest and plugs in a keyboard of its own: a uinput device (Android's `uinput` command, no
 root), so the keys come the whole way a real keyboard's do, with their scan codes, through the
@@ -13,8 +13,11 @@ system's layout and repeat.  Positions and texts are read from `uiautomator dump
 - text: letters, capitals, digits; the right Alt's characters and dead keys (Alt+E, then E: é; the
   same twice, a space after it, a letter it does not go with), Ctrl types nothing, Backspace held;
 - Back stays the system's: it leaves the app.
+--layout de: the keys of a German keyboard instead (Z and Y, ä ö ü ß, AltGr, ^ and ´ as dead keys).
+Android (14 and newer) gives a new keyboard the layout of the on-screen keyboard's language: on an
+emulator the test sets that to German and back, a phone must have it.
 Removes the keyboard and stops the app at the end; changes nothing else on the device.  The phone must
-be unlocked and its keyboard layout for a new keyboard the default one (English US).  Without --apk it
+be unlocked, its on-screen keyboard in English for the run without --layout.  Without --apk it
 installs build/android/inputtest-<ro.product.cpu.abi>-debug.apk when that exists.  Exit code 0 and a
 last line PASS when everything passes.  adb comes from ANDROID_SDK_ROOT / ANDROID_HOME /
 %LOCALAPPDATA%\\Android\\Sdk.
@@ -37,11 +40,11 @@ NAME = "JFLib test keyboard"
 ROOT = Path(__file__).resolve().parents[3]
 
 # Linux's evdev codes (linux/input-event-codes.h), what a keyboard's driver reports
-KEYS = {"esc": 1, "1": 2, "2": 3, "3": 4, "4": 5, "5": 6, "6": 7, "7": 8, "8": 9, "9": 10, "0": 11, "backspace": 14, "tab": 15,
-        "q": 16, "w": 17, "e": 18, "r": 19, "t": 20, "y": 21, "u": 22, "i": 23, "o": 24, "p": 25, "enter": 28, "ctrl": 29,
-        "a": 30, "s": 31, "d": 32, "f": 33, "g": 34, "h": 35, "j": 36, "k": 37, "l": 38, "shift": 42, "z": 44, "x": 45, "c": 46,
+KEYS = {"esc": 1, "1": 2, "2": 3, "3": 4, "4": 5, "5": 6, "6": 7, "7": 8, "8": 9, "9": 10, "0": 11, "minus": 12, "equal": 13, "backspace": 14, "tab": 15,
+        "q": 16, "w": 17, "e": 18, "r": 19, "t": 20, "y": 21, "u": 22, "i": 23, "o": 24, "p": 25, "[": 26, "enter": 28, "ctrl": 29,
+        "a": 30, "s": 31, "d": 32, "f": 33, "g": 34, "h": 35, "j": 36, "k": 37, "l": 38, ";": 39, "'": 40, "`": 41, "shift": 42, "z": 44, "x": 45, "c": 46,
         "v": 47, "b": 48, "n": 49, "m": 50, "alt": 56, "space": 57, "f1": 59, "f5": 63, "f10": 68, "kp7": 71, "kp-": 74,
-        "f12": 88, "kpenter": 96, "rctrl": 97, "altgr": 100, "home": 102, "up": 103, "pageup": 104, "left": 105, "right": 106,
+        "<>": 86, "f12": 88, "kpenter": 96, "rctrl": 97, "altgr": 100, "home": 102, "up": 103, "pageup": 104, "left": 105, "right": 106,
         "end": 107, "down": 108, "pagedown": 109, "insert": 110, "delete": 111, "pause": 119, "back": 158}
 
 
@@ -88,8 +91,8 @@ class Keyboard:
     def events(self, *keys):
         """keys: "a" down and up, "+a" down, "-a" up, a number: wait that many ms"""
         for k in keys:
-            if isinstance(k, int):
-                self.send({"id": 1, "command": "delay", "duration": k})
+            if isinstance(k, int): # (here: the command's own `delay` does not hold the next one back)
+                time.sleep(k / 1000)
                 continue
             moves = [(k[1:], 1 if k[0] == "+" else 0)] if k[0] in "+-" and len(k) > 1 else [(k, 1), (k, 0)]
             for name, value in moves:
@@ -103,11 +106,33 @@ class Keyboard:
             self.p.kill()
 
 
+AOSP_IME = "com.android.inputmethod.latin/.LatinIME"
+
+
+def ime_german(d):
+    """the on-screen keyboard of an emulator (AOSP's) in German: Android gives a hardware keyboard the
+    layout of its language; -> the settings as they were, None with another keyboard"""
+    if d.sh("settings", "get", "secure", "default_input_method").strip() != AOSP_IME:
+        return None
+    old = {k: d.sh("settings", "get", "secure", k).strip() for k in ("enabled_input_methods", "selected_input_method_subtype")}
+    m = re.search(r"mSubtypeId=(-?\d+) mSubtypeLocale=de ", d.sh("dumpsys", "input_method"))
+    if m is None:
+        return None
+    put(d, "enabled_input_methods", f"{AOSP_IME};{m.group(1)}")
+    put(d, "selected_input_method_subtype", m.group(1))
+    return old
+
+
+def put(d, key, value):
+    d.sh(f"settings put secure {key} '{value}'" if value not in ("", "null") else f"settings delete secure {key}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--serial", help="adb device (default: the only one)")
     ap.add_argument("--apk", help="install this APK first")
     ap.add_argument("--quiet", action="store_true", help="only what failed, and the last line")
+    ap.add_argument("--layout", choices=("us", "de"), default="us", help="the layout a new keyboard gets on this device")
     ap.add_argument("--slow", type=float, default=1, help="times longer waits (an emulator without KVM)")
     a = ap.parse_args()
     d = Device(a.serial)
@@ -152,70 +177,81 @@ def main():
         x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n.get("bounds", "[0,0][0,0]")))
         return (x1 + x2) // 2, (y1 + y2) // 2
 
-    def find(match, timeout=20.0):
+    # what the app shows, by one look at the screen: its lines by their beginning, the box's text, and
+    # where to tap
+    LINES = ("Tasten:", "Letzte Taste:", "WASD gehalten:", "Beschriftung der Lagen:")
+    places = {}
+
+    def look():
+        seen = {}
+        for n in nodes():
+            s = text_of(n)
+            for p in LINES:
+                if s.startswith(p):
+                    seen[p] = s[len(p):].strip()
+            if n.get("class", "").endswith("EditText"):
+                seen["Text"] = "" if s.startswith("Text:") else s # (empty: its placeholder)
+                places["Text"] = center(n)
+            elif s in ("Feld", "Liste leeren"):
+                places[s] = center(n)
+        return seen
+
+    def wait(want, timeout=8.0):
+        """looks until want says yes; -> what it saw at last"""
         end = time.time() + timeout * a.slow
         while True:
-            all_ = nodes()
-            hit = next((n for n in all_ if match(n)), None)
-            if hit is not None or time.time() >= end:
-                return hit
-            time.sleep(0.3)
+            seen = look()
+            if want(seen) or time.time() >= end:
+                return seen
+            time.sleep(0.2)
 
-    def line(prefix, all_=None):
-        """the text of the line that starts with this, without it"""
-        n = next((n for n in (nodes() if all_ is None else all_) if text_of(n).startswith(prefix)), None)
-        return text_of(n)[len(prefix):].strip() if n is not None else ""
+    def says(line, want, what, timeout=8.0):
+        """the line (or the box, "Text") says this"""
+        right = want if callable(want) else lambda s: s == want
+        got = wait(lambda seen: line in seen and right(seen[line]), timeout).get(line, "(not on the screen)")
+        good = right(got)
+        return ok(good, f"{what}: {got}" + ("" if good or callable(want) else f" (not: {want})"))
 
-    def wait_line(prefix, want, timeout=8.0):
-        """waits until the line says this; -> what it says at last"""
-        end = time.time() + timeout * a.slow
-        while True:
-            got = line(prefix)
-            if (want(got) if callable(want) else got == want) or time.time() >= end:
-                return got
-            time.sleep(0.3)
+    def tap(name):
+        d.sh("input", "tap", *map(str, places[name]))
+        time.sleep(0.4 * a.slow)
 
-    def tap(match):
-        n = find(match)
-        if n is None:
-            raise RuntimeError("nothing on the screen to tap")
-        d.sh("input", "tap", *map(str, center(n)))
-        time.sleep(0.3 * a.slow)
-
-    def field(n):
-        return text_of(n) == "Feld"
-
-    def button(name):
-        return lambda n: text_of(n) == name
-
-    def box(n):
-        return n.get("class", "").endswith("EditText")
-
-    def says(prefix, want, what, timeout=8.0):
-        got = wait_line(prefix, want, timeout)
-        good = want(got) if callable(want) else got == want
-        return ok(good, what if good else f"{what}: {prefix}{got}" + ("" if callable(want) else f" (not: {want})"))
+    def relaunches():
+        """how often the system made this app's activity anew (its log of events)"""
+        return sum("relaunch" in s and PKG in s for s in d.sh("logcat", "-b", "events", "-d").splitlines())
 
     def anew(keys, focus):
         """an empty list and box, the focus where the keys go; then the keys"""
-        tap(button("Liste leeren"))
+        tap("Liste leeren")
         tap(focus)
         kb.events(*keys)
 
+    def types(keys, want, what):
+        anew(keys, "Text")
+        says("Text", want, what)
+
     kb = None
+    ime = ime_german(d) if a.layout == "de" else None
     try:
         d.sh("input", "keyevent", "KEYCODE_WAKEUP")
         d.sh("wm", "dismiss-keyguard")
         d.sh("am", "force-stop", PKG)
         d.sh("am", "start", "-W", "-n", ACTIVITY, "--es", "jfgui_LANG", "de", timeout=120)
-        if not ok(find(field, 60) is not None, "inputtest is up"):
+        wait(lambda seen: len(places) == 3, 60)
+        if not ok(len(places) == 3, "inputtest is up"):
             raise RuntimeError("the app did not start")
+        time.sleep(2 * a.slow)
+        look() # (the system's bars moved it)
         pid = d.sh("pidof", PKG).strip()
 
         # ------------------------------------------------------------ the keyboard comes
-        # a state the app would lose: the box's text
-        tap(box)
-        d.sh("input", "text", "da")
+        # the box's text, before and after (a slow emulator's first tap may count as a long press: again)
+        for _ in range(3):
+            tap("Text")
+            d.sh("input", "text", "da")
+            if wait(lambda seen: seen.get("Text") == "da", 3).get("Text") == "da":
+                break
+        before = relaunches()
         kb = Keyboard(d)
         end = time.time() + 30 * a.slow
         while NAME not in d.sh("dumpsys", "input") and time.time() < end:
@@ -223,74 +259,84 @@ def main():
         if not ok(NAME in d.sh("dumpsys", "input"), "the keyboard is there"):
             raise RuntimeError("no uinput keyboard")
         time.sleep(1.5 * a.slow)
-        n = find(box)
-        created = d.sh("logcat", "-d", "-s", "ActivityTaskManager").count("Config changes")
-        ok(n is not None and text_of(n) == "da" and d.sh("pidof", PKG).strip() == pid,
-           f"connecting it leaves the app as it is ({text_of(n) if n is not None else 'no box'!r}, {created})")
+        got = wait(lambda seen: seen.get("Text") == "da").get("Text")
+        anew_ = relaunches() - before
+        ok(got == "da" and d.sh("pidof", PKG).strip() == pid and anew_ == 0,
+           f"connecting it leaves the app as it is ({got!r}, the activity made anew {anew_} times)")
 
         # ------------------------------------------------------------ places, down and up
-        anew(["+w", "+a", "+d"], field)
+        anew(["+w", "+a", "+d"], "Feld")
         says("WASD gehalten:", "WAD", "three keys held at once")
         kb.events("-a")
         says("WASD gehalten:", "WD", "one let go")
         kb.events("-w", "-d")
         says("WASD gehalten:", "–", "all let go")
-        # (they were held long enough to repeat)
-        keys = line("Tasten:").split()
-        ok(keys[-3:] == ["-KeyA", "-KeyW", "-KeyD"], f"each key goes up by itself: {keys}")
-        anew(["+w", 1500, "-w"], field)
-        got = wait_line("Tasten:", lambda s: s.endswith("-KeyW"))
-        ok(got.count("+KeyW") > 3 and got.count("-KeyW") == 1, f"a held key repeats and goes up once: {got}")
-        anew(["+w"], field)
+        says("Tasten:", lambda s: s.split()[-3:] == ["-KeyA", "-KeyW", "-KeyD"], "each key goes up by itself")
+        anew(["+w", 1500, "-w"], "Feld")
+        says("Tasten:", lambda s: s.endswith("-KeyW") and s.count("+KeyW") > 3 and s.count("-KeyW") == 1, "a held key repeats and goes up once")
+        anew(["+w"], "Feld")
         says("Letzte Taste:", lambda s: s.endswith("gehalten"), "and says that it is held")
         kb.events("-w")
 
-        # ------------------------------------------------------------ the keys that were missing
-        for name, code, vk in (("f1", "F1", 0x70), ("f5", "F5", 0x74), ("f10", "F10", 0x79), ("f12", "F12", 0x7B),
-                               ("pageup", "PageUp", 0x21), ("pagedown", "PageDown", 0x22), ("insert", "Insert", 0x2D),
-                               ("pause", "Pause", 0x13), ("home", "Home", 0x24), ("end", "End", 0x23), ("up", "ArrowUp", 0x26),
-                               ("delete", "Delete", 0x2E), ("kp-", "NumpadSubtract", 0x6D), ("kpenter", "NumpadEnter", 0x0D),
-                               ("esc", "Escape", 0x1B), ("shift", "ShiftLeft", 0x10), ("rctrl", "ControlRight", 0x11)):
-            anew([name], field)
-            ok(wait_line("Tasten:", f"+{code} -{code}") == f"+{code} -{code}"
-               and line("Letzte Taste:").startswith(f"{code} · VK 0x{vk:02X} · ") and f"Scancode {KEYS[name]} " in line("Letzte Taste:"),
-               f"{code}: {line('Tasten:')} · {line('Letzte Taste:')}")
-        anew(["+ctrl", "7", "-ctrl"], field)
-        says("Tasten:", "+ControlLeft +Digit7 -Digit7 -ControlLeft", "Ctrl with a digit")
-        anew(["+ctrl", "z"], field)
-        says("Letzte Taste:", lambda s: s.startswith("KeyZ · VK 0x5A · ") and "Zeichen z " in s, "Ctrl with a letter: its character")
-        kb.events("-ctrl")
-        if sdk >= 33:
-            says("Beschriftung der Lagen:", "W=W A=A S=S D=D", "what the layout prints on the keys")
+        if a.layout == "us":
+            # ------------------------------------------------------------ the keys that were missing
+            for name, code, vk in (("f1", "F1", 0x70), ("f5", "F5", 0x74), ("f10", "F10", 0x79), ("f12", "F12", 0x7B),
+                                   ("pageup", "PageUp", 0x21), ("pagedown", "PageDown", 0x22), ("insert", "Insert", 0x2D),
+                                   ("pause", "Pause", 0x13), ("home", "Home", 0x24), ("end", "End", 0x23), ("up", "ArrowUp", 0x26),
+                                   ("delete", "Delete", 0x2E), ("kp-", "NumpadSubtract", 0x6D), ("kpenter", "NumpadEnter", 0x0D),
+                                   ("esc", "Escape", 0x1B), ("shift", "ShiftLeft", 0x10), ("rctrl", "ControlRight", 0x11)):
+                anew([name], "Feld")
+                right = lambda seen: (seen.get("Tasten:") == f"+{code} -{code}" and f"Scancode {KEYS[name]} " in seen.get("Letzte Taste:", "")
+                                      and seen["Letzte Taste:"].startswith(f"{code} · VK 0x{vk:02X} · "))
+                seen = wait(right)
+                ok(right(seen), f"{code}: {seen.get('Tasten:')} · {seen.get('Letzte Taste:')}")
+            anew(["+ctrl", "7", "-ctrl"], "Feld")
+            says("Tasten:", "+ControlLeft +Digit7 -Digit7 -ControlLeft", "Ctrl with a digit")
+            anew(["+ctrl", "z"], "Feld")
+            says("Letzte Taste:", lambda s: s.startswith("KeyZ · VK 0x5A · ") and "Zeichen z " in s, "Ctrl with a letter: its character")
+            kb.events("-ctrl")
+            if sdk >= 33:
+                says("Beschriftung der Lagen:", "W=W A=A S=S D=D", "what the layout prints on the keys")
 
-        # ------------------------------------------------------------ text
-        def types(keys, want, what):
-            anew(keys, box)
-            end = time.time() + 8 * a.slow
-            while True:
-                n = next((n for n in nodes() if box(n)), None)
-                # (an empty box shows its placeholder)
-                got = text_of(n) if n is not None else None
-                if got == want or (want == "" and got is not None and got.startswith("Text:")) or time.time() >= end:
-                    break
-                time.sleep(0.3)
-            ok(got == want or (want == "" and (got or "").startswith("Text:")), f"{what}: {got!r}" + ("" if got == want else f" (not {want!r})"))
-
-        types(["a", "+shift", "b", "-shift", "7", "space", "y"], "aB7 y", "letters, a capital, a digit")
-        types(["a", "+ctrl", "7", "-ctrl", "+alt", "7", "-alt", "b"], "ab", "Ctrl and the left Alt type nothing")
-        types(["a", "b", "c", "+backspace", 1500, "-backspace", "d"], "d", "Backspace held empties the box")
-        types(["a", "b", "left", "c", "home", "d", "delete", "end", "e"], "dcbe", "the caret's keys")
-        types(["+altgr", "c", "-altgr"], "ç", "the right Alt's characters")
-        types(["+altgr", "e", "-altgr", "e", "+altgr", "u", "-altgr", "+shift", "o", "-shift"], "éÖ", "dead keys, a capital after one")
-        types(["+altgr", "e", "e", "-altgr", "+altgr", "i", "-altgr", "space", "+altgr", "n", "-altgr", "x"], "´^~x", "a dead key twice, with a space, with another letter")
-        types(["+altgr", "e", "-altgr", "left", "e"], "e", "a key without a character drops it")
+            # ------------------------------------------------------------ text
+            types(["a", "+shift", "b", "-shift", "7", "space", "y"], "aB7 y", "letters, a capital, a digit")
+            types(["a", "+ctrl", "7", "-ctrl", "+alt", "7", "-alt", "b"], "ab", "Ctrl and the left Alt type nothing")
+            types(["a", "b", "c", "+backspace", 1500, "-backspace", "d"], "d", "Backspace held empties the box")
+            types(["a", "b", "left", "c", "home", "d", "delete", "end", "e"], "dcbe", "the caret's keys")
+            types(["+altgr", "c", "-altgr"], "ç", "the right Alt's characters")
+            types(["+altgr", "e", "-altgr", "e", "+altgr", "u", "-altgr", "+shift", "o", "-shift"], "éÖ", "dead keys, a capital after one")
+            types(["+altgr", "e", "e", "-altgr", "+altgr", "i", "-altgr", "space", "+altgr", "n", "-altgr", "x"], "´^~x", "a dead key twice, with a space, with another letter")
+            types(["+altgr", "e", "-altgr", "left", "e"], "e", "a key without a character drops it")
+        else:
+            # ------------------------------------------------------------ a German keyboard
+            # (scan code of the key, its place, its virtual key, its character, what is printed on it)
+            for name, code, vk, ch, printed in (("y", "KeyY", 0x5A, "z", "Z"), ("z", "KeyZ", 0x59, "y", "Y"),
+                                                ("minus", "Minus", 0xBD, "ß", "ß"), ("[", "BracketLeft", 0xDB, "ü", "Ü"),
+                                                ("equal", "Equal", 0xBB, "´ (tot)", "´"), ("`", "Backquote", 0xC0, "^ (tot)", "^"),
+                                                ("<>", "IntlBackslash", 0xE2, "<", None)):
+                anew([name], "Feld")
+                says("Letzte Taste:", lambda s: s.startswith(f"{code} · VK 0x{vk:02X} · ") and f"Zeichen {ch} " in s
+                     and (sdk < 33 or printed is None or f"Beschriftung {printed}" in s), f"the key {ch}")
+            anew(["+ctrl", "y"], "Feld")
+            says("Letzte Taste:", lambda s: s.startswith("KeyY · VK 0x5A · ") and "Zeichen z " in s, "Ctrl+Z is the key marked Z")
+            kb.events("-ctrl")
+            types([";", "'", "[", "minus", "+shift", ";", "'", "[", "-shift", "y", "z"], "öäüßÖÄÜzy", "umlauts, z and y")
+            types(["+altgr", "q", "e", "7", "0", "<>", "-altgr"], "@€{}|", "AltGr")
+            types(["`", "a", "equal", "e", "+shift", "equal", "a", "-shift"], "âéÀ", "dead keys")
+            types(["`", "space", "equal", "equal", "`", "x"], "^´^x", "a dead key with a space, twice, with another letter")
+            types(["+altgr", "f", "-altgr", "+ctrl", "q", "-ctrl", "s"], "s", "AltGr without a character types nothing")
 
         # ------------------------------------------------------------ the system's keys
+        def here():
+            return PKG in d.sh("dumpsys", "activity", "activities").split("topResumedActivity", 1)[-1][:200]
+
+        tap("Feld") # (no on-screen keyboard, which Back would close first)
+        ok(here(), "the app is in front")
         kb.events("back")
         end = time.time() + 10 * a.slow
-        while PKG in d.sh("dumpsys", "activity", "activities").split("topResumedActivity", 1)[-1][:200] and time.time() < end:
+        while here() and time.time() < end:
             time.sleep(0.5)
-        ok(PKG not in d.sh("dumpsys", "activity", "activities").split("topResumedActivity", 1)[-1][:200], "Back leaves the app")
+        ok(not here(), "Back leaves the app")
     except RuntimeError as e:
         failures.append(str(e))
         print(f"  FAIL {e}", flush=True)
@@ -299,6 +345,8 @@ def main():
             kb.close()
         d.sh("am", "force-stop", PKG)
         d.sh("rm", "-f", DUMP)
+        for key, value in (ime or {}).items():
+            put(d, key, value)
     if failures:
         print(f"FAIL android_keys: {checks} passed, {len(failures)} failed: " + "; ".join(failures))
         return 1

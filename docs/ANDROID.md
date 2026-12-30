@@ -897,6 +897,32 @@ Geprüft mit `apps/androidGallery/tests/android_back.py`:
 Aufgefallen: Nach dem Schließen der Tastatur gibt das Textfeld beim nächsten Zurück nur den Fokus ab (Esc), erst das
 übernächste verlässt die Seite. Das war schon vorher so.
 
+## Tastatur (AND2)
+
+Seit dem 30.12.2026 kommt eine angeschlossene Tastatur (USB, Bluetooth) so an wie auf Windows und Linux. Vorher gab es
+nur die Buchstaben und elf Sondertasten, und Drücken und Loslassen gingen zusammen hinaus.
+
+- **Der Weg.** `GalleryView` nimmt `onKeyDown` und `onKeyUp`, [`GalleryKeys`](../android/GalleryKeys.java) fragt das Layout
+  nach dem Zeichen, [`android_keys.rs`](../lib/plat/android_keys.rs) macht daraus das Ereignis: virtuelle Taste, `MOD_*`,
+  der Scancode (Linux' evdev-Code, daraus `KeyEvent::code`), Seite und Zeichen. Eine gehaltene Taste kommt als `repeat`.
+- **Die virtuelle Taste** folgt der Regel von Linux: Druckt das Layout einen Buchstaben, eine Ziffer oder + , - . auf die
+  Taste, ist sie diese Taste (Strg+Z ist auf einer deutschen Tastatur die Taste Z), sonst entscheidet ihr Platz. Androids
+  eigene Tastencodes reichen dafür nicht, sie heißen nach dem US-Layout und ein Layout ändert nur einige davon.
+- **AltGr** ist die rechte Alt-Taste, wenn das Layout Zeichen nur für sie hat (Deutsch, Französisch). Androids US-Layout legt
+  Zeichen auf beide Alt-Tasten: Dort gibt die rechte die Zeichen (Alt+C: ç), und die linke bleibt für Kürzel.
+- **Tote Tasten** hält `GalleryKeys` zurück und setzt sie mit `KeyCharacterMap.getDeadChar` zusammen. Zweimal dieselbe oder ein
+  Leerzeichen dahinter gibt das Zeichen selbst, wie auf Windows und Linux.
+- **Beschriftung.** `plat::key_label` fragt ab Android 13 die erste echte Tastatur (`getKeyCodeForKeyLocation`); davor und
+  ohne Tastatur ist die Antwort `None`.
+- **Was beim System bleibt:** Zurück, Lautstärke, Medientasten, Helligkeit. Die Medientasten und der Knopf eines Headsets
+  gingen vorher in der App verloren.
+- **`keyboard|navigation` in `configChanges`:** Ohne die beiden legt Android die Activity neu an, sobald eine Tastatur
+  dazukommt oder geht. Ein eigenes Manifest muss sie nennen.
+- **Bildschirmtastatur:** Was sie als Taste schickt (Enter, Rücktaste, Pfeile), geht denselben Weg. Solche Tasten haben
+  keinen Scancode, also auch keinen Platz (`code` ist 0).
+
+@@RESULT@@
+
 ## Bewusst nicht
 
 | Was | Warum |
@@ -970,8 +996,9 @@ Fassade). AN4 braucht AN3 für die Schriften des Systems.
 | Netz ins Internet | A56 im WLAN, Emulator | nur mit Zustimmung, nur öffentliche Prüfserver wie in `tls_web_check.py` |
 | Oberfläche | Skripte der `androidGallery`, `GalleryInstrumentation` | keine echte Eingabe, solange der Nutzer das Telefon bedient |
 | Zurück und freie Größe | Emulator mit API 35 und 36: `android_back.py` (Taste, Geste, Tastatur, neue Activity, Tabletgrößen) | auf einem Telefon mit `--no-resize` |
+| Tastatur | `apps/inputtest/tests/android_keys.py`: eine virtuelle USB-Tastatur (`uinput`, ohne root), auch in der CI; die Tabelle ohne Gerät `plattest --test input` | eine echte Tastatur nur von Hand |
 | Drucken | Emulator und A56 per Skript (`android_system.py`: Dialog, Zurück, „Als PDF speichern“; das A56 mit `--package --only print --save-pdf`) | „Als PDF speichern“, kein echter Drucker nötig; der Speicherdialog ist auf Samsung „Eigene Dateien“ |
-| CI | Ubuntu-Runner mit KVM und Emulator: `.github/workflows/android.yml` (von Hand gestartet) startet `tools/android_ci.py` (lokal genauso, AN5) | kein echtes Gerät, keine Oberfläche, nur x86-64 |
+| CI | Ubuntu-Runner mit KVM und Emulator: `.github/workflows/android.yml` (von Hand gestartet) startet `tools/android_ci.py` (lokal genauso, AN5) | kein echtes Gerät, von der Oberfläche nur die Tastatur, nur x86-64 |
 | `jfWord` | `apps/jfWord/tests/android.py` (Selbsttest, Skripte; Bau mit `jfgui_ANDROID_CONSOLE=1`), das APK von Hand | der Dateiwähler und der Druckdialog nur von Hand |
 
 Die Regel gegen Fenster-Fluten gilt auch hier: höchstens drei Runden pro Variante, keine echte Eingabe unter dem
