@@ -320,6 +320,19 @@ JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryActivity_nativeEvent(
     jfgui_event((uint32_t)type, (uint32_t)button, (uint32_t)mods, 0, x, y, (uint32_t)data);
     jfgui_input(time_ms());
 }
+/* A key of a hardware keyboard or one a soft keyboard sends as a key (GalleryKeys.java,
+ * lib/plat/android_keys.rs): 0 the system's default, 1 taken, 2 taken and it types its character. */
+extern uint32_t jfgui_key(uint32_t phase, uint32_t code, uint32_t scan, uint32_t meta, uint32_t character, uint32_t base,
+                          uint32_t altgr);
+JNIEXPORT jint JNICALL Java_org_jflib_gallery_GalleryKeys_nativeKey(
+        JNIEnv *env, jclass cls, jint phase, jint code, jint scan, jint meta, jint character, jint base, jboolean altgr) {
+    (void)env; (void)cls;
+    if (!started) return 0;
+    uint32_t answer = jfgui_key((uint32_t)phase, (uint32_t)code, (uint32_t)scan, (uint32_t)meta, (uint32_t)character,
+                                (uint32_t)base, altgr);
+    jfgui_input(time_ms());
+    return (jint)answer;
+}
 /* A raw finger (GalleryActivity.onTouchEvent -> lib/ui/touch.rs): phase 0 down, 1 move, 2 up, 3 cancel,
  * the pointer's id, px of the bitmap, time as SystemClock.uptimeMillis (CLOCK_MONOTONIC, as
  * jfgui_host_time_us).  The samples of one MotionEvent are handed over together (last). */

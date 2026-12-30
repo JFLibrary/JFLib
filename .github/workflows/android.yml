@@ -1,7 +1,8 @@
 # JFLib on Android (docs/ANDROID.md AN5): the emulator (x86-64, API 35, no Google APIs) on an Ubuntu
 # runner with KVM, started by hand until it runs stable.  coretest, plattest (all, threads, kernel,
 # vfs), asynctest's scripts and jfWord's self-test and scripts run per `adb shell` and in their test
-# APKs, in an app's process with Zygote's seccomp filter (tools/android_console.py).  No actions from
+# APKs, in an app's process with Zygote's seccomp filter (tools/android_console.py), inputtest as an
+# app with a virtual USB keyboard (apps/inputtest/tests/android_keys.py).  No actions from
 # outside: sdkmanager installs the SDK's parts, tools/android_ci.py builds, makes the AVD, starts the
 # emulator and runs the tests.  The phone itself (the system's picker, the print dialog, the GPU, the
 # A56's arm64) stays a hand test (docs/ANDROID.md "Testen").

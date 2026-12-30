@@ -87,18 +87,18 @@ describes the key in several ways:
 | Field of `KeyEvent` | Meaning |
 |---|---|
 | `code` | the place of the key as a USB HID usage: `plat::KC_W` and so on |
-| `scancode` | the platform's own code. Windows has its scan code, Linux its evdev code. macOS, iOS and the browser have the usage itself. |
+| `scancode` | the platform's own code. Windows has its scan code, Linux and Android the evdev code. macOS, iOS and the browser have the usage itself. |
 | `vk`, `ch` | what the layout makes of the key |
 
 ### Show the keys in the settings
 
 | Call | Result |
 |---|---|
-| `plat::key_label(code)` | what the current layout prints on the key, such as "Z" for `KC_W` on a French keyboard. Windows, Linux and macOS. `None` in the browser and on phones. |
+| `plat::key_label(code)` | what the current layout prints on the key, such as "Z" for `KC_W` on a French keyboard. Windows, Linux, macOS and, with a hardware keyboard, Android 13 and newer. `None` in the browser and on iOS. |
 | `plat::key_code_name(code)` | the name of the browser's `KeyboardEvent.code`, such as "KeyW" |
 | `plat::key_code_from_name` | the way back from the name to the code |
 
-> **Note:** Android's keys carry no place yet, their `code` is 0.
+> **Note:** On Android the keys of an on-screen keyboard have no place, their `code` is 0. A hardware keyboard's have one.
 
 ## Read a game pad
 

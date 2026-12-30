@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Fixed
+
+- `ui.key_down` no longer holds on to a key whose virtual key changed while it was down (a key of the number block, Num Lock pressed meanwhile)
+
 ## [0.2.3] - 2026-12-30
 
 ### Added

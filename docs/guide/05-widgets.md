@@ -831,7 +831,7 @@ same way, also when Ctrl is held and nothing is typed. On a German keyboard, who
 | Linux | the keymap of X11 and Wayland | the evdev code |
 | macOS | `charactersIgnoringModifiers` | the USB HID usage |
 | iOS, browser | 0 | the USB HID usage |
-| Android | 0 | 0, and `code` is 0 too |
+| Android | the layout of the hardware keyboard | the evdev code. A soft keyboard's keys have 0, and `code` is 0 too. |
 
 ### Use an input method in a field of your own
 

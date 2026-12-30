@@ -145,6 +145,21 @@ ui.focus_group_end();
 `HB_KEYS` is for a canvas that shows a web page, for example. It takes the keys with `ui.key_take()` and has to give back
 the focus itself, see [chapter 5](05-widgets.md).
 
+## A keyboard on Android
+
+A keyboard connected to a phone or tablet works like the one of a computer: every key, held keys, shortcuts and dead
+keys. A few things are different:
+
+* **Back, volume and media keys** belong to the system, and the app gets no event for them. Only Back can become an Esc,
+  see [chapter 36](36-sensors.md#handle-androids-back-key).
+* **The right Alt** is AltGr when the keyboard's layout has characters for it, else a second Alt. Without a layout chosen
+  Android puts characters on both: then it is AltGr for the keys that have one. The left Alt is always for the menu bar
+  and shortcuts.
+* **The layout** is the one that the user chose for the keyboard in the settings of Android. From Android 14 on it
+  follows the language of the on-screen keyboard.
+* **An app with its own `android/AndroidManifest.xml`** names `keyboard|navigation` in `configChanges`. Without them
+  Android starts the activity anew when the keyboard comes or goes.
+
 ## Test the keyboard operation
 
 In a test script ([chapter 12](12-testing.md)) you press keys and check where the focus is:

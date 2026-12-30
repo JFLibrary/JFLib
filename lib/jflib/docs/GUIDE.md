@@ -1930,7 +1930,7 @@ same way, also when Ctrl is held and nothing is typed. On a German keyboard, who
 | Linux | the keymap of X11 and Wayland | the evdev code |
 | macOS | `charactersIgnoringModifiers` | the USB HID usage |
 | iOS, browser | 0 | the USB HID usage |
-| Android | 0 | 0, and `code` is 0 too |
+| Android | the layout of the hardware keyboard | the evdev code. A soft keyboard's keys have 0, and `code` is 0 too. |
 
 #### Use an input method in a field of your own
 
@@ -11928,6 +11928,21 @@ ui.focus_group_end();
 `HB_KEYS` is for a canvas that shows a web page, for example. It takes the keys with `ui.key_take()` and has to give back
 the focus itself, see [chapter 5](#5-widgets).
 
+### A keyboard on Android
+
+A keyboard connected to a phone or tablet works like the one of a computer: every key, held keys, shortcuts and dead
+keys. A few things are different:
+
+* **Back, volume and media keys** belong to the system, and the app gets no event for them. Only Back can become an Esc,
+  see [chapter 36](#handle-androids-back-key).
+* **The right Alt** is AltGr when the keyboard's layout has characters for it, else a second Alt. Without a layout chosen
+  Android puts characters on both: then it is AltGr for the keys that have one. The left Alt is always for the menu bar
+  and shortcuts.
+* **The layout** is the one that the user chose for the keyboard in the settings of Android. From Android 14 on it
+  follows the language of the on-screen keyboard.
+* **An app with its own `android/AndroidManifest.xml`** names `keyboard|navigation` in `configChanges`. Without them
+  Android starts the activity anew when the keyboard comes or goes.
+
 ### Test the keyboard operation
 
 In a test script ([chapter 12](#12-testing-always-verify)) you press keys and check where the focus is:
@@ -15990,18 +16005,18 @@ describes the key in several ways:
 | Field of `KeyEvent` | Meaning |
 |---|---|
 | `code` | the place of the key as a USB HID usage: `plat::KC_W` and so on |
-| `scancode` | the platform's own code. Windows has its scan code, Linux its evdev code. macOS, iOS and the browser have the usage itself. |
+| `scancode` | the platform's own code. Windows has its scan code, Linux and Android the evdev code. macOS, iOS and the browser have the usage itself. |
 | `vk`, `ch` | what the layout makes of the key |
 
 #### Show the keys in the settings
 
 | Call | Result |
 |---|---|
-| `plat::key_label(code)` | what the current layout prints on the key, such as "Z" for `KC_W` on a French keyboard. Windows, Linux and macOS. `None` in the browser and on phones. |
+| `plat::key_label(code)` | what the current layout prints on the key, such as "Z" for `KC_W` on a French keyboard. Windows, Linux, macOS and, with a hardware keyboard, Android 13 and newer. `None` in the browser and on iOS. |
 | `plat::key_code_name(code)` | the name of the browser's `KeyboardEvent.code`, such as "KeyW" |
 | `plat::key_code_from_name` | the way back from the name to the code |
 
-> **Note:** Android's keys carry no place yet, their `code` is 0.
+> **Note:** On Android the keys of an on-screen keyboard have no place, their `code` is 0. A hardware keyboard's have one.
 
 ### Read a game pad
 

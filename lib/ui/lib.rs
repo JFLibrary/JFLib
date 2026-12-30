@@ -738,7 +738,7 @@ pub struct Ui {
     pub(crate) sem_dummy: Sem,
     pub(crate) keydown: [u8; 256],
     /// (G7a) the keys held by their place (KeyEvent::code, a USB HID usage)
-    pub(crate) codedown: [u8; 256],
+    pub(crate) codedown: [u8; 256], // (at a usage) the VK the key went down with, 0 up
     /// (G7a, headless) the pointer lock a script plays: (window, state), the Esc that let it go,
     /// the motion of `motion DX DY` for the next E_RAW_MOTION
     pub(crate) plock_sim: (i32, plat::PointerLock),

@@ -74,8 +74,8 @@ pub const MOD_CAPS: u8 = 32;
 pub const MOD_NUM: u8 = 64;
 
 // ---- (E2) where a key sits (key_location of Event::y of E_KEY_DOWN / E_KEY_UP; Event::x is its scancode:
-// Windows' scan code (0xE0.. for extended keys), Linux's evdev code, (G7a) the USB HID usage on macOS,
-// iOS and in the browser, 0 where unknown; keycode.rs key_code turns it into the same KC_* everywhere)
+// Windows' scan code (0xE0.. for extended keys), Linux's and Android's evdev code, (G7a) the USB HID usage
+// on macOS, iOS and in the browser, 0 where unknown; keycode.rs key_code turns it into the same KC_* everywhere)
 pub const KL_STANDARD: u32 = 0;
 pub const KL_LEFT: u32 = 1; // the left Shift, Ctrl, Alt, Windows key
 pub const KL_RIGHT: u32 = 2;
@@ -87,7 +87,7 @@ pub const KL_NUMPAD: u32 = 3; // the keys of the number block
 // but without Ctrl, Alt and the Windows / Super key -- what a browser names the key: "z" for
 // Ctrl+Z on a German keyboard (whose Z sits at the US layout's Y), "+" for Ctrl++ there, "@" for
 // AltGr+Q; 0 for a key that types nothing (Enter, Tab, Esc, Backspace, the arrows, F1 ...: control
-// characters are none) and where the platform does not say (the browser, Android, iOS)
+// characters are none) and where the platform does not say (the browser, iOS)
 /// the key is a dead key; key_char is its spacing character (´ ^ ~ ...)
 pub const KEY_DEAD: i32 = 1 << 29;
 

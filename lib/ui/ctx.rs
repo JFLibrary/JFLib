@@ -143,8 +143,9 @@ pub struct KeyEvent {
     /// a down of the system's auto-repeat while the key is held
     pub repeat: bool,
     /// the platform's code of the key's place on the keyboard, whatever the layout: Windows' scan
-    /// code (0xE0.. for extended keys), Linux's evdev code, (G7a) the USB HID usage on macOS,
-    /// iOS and in the browser; 0 where the platform does not tell (Android)
+    /// code (0xE0.. for extended keys), Linux's and Android's evdev code, (G7a) the USB HID usage
+    /// on macOS, iOS and in the browser; 0 where the platform does not tell (a soft keyboard's
+    /// keys on Android)
     pub scancode: u32,
     /// KL_STANDARD, KL_LEFT / KL_RIGHT (the two Shift, Ctrl, Alt, Windows keys), KL_NUMPAD
     pub location: u32,
@@ -153,15 +154,15 @@ pub struct KeyEvent {
     /// the key (KeyboardEvent.key): "z" for Ctrl+Z on a German keyboard, "+" for its Ctrl++, "@"
     /// for AltGr+Q, "Z" for Ctrl+Shift+Z.  Keys that type no character (Enter, Tab, Esc,
     /// Backspace, the arrows, F1 ...) have none.  Windows (10 1607 and later: ToUnicodeEx),
-    /// Linux (the keymap), macOS (charactersIgnoringModifiers); 0 in the browser and on
-    /// Android; a headless run's keys have the US layout's (scripts: `keydown ... char "c"`)
+    /// Linux (the keymap), macOS (charactersIgnoringModifiers), Android (the hardware keyboard's
+    /// layout); 0 in the browser and on iOS; a headless run's keys have the US layout's (scripts: `keydown ... char "c"`)
     pub ch: u32,
     /// the key is a dead key (´ ^ ~ ...): ch is its spacing character, the text it makes
     /// comes with the next key
     pub dead: bool,
     /// (G7a) where the key sits as a USB HID usage, the same on every platform and layout
     /// (plat::KC_*: KC_W is the key right of Q on a US keyboard, Z on a French one); 0 where the
-    /// platform does not tell (Android).  plat::key_label(code) says what the layout prints on it
+    /// platform does not tell (a soft keyboard's keys on Android).  plat::key_label(code) says what the layout prints on it
     pub code: u32,
 }
 
@@ -855,7 +856,7 @@ impl Ui {
                 // (E2) as it went down
                 let kq = if self.wp.ctx.keyq.len() > n { n as i32 } else { -1 };
                 let code = plat::key_code(ev.x as u32);
-                self.codedown[(code & 255) as usize] = (code != 0) as u8;
+                self.codedown[(code & 255) as usize] = if code != 0 { ((vk & 255) as u8).max(1) } else { 0 };
                 let ev = KeyEvent {
                     vk,
                     mods: self.mods,
@@ -877,7 +878,9 @@ impl Ui {
                 }
                 self.keydown[k as usize] = 0;
                 let code = plat::key_code(ev.x as u32);
-                self.codedown[(code & 255) as usize] = 0;
+                // the key's own VK, should it be another by now (Num Lock pressed meanwhile: End, 1)
+                let was = core::mem::take(&mut self.codedown[(code & 255) as usize]);
+                self.keydown[was as usize] = 0;
                 // (E2) as it went up: a pass of its own for a canvas that takes the keyboard
                 let keys = self.focus_has_keys();
                 let ev = KeyEvent {

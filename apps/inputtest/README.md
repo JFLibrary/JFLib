@@ -11,9 +11,10 @@ whatever the layout prints on them, and game pads. The calls are described in
   nicht möglich, abgelehnt).
 - With the field focused, every key is listed by its place (*Tasten*: `+KeyW` down, `-KeyW` up, the
   browser's code names of the USB HID usages); *Letzte Taste* shows its usage, the platform's scan
-  code, the character and what the layout prints on the key. *WASD gehalten* shows which of the
+  code, the character (*tot*: a dead key) and what the layout prints on the key, *gehalten* a repeat.
+  *WASD gehalten* shows which of the
   keys at the places of W, A, S and D are held; *Beschriftung der Lagen* what the layout prints on
-  them.
+  them. The text box at the top takes what the keys type: capitals, AltGr, dead keys (´ then e: é).
 - **Gamepads** lists every pad connected (`ui.gamepads`): *Pad N: name · style* (Xbox,
   PlayStation, Nintendo, andere; *eigene Belegung* for a browser pad without the standard
   mapping), *Knöpfe* the buttons held in the standard layout's names (A B X Y LB RB LT RT Back
@@ -28,7 +29,9 @@ whatever the layout prints on them, and game pads. The calls are described in
 python build_rs.py run inputtest                 # Windows
 python build_rs.py app inputtest --target linux  # build/linux/inputtest
 python build_rs.py app inputtest --target web    # build/web/inputtest (serve build/web)
+python build_rs.py app inputtest --target android --android-abi x86_64   # build/android/inputtest-x86_64-debug.apk
 python build_rs.py test inputtest                # tests/*.uis headless, Windows and Linux
+python apps/inputtest/tests/android_keys.py      # on a phone or emulator: a virtual USB keyboard
 ```
 
 The scripts play the lock (`motion DX DY`, `keydown z code 26`) and pads (`pad connect 0 xbox

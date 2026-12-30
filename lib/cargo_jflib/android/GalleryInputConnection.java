@@ -165,9 +165,12 @@ final class GalleryInputConnection extends BaseInputConnection {
         notifySelection();
         wake.run();
     }
-    // (own) keys for the app: n presses of code (the view sends each as down and up)
+    // a key for the app: n presses of code, each down and up
     private void key(int code, int n) {
-        for (int i = 0; i < n; i++) view.onKeyDown(code, new KeyEvent(KeyEvent.ACTION_DOWN, code));
+        for (int i = 0; i < n; i++) {
+            view.onKeyDown(code, new KeyEvent(KeyEvent.ACTION_DOWN, code));
+            view.onKeyUp(code, new KeyEvent(KeyEvent.ACTION_UP, code));
+        }
     }
     @Override public boolean beginBatchEdit() { batches++; return true; }
     @Override public boolean endBatchEdit() {
@@ -176,9 +179,11 @@ final class GalleryInputConnection extends BaseInputConnection {
         return batches > 0;
     }
     @Override public boolean setComposingText(CharSequence text, int cursor) {
+        if (text.length() > 0) GalleryKeys.reset(); // (a hardware keyboard's dead key was before this)
         boolean ok = super.setComposingText(text, cursor); publish(); return ok;
     }
     @Override public boolean commitText(CharSequence text, int cursor) {
+        if (text.length() > 0) GalleryKeys.reset();
         boolean ok = super.commitText(text, cursor);
         if (own()) ownCommit(); else publish();
         return ok;
@@ -228,6 +233,7 @@ final class GalleryInputConnection extends BaseInputConnection {
         // (own) a key while composing: the composition is typed first, as a text box has it already
         if (own() && editable.length() > 0) ownCommit();
         if (event.getAction() == KeyEvent.ACTION_DOWN) view.onKeyDown(event.getKeyCode(), event);
+        else if (event.getAction() == KeyEvent.ACTION_UP) view.onKeyUp(event.getKeyCode(), event);
         syncFromNative();
         return true;
     }
@@ -236,7 +242,7 @@ final class GalleryInputConnection extends BaseInputConnection {
     @Override public boolean performEditorAction(int action) {
         finishComposingText();
         if (editorId != 0 && editorKind != TB_MULTI) {
-            view.onKeyDown(KeyEvent.KEYCODE_ENTER, new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+            key(KeyEvent.KEYCODE_ENTER, 1);
             syncFromNative();
         }
         ime().hideSoftInputFromWindow(view.getWindowToken(), 0);
