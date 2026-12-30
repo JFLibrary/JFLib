@@ -757,8 +757,9 @@ weiter, während das Mikrofon aufgeht und schließt, und mit `voice` nimmt Apple
 `play` 20 von 20, und das iPhone daneben hörte 1234 und 777 Hz. `device()` einer Aufnahme nennt auf iOS jetzt das Mikrofon
 (vorher den Lautsprecher). Die Töne des Systems: auf macOS der Warnton des Benutzers (`AudioServicesPlayAlertSound`, bei
 Warnton-Lautstärke 0 gibt `sound()` `false`), auf iOS erzeugte Töne, denn iOS bietet einer App keine an; die Meldungsdialoge
-beider Systeme öffnen ohne Ton (`dialog_sounds()` `false`). Offen: das Mikrofon auf einem Mac (der Mac mini hat keins) und
-der Warnton des Macs mit einer Lautstärke über 0.
+beider Systeme öffnen ohne Ton (`dialog_sounds()` `false`). Den Warnton des Macs hörte das iPhone bei halber
+Warnton-Lautstärke (zwei Ausschläge im Abstand der Aufrufe, neunmal über dem Raum). Offen: das Mikrofon auf einem Mac, der
+Mac mini hat keins.
 
 #### Menüs in der Menüleiste (2026-11-10)
 
