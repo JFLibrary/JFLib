@@ -15,7 +15,7 @@
 //              tag is the check the pointer to the page keeps
 //   meta page  "JFE1" | key id:16 | generation:u64 | nonce:24 | sealed(body) (page.rs), the 28
 //              bytes before the nonce as AAD
-//   snapshot   "BCE1" ... (above): only read, when a store of 0.2 is converted (legacy.rs)
+//   snapshot   "BCE1" ... (above): only read, when a store of 0.2.2 is converted (legacy.rs)
 // The key id and the AEAD find another key and every change of a sealed object, the checks in
 // the pointers also a page put back from before.  What they cannot find: the whole page file and
 // log put back together, or the end of the log cut off, by someone who can write the folder.

@@ -40,11 +40,13 @@ ui.set_style("winui");
 person installing it choose. Of this crate `jflib` promises only `STYLE`. All of JFLib's crates
 share one version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-The style's name and description come in English, French, Spanish, Italian, Dutch, Polish, Arabic
-and Hebrew too, for the pages of the setup. Everything is in the
-[changelog](https://docs.rs/crate/jflib-style-winui/latest/source/CHANGELOG.md).
+Menus without icons have no empty column at the left; an entry that can be checked and has no icon
+says so with `CF_CHECKABLE` or `ST_CHECKABLE`. Lists and views keep the room of the scroll bar free.
+The buttons of the title bar have the size of Windows 11. Everything is in the
+[changelog](https://docs.rs/crate/jflib-style-winui/latest/source/CHANGELOG.md), what an app has to
+change in the [upgrade guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md).
 
 ## Documentation
 

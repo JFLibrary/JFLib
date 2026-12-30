@@ -8,7 +8,7 @@
 //   task     bounded cooperative tasks for long operations
 //
 //   json, jmap, record!, wire_enum!   re-exports of formats::{json, jmap} (they lived here until
-//            0.3.0; new code names formats)
+//            0.2.3; new code names formats)
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -23,9 +23,9 @@ mod mcp;
 pub use action::{Access, ActionContext, ActionError, ActionResult, ActionSpec, BatchCall, BatchResult,
     Dispatcher, ErrorCode, Host, Invocation, Page, Resource};
 pub use json::Value;
-/// the JSON of the action contracts: formats::json (here until 0.3.0)
+/// the JSON of the action contracts: formats::json (here until 0.2.3)
 pub use formats::json;
-/// typed JSON records: formats::jmap (here until 0.3.0)
+/// typed JSON records: formats::jmap (here until 0.2.3)
 pub use formats::jmap;
 pub use formats::{record, wire_enum};
 pub use rpc::{Protocol, RpcSession};

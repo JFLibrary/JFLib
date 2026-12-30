@@ -73,11 +73,10 @@ version and are released together. It runs on every platform JFLib supports. Ins
 `canvas` widget of [`jflib-ui`](https://crates.io/crates/jflib-ui) hands its draw code a `Dc` and
 the target surface.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-`PData` flattens at most 2^20 points of curves a walk: a large SVG path of tight curves made
-hundreds of megabytes. Everything is in the
-[changelog](https://docs.rs/crate/jflib-gfx/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-gfx/latest/source/CHANGELOG.md) says the same.
 
 ## Documentation
 

@@ -91,14 +91,16 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::diagram_core`. All of JFLib's crates share
 one version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-The crate is new: the document model of pages, layers, masters, shapes and styles on ShapeSheet
-cells, with inheritance, units and an edit API with undo and redo; the formula engine that
-recalculates them; glue and routing of connectors, containers, lists, callouts and cross-functional
-flowcharts, designs, data sets; the geometry of shapes and a page's display list for viewers. The
-crate grows with JFDiagrammer, so later 0.x releases may change its API. Everything is in the
-[changelog](https://docs.rs/crate/jflib-diagram-core/latest/source/CHANGELOG.md).
+**Breaking:** `render::ItemKind::Soft` and `render::Paint::Pattern` are new variants;
+`datagraphic::Item` is no longer `Ord`.
+
+New are organization charts, floor plans, timelines, Gantt charts, comments, alternative texts, a
+page's reading order, backgrounds and page setup. Shadows, theme colours, connectors, tab stops,
+text fields and formulas follow what was measured in Visio 16. Everything is in the
+[changelog](https://docs.rs/crate/jflib-diagram-core/latest/source/CHANGELOG.md), what an app has to
+change in the [upgrade guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md).
 
 ## Documentation
 

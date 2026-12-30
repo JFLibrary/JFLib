@@ -810,6 +810,9 @@ class WorkflowLint(Temp):
                     f"- uses: actions/checkout@{sha}", f"- uses: 'actions/checkout@{sha}' # newest", '- uses: "docker://alpine:3.22"', "- 'uses' : actions/checkout@v6",
                     # after a text of several lines
                     "- run: |\n          echo\n      - uses: actions/checkout@v4", "- name: a\n        run: >-  # b\n          echo\n        uses: actions/checkout@v4",
+                    # after a value in a line of its own
+                    "- env:\n          { a: b }\n        uses: actions/checkout@v6", "- run:\n          |\n          uses: x@v1\n      - uses: actions/checkout@v6",
+                    "- env:\n            { a: b,\n         uses: c }", "-\n        { a: b, uses: actions/checkout@v6 }",
                     # an anchor, an alias, the value in the next line
                     "- uses: &checkout actions/checkout@v6", "- uses: *checkout", "- uses:\n          actions/checkout@v6", "- uses: >-\n          actions/checkout@v6",
                     # in braces, a pinned one too
@@ -910,6 +913,15 @@ class CrateDocsTest(Temp):
             "lib/b/README.md: \"What's new in 0.0.9\" is older than the library's version 0.1.0",
             "lib/b/CHANGELOG.md has no '## [Unreleased]' section",
             "lib/b/CHANGELOG.md: [0.0.9] is no release of CHANGELOG.md"]))
+
+    def test_upgrade_guide(self):
+        guide = "# Upgrading\n\n## From 0.2 to 0.3\n\ntext\n"
+        self.assertEqual(changelog.upgrade_problem("0.3.0", "0.2.2", ["a break"], guide), "")
+        self.assertIn('"## From 0.3 to 0.4"', changelog.upgrade_problem("0.4.0", "0.3.1", ["a break"], guide))
+        self.assertIn("0.2 to 1.0", changelog.upgrade_problem("1.0.0", "0.2.2", ["a break"], guide))
+        # nothing breaks, or a patch forced out with a break: no section of its own
+        self.assertEqual(changelog.upgrade_problem("0.4.0", "0.3.1", [], guide), "")
+        self.assertEqual(changelog.upgrade_problem("0.3.1", "0.3.0", ["a break"], guide), "")
 
     def test_release_stage(self):
         self.tree("# jflib-b\n\n## What's new in 0.2.0\n")

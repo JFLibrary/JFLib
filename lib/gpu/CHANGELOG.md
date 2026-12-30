@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-30
+
 ### Added
 
 - (engine wave L2) `Device::memory_budget() -> Option<MemoryBudget>`: what the system lets the device use now and what the process uses (Vulkan with VK_EXT_memory_budget, Metal on macOS; None in the browser)
@@ -94,7 +96,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

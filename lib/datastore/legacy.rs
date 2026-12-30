@@ -1,4 +1,4 @@
-// legacy -- reading a store of 0.2 (snapshots and logs, everything in memory) once, to convert
+// legacy -- reading a store of 0.2.2 (snapshots and logs, everything in memory) once, to convert
 // it into the page file (lib.rs: Store::open)
 //
 //   snap-<seq>.bcs  "BCS1" seq:u64 | colls:u32 | per collection name, records:u32 | per record
@@ -6,7 +6,7 @@
 //                   (seal.rs)
 //   wal-<seq>.log   frames (wal.rs), the first seq in the name
 //
-// load() is the open of 0.2: the newest snapshot that checks out, the frames after it; a torn
+// load() is the open of 0.2.2: the newest snapshot that checks out, the frames after it; a torn
 // frame at the very end is cut off, other damage is StoreError::Corrupt unless Options::repair
 // cuts the log there (or falls back to an older snapshot).  A store opened with the wrong key,
 // or one of the other kind, is StoreError::Key, never repaired (a snapshot whose magic or key id
@@ -52,12 +52,12 @@ fn wal_name(seq: u64) -> String {
     format!("wal-{:016x}.log", seq)
 }
 
-/// whether a file of the folder belongs to a store of 0.2
+/// whether a file of the folder belongs to a store of 0.2.2
 pub(crate) fn is_legacy(name: &str) -> bool {
     parse_hex_name(name, "snap-", ".bcs").is_some() || parse_hex_name(name, "wal-", ".log").is_some()
 }
 
-/// remove the files of 0.2 (after they were converted) -> whether all went, with `durable` for
+/// remove the files of 0.2.2 (after they were converted) -> whether all went, with `durable` for
 /// good (the folder synced: without that a crash can bring a name back, a store in the clear
 /// after a rekey)
 pub(crate) fn remove(dir: &str, durable: bool) -> bool {
@@ -189,7 +189,7 @@ fn apply(data: &mut Data, payload: &[u8]) {
     }
 }
 
-/// open a store of 0.2 in dir -> its data, the seq of its last transaction, what was found and
+/// open a store of 0.2.2 in dir -> its data, the seq of its last transaction, what was found and
 /// the files it could not use: damaged snapshots, the log cut and the logs after it (with
 /// repair), every log with bytes in it when nothing checked the key (the conversion keeps them
 /// as <name>.bad)

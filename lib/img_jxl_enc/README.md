@@ -74,11 +74,11 @@ that target; an app that wants the full encoder there names `jflib-img-jxl-enc` 
 its own, at the same version as `jflib`. Without it, JPEG XL files are saved by img_jxl's compact
 writer. All of JFLib's crates share one version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-Nothing in this crate. It is released again as 0.2.2 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-img-jxl-enc/latest/source/CHANGELOG.md) says
-the same.
+The writer refuses a colour profile over 16 MiB, which the decoder would not read, and no longer
+overflows on a damaged one. Everything is in the
+[changelog](https://docs.rs/crate/jflib-img-jxl-enc/latest/source/CHANGELOG.md).
 
 ## Documentation
 

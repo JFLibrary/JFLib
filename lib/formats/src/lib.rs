@@ -25,7 +25,7 @@
 // The encodings' tables and the WHATWG labels are generated (charsets.rs, cjk.rs and cjk.bin,
 // tools/gen_encodings.py).
 //
-// json and jmap came from agent_core, xml and encoding from base (0.3.0); agent_core::{json,
+// json and jmap came from agent_core, xml and encoding from base (0.2.3); agent_core::{json,
 // jmap, record!, wire_enum!} and base::{xml, encoding} remain as re-exports of these modules.
 #![no_std]
 #![forbid(unsafe_code)]

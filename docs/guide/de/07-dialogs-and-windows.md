@@ -692,7 +692,7 @@ für `allowed` in `plat::drag_query` und `plat::drag_decide`. Ohne Einschränkun
 * Ein anderes Programm bekommt auch das Verknüpfen angeboten.
 
 Nennt eine Quelle Effekte, ist das Ziehen darauf beschränkt, etwa mit `d.effects = DE_MOVE | DE_COPY` oben.
-Dateien werden nie verschoben, egal was die Quelle sagt. Bis Version 0.2 hieß 0 Kopieren und Verschieben, außer
+Dateien werden nie verschoben, egal was die Quelle sagt. Bis Version 0.2.2 hieß 0 Kopieren und Verschieben, außer
 in `drag_allowed()` und bei den Effekten beim Ablegen.
 
 ### Später auf das Ablegen antworten

@@ -73,9 +73,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::voice`. All of JFLib's crates share one version
 and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-Nothing yet: the crate is new after 0.2.2 and comes with the next release. Everything is in the
+This crate is new: voice chat for games and apps. `Chat` is a client with push to talk or voice
+activation, volume and place for each speaker, `Relay` the server that decides who hears whom;
+speech takes 8 to 32 kbit/s, and lost packets are covered. Everything is in the
 [changelog](https://docs.rs/crate/jflib-voice/latest/source/CHANGELOG.md).
 
 ## Documentation

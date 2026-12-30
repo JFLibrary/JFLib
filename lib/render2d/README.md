@@ -109,12 +109,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::render2d`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-A scene draws without a GPU too (`Scene::draw_cpu`), and `render2d::dxf` puts a DXF drawing into a
-scene. Fixes for Firefox's lost precision, for frames with more than four million changed records,
-and for dash patterns and joins on Intel GPUs. Everything is in the
-[changelog](https://docs.rs/crate/jflib-render2d/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.2.3 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-render2d/latest/source/CHANGELOG.md) says the
+same.
 
 ## Documentation
 

@@ -79,10 +79,9 @@ says so, and an error here names what is missing.
 `.part_of()`, `.run()` and the files it reads. All of JFLib's crates share one version and are
 released together; keep `jflib-build` at the version of `jflib`.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-The permission key `gamepad` is known, and on Linux a project in a folder with a blank or a comma in
-its path links. Everything is in the
+`audio.input` is a known key of `PERMISSIONS`. Everything is in the
 [changelog](https://docs.rs/crate/jflib-build/latest/source/CHANGELOG.md).
 
 ## Documentation

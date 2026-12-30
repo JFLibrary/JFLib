@@ -678,7 +678,7 @@ and for `allowed` in `plat::drag_query` and `plat::drag_decide`. Without a limit
 * a drag to another program offers linking too
 
 A source that names effects limits its drag to them, such as `d.effects = DE_MOVE | DE_COPY` above. Files are
-never moved, whatever the source says. Up to version 0.2 a 0 meant copy and move, except in `drag_allowed()` and
+never moved, whatever the source says. Up to version 0.2.2 a 0 meant copy and move, except in `drag_allowed()` and
 in the effects of a drop.
 
 ### Answer a drop later

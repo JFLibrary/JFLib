@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-30
+
 ### Added
 
 - (JD20) Proofing options and AutoCorrect: `Opts` (an office suite's exceptions: words in UPPER CASE, words with digits, Internet and file addresses; repeated words), `tokens_with`, `repeated`, `Speller::set_options` / `options` / `tokens` / `errors` -> `Mark { start, end, repeated }`; `AutoCorrect` (corrections while typing: a replacement list with small start lists of the crate's own for de, en, es, it, fr, the first letter of a sentence, two initial capitals, the names of the days; `correct(text before the caret) -> Fix`, `to_text` / `from_text`); unit tests (`cargo test -p jflib-spell --lib`)
@@ -49,7 +51,8 @@ No changes in this crate. It was released with the others because all of JFLib's
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0

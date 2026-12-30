@@ -4,14 +4,14 @@
 //                                                  index
 //   coretest --ds-bench DIR [--records N] [--old-store]
 //                                                  open it until the first query can run (an index
-//                                                  of 0.2 is built again after every open), random
+//                                                  of 0.2.2 is built again after every open), random
 //                                                  gets, finds and ranges through the index, a
 //                                                  filter over all, the size on disk, the memory
 //
-// A folder of 0.2's files needs --old-store (0.3 converts it at the open; the build of 0.2 needs the
+// A folder of 0.2.2's files needs --old-store (0.2.3 converts it at the open; the build of 0.2.2 needs the
 // flag for its own store too).  Run the two in separate processes: the memory of the second is the one of opening and
 // querying; it measures the records the store holds (--records, when given, must match).  Only
-// API that 0.2 has too, so the same file measures the store before U27: the results are checked
+// API that 0.2.2 has too, so the same file measures the store before U27: the results are checked
 // against what the records must give (count, the hits of find and range and, after the
 // measurements, their records, filter and the records it saw), not with Store::check.
 
@@ -104,7 +104,7 @@ pub fn bench() -> i32 {
     if a.iter().any(|x| x == "--load") {
         let n = given.unwrap_or(1_000_000);
         // a new or empty folder only, checked before the open (which would convert a store of
-        // 0.2 in it): records of an earlier load would stay, and this empties nothing
+        // 0.2.2 in it): records of an earlier load would stay, and this empties nothing
         match plat::fs::read_dir(dir) {
             Some(e) if e.is_empty() => {}
             Some(_) => {
@@ -146,8 +146,8 @@ pub fn bench() -> i32 {
         say(&format!("ds-bench load: {n} records in {:.0} ms, {} MB on disk, memory {}\n", ms(t0), disk(dir), memory()));
         return 0;
     }
-    // a folder with files of 0.2: 0.3 converts it at the open, or removes them after a conversion
-    // cut off (and 0.2 cannot read the result), so only with --old-store -- the build of 0.2
+    // a folder with files of 0.2.2: 0.2.3 converts it at the open, or removes them after a conversion
+    // cut off (and 0.2.2 cannot read the result), so only with --old-store -- the build of 0.2.2
     // needs it for its own store too
     let Some(list) = plat::fs::read_dir(dir) else {
         // (no empty folder: the open could list it, and convert what is in it)
@@ -158,7 +158,7 @@ pub fn bench() -> i32 {
     let old = names.iter().any(|n| (n.starts_with("snap-") && n.ends_with(".bcs")) || (n.starts_with("wal-") && n.ends_with(".log")));
     // (beside data.jfs too: a conversion cut off before it removed them, which the open finishes)
     if old && !a.iter().any(|x| x == "--old-store") {
-        say(&format!("ds-bench: {dir} holds a store of 0.2, which this build would convert: pass --old-store (with a copy, for 0.3)\n"));
+        say(&format!("ds-bench: {dir} holds a store of 0.2.2, which this build would convert: pass --old-store (with a copy, for 0.2.3)\n"));
         return 2;
     }
     let t0 = plat::time_us();

@@ -12849,7 +12849,7 @@ exists in the frozen assembly reference.
   task     bounded cooperative tasks for long operations
 
   json, jmap, record!, wire_enum!   re-exports of formats::{json, jmap} (they lived here until
-           0.3.0; new code names formats)
+           0.2.3; new code names formats)
 ```
 
 ### `agent_core` crate root
@@ -44831,7 +44831,7 @@ base -- portable basics above the runtime and the platform     [src/core/str.s, 
   lru:  Lru -- a map that forgets the least recently used entries (count and weight limits)
   pattern: glob / has_glob -- shell wildcards; Regex -- POSIX basic and extended regular
         expressions without back-references (a Pike VM: no exponential cases)
-  xml, encoding: re-exports of formats::{xml, encoding} (here until 0.3.0; new code names
+  xml, encoding: re-exports of formats::{xml, encoding} (here until 0.2.3; new code names
         formats)
 
 Strings and formatting are Rust's own (str, String, format!); the thread pool, cpu
@@ -45791,7 +45791,7 @@ never a panic.  Only alloc; no I/O.
 The encodings' tables and the WHATWG labels are generated (charsets.rs, cjk.rs and cjk.bin,
 tools/gen_encodings.py).
 
-json and jmap came from agent_core, xml and encoding from base (0.3.0); agent_core::{json,
+json and jmap came from agent_core, xml and encoding from base (0.2.3); agent_core::{json,
 jmap, record!, wire_enum!} and base::{xml, encoding} remain as re-exports of these modules.
 ```
 
@@ -46067,7 +46067,7 @@ Source: [`lib/formats/src/json.rs`](../lib/formats/src/json.rs)
 
 ```text
 Strict, bounded UTF-8 JSON (RFC 8259): settings and project files, manifests, protocols,
-the agent interface's control channels. New shared code (agent_core::json until 0.3.0).
+the agent interface's control channels. New shared code (agent_core::json until 0.2.3).
 ```
 
 - **`struct Number(String)`**
@@ -49855,8 +49855,8 @@ damage, found when it is read from the disk (one in the cache is not read again;
 the cache first): the readers of Store leave it out (Store::scan and the View stop with Corrupt
 instead), Store::damage names it and every later commit of this Store is refused; an open
 with repair saves what can be read, an open without it starts with no damage known until a
-read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2 at its first
-open; 0.2 cannot read the result, so keep a copy of the folder from before that open to go
+read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2.2 at its first
+open; 0.2.2 cannot read the result, so keep a copy of the folder from before that open to go
 back).
 ```
 
@@ -49899,18 +49899,18 @@ back).
     is the transactions since it only.  The one exception: a file of no more than its two
     meta slots, nothing in them that claims more than the first generation and no wal.log in
     the folder (a new store cut off while its first meta page was written: wal.log comes
-    after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
+    after it) is made anew, without data.bad and also without repair.  A store of 0.2.2 is converted without what 0.2.3 cannot
     hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON, over
     1 000 000 JSON values or with over 200 000 in one array or object: only its logs can hold
-    such a record, 0.2 wrote no snapshot with one), named in
-    Recovery::repaired; the files of 0.2 it could not use whole (a damaged snapshot, a log cut
+    such a record, 0.2.2 wrote no snapshot with one), named in
+    Recovery::repaired; the files of 0.2.2 it could not use whole (a damaged snapshot, a log cut
     and the logs after it; all of them when it left records out, and when a converted store
     starts again from the log while they are still there) are kept as &lt;name>.bad.
     A repair that has to build the indexes anew (damage, or a catalog in doubt) holds the log's
     changes in memory until it wrote the store anew, past snapshot_bytes if the log is larger:
     no checkpoint may go into a damaged file (the open reads the log whole anyway).
-    Keep a copy of the folder before a repair -- and before the first open of a store of 0.2
-    with this version, which converts it: 0.2 cannot read the result, so going back needs
+    Keep a copy of the folder before a repair -- and before the first open of a store of 0.2.2
+    with this version, which converts it: 0.2.2 cannot read the result, so going back needs
     that copy
   - `durable: bool` -- fsync every transaction and checkpoint (off only for tests and bulk imports)
   - `cache_bytes: usize` -- the pages kept in memory, in bytes (at least 64 pages, about 256 KiB, also for 0)
@@ -49924,7 +49924,7 @@ back).
     may have been a confirmed transaction (nothing follows it that would tell the two apart)
   - `repaired: Option<String>` -- the damage that was cut away with Options::repair (a record or an index as "collection"/"name",
     quoted and escaped)
-  - `migrated: bool` -- the store was one of 0.2 (snapshots and logs) and is a page file now
+  - `migrated: bool` -- the store was one of 0.2.2 (snapshots and logs) and is a page file now
 
 - **`struct Tx`**
   the changes of one transaction

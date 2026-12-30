@@ -92,11 +92,10 @@ its windows and leaves them off in headless runs, so screenshots match on every 
 Through the one dependency [`jflib`](https://crates.io/crates/jflib), as `jflib::text`. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-`Cff::outline_seac` and `Cff::matrix` for callers that know the glyph names, and Android's system
-fonts. Lines with Hebrew or Arabic are laid out by the bidi algorithm also without shaping, and long
-paragraphs wrap without measuring all of them. Everything is in the
+`Outline::polygons` gives a glyph's contours as polygons. Lines with Hebrew or Arabic whose font has
+extreme kerning no longer overflow. Found by fuzzing. Everything is in the
 [changelog](https://docs.rs/crate/jflib-text/latest/source/CHANGELOG.md).
 
 ## Documentation

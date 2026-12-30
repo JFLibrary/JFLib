@@ -44,8 +44,8 @@
 // the cache first): the readers of Store leave it out (Store::scan and the View stop with Corrupt
 // instead), Store::damage names it and every later commit of this Store is refused; an open
 // with repair saves what can be read, an open without it starts with no damage known until a
-// read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2 at its first
-// open; 0.2 cannot read the result, so keep a copy of the folder from before that open to go
+// read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2.2 at its first
+// open; 0.2.2 cannot read the result, so keep a copy of the folder from before that open to go
 // back).
 #![no_std]
 #![forbid(unsafe_code)]
@@ -83,7 +83,7 @@ use wal::{Scan, MAX_FRAME, WAL_MAGIC};
 
 const DATA_FILE: &str = "data.jfs";
 const NEW_FILE: &str = "data.new";
-/// the files of 0.2 a conversion's repair could not use, one name a line: kept as <name>.bad
+/// the files of 0.2.2 a conversion's repair could not use, one name a line: kept as <name>.bad
 const KEEP_FILE: &str = "legacy.keep";
 /// a page file without a valid meta page, kept by an open with repair
 const WAL_FILE: &str = "wal.log";
@@ -187,18 +187,18 @@ pub struct Options {
     /// is the transactions since it only.  The one exception: a file of no more than its two
     /// meta slots, nothing in them that claims more than the first generation and no wal.log in
     /// the folder (a new store cut off while its first meta page was written: wal.log comes
-    /// after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
+    /// after it) is made anew, without data.bad and also without repair.  A store of 0.2.2 is converted without what 0.2.3 cannot
     /// hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON, over
     /// 1 000 000 JSON values or with over 200 000 in one array or object: only its logs can hold
-    /// such a record, 0.2 wrote no snapshot with one), named in
-    /// Recovery::repaired; the files of 0.2 it could not use whole (a damaged snapshot, a log cut
+    /// such a record, 0.2.2 wrote no snapshot with one), named in
+    /// Recovery::repaired; the files of 0.2.2 it could not use whole (a damaged snapshot, a log cut
     /// and the logs after it; all of them when it left records out, and when a converted store
     /// starts again from the log while they are still there) are kept as <name>.bad.
     /// A repair that has to build the indexes anew (damage, or a catalog in doubt) holds the log's
     /// changes in memory until it wrote the store anew, past snapshot_bytes if the log is larger:
     /// no checkpoint may go into a damaged file (the open reads the log whole anyway).
-    /// Keep a copy of the folder before a repair -- and before the first open of a store of 0.2
-    /// with this version, which converts it: 0.2 cannot read the result, so going back needs
+    /// Keep a copy of the folder before a repair -- and before the first open of a store of 0.2.2
+    /// with this version, which converts it: 0.2.2 cannot read the result, so going back needs
     /// that copy
     pub repair: bool,
     /// fsync every transaction and checkpoint (off only for tests and bulk imports)
@@ -226,7 +226,7 @@ pub struct Recovery {
     /// the damage that was cut away with Options::repair (a record or an index as "collection"/"name",
     /// quoted and escaped)
     pub repaired: Option<String>,
-    /// the store was one of 0.2 (snapshots and logs) and is a page file now
+    /// the store was one of 0.2.2 (snapshots and logs) and is a page file now
     pub migrated: bool,
 }
 
@@ -1505,8 +1505,8 @@ fn rewrite(st: &mut State, dir: &str, opts: &Options, keys: Option<Keys>, tolera
     }
     st.empty_log().map_err(|e| StoreError::Io(format!("{} is written anew (under the new key, for rekey), but {} still holds the transactions before it: {}", DATA_FILE, WAL_FILE, e)))?;
     if !tolerant && settle_legacy(dir, opts).is_err() {
-        // a snapshot of 0.2 that an open could not remove: rekey must not leave it readable
-        return Err(io("cannot remove the files of a store of 0.2 in", dir));
+        // a snapshot of 0.2.2 that an open could not remove: rekey must not leave it readable
+        return Err(io("cannot remove the files of a store of 0.2.2 in", dir));
     }
     lost.dedup();
     Ok(lost)
@@ -1543,7 +1543,7 @@ fn load_catalog(pg: &mut Pager, root: Option<Ptr>, lost: Option<&mut Vec<String>
     Ok(colls)
 }
 
-/// convert a store of 0.2 in dir into the page file -> the seq and catalog of its meta page and
+/// convert a store of 0.2.2 in dir into the page file -> the seq and catalog of its meta page and
 /// what the old open found.  The file has no meta page until the converted trees are durable
 /// (Pager::blank): a conversion cut off before is done again at the next open.  The old files
 /// stay: the open removes them once it succeeded (settle_legacy), keeping those the repair could
@@ -1555,7 +1555,7 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
     write_keep(dir, &unused, opts)?;
     pager.blank()?;
     pager.begin();
-    // what 0.3 cannot hold (0.2 had no limits on ids and names): TooLarge, or with repair left
+    // what 0.2.3 cannot hold (0.2.2 had no limits on ids and names): TooLarge, or with repair left
     // out and named (of a name that is too long its start)
     let mut left = Vec::new();
     let head = |s: &str| s.chars().take(40).collect::<String>();
@@ -1606,7 +1606,7 @@ fn migrate(dir: &str, pager: &mut Pager, opts: &Options) -> StoreResult<(u64, Op
     match r {
         Ok(catalog) => {
             if !left.is_empty() {
-                let why = format!("converted without what 0.3 cannot hold: {}", left.join("; "));
+                let why = format!("converted without what 0.2.3 cannot hold: {}", left.join("; "));
                 rec.repaired = Some(match rec.repaired.take() {
                     Some(before) => format!("{}; {}", before, why),
                     None => why,
@@ -1632,7 +1632,7 @@ fn bad_name(names: &[String], base: &str) -> String {
         .unwrap_or_else(|| format!("{}.bad", base))
 }
 
-/// name the files of 0.2 the conversion's repair could not use in legacy.keep (none: no list),
+/// name the files of 0.2.2 the conversion's repair could not use in legacy.keep (none: no list),
 /// durably
 fn write_keep(dir: &str, unused: &[String], opts: &Options) -> StoreResult<()> {
     let path = join(dir, KEEP_FILE);
@@ -1653,7 +1653,7 @@ fn write_keep(dir: &str, unused: &[String], opts: &Options) -> StoreResult<()> {
     Ok(())
 }
 
-/// name every file of 0.2 in the folder in legacy.keep, beside the names there, durably: kept as
+/// name every file of 0.2.2 in the folder in legacy.keep, beside the names there, durably: kept as
 /// .bad by the next settle_legacy.  Added at the end of the list, so a crash meanwhile loses no
 /// name it held; what cannot be listed or read is an error, never an empty list
 fn keep_legacy(dir: &str, opts: &Options) -> StoreResult<()> {
@@ -1681,22 +1681,22 @@ fn keep_legacy(dir: &str, opts: &Options) -> StoreResult<()> {
     Ok(())
 }
 
-/// the files of 0.2 once their conversion is durable and the store opened: those legacy.keep
+/// the files of 0.2.2 once their conversion is durable and the store opened: those legacy.keep
 /// names go aside as <name>.bad, the rest are removed, legacy.keep last -- each step after the
 /// folder is synced (else a crash could leave neither the old file nor the new).  What fails is
 /// done again at the next open -> the names kept, or why it stopped
 fn settle_legacy(dir: &str, opts: &Options) -> Result<Vec<String>, String> {
-    let synced = |what: &str| if !opts.durable || plat::fs::sync_dir(dir) { Ok(()) } else { Err(format!("the folder {} cannot be synced, so the files of 0.2 {} at the next open", dir, what)) };
+    let synced = |what: &str| if !opts.durable || plat::fs::sync_dir(dir) { Ok(()) } else { Err(format!("the folder {} cannot be synced, so the files of 0.2.2 {} at the next open", dir, what)) };
     synced("are removed")?;
     let path = join(dir, KEEP_FILE);
     let mut kept = Vec::new();
     // what is there, from a listing: a stat that fails says nothing, and a file to keep taken
     // for gone would be removed below
-    let names: Vec<String> = plat::fs::read_dir(dir).ok_or_else(|| format!("{} cannot be listed: the files of 0.2 stay until the next open", dir))?.into_iter().map(|e| e.name).collect();
+    let names: Vec<String> = plat::fs::read_dir(dir).ok_or_else(|| format!("{} cannot be listed: the files of 0.2.2 stay until the next open", dir))?.into_iter().map(|e| e.name).collect();
     let there = |n: &str| names.iter().any(|x| x == n);
     if there(KEEP_FILE) {
-        let list = plat::read_file(&path).ok_or_else(|| format!("{} cannot be read: the files of 0.2 stay until the next open", KEEP_FILE))?;
-        // (only names of 0.2: nothing else in the folder is moved)
+        let list = plat::read_file(&path).ok_or_else(|| format!("{} cannot be read: the files of 0.2.2 stay until the next open", KEEP_FILE))?;
+        // (only names of 0.2.2: nothing else in the folder is moved)
         for name in String::from_utf8_lossy(&list).lines().filter(|n| legacy::is_legacy(n)) {
             let from = join(dir, name);
             if !there(name) {
@@ -1705,14 +1705,14 @@ fn settle_legacy(dir: &str, opts: &Options) -> Result<Vec<String>, String> {
             }
             let bad = bad_name(&names, name);
             if !plat::rename(&from, &join(dir, &bad)) {
-                return Err(format!("{} could not be renamed to {}: the files of 0.2 stay until the next open", name, bad));
+                return Err(format!("{} could not be renamed to {}: the files of 0.2.2 stay until the next open", name, bad));
             }
             kept.push(bad);
         }
         synced("are kept and removed")?;
     }
     if !legacy::remove(dir, opts.durable) {
-        return Err(String::from("some files of 0.2 could not be removed: tried again at the next open"));
+        return Err(String::from("some files of 0.2.2 could not be removed: tried again at the next open"));
     }
     if there(KEEP_FILE) && !plat::delete(&path) {
         return Err(format!("{} could not be removed", KEEP_FILE));
@@ -1851,10 +1851,10 @@ impl Store {
         let mut rec = Recovery::default();
         let mut claim = Claim::None;
         // the newest meta page found (a first open cut off after one slot copies it), and files
-        // of 0.2 to remove once the converted store opened
+        // of 0.2.2 to remove once the converted store opened
         let mut found_meta: Option<Meta> = None;
         let mut clean_legacy = false;
-        // a store that starts again from the log has lost what it was converted from: files of 0.2
+        // a store that starts again from the log has lost what it was converted from: files of 0.2.2
         // still here hold it, and are named in legacy.keep before anything is published, so that
         // this open keeps them as .bad and none after it takes them for converted
         let keep_sources = |clean: &mut bool| -> StoreResult<()> {
@@ -2057,7 +2057,7 @@ impl Store {
         // (the changes in memory stay under the threshold during the replay too: a log written
         // with a larger one, or frames with many index entries, is written into the page file
         // as it goes)
-        // files of 0.2 an earlier open converted but did not remove may hold the only good copy of a
+        // files of 0.2.2 an earlier open converted but did not remove may hold the only good copy of a
         // record whose page is damaged since, or about to be written over: they go at the end of
         // this open only if all of it reads whole (a repair keeps them where it does not)
         let mut settle = clean_legacy || names.iter().any(|n| n == KEEP_FILE);
@@ -2150,7 +2150,7 @@ impl Store {
                 found.push(format!("the newest meta page of {} was damaged after the log was written on it: the one before is used, the indexes are built anew", DATA_FILE));
             }
             if !found.is_empty() {
-                // the rewrite may leave records out that files of 0.2 still here hold (a conversion
+                // the rewrite may leave records out that files of 0.2.2 still here hold (a conversion
                 // cut off before it removed them): named in legacy.keep before it publishes
                 // anything, so neither this open nor one after a crash removes them
                 if clean_legacy {
@@ -2190,11 +2190,11 @@ impl Store {
             let _ = st.checkpoint();
         }
         if settle && st.damage.is_none() {
-            // a converted store that opened: the files of 0.2 go now (a crash or a failure left
+            // a converted store that opened: the files of 0.2.2 go now (a crash or a failure left
             // them behind, or the conversion was this open's), those its repair could not use
             // are kept as .bad
             let note = match settle_legacy(dir, &opts) {
-                Ok(kept) if !kept.is_empty() => Some(format!("files of 0.2 whose records the store may not hold whole are kept as {}", kept.join(", "))),
+                Ok(kept) if !kept.is_empty() => Some(format!("files of 0.2.2 whose records the store may not hold whole are kept as {}", kept.join(", "))),
                 Ok(_) => None,
                 Err(why) => rec.migrated.then_some(why),
             };

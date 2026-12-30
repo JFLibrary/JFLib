@@ -321,18 +321,18 @@ of JFLib's crates share one version and are released together. Its connections a
 go through the platform layer, so the network rules of an app's `PERMISSIONS` file apply to them:
 a name the rules do not cover fails before any query is sent.
 
-## What's new in 0.2.2
+## What's new in 0.2.3
 
-**Breaking:** `tls::Identity::key` is an `x509::PrivateKey`, `tls::keysched` takes the hash,
-`roots::verify_system` takes extra CAs and an OCSP response and answers `Refused`;
-`tls::ClientConfig`, `tls::ServerConfig` and `dns::Config` have new fields.
+**Breaking:** `ssh::Transport` and the constants `ssh::MSG_*` are gone (a server is
+`netpkt::ssh::Core::server`); `dns::Config` and `ws::ClientConfig` have new fields.
 
-TLS resumes sessions, takes 0-RTT where the server allows it, staples OCSP responses, chooses
-certificates by name and knows AES-256 and ECDSA and RSA keys. New are a WebSocket (`ws`), ACME
-(`acme`), DNS records of any type with a cache, DNS over TLS and HTTPS, DNSSEC validation and DANE
-(`dane`), and the HTTP client decodes gzip, br and zstd. Many fixes come from x509-limbo, tlsfuzzer
-and TLS-Anvil. Everything is in the
-[changelog](https://docs.rs/crate/jflib-netio/latest/source/CHANGELOG.md).
+HTTP/2 and HTTP/3 for client and server: `trust::system_connector_h2` offers the one, `Client::quic`
+the other, and a server that does not speak it is asked as before; QUIC itself is `quic`. SSH logs
+in with every key type, also from encrypted files, checks `known_hosts` and runs shells and
+commands. `mdns` finds names and services on the local network, and names under `.local` go there
+where the app has the permission. WebSockets compress (`permessage-deflate`). Everything is in the
+[changelog](https://docs.rs/crate/jflib-netio/latest/source/CHANGELOG.md), what an app has to change
+in the [upgrade guide](https://github.com/JFLibrary/JFLib/blob/main/docs/UPGRADING.md).
 
 ## Documentation
 
