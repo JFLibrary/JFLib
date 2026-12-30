@@ -146,6 +146,13 @@ These compile as before. Go through the parts your app uses.
 - **`capabilities()` on macOS and iOS** no longer names services these systems lack. An app that asks it hides them now.
 - **Microphone:** new, and only with the permission `audio.input`.
 
+#### Android
+
+- **Apps target API 36** (Android 16), as Google Play asks. The build needs `platforms;android-36` of the SDK.
+- **An app with an `AndroidManifest.xml` of its own** adds `android:enableOnBackInvokedCallback="true"` to
+  `<application>`. Back works without it too; only the system's preview of the back gesture is missing on Android 13
+  to 15.
+
 #### Tests and agents
 
 - **Positions in test scripts:** `expect ... rect` names other numbers where lists and menus became narrower (above).

@@ -117,8 +117,8 @@ host pages it puts around the app for the browser and Android belong to that ver
 Every package carries the list of the crates it is built from (`licenses/sbom.cdx.json`, CycloneDX),
 and a .dmg the licence texts, which were missing. The permissions `net.mdns` and `audio.input` reach
 every package format. `cargo jflib web` refuses an app whose jflib is newer than the tool, so update
-both together; the browser host gets three fixes for the mouse and the GPU. `cargo jflib test` opens
-no microphone. Everything is in the
+both together; the browser host gets three fixes for the mouse and the GPU. Android apps target API
+36. `cargo jflib test` opens no microphone. Everything is in the
 [changelog](https://docs.rs/crate/cargo-jflib/latest/source/CHANGELOG.md).
 
 ## Documentation

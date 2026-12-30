@@ -186,7 +186,8 @@ programs in a terminal of their own (`Command::spawn_pty`), the machine's networ
 `boot_time_us`.
 
 On macOS and iOS `capabilities()` names only what is there. On Windows a client's IPv6 socket
-reaches IPv4 addresses too. A write with a time limit no longer waits past it. Everything is in the
+reaches IPv4 addresses too. A write with a time limit no longer waits past it. Android apps target
+API 36, and Back works as a gesture with the system's preview. Everything is in the
 [changelog](https://docs.rs/crate/jflib-plat/latest/source/CHANGELOG.md).
 
 ## Documentation

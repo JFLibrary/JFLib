@@ -117,7 +117,8 @@ Ohne Datum, mit Bedingung: Eine Etappe ist fertig, wenn alles darunter stimmt. D
 
 Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 
-- 0.3.0 ist veröffentlicht, mit einer Anleitung für den Umstieg von 0.2 (REL1, REL2).
+- 0.3.0 ist geschnitten (30.12.2026), mit einer [Anleitung für den Umstieg](UPGRADING.md) von 0.2; `build_rs.py release`
+  verlangt sie für jede Version mit Brüchen.
 - Jeder Push auf `main` und jeder Pull Request baut und testet auf Windows und Linux (steht), ein roter Test verhindert den
   Merge (QS1); Android und Apple laufen jede Nacht (QS2).
 - README, SECURITY und die Plattform-Tabellen stimmen (berichtigt am 29.12.2026, vor der Veröffentlichung noch einmal
@@ -163,13 +164,12 @@ Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 
 ## Als Nächstes
 
-In dieser Reihenfolge. Die Arbeit an Android (2) läuft schon und geht neben 1 weiter.
+In dieser Reihenfolge. Die Arbeit an Android (1) läuft schon.
 
-1. **REL1**: 0.3.0.
-2. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
-3. **ENG1**: Spiel 1 veröffentlichen.
-4. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
-5. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
+1. **AND2** bis **AND5**: Tastatur, Maus und Stift, Pads, Eingabemethode.
+2. **ENG1**: Spiel 1 veröffentlichen.
+3. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
+4. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
 
 ## Arbeitsliste
 
@@ -198,8 +198,6 @@ jemand sah.
 
 | Nr. | Was | Fertig, wenn | Etappe |
 | --- | --- | --- | --- |
-| REL1 | 0.3.0 mit dem Stand von `main`: HTTP/2, QUIC, HTTP/3, SSH neu, `netfs`, `voice`, `anim`, `datastore` auf der Platte, der Ausbau von `render3d` und `physics` | auf crates.io, Doku gebaut, Tag gesetzt | 0.3 |
-| REL2 | Zu jeder Version mit Brüchen eine Anleitung für den Umstieg, aus `api-diff` vorbereitet | eine App auf 0.2.2 kommt damit in einem Durchgang auf 0.3 | 0.3 |
 | REL3 | Features für die Fassade. Heute gibt es nur `std` und `unwind`, jede App baut alle 77 Crates samt Engine und PDF: 2:49 min statt 1:29 min für `ui` mit einem Stil (4 Kerne, 28.12.2026) | `jflib` ohne Angabe baut nur den Kern; `net`, `pdf`, `office`, `diagram`, `gpu` schalten den Rest zu | 0.5 |
 | REL4 | Stufen und zweite Fassade für die Vorschau | `jflib` enthält keine Crate der Stufe Vorschau mehr | 0.5 |
 | REL5 | Entscheiden, ob `gpu`, `wgsl` und `shader` stabil werden | steht in [VERSIONING.md](VERSIONING.md) | 0.5 |
@@ -215,7 +213,7 @@ jemand sah.
 | SEC1 | **Externe Prüfung** von `crypto`, `x509`, `netio::tls` und `update`. Mögliche Förderer vorher ansprechen (etwa NLnet, Sovereign Tech Agency, OSTIF) | Bericht veröffentlicht, Funde behoben | 0.9 |
 | SEC2 | **Austauschbares TLS**: eine Schnittstelle, hinter der auch eine andere Umsetzung arbeiten kann (die des Systems oder rustls in einer App mit `std`). Eigene Kryptografie ist für viele Firmen der erste Ablehnungsgrund, auch nach einer Prüfung | `netio::http` läuft mit einem fremden TLS, ein Beispiel zeigt es | 0.5 |
 | SEC5 | `unsafe` durchsehen: UI Automation (rund 370 Stellen), Apple, `gpu` (rund 300). `plat` hat rund 3300 Zeilen mit `unsafe` | [PLAT_INPUTS.md](PLAT_INPUTS.md) hat keine offenen Wege mehr; jeder neue Block sagt, warum er gilt | 0.9 |
-| SEC6 | Vorgaben für den Speicher: `IMG_MAXPX_DEF` lässt eine JPEG von 288 Byte rund 1 GiB anlegen, `gltf::Limits::DEFAULT` ebenso | kleinere Vorgaben, große Grenzen nur auf Wunsch | 0.3 (Bruch) |
+| SEC6 | Vorgaben für den Speicher: `IMG_MAXPX_DEF` lässt eine JPEG von 288 Byte rund 1 GiB anlegen, `gltf::Limits::DEFAULT` ebenso | kleinere Vorgaben, große Grenzen nur auf Wunsch | 0.4 (Bruch) |
 | SEC7 | RSA-Schlüssel erzeugen: zeitkonstant oder nur hinter einem Namen, der davor warnt | niemand nimmt es aus Versehen für echte Schlüssel | 0.4 |
 | SEC8 | Sperrlisten: OCSP selbst abfragen, CRLs lesen; danach ML-DSA | in `netio` einschaltbar | 0.9 |
 | SEC9 | Updates: ein Wächter für Versionen, die beim Start hängen, danach Delta-Updates, Wechsel des Schlüssels als geübter Ablauf | eine absichtlich hängende Version rollt von selbst zurück | 0.5 |
@@ -364,7 +362,7 @@ Begründung geändert.
 | **Eigene Kryptografie** wird abgelehnt, ehe jemand den Rest ansieht | SEC1 und SEC2 |
 | **Systeme ändern sich** (API 36 auf Android, neue macOS-Versionen, Ende des Intel-Runners bei GitHub) | nächtliche Läufe mit Vorabversionen, eine Liste der Fristen in PACKAGING.md |
 | **Die Engine verdrängt den Kern.** Seit 0.2.2 nennt der Changelog rund 360 Neuerungen für Spiele, 3D und Diagramme und 21 für `ui` | getrennte Fassade, getrennter Takt, je Etappe ein fester Anteil für den Kern |
-| **Ein Bruch zu viel** vertreibt die ersten Nutzer | Regel 3, Anleitungen (REL2), veraltete Wege eine Version lang behalten |
+| **Ein Bruch zu viel** vertreibt die ersten Nutzer | Regel 3, [Anleitungen](UPGRADING.md), veraltete Wege eine Version lang behalten |
 
 ## Offene Entscheidungen
 
@@ -377,7 +375,7 @@ Jede mit einem Vorschlag; entschieden wird vom Eigentümer. Wer entscheidet, tr�
 | 3 | TLS austauschbar machen? | ja, das eigene bleibt Vorgabe |
 | 4 | Der Satz über KI-Agenten in der README | umformulieren (DOK7) |
 | 5 | Sprache der Doku | Englisch für Nutzer, Deutsch für Pläne |
-| 6 | Kleinere Vorgaben für Bildgröße und glTF (SEC6) | 2^26 Pixel (67 Megapixel) statt 2^28, mit 0.3 |
+| 6 | Kleinere Vorgaben für Bildgröße und glTF (SEC6) | 2^27 Pixel (134 Megapixel) statt 2^28, mit 0.4: 2^26 lehnte die Fotos von Handys mit 108 Megapixeln ab |
 | 7 | Arbeit im Hintergrund auf Android | WorkManager erst, wenn BackupCraft oder JFNetworker aufs Telefon kommt |
 | 8 | Fehlerberichte an Mesa und Intel über die umgangenen Treiberfehler | ja, sie helfen auch uns |
 | 9 | App Store als Ziel für iOS und macOS | nach 0.5, mit derselben App wie im Play Store |
