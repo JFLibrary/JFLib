@@ -18,7 +18,10 @@
 //                              stream reopens its unit on the new device (device_changes(), device() its name); no
 //                              device at all: State::Lost, tried again every second
 //   input                      the microphone (apple_capture.rs)
-//   system_sound / dialog_sounds   none yet (the system's alert sounds are AIFF files): false
+//   system_sound(kind)         macOS: the alert sound the user chose, at the volume for alerts, for every kind (macOS
+//                              has no other event sounds); false when that volume is 0.  iOS offers apps none: a
+//                              generated tone, as in the browser, silent with the silent switch
+//   dialog_sounds()            false: the message dialogs of both systems open without a sound
 //
 // Why the output unit and not an AudioQueue: it pulls on Core Audio's own real-time thread, as AAudio's data callback
 // does on Android (the Feed renders there, as in android_audio.rs), a device buffer at a time, without the queue's
@@ -119,6 +122,8 @@ unsafe extern "C" {
     fn AudioUnitReset(unit: *mut c_void, scope: u32, element: u32) -> i32;
     fn AudioOutputUnitStart(unit: *mut c_void) -> i32;
     fn AudioOutputUnitStop(unit: *mut c_void) -> i32;
+    #[cfg(target_os = "macos")]
+    fn AudioServicesPlayAlertSound(id: u32);
 }
 
 // ---------------------------------------------------------------- the device (macOS)
@@ -269,6 +274,7 @@ mod hal {
 #[cfg(not(target_os = "macos"))]
 mod session {
     use alloc::string::String;
+    use core::ffi::CStr;
 
     use crate::sync::Mutex;
 
@@ -303,13 +309,26 @@ mod session {
                 }
                 let _: bool = msg!(s, c"setPreferredIOBufferDuration:error:", ms as f64 / 1000.0 => f64, &mut err => *mut Id; bool);
                 if msg!(s, c"setActive:error:", true => bool, &mut err => *mut Id; bool) {
-                    let route: Id = msg!(s, c"currentRoute"; Id);
-                    let outs: Id = if route.is_null() { NIL } else { msg!(route, c"outputs"; Id) };
-                    let first: Id = if outs.is_null() { NIL } else { msg!(outs, c"firstObject"; Id) };
-                    name = Some(if first.is_null() { String::new() } else { string_of(msg!(first, c"portName"; Id)) });
+                    name = Some(port_name(c"outputs"));
                 }
                 drop(recording);
             }
+            objc_autoreleasePoolPop(pool);
+            name
+        }
+    }
+
+    /// the name of the route's first port, of its c"outputs" or c"inputs" ("" none)
+    pub fn port_name(ports: &CStr) -> String {
+        // SAFETY: the shared session and its documented getters; the route is autoreleased into the pool popped here,
+        // the name is copied before.
+        unsafe {
+            let pool = objc_autoreleasePoolPush();
+            let s: Id = msg!(class(c"AVAudioSession"), c"sharedInstance"; Id);
+            let route: Id = if s.is_null() { NIL } else { msg!(s, c"currentRoute"; Id) };
+            let all: Id = if route.is_null() { NIL } else { msg!(route, ports; Id) };
+            let first: Id = if all.is_null() { NIL } else { msg!(all, c"firstObject"; Id) };
+            let name = if first.is_null() { String::new() } else { string_of(msg!(first, c"portName"; Id)) };
             objc_autoreleasePoolPop(pool);
             name
         }
@@ -670,8 +689,37 @@ pub(crate) fn available() -> bool {
     true
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn system_sound(_kind: u32) -> Option<bool> {
-    Some(false)
+    const USER_ALERT: u32 = 0x1000; // kSystemSoundID_UserPreferredAlert
+    // (asked for at volume 0 too: the screen flashes then where the user wants that)
+    // SAFETY: a C function that takes a sound's number; the system's sound server plays it, the call returns at once.
+    unsafe { AudioServicesPlayAlertSound(USER_ALERT) };
+    Some(alert_volume() > 0.0 && available())
+}
+
+// the volume for alerts (System Settings, Sound), 0 ..= 1; never set: full
+#[cfg(target_os = "macos")]
+fn alert_volume() -> f64 {
+    use crate::apple::objc::{Id, class, msg, nsstring, objc_autoreleasePoolPop, objc_autoreleasePoolPush, release};
+    // SAFETY: NSUserDefaults' shared instance and its documented getter (the global domain is in its search list);
+    // the number is autoreleased into the pool popped here, its value is copied before.
+    unsafe {
+        let pool = objc_autoreleasePoolPush();
+        let d: Id = msg!(class(c"NSUserDefaults"), c"standardUserDefaults"; Id);
+        let key = nsstring("com.apple.sound.beep.volume");
+        let v: Id = if d.is_null() { d } else { msg!(d, c"objectForKey:", key => Id; Id) };
+        let number = !v.is_null() && msg!(v, c"isKindOfClass:", class(c"NSNumber") => Id; bool);
+        let volume = if number { msg!(v, c"doubleValue"; f64) } else { 1.0 };
+        release(key);
+        objc_autoreleasePoolPop(pool);
+        volume
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn system_sound(_kind: u32) -> Option<bool> {
+    None // a generated tone through play()
 }
 
 pub(crate) fn dialog_sounds() -> bool {

@@ -76,7 +76,7 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
 
 Du darfst `dialog_sound` in jedem Durchlauf aufrufen: Der Ton kommt einmal, wenn der Dialog aufgegangen ist. Er
 kommt außerdem nur dort, wo auch die Meldungsfenster des Systems einen Ton haben. Das ist unter Windows und auf
-Linux-Desktops so, nicht unter Android und nicht im Browser. `audio::dialog_sounds()` sagt dir, was für das
+Linux-Desktops so, nicht unter macOS, iOS und Android und nicht im Browser. `audio::dialog_sounds()` sagt dir, was für das
 aktuelle System gilt.
 
 Ohne `Ui` rufst du `plat::audio::sound(kind)` auf. Das sind die Arten und die Namen dahinter:
@@ -237,6 +237,8 @@ Diese Schalter machen `ui.beep` und `ui.dialog_sound` stumm:
 | das Schema „Keine Sounds“ | der Benutzer, unter Windows |
 | `event-sounds` | der Benutzer, unter Linux. Gilt auch für `plat::audio::sound`. |
 | die Lautstärke des Systems | der Benutzer, unter Android |
+| die Warnton-Lautstärke | der Benutzer, unter macOS. Gilt auch für `plat::audio::sound`. |
+| der Stummschalter | der Benutzer, auf einem iPhone. Gilt auch für Streams und `play`, außer solange ein Mikrofon offen ist. |
 
 Unter Linux haben zwei Variablen Vorrang vor dem, was der Desktop sagt:
 
@@ -274,11 +276,14 @@ mit seinem Ton. Dort liegen auch die Tests mit echter Ausgabe:
 | `--test sounds` | die Systemtöne |
 | `--test pulse` | Linux: Der Server führt den Stream auf, hält ihn an (cork) und meldet seine Latenz. Auch mit dem Server von WSLg. |
 | `--test silent` | das echte Gerät nur mit Stille, siehe unten |
+| `--test hear` | von Hand: Das echte Mikrofon hört die eigenen Töne des Geräts, `play` und einen Systemton mit ihrer Frequenz. Ein Stream läuft weiter, während das Mikrofon aufgeht und schließt. |
+| `--test listen` | von Hand: Das Mikrofon zeigt die Pegel der Töne, die `--test play` auf einem anderen Rechner daneben spielt |
 | `tests/audio_web.mjs` | Chromium und Firefox: Ein AnalyserNode hört den Ton durch den Ring und durch gesendete Puffer, und der Zustand ist `Blocked` bis zum ersten Klick |
 | `tests/android_audio.py` | ein Emulator: audioserver spielt den AAudio-Track der App, und der Selbsttest läuft durch |
 
 `--test silent` schickt nur Nullen und stellt jede Lautstärke auf 0. So läuft er auch auf Rechnern, in deren Raum
-ein Lautsprecher steht. Er arbeitet unter Windows, Linux, macOS und im iOS-Simulator und prüft:
+ein Lautsprecher steht. Er arbeitet unter Windows, Linux, macOS, auf einem iPhone und im iOS-Simulator und
+prüft:
 
 * wie oft und wie viel das Gerät abholt, mit den Zeiten
 * das Ende, nach dem das Gerät nichts mehr verlangt
@@ -311,7 +316,7 @@ Ein Stream folgt dem Standardgerät des Systems. `device()` gibt dessen Namen, `
 | System | Was passiert |
 |---|---|
 | Windows | `IMMNotificationClient` meldet ein neues Standardgerät oder ein abgezogenes. Der Stream wird dort neu geöffnet. `device()` ist der Anzeigename. |
-| Linux | der Server zieht den Stream selbst auf den neuen Standard-Sink um. `device()` ist der Name des Sinks. Ist der Server weg, ist der Zustand `Lost`, und der Stream verbindet sich jede Sekunde neu. |
+| Linux | der Server zieht den Stream selbst auf den neuen Standard-Sink um. `device()` ist der Name des Sinks. Ist der Server weg, ist der Zustand `Lost`, und der Stream verbindet sich jede Sekunde neu. Ein Server, der hängt, zählt als keiner: `open` gibt nach etwa einer Sekunde auf. |
 | Browser | der Browser folgt selbst der Ausgabe des Systems |
 | Android | wird das Gerät getrennt, öffnet sich der Stream auf dem neuen Standardgerät neu |
 | macOS | ein Listener auf dem Standard-Ausgabegerät öffnet jeden Stream auf dem neuen Gerät. `device()` ist dessen Name, etwa „Mac mini-Lautsprecher“. Ohne Gerät ist der Zustand `Lost`, jede Sekunde kommt ein neuer Versuch. |
@@ -325,7 +330,8 @@ Ein Stream folgt dem Standardgerät des Systems. `device()` gibt dessen Namen, `
 | Linux | das freedesktop-Sound-Theme als `.oga`, `.ogg` oder `.wav`. `Inherits=` und `.disabled` werden beachtet. Ohne Datei: ein erzeugter Ton. |
 | Browser | erzeugte Töne |
 | Android | der Benachrichtigungston für `SOUND_NOTIFY`, sonst Pieptöne von `ToneGenerator` auf dem System-Stream |
-| macOS, iOS | noch keine, `sound()` gibt `false` |
+| macOS | der Warnton, den der Benutzer gewählt hat, für jede Art: Andere Ereignistöne hat macOS nicht. Bei Warnton-Lautstärke 0 gibt `sound()` `false`. |
+| iOS | erzeugte Töne, denn iOS bietet einer App keine Ereignistöne an. Der Stummschalter schaltet sie aus. |
 
 Unter Linux kommen der Name des Themes und der Schalter für Ereignistöne aus `org.gnome.desktop.sound`, durch das
 Einstellungsportal.
@@ -379,7 +385,6 @@ wach halten.
 
 ### Was noch fehlt
 
-* Systemtöne unter macOS und iOS. Die Warntöne dort sind AIFF-Dateien.
 * Unterbrechungen der Audio-Session unter iOS, über den Neustart der Unit hinaus.
 * Ausgabe ohne Sound-Server unter Linux (direkt mit ALSA).
 * Die Wahl eines Ausgabegeräts.
@@ -508,10 +513,10 @@ Die Tests der Bibliothek:
 | `tests/audio_capture_web.mjs` | das unechte Gerät von Chromium durch den echten Host: die Frage bejaht und abgelehnt, den Ton, den geschlossenen Track. `--engines=firefox` ist geschrieben, lief aber noch nie. |
 | `tests/audio_input_pieces.mjs` | den Teil der Seite an den Samples, ohne Browser |
 | `plattest --test policy`, `plattest --test permask` | die Berechtigung abgelehnt und erfragt |
-| `tests/pulse_capture.py` | Linux: den Aufnahme-Stream an einem PulseAudio-Server, den das Skript selbst spielt. Dabei sind der Ton, cork, eine Quelle, die umzieht (auch auf einen Monitor), ein abgebrochener Stream und die Ablehnungen. |
+| `tests/pulse_capture.py` | Linux: den Aufnahme-Stream an einem PulseAudio-Server, den das Skript selbst spielt. Dabei sind der Ton, cork, eine Quelle, die umzieht (auch auf einen Monitor), ein abgebrochener Stream, die Ablehnungen und ein Server, der hängt. |
 
-> **Achtung:** Auf keiner Plattform wurde die Aufnahme bisher mit einem echten Mikrofon gehört. Für Windows, Android,
-> macOS und iOS wurde sie nur gebaut.
+> **Achtung:** Mit einem echten Mikrofon gehört wurde die Aufnahme bisher nur auf einem iPhone. Für Windows, Android und
+> macOS wurde sie nur gebaut, unter Linux lief sie gegen den Server des Skripts.
 
 ## Sprachchat
 

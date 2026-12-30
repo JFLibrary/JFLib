@@ -8,6 +8,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- The system's sounds on macOS and iOS: `audio::sound` and `ui.beep` play the alert sound the user chose on macOS (false at alert volume 0) and a generated tone on iOS; message dialogs open without a sound there, as the system's own do
+
+### Fixed
+
+- `audio::Capture::device` names the microphone on iOS (it gave the loudspeaker's name)
+- Sound and the microphone on Linux with a sound server that hangs: opening one gives up after a second (`AudioError::Unavailable`) and a stream whose server takes nothing is lost after some seconds; both waited forever, and the app with them
+
 ## [0.2.3] - 2026-12-30
 
 ### Added

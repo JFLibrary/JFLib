@@ -980,7 +980,7 @@ pub fn sound(kind: u32) -> bool {
 }
 
 /// whether message dialogs play the system's sound when they open (Windows like MessageBox;
-/// Linux desktops while event sounds are on; not Android, not the browser)
+/// Linux desktops while event sounds are on; not macOS, iOS, Android and the browser)
 pub fn dialog_sounds() -> bool {
     native::dialog_sounds()
 }
@@ -991,7 +991,7 @@ pub fn available() -> bool {
     crate::policy::audio_granted() && native::available()
 }
 
-// the generated sound of a kind (browser; Linux without a sound theme)
+// the generated sound of a kind (browser, iOS; Linux without a sound theme)
 pub(crate) fn tone_sound(kind: u32) -> Sound {
     let parts: &[(f32, u32)] = match kind {
         SOUND_INFO => &[(660.0, 70), (880.0, 90)],

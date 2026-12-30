@@ -22,7 +22,7 @@ fn open(input: &str, rate: u32, channels: u16) -> Result<Capture, AudioError> {
 }
 
 /// read for ms, as an app does each frame: all there is, also after a frame that took long
-fn hear(c: &mut Capture, ms: u32) -> Vec<f32> {
+pub fn hear(c: &mut Capture, ms: u32) -> Vec<f32> {
     let (mut v, mut buf) = (Vec::new(), vec![0.0f32; 4096]);
     let end = plat::time_us() + ms as u64 * 1000;
     loop {
@@ -279,6 +279,25 @@ pub fn server(t: &mut T) {
         let r = Capture::open(&speech).err();
         t.check(r == Some(e), &format!("capture-server: {what}: {r:?}"));
     }
+}
+
+/// a sound server that hangs (tests/pulse_capture.py: its queue of connections is full, nobody takes one): no sound
+/// and no microphone, said soon, and the app goes on
+#[cfg(target_os = "linux")]
+pub fn stuck_server(t: &mut T) {
+    if !plat::env("PULSE_SERVER").is_some_and(|s| s.starts_with("unix:") && s.ends_with("/stuck-pulse") && !s.contains(' ')) {
+        t.skip("stuck-server: run by tests/pulse_capture.py");
+        return;
+    }
+    let mut soon = |what: &str, f: &dyn Fn() -> bool| {
+        let from = plat::time_us();
+        let ok = f();
+        let ms = (plat::time_us() - from) / 1000;
+        t.check(ok && ms < 5000, &format!("stuck-server: {what} (after {ms} ms)"));
+    };
+    soon("available() is false", &|| !audio::available());
+    soon("a Stream is Unavailable", &|| audio::Stream::open(&audio::Config::new(48_000, 2)).err() == Some(AudioError::Unavailable));
+    soon("a Capture is Unavailable", &|| Capture::open(&CaptureConfig::new(16_000, 1)).err() == Some(AudioError::Unavailable));
 }
 
 /// no microphone, a question that is open, a user who refuses, nonsense

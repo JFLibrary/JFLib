@@ -18,9 +18,16 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ## [Unreleased]
 
+### Added
+
+- **plat:** The system's sounds on macOS and iOS: `audio::sound` and `ui.beep` play the alert sound the user chose on macOS (false at alert volume 0) and a generated tone on iOS; message dialogs open without a sound there, as the system's own do
+- **Tests:** audiotest `--test hear` and `--test listen` (by hand): the real microphone hears the loudspeaker of the same device or of one beside it; audiotest builds for iOS
+
 ### Fixed
 
 - **build:** tools/publish.py uploads the crates a dev-dependency names with a version first (the upload of 0.2.3 stopped at jflib-geom, whose tests use jflib-gfx)
+- **plat:** `audio::Capture::device` names the microphone on iOS (it gave the loudspeaker's name)
+- **plat:** Sound and the microphone on Linux with a sound server that hangs: opening one gives up after a second (`AudioError::Unavailable`) and a stream whose server takes nothing is lost after some seconds; both waited forever, and the app with them
 
 ## [0.2.3] - 2026-12-30
 

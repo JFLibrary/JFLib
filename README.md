@@ -76,8 +76,7 @@ without changing the application logic.
   picked anywhere on the screen, and pictures of the screen.
 - **Sound:** output streams with a target latency on every platform (WASAPI, the PulseAudio
   protocol that PipeWire serves, Core Audio, WebAudio, AAudio), short sounds from WAV and Ogg Vorbis
-  files mixed together, and the system's own sounds for events and message dialogs (not on macOS
-  and iOS yet).
+  files mixed together, and the system's own sounds for events and message dialogs.
 - **Files, permissions, and updates:** one file namespace (`app://`, `config://`, `data://`,
   `cache://`, `mem://`, ZIP archives, overlays), assets built into the program, a
   `PERMISSIONS` manifest per app enforced at run time with questions to the user, the

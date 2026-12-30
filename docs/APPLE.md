@@ -748,8 +748,17 @@ Core Audios Ausgabe-Einheit, auf macOS AUHAL auf dem Standardgerät, auf iOS Rem
 Ambient. Der Feed rendert im Rückruf der Einheit auf Core Audios Echtzeit-Thread wie bei AAudio auf Android; ein Thread je Stream
 startet, pausiert und stoppt die Einheit, ein Lauscher auf das Standardgerät öffnet sie auf einem neuen. Gewählt statt einer
 AudioQueue: ein Rückruf je Gerätepuffer ohne die Puffer der Queue und ihre Latenz, dieselbe Einheit auf beiden Systemen.
-Geprüft nur mit Nullen (`audiotest --test silent`, 24 von 24 auf dem Mac mini, 23 von 23 im iOS-Simulator), nie hörbar; die
-Töne des Systems (`plat::audio::sound`) fehlen auf Apple noch. Auf dem iPhone nicht geprüft.
+Zuerst nur mit Nullen geprüft (`audiotest --test silent`, 24 von 24 auf dem Mac mini, 23 von 23 im iOS-Simulator).
+
+**Ton gehört, Systemtöne (2026-12-30):** `audiotest --test hear` spielt Töne und misst sie mit dem Mikrofon desselben Geräts
+([`room.rs`](../apps/audiotest/src/room.rs)), `--test listen` hört einem Gerät daneben zu. Auf dem iPhone 14 (iOS 27.2):
+`silent` 23 von 23, `hear` 13 von 13 -- ein Stream, `play()` und ein Systemton kommen mit ihrer Frequenz an, ein Stream läuft
+weiter, während das Mikrofon aufgeht und schließt, und mit `voice` nimmt Apples Einheit den eigenen Ton heraus. Der Mac mini:
+`play` 20 von 20, und das iPhone daneben hörte 1234 und 777 Hz. `device()` einer Aufnahme nennt auf iOS jetzt das Mikrofon
+(vorher den Lautsprecher). Die Töne des Systems: auf macOS der Warnton des Benutzers (`AudioServicesPlayAlertSound`, bei
+Warnton-Lautstärke 0 gibt `sound()` `false`), auf iOS erzeugte Töne, denn iOS bietet einer App keine an; die Meldungsdialoge
+beider Systeme öffnen ohne Ton (`dialog_sounds()` `false`). Offen: das Mikrofon auf einem Mac (der Mac mini hat keins) und
+der Warnton des Macs mit einer Lautstärke über 0.
 
 #### Menüs in der Menüleiste (2026-11-10)
 
@@ -968,8 +977,10 @@ mit Apple Silicon ist echte ARM-Hardware für die Prüfung der Atomics.
   den ganzen Eintrag bilden, nur `d_namlen` Bytes lesen.
 - **`fsync`** lässt die Daten auf Apple im Cache des Laufwerks, erst `F_FULLFSYNC` schreibt sie wirklich.
 - **Ton aus SSH ist hörbar:** Ein Programm, das per SSH startet, spielt über den Lautsprecher des Macs (der Mac mini hat einen
-  eingebauten). Tests mit dem echten Gerät dort nur mit Nullen (`audiotest --test silent`); die hörbaren Skripte von `audiotest`
+  eingebauten). Skripte mit dem echten Gerät dort nur mit Nullen (`audiotest --test silent`); die hörbaren Skripte von `audiotest`
   laufen nur unter Windows, Linux, Android und im Browser (`#!only`).
+- **iOS beendet ein Programm ohne Fenster nach 20 s** (`0x8BADF00D`, der Wächter beim Start) und fragt nur über einem Fenster
+  nach dem Mikrofon. Ein längerer Test läuft auf dem iPhone deshalb auf einem Thread neben der Oberfläche (`audiotest --test hear`).
 - **FSEvents liefert spät:** Änderungen kurz vor dem Start eines Watchers kommen erst danach an, auch nach
   `FSEventStreamFlushSync`. Erst eine Markierungsdatei grenzt sie sicher ab.
 - **`sockaddr` hat auf Apple ein Längenbyte** vor der Familie (ein Byte), `AF_INET6` ist 30, `SOL_SOCKET` 0xffff, und

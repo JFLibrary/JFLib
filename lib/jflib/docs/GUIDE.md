@@ -14310,7 +14310,7 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
 
 You may call `dialog_sound` in every pass: it plays once, when the dialog has opened. It also plays only
 where the system's own message dialogs make a sound. That is the case on Windows and on Linux desktops, not on
-Android and not in the browser. `audio::dialog_sounds()` gives you the answer for the current system.
+macOS, iOS and Android and not in the browser. `audio::dialog_sounds()` gives you the answer for the current system.
 
 Without a `Ui` you call `plat::audio::sound(kind)`. The kinds and the names behind them are:
 
@@ -14469,6 +14469,8 @@ These switches silence `ui.beep` and `ui.dialog_sound`:
 | the scheme "No sounds" | the user, on Windows |
 | `event-sounds` | the user, on Linux. It also applies to `plat::audio::sound`. |
 | the system volume | the user, on Android |
+| the alert volume | the user, on macOS. It also applies to `plat::audio::sound`. |
+| the silent switch | the user, on an iPhone. It also applies to streams and `play`, except while a microphone is open. |
 
 On Linux two variables override what the desktop says:
 
@@ -14506,11 +14508,13 @@ dialog with its sound. It also holds the tests with a real output:
 | `--test sounds` | the system sounds |
 | `--test pulse` | Linux: the server lists the stream, corks it and reports its latency. Also with WSLg's server. |
 | `--test silent` | the real device with silence only, see below |
+| `--test hear` | by hand: the real microphone hears the device's own tones, `play` and a system sound at their frequency. A stream goes on while the microphone opens and closes. |
+| `--test listen` | by hand: the microphone shows the levels of the tones that `--test play` plays on another machine beside it |
 | `tests/audio_web.mjs` | Chromium and Firefox: an AnalyserNode hears the tone through the ring and through posted buffers, and the state is `Blocked` until a click |
 | `tests/android_audio.py` | an emulator: audioserver plays the app's AAudio track, and the self-test passes |
 
 `--test silent` sends zeros only and sets every volume to 0. So it runs on machines with a speaker in the room.
-It works on Windows, Linux, macOS and the iOS simulator, and checks:
+It works on Windows, Linux, macOS, an iPhone and the iOS simulator, and checks:
 
 * how often and how much the device pulls, with the times
 * the end, after which the device asks for no more
@@ -14543,7 +14547,7 @@ A stream follows the system's default device. `device()` gives its name, and `de
 | System | What happens |
 |---|---|
 | Windows | `IMMNotificationClient` reports a new default device or an unplugged one. The stream is opened again there. `device()` is the friendly name. |
-| Linux | the server moves the stream to the new default sink itself. `device()` is the sink's name. When the server is lost, the state is `Lost`, and the stream connects again every second. |
+| Linux | the server moves the stream to the new default sink itself. `device()` is the sink's name. When the server is lost, the state is `Lost`, and the stream connects again every second. A server that hangs counts as none: `open` gives up after about a second. |
 | Browser | the browser follows the system's output itself |
 | Android | when the device is disconnected, the stream is opened again on the new default device |
 | macOS | a listener on the default output device opens every stream again on the new one. `device()` is its name, such as "Mac mini-Lautsprecher". With no device the state is `Lost`, tried again every second. |
@@ -14557,7 +14561,8 @@ A stream follows the system's default device. `device()` gives its name, and `de
 | Linux | the freedesktop sound theme as `.oga`, `.ogg` or `.wav`. `Inherits=` and `.disabled` are respected. Without a file: a generated tone. |
 | Browser | generated tones |
 | Android | the notification sound for `SOUND_NOTIFY`, else beeps of `ToneGenerator` on the system stream |
-| macOS, iOS | none yet, `sound()` gives `false` |
+| macOS | the alert sound that the user chose, for every kind: macOS has no other event sounds. At alert volume 0 `sound()` gives `false`. |
+| iOS | generated tones, because iOS offers an app no event sounds. The silent switch silences them. |
 
 On Linux the name of the theme and the switch for event sounds come from `org.gnome.desktop.sound`, through the
 settings portal.
@@ -14609,7 +14614,6 @@ computer from sleeping.
 
 #### Not there yet
 
-* System sounds on macOS and iOS. Their alert sounds are AIFF files.
 * Interruptions of the audio session on iOS, beyond starting the unit again.
 * Output without a sound server on Linux (raw ALSA).
 * The choice of an output device.
@@ -14736,10 +14740,10 @@ The library's own tests:
 | `tests/audio_capture_web.mjs` | Chromium's fake device through the real host: the question granted and refused, the tone, the closed track. `--engines=firefox` is written but has not run yet. |
 | `tests/audio_input_pieces.mjs` | the page's side of the samples, without a browser |
 | `plattest --test policy`, `plattest --test permask` | the permission refused and asked for |
-| `tests/pulse_capture.py` | Linux: the record stream against a PulseAudio server that the script makes up. It covers the tone, cork, a moving source (also to a monitor), a killed stream and the refusals. |
+| `tests/pulse_capture.py` | Linux: the record stream against a PulseAudio server that the script makes up. It covers the tone, cork, a moving source (also to a monitor), a killed stream, the refusals, and a server that hangs. |
 
-> **Warning:** No platform's capture has been heard with a real microphone yet. On Windows, Android, macOS and iOS
-> it has only been built.
+> **Warning:** Only an iPhone's capture has been heard with a real microphone so far. On Windows, Android and macOS it
+> has only been built, on Linux it ran against the script's server.
 
 ### Voice chat
 
