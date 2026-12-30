@@ -222,6 +222,9 @@ impl App for Inputtest {
             self.pad_events.clear();
         }
         ui.box_end();
+        // (above the rest: a phone's on-screen keyboard covers the lower half)
+        ui.next_size(-1, 0);
+        ui.textbox(ID_TEXT, Some("Text"), &mut self.text, 200);
         ui.text(TS_BODY, &format!("Zeiger: {}", state_name(st)));
         ui.text(TS_BODY, &format!("Summe: {:.0} {:.0}", self.sum.0, self.sum.1));
         ui.text(TS_BODY | TX_SECONDARY, &format!("Letzte Bewegung: {:.1} {:.1} · Bewegungen: {}", self.last.0, self.last.1, self.moves));
@@ -282,8 +285,6 @@ impl App for Inputtest {
         }
         ui.text(TS_BODY, &format!("WASD gehalten: {}", if held.is_empty() { "–" } else { &held }));
         ui.text(TS_BODY | TX_SECONDARY, &format!("Beschriftung der Lagen:{labels}"));
-        ui.next_size(-1, 0);
-        ui.textbox(ID_TEXT, Some("Text"), &mut self.text, 200);
         if selftest {
             self.save(inp.ev & EV_FOCUS != 0, &held, &labels);
         }
