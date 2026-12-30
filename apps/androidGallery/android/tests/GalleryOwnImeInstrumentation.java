@@ -14,8 +14,10 @@ import android.app.UiAutomation;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inputmethod.EditorInfo;
 import java.lang.reflect.Field;
 import java.util.function.Supplier;
 
@@ -121,10 +123,25 @@ public final class GalleryOwnImeInstrumentation extends Instrumentation {
             // Unicode beyond the BMP
             main(() -> input[0].commitText(" 🙂", 1));
             expect(rich, "Hallo Welt" + (char)10 + "Zwei 🙂");
+            // a key of a hardware keyboard while the on-screen one composes: the word is typed first, then
+            // the key's letter; a modifier alone leaves the composition
+            main(() -> input[0] = (GalleryInputConnection)view.onCreateInputConnection(new EditorInfo()));
+            main(() -> {
+                input[0].setComposingText(" dre", 1); input[0].setComposingText(" drei", 1);
+                view.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT));
+                view.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT));
+            });
+            SystemClock.sleep(300);
+            expect(rich, "Hallo Welt" + (char)10 + "Zwei 🙂");
+            main(() -> {
+                view.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_X));
+                view.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_X));
+            });
+            expect(rich, "Hallo Welt" + (char)10 + "Zwei 🙂 dreix");
             // a stale session types nothing
             main(() -> { input[0].closeConnection(); input[0].commitText("obsolete", 1); });
             SystemClock.sleep(300);
-            expect(rich, "Hallo Welt" + (char)10 + "Zwei 🙂");
+            expect(rich, "Hallo Welt" + (char)10 + "Zwei 🙂 dreix");
             result.putInt("checks", checks);
             result.putString("stream", "PASS: a field the app draws itself takes the keyboard's compositions as preedit, commits, deletions and Enter (" + checks + " checks).\n");
             activity.finish();

@@ -1930,7 +1930,7 @@ same way, also when Ctrl is held and nothing is typed. On a German keyboard, who
 | Linux | the keymap of X11 and Wayland | the evdev code |
 | macOS | `charactersIgnoringModifiers` | the USB HID usage |
 | iOS, browser | 0 | the USB HID usage |
-| Android | 0 | 0, and `code` is 0 too |
+| Android | the layout of the hardware keyboard (`KeyCharacterMap`) | the evdev code. For a key of the on-screen keyboard 0, and `code` is 0 too. |
 
 #### Use an input method in a field of your own
 
@@ -6093,6 +6093,7 @@ device.
 |---|---|
 | `android_files.py --serial S --apk APK` | files: internal storage across a restart, the system's file picker (answered through UiAutomation), `content://`, the clipboard |
 | `android_back.py --serial S` | Back as a key and as a gesture, and the window in tablet sizes. `--no-resize` leaves the size of a real phone alone. |
+| `apps/inputtest/tests/android_keys.py --serial S` | the keys of a hardware keyboard, which Android's `uinput` tool plugs in: every key, held keys, AltGr and dead keys of the German layout |
 | `android_sensors.py --serial S` | sensors and location. Works with a real phone too and tells you what to do. |
 | `android_gpu.py --serial S` | output through the GPU: the swapchain, its life cycle, the fallback |
 | `apps/gputest/tests/android.py --serial S` | `gputest` as a program for `adb shell` |
@@ -15990,18 +15991,18 @@ describes the key in several ways:
 | Field of `KeyEvent` | Meaning |
 |---|---|
 | `code` | the place of the key as a USB HID usage: `plat::KC_W` and so on |
-| `scancode` | the platform's own code. Windows has its scan code, Linux its evdev code. macOS, iOS and the browser have the usage itself. |
+| `scancode` | the platform's own code. Windows has its scan code, Linux and Android their evdev code. macOS, iOS and the browser have the usage itself. |
 | `vk`, `ch` | what the layout makes of the key |
 
 #### Show the keys in the settings
 
 | Call | Result |
 |---|---|
-| `plat::key_label(code)` | what the current layout prints on the key, such as "Z" for `KC_W` on a French keyboard. Windows, Linux and macOS. `None` in the browser and on phones. |
+| `plat::key_label(code)` | what the current layout prints on the key, such as "Z" for `KC_W` on a French keyboard. Windows, Linux, macOS, and Android with a hardware keyboard. `None` in the browser and on iOS. |
 | `plat::key_code_name(code)` | the name of the browser's `KeyboardEvent.code`, such as "KeyW" |
 | `plat::key_code_from_name` | the way back from the name to the code |
 
-> **Note:** Android's keys carry no place yet, their `code` is 0.
+> **Note:** On Android the keys of a hardware keyboard have a place. A key of the on-screen keyboard has none, its `code` is 0.
 
 ### Read a game pad
 

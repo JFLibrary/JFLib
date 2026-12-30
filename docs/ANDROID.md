@@ -897,6 +897,42 @@ Geprüft mit `apps/androidGallery/tests/android_back.py`:
 Aufgefallen: Nach dem Schließen der Tastatur gibt das Textfeld beim nächsten Zurück nur den Fokus ab (Esc), erst das
 übernächste verlässt die Seite. Das war schon vorher so.
 
+## Tastatur (AND2)
+
+Seit dem 30.12.2026 meldet `plat` die Tasten einer Hardware-Tastatur auf Android wie auf Windows und Linux. Vorher
+kamen nur Buchstaben und elf Sondertasten an, und jede Taste galt im selben Augenblick als gedrückt und losgelassen.
+
+- **Der Weg:** `GalleryActivity` gibt jedes `KeyEvent` an
+  [`GalleryKeys`](../android/GalleryKeys.java) (Zeichen des Layouts, AltGr, tote Tasten), das über `jfgui_key` an
+  [`android_keys.rs`](../lib/plat/android_keys.rs) (virtuelle Taste, Seite, Modifikatoren). Die Zuordnung ist reine
+  Rechnung und auf jedem Ziel gebaut; `plattest --test input` vergleicht sie unter Linux Taste für Taste mit der
+  Keymap (464 Fälle).
+- **Drücken, Wiederholen und Loslassen** kommen getrennt an. Geht die App in den Hintergrund, gilt nichts mehr als
+  gehalten.
+- **Platz und Zeichen:** `Event::x` ist der evdev-Code wie unter Linux, `KeyEvent::code` also der Platz. Tasten der
+  Bildschirmtastatur und von `adb shell input` haben keinen Platz (0). `plat::key_label` fragt das Layout der
+  zuletzt benutzten Tastatur, ab Android 13 auch nach dem Platz.
+- **AltGr** ist die rechte Alt-Taste nur, wenn das Layout dort Zeichen hat, sonst ist sie Alt.
+- **Tote Tasten** warten auf die nächste: ´ e gibt é, ´ mit Leertaste oder zweimal ´, ´ x beides. Eine Taste ohne Text
+  oder der Verlust des Fokus verwirft sie.
+- **Setzt die Bildschirmtastatur gerade ein Wort zusammen,** wird es vor der Taste geschrieben.
+- **Dem System bleiben** Zurück, die Lautstärke und jede Taste, die JFLib nicht kennt (Medien, Helligkeit; vorher
+  verschluckte die App sie). Knöpfe eines Pads nimmt die App an, ohne sie zu melden (AND4), sonst machte Android aus B
+  ein Zurück.
+- **`keyboard|navigation`** steht in `configChanges` der Manifeste: Beim An- und Abstecken einer Tastatur bleibt die
+  Activity dieselbe. Ein eigenes Manifest sollte beides ergänzen.
+- Bewegungen der Maus tragen jetzt die gehaltenen Modifikatoren; vorher galt Strg nach einer Bewegung als losgelassen.
+
+Geprüft mit [`apps/inputtest/tests/android_keys.py`](../apps/inputtest/tests/android_keys.py): Androids Werkzeug `uinput`
+meldet eine USB-Tastatur beim Kernel an, jede Taste nimmt also den Weg einer echten. **Emulator mit Android 16 und mit
+Android 15: je 40 von 40** (alle Tasten einer Tastatur mit 104 Tasten, der Ziffernblock mit und ohne Num, Strg, Alt, Umschalt
+und Feststelltaste, gehaltene Tasten, Schreiben in einem Textfeld, das deutsche Layout, An- und Abstecken).
+`GalleryOwnImeInstrumentation` hat jetzt 12 Prüfungen, darunter die Taste in ein zusammengesetztes Wort hinein.
+
+**Nicht geprüft:** eine echte Tastatur an einem echten Gerät, DeX, und Tastaturen, die Text selbst zusammensetzen
+(Gboard und die Samsung-Tastatur können das auch für Hardware-Tasten; dann kommt der Text ohne Taste an, wie von der
+Bildschirmtastatur). Kombinationen mit der Windows-Taste, Alt+Tab und Druck behält Android für sich.
+
 ## Bewusst nicht
 
 | Was | Warum |
@@ -970,6 +1006,7 @@ Fassade). AN4 braucht AN3 für die Schriften des Systems.
 | Netz ins Internet | A56 im WLAN, Emulator | nur mit Zustimmung, nur öffentliche Prüfserver wie in `tls_web_check.py` |
 | Oberfläche | Skripte der `androidGallery`, `GalleryInstrumentation` | keine echte Eingabe, solange der Nutzer das Telefon bedient |
 | Zurück und freie Größe | Emulator mit API 35 und 36: `android_back.py` (Taste, Geste, Tastatur, neue Activity, Tabletgrößen) | auf einem Telefon mit `--no-resize` |
+| Tasten | Emulator mit API 35 und 36: `apps/inputtest/tests/android_keys.py` (eine USB-Tastatur über `uinput`) | das deutsche Layout braucht Android 14 und die AOSP-Tastatur |
 | Drucken | Emulator und A56 per Skript (`android_system.py`: Dialog, Zurück, „Als PDF speichern“; das A56 mit `--package --only print --save-pdf`) | „Als PDF speichern“, kein echter Drucker nötig; der Speicherdialog ist auf Samsung „Eigene Dateien“ |
 | CI | Ubuntu-Runner mit KVM und Emulator: `.github/workflows/android.yml` (von Hand gestartet) startet `tools/android_ci.py` (lokal genauso, AN5) | kein echtes Gerät, keine Oberfläche, nur x86-64 |
 | `jfWord` | `apps/jfWord/tests/android.py` (Selbsttest, Skripte; Bau mit `jfgui_ANDROID_CONSOLE=1`), das APK von Hand | der Dateiwähler und der Druckdialog nur von Hand |

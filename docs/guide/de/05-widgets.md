@@ -847,7 +847,7 @@ Z auf dem Y der US-Belegung liegt:
 | Linux | die Keymap von X11 und Wayland | der evdev-Code |
 | macOS | `charactersIgnoringModifiers` | die USB-HID-Usage |
 | iOS, Browser | 0 | die USB-HID-Usage |
-| Android | 0 | 0, auch `code` ist 0 |
+| Android | das Layout der Hardware-Tastatur (`KeyCharacterMap`) | der evdev-Code. Für eine Taste der Bildschirmtastatur 0, und auch `code` ist dann 0. |
 
 ### Eine Eingabemethode in einem eigenen Feld benutzen
 

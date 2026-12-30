@@ -1146,6 +1146,14 @@ pub extern "C" fn jfgui_event(
         data,
     }) as u32
 }
+/// (Android) a key went down (flags 1; 3: a held key repeats) or up (0): KeyEvent's key code, scan
+/// code and meta state with the characters of the layout (android_keys.rs android_key_event) -> 1:
+/// the app has it, 0: a key it does not know.
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub extern "C" fn jfgui_key(flags: u32, keycode: u32, scan: u32, meta: u32, shown: u32, base: u32) -> u32 {
+    crate::android_key_event(flags & 1 != 0, flags & 2 != 0, keycode, scan, meta, shown, base).is_some_and(windows::event) as u32
+}
 /// Set a per-instance environment value from the host before jfgui_start; inbox: UTF-8
 /// "NAME=value" (the host's languages arrive as LANGUAGE=de-DE:en-US).  1 = set.
 #[cfg(not(target_os = "ios"))]

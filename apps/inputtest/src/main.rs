@@ -12,6 +12,7 @@
 //                        them by their place (KeyEvent::code as the browser's code name, + down,
 //                        - up), "Letzte Taste" the details (code, the platform's scan code, the
 //                        layout's character, what the layout prints on the key: plat::key_label)
+//   "Text"               a text field: what the keys write (dead keys, AltGr, the on-screen keyboard)
 //   "WASD"               the keys at the places of W, A, S and D whatever the layout prints on
 //                        them (Z, Q, S, D on a French keyboard), held or not (ui.key_code_down)
 //   "Gamepads"           (G7a part 2) the pads connected now (ui.gamepads): per pad its name and
@@ -32,6 +33,10 @@
 //                                        state of it to stdout ("lock: gefangen"), with the motion
 //                                        summed when it ends: whether a compositor grants it
 //                                        (a nested KWin without a screen; no input needed)
+//
+// With jfgui_SELFTEST=keys (the start intent's extras on Android, debug builds:
+// apps/inputtest/tests/android_keys.py) the keys the field got, the text and the labels go to
+// data://keys-state.txt.
 #![no_std]
 #![no_main]
 #![deny(unsafe_code)]
@@ -51,6 +56,7 @@ const ID_LOCK: u32 = 100;
 const ID_FREE: u32 = 101;
 const ID_FIELD: u32 = 102;
 const ID_CLEAR: u32 = 103;
+const ID_TEXT: u32 = 104;
 /// the sticks' canvas of pad N: ID_STICKS + N
 const ID_STICKS: u32 = 110;
 
@@ -74,6 +80,9 @@ const DESC: AppDesc = AppDesc {
 
 /// keys the list keeps
 const KEYS_MAX: usize = 12;
+/// (self-test) the state for a test outside the app, and the keys it keeps
+const STATE: &str = "data://keys-state.txt";
+const STATE_KEYS_MAX: usize = 400;
 /// pad presses and events the lists keep
 const PAD_LIST_MAX: usize = 16;
 
@@ -89,6 +98,11 @@ struct Inputtest {
     was: PointerLock,
     keys: Vec<String>,
     detail: String,
+    text: String,
+    /// (self-test) every key of the field in full, and the file as it was written last
+    selftest: Option<bool>,
+    log: Vec<String>,
+    state: String,
     /// --lock: asked in the first frame, the states written to stdout
     report: Option<bool>,
     /// (G7a part 2) the pad buttons pressed in order ("A", "RT", "1:B" for pad 1), the pads that came
@@ -147,6 +161,16 @@ fn code_name(code: u32) -> String {
     }
 }
 
+impl Inputtest {
+    // (self-test) the state as lines, written when it changed
+    fn save(&mut self, focus: bool, held: &str, labels: &str) {
+        let s = format!("focus={}\nheld={held}\nlabels={}\ntext={}\n{}", focus as u32, labels.trim(), self.text, self.log.concat());
+        if s != self.state && plat::write_file(STATE, s.as_bytes()) {
+            self.state = s;
+        }
+    }
+}
+
 impl App for Inputtest {
     fn frame(&mut self, ui: &mut Ui) {
         // the lock and its motion of this pass
@@ -191,6 +215,8 @@ impl App for Inputtest {
         if ui.button(ID_CLEAR, "Liste leeren") & EV_ACT != 0 {
             self.keys.clear();
             self.detail.clear();
+            self.text.clear();
+            self.log.clear();
             self.presses = 0;
             self.pad_presses.clear();
             self.pad_events.clear();
@@ -224,9 +250,16 @@ impl App for Inputtest {
         ui.text(TS_CAPTION | TX_SECONDARY, hint);
         ui.text(TS_BODY, &format!("Im Feld gedrückt: {}", self.presses));
 
+        let selftest = *self.selftest.get_or_insert_with(|| plat::env("jfgui_SELFTEST").as_deref() == Some("keys"));
         if inp.ev & EV_FOCUS != 0 {
             while let Some(k) = ui.key_event_take() {
                 let name = code_name(k.code);
+                if selftest && self.log.len() < STATE_KEYS_MAX {
+                    self.log.push(format!(
+                        "key={}{name} vk={:02X} sc={} ch={:X} dead={} rep={} loc={} mods={}\n",
+                        if k.down { "+" } else { "-" }, k.vk, k.scancode, k.ch, k.dead as u32, k.repeat as u32, k.location, k.mods
+                    ));
+                }
                 self.keys.push(format!("{}{}", if k.down { "+" } else { "-" }, name));
                 if self.keys.len() > KEYS_MAX {
                     self.keys.remove(0);
@@ -249,6 +282,11 @@ impl App for Inputtest {
         }
         ui.text(TS_BODY, &format!("WASD gehalten: {}", if held.is_empty() { "–" } else { &held }));
         ui.text(TS_BODY | TX_SECONDARY, &format!("Beschriftung der Lagen:{labels}"));
+        ui.next_size(-1, 0);
+        ui.textbox(ID_TEXT, Some("Text"), &mut self.text, 200);
+        if selftest {
+            self.save(inp.ev & EV_FOCUS != 0, &held, &labels);
+        }
 
         // (G7a part 2) the game pads
         let pads: Vec<Gamepad> = ui.gamepads().to_vec();

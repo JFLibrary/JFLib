@@ -1,7 +1,7 @@
 // t_input -- (G7a) where keys sit and the pointer lock without real input: the translation
 // tables of the platforms' key codes to USB HID usages, the decoding of raw motion (Windows'
 // RAWINPUT records, XInput 2 raw events, Wayland's fixed point), the shared state of the lock
-// (events, motion that adds up, Esc) and, on Linux, the Wayland and X11 paths with synthetic
+// (events, motion that adds up, Esc), Android's key events (android_keys.rs) and, on Linux, the Wayland and X11 paths with synthetic
 // events (no compositor, no server)
 //
 //   plattest --test input
@@ -15,10 +15,89 @@ use crate::T;
 
 pub fn t_input(t: &mut T) {
     tables(t);
+    android(t);
     decoding(t);
     state(t);
     #[cfg(target_os = "linux")]
+    android_as_linux(t);
+    #[cfg(target_os = "linux")]
     linux(t);
+}
+
+// ------------------------------------------------------------------ Android's keys
+
+// a KeyEvent of a hardware keyboard -> (virtual key, modifiers, side, character, dead); None: no key
+fn akey(keycode: u32, scan: u32, meta: u32, shown: u32, base: u32) -> Option<(u32, u8, u32, u32, bool)> {
+    let e = android_key_event(true, false, keycode, scan, meta, shown, base)?;
+    Some((e.data, e.mods, key_location(e.y), key_char(e.y), key_dead(e.y)))
+}
+
+// Android's key codes and the event made of a key (android/GalleryKeys.java gives the arguments)
+fn android(t: &mut T) {
+    // every key code of a keyboard has its place, and the place its key code
+    let bad: Vec<_> = (1..=337u32).filter(|&k| k != 23 && key_code_android(k) != 0 && key_android(key_code_android(k)) != k).collect();
+    t.check(bad.is_empty(), &format!("input: Android's key codes and places both ways {bad:?}"));
+    let some = [(29, KC_A), (54, KC_Z), (7, KC_0), (16, KC_9), (66, KC_ENTER), (67, KC_BACKSPACE), (112, KC_DELETE), (131, KC_F1), (142, KC_F12), (92, KC_PAGE_UP),
+                (144, KC_NUMPAD0), (153, KC_NUMPAD9), (160, KC_NUMPAD_ENTER), (117, KC_META_LEFT), (4, 0), (24, 0), (85, 0), (96, 0)];
+    let bad: Vec<_> = some.iter().filter(|s| key_code_android(s.0) != s.1).collect();
+    t.check(bad.is_empty(), &format!("input: Android's key codes (Back, volume, media and pad keys have no place) {bad:?}"));
+    let (c, up) = ('z' as u32, 'Z' as u32);
+    // the layout decides on a letter, the place on a sign (German: Z on the US Y, ü right of P)
+    t.check(akey(54, 21, 0, c, c) == Some((0x5A, 0, KL_STANDARD, c, false)), "input: Android's z on a German keyboard");
+    t.check(akey(71, 26, 0, 0xFC, 0xFC) == Some((0xDB, 0, KL_STANDARD, 0xFC, false)), "input: Android's ü by its place");
+    t.check(akey(54, 21, AMETA_CTRL | AMETA_SHIFT, up, c) == Some((0x5A, MOD_CTRL | MOD_SHIFT, KL_STANDARD, up, false)), "input: Android's Ctrl+Shift+Z");
+    t.check(akey(69, 53, 0, 0x2D, 0x2D).map(|k| k.0) == Some(0xBD) && akey(72, 27, 0, 0x2B, 0x2B).map(|k| k.0) == Some(0xBB), "input: Android's - and + of a German keyboard");
+    t.check(akey(70, 13, 0, 0xB4 | AKEY_DEAD, 0xB4 | AKEY_DEAD) == Some((0xBB, 0, KL_STANDARD, 0xB4, true)), "input: Android's dead ´");
+    // the right Alt: AltGr where the layout has a third level, else Alt
+    let right = AMETA_ALT | AMETA_ALT_RIGHT;
+    t.check(akey(45, 16, right | AMETA_ALTGR, 0x40, 0x71) == Some((0x51, MOD_ALTGR, KL_STANDARD, 0x40, false)), "input: Android's AltGr+Q");
+    t.check(akey(45, 16, right, 0x71, 0x71).map(|k| k.1) == Some(MOD_ALT), "input: Android's right Alt without a third level");
+    t.check(akey(45, 16, right | AMETA_ALT_LEFT | AMETA_ALTGR, 0x40, 0x71).map(|k| k.1) == Some(MOD_ALT | MOD_ALTGR), "input: Android's Alt beside AltGr");
+    t.check(akey(58, 100, right | AMETA_ALTGR, 0, 0) == Some((0x12, MOD_ALTGR, KL_RIGHT, 0, false)), "input: Android's AltGr key itself");
+    // the number block, Enter's control character, a modifier the user put on Caps Lock's place
+    t.check(akey(151, 71, 0, 0, 0) == Some((0x24, 0, KL_NUMPAD, 0, false)), "input: Android's number block without Num Lock");
+    t.check(akey(151, 71, AMETA_NUM, 0x37, 0) == Some((0x67, MOD_NUM, KL_NUMPAD, 0x37, false)), "input: Android's number block with Num Lock");
+    t.check(akey(66, 28, 0, 10, 10) == Some((0x0D, 0, KL_STANDARD, 0, false)), "input: Android's Enter has no character");
+    t.check(akey(113, 58, AMETA_CTRL, 0, 0) == Some((0x11, MOD_CTRL, KL_LEFT, 0, false)), "input: Android's Caps Lock made Ctrl");
+    // an on-screen keyboard's key sits nowhere; keys that are the system's; a held key and its release
+    let e = android_key_event(true, true, 29, 0, 0, 0x61, 0x61).unwrap_or_default();
+    let r = android_key_event(false, true, 29, 30, 0, 0x61, 0x61).unwrap_or_default();
+    t.check(e.typ == E_KEY_DOWN && e.x == 0 && e.data == 0x41 | 1 << 31, "input: Android's repeated A without a place");
+    t.check(r.typ == E_KEY_UP && r.x == 30 && r.data == 0x41, "input: Android's A let go");
+    t.check(akey(85, 164, 0, 0, 0).is_none() && akey(0, 0, 0, 0, 0).is_none(), "input: Android's media keys are none of ours");
+}
+
+// every key of the US keymap gives on Android what it gives on Linux: virtual key, side, character
+#[cfg(target_os = "linux")]
+fn android_as_linux(t: &mut T) {
+    xkb_use_fallback();
+    let mut bad = Vec::new();
+    let mut n = 0;
+    for num in [false, true] {
+        for shift in [false, true] {
+            xkb_set_mods(if shift { 1 } else { 0 }, 0, if num { 0x10 } else { 0 }, 0);
+            for &(u, _, ev, _, name) in key_code_rows_test().iter() {
+                let code = key_android(u);
+                let (vk, _) = xkb_key(ev);
+                // (Android gives the modifiers' keys their new state, F13.. have no key in the fallback map)
+                if ev == 0 || code == 0 || vk == 0 {
+                    continue;
+                }
+                let y = xkb_key_y(ev);
+                xkb_set_mods(0, 0, if num { 0x10 } else { 0 }, 0);
+                let base = key_char(xkb_key_y(ev));
+                xkb_set_mods(if shift { 1 } else { 0 }, 0, if num { 0x10 } else { 0 }, 0);
+                let meta = if shift { AMETA_SHIFT } else { 0 } | if num { AMETA_NUM } else { 0 };
+                n += 1;
+                let e = android_key_event(true, false, code, ev, meta, key_char(y), base);
+                if e.is_none_or(|e| e.data != vk || e.y != y) {
+                    bad.push(format!("{name}: Linux {vk:02X} {y:x}, Android {:02X} {:x}", e.map_or(0, |e| e.data), e.map_or(0, |e| e.y)));
+                }
+            }
+        }
+    }
+    xkb_set_mods(0, 0, 0, 0);
+    t.check(n > 300 && bad.is_empty(), &format!("input: {n} keys of the US keymap the same on Android as on Linux {bad:?}"));
 }
 
 // ------------------------------------------------------------------ the key tables

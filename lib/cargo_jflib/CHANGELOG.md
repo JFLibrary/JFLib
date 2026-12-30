@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Changed
+
+- Android: the manifest names `keyboard|navigation` in `configChanges`, so the activity stays when a keyboard comes or goes; an app with a manifest of its own should add them. The Java host has `GalleryKeys.java`; keys the library does not know (media, brightness) stay the system's
+
 ## [0.2.3] - 2026-12-30
 
 ### Added

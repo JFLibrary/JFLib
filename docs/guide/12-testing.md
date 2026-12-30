@@ -1401,6 +1401,7 @@ device.
 |---|---|
 | `android_files.py --serial S --apk APK` | files: internal storage across a restart, the system's file picker (answered through UiAutomation), `content://`, the clipboard |
 | `android_back.py --serial S` | Back as a key and as a gesture, and the window in tablet sizes. `--no-resize` leaves the size of a real phone alone. |
+| `apps/inputtest/tests/android_keys.py --serial S` | the keys of a hardware keyboard, which Android's `uinput` tool plugs in: every key, held keys, AltGr and dead keys of the German layout |
 | `android_sensors.py --serial S` | sensors and location. Works with a real phone too and tells you what to do. |
 | `android_gpu.py --serial S` | output through the GPU: the swapchain, its life cycle, the fallback |
 | `apps/gputest/tests/android.py --serial S` | `gputest` as a program for `adb shell` |
