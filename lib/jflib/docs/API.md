@@ -4549,7 +4549,9 @@ Script syntax (one command per line, '#' starts a comment; coordinates in DIP):
   flick S DX DY [MS]   a quick swipe from S by DX, DY (DIP) in MS ms (default 60)
   finger [N] down S | move S | up | cancel   one raw finger event (`wait` between them): it stays
                   down across other commands; N: the finger's id (default 0), for a second one;
-                  cancel: the system took it
+                  cancel: the system took it; `age MS` after down S, move S or up: the app gets
+                  the sample late, it is MS ms old by now (default 0; from 8191 on: that old or
+                  older, as from a platform)
   pinch S D0 D1 [MS]   two fingers around S, D0 DIP apart, go to D1 DIP apart in MS ms (default 300),
                   then they lift
   pan2 S DX DY [MS]   two fingers around S (80 DIP apart) move by DX, DY (DIP) in MS ms (default 300),
@@ -4581,6 +4583,10 @@ Script syntax (one command per line, '#' starts a comment; coordinates in DIP):
   wait MS         advance the virtual clock (16 ms frames; timers, animations and the
                   sleep()s of async tasks); nothing else happens meanwhile: the same run
                   every time
+  wait busy MS    the app is busy for MS ms: the virtual clock jumps, nothing is handled and no
+                  frame comes meanwhile (what came in the meantime follows with its `age`; the
+                  timers and animations due by then come with the next command that lets
+                  time pass)
   wait real MS    MS of real time pass while the app's own threads work: their wake-ups
                   (plat::wake) reach App::command (UIC_WAKE) as they come, and the virtual
                   clock follows the real one (timers, animations, frames asked for); for apps
@@ -12004,7 +12010,9 @@ touch -- the finger: one gesture recogniser for every host
 
   touch_takes(ev) -> a raw finger event (pointer data PTR_TOUCH, process_events)
   touch_input(ev)                 the raw finger: the recogniser's state, events for the widgets
-  touch_tick()                    the clock: the long press, the hover of a resting finger
+  touch_tick()                    the clock, before the events: the hover goes after the finger left
+  touch_rest()                    the clock, once no event waits: the long press, the hover of a
+                                  resting finger
   touch_apply()                   run_passes: what the finger and the fling moved, into the views
   pan_view(...) / pan_take(id)    a view with its own position rolls by finger (vlist, md_view,
                                   text views, the console)
@@ -12055,6 +12063,12 @@ tooltip follows), after 400 ms the right button (a context menu; plat::touch_lon
 host give feedback; TF_HOLD: the left button, the drag starts, TF_HOLD_LONG after a second; TF_REST:
 the left button, no context menu: a canvas); if it moves after that, the same decision.  After the
 finger left, the hover goes.
+
+An app that was busy (a slow first frame, a stall) gets the samples late, and a tap stays a tap then:
+what waits in the queue comes before the long press, and the rest counts by the finger's own time as far
+as its samples tell it, from there on by the clock (rest_t).  Where a host's frame may come before the
+input that waited (the browser's tick), the first look after a stall leaves it one more round.  Pan and
+fling go by the samples' own times.
 
 With a finger (and at the start on Android, and in a phone's browser) there are no scroll bars:
 no pixels and no hit box in sbar_core, the room they would have stays, so nothing jumps (a phone or
@@ -43424,7 +43438,7 @@ PD_TYPE_SHIFT: u32 = 16  // bits 16..17 PTR_*
 PD_TILTX_SHIFT: u32 = 18  // bits 18..24 i7 tilt x in degrees (-63..63, + = right)
 PD_TILTY_SHIFT: u32 = 25  // bits 25..31 i7 tilt y in degrees (+ = towards the user)
 // a finger (finger_event, PTR_TOUCH) has no tilt: bits 18..30 how old the sample was when it was
-// pushed (ms), bit 31 it was cancelled; Event::btn is the finger's id
+// pushed (ms; PD_AGE_MASK: that old or older), bit 31 it was cancelled; Event::btn is the finger's id
 PD_AGE_SHIFT: u32 = 18
 PD_AGE_MASK: u32 = 0x1FFF
 PD_CANCEL: u32 = 1 << 31
@@ -43459,7 +43473,8 @@ PRESSURE_ONE: i32 = 65535
 - **`fn finger_event(win: u8, phase: FingerPhase, id: u8, x: i32, y: i32, age_ms: u32) -> Event`**
   the Event of a raw finger: E_DOWN / E_MOVE / E_UP with PTR_TOUCH in its data.  id: the host's
   number of this finger while it is down (a second one has another); age_ms: how old the sample
-  is now (the velocity needs it; 0 when the host does not know)
+  is now (the velocity needs it, and the UI tells a late tap from a long press by it; 0 when the
+  host does not know; from PD_AGE_MASK on: that old or older)
 
 - **`fn finger(win: u8, phase: FingerPhase, id: u8, x: i32, y: i32, age_ms: u32) -> bool`**
   A host's raw finger, in px of its window (Event::win as for every pointer event): this is all a

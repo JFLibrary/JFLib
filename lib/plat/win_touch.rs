@@ -275,8 +275,7 @@ fn age_of(i: &TouchInfo) -> u32 {
         return 0;
     }
     let now = touch_api().now.map_or(0, |f| f());
-    let a = now.wrapping_sub(i.time);
-    if a > 5000 { 0 } else { a }
+    (now.wrapping_sub(i.time) as i32).max(0) as u32 // (a stamp ahead of our clock: new)
 }
 
 // a screen point -> client x, y of window w

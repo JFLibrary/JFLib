@@ -38,7 +38,7 @@ pub const PD_TYPE_SHIFT: u32 = 16; // bits 16..17 PTR_*
 pub const PD_TILTX_SHIFT: u32 = 18; // bits 18..24 i7 tilt x in degrees (-63..63, + = right)
 pub const PD_TILTY_SHIFT: u32 = 25; // bits 25..31 i7 tilt y in degrees (+ = towards the user)
 // a finger (finger_event, PTR_TOUCH) has no tilt: bits 18..30 how old the sample was when it was
-// pushed (ms), bit 31 it was cancelled; Event::btn is the finger's id
+// pushed (ms; PD_AGE_MASK: that old or older), bit 31 it was cancelled; Event::btn is the finger's id
 pub const PD_AGE_SHIFT: u32 = 18;
 pub const PD_AGE_MASK: u32 = 0x1FFF;
 pub const PD_CANCEL: u32 = 1 << 31;
@@ -161,7 +161,8 @@ pub enum FingerPhase {
 
 /// the Event of a raw finger: E_DOWN / E_MOVE / E_UP with PTR_TOUCH in its data.  id: the host's
 /// number of this finger while it is down (a second one has another); age_ms: how old the sample
-/// is now (the velocity needs it; 0 when the host does not know)
+/// is now (the velocity needs it, and the UI tells a late tap from a long press by it; 0 when the
+/// host does not know; from PD_AGE_MASK on: that old or older)
 pub fn finger_event(win: u8, phase: FingerPhase, id: u8, x: i32, y: i32, age_ms: u32) -> Event {
     let typ = match phase {
         FingerPhase::Down => crate::E_DOWN,
@@ -195,8 +196,7 @@ pub(crate) fn finger_age(offset: &mut Option<i32>, t: u32) -> u32 {
         _ => d,
     };
     *offset = Some(o);
-    let age = d.wrapping_sub(o) as u32;
-    if age > 5000 { 0 } else { age }
+    d.wrapping_sub(o) as u32
 }
 
 /// pen input on (default) / off (pens become plain mouse events)

@@ -5034,7 +5034,7 @@ Every command of the script language, by task. The code behind it is `lib/ui/aut
 | Use the mouse or a pen | `click`, `rclick`, `dblclick`, `move`, `down`, `up`, `drag`, `wheel`, `pointer`, `motion` | [Mouse and pen](#commands-mouse-and-pen) |
 | Use a finger | `tap`, `longpress`, `swipe`, `flick`, `pinch`, `pan2`, `finger` | [Touch](#commands-touch) |
 | Press keys, enter text | `key`, `type`, `focus`, `cmd`, `keys`, `keydown`, `keyup`, `commit`, `preedit` | [Keyboard and text](#commands-keyboard-and-text) |
-| Let time pass | `wait`, `wait real`, `sync` | [Waiting](#commands-waiting) |
+| Let time pass | `wait`, `wait busy`, `wait real`, `sync` | [Waiting](#commands-waiting) |
 | Check the result | `expect`, `expect_warn`, `expect_nowarn` | [Checks](#commands-checks) |
 | Work with windows, size and theme | `window`, `size`, `scale`, `theme`, `style`, `close`, `movewin`, `resizewin`, `activate`, `screen` | [Windows, size and theme](#commands-windows-size-and-theme) |
 | Save or print something | `shot`, `dump`, `print`, `bench`, `quit` | [Output](#commands-output) |
@@ -5299,20 +5299,26 @@ pan2 canvas:"Map" 100 0
 #### `finger`: single steps of a finger
 
 ```syntax
-finger [N] down TARGET
-finger [N] move TARGET
-finger [N] up
+finger [N] down TARGET [age MS]
+finger [N] move TARGET [age MS]
+finger [N] up [age MS]
 finger [N] cancel
 ```
 
 The finger stays down across other commands. `N` is its number, `0` when you leave it out. Use a second
 number for a second finger. `cancel` means that the system took the finger away, for a gesture of its own.
+`age` says that the app gets the step late: it happened `MS` milliseconds ago. From 8191 on it means "that long ago or
+longer", because a platform can tell no more. See also [`wait busy`](#wait-busy-let-the-app-be-busy).
 
 ```uis
 finger down slider:"Volume"
 finger move 300,80
 expect slider:"Volume" pressed
 finger up
+
+# a tap that waited for a second is still a tap
+finger down button:"Save" age 1000
+finger up age 940
 ```
 
 ### Commands: keyboard and text
@@ -5441,6 +5447,7 @@ commands below these are gestures that take time, such as `dblclick`, `drag`, `l
 |---|---|
 | `wait MS` | an animation, a timer or a delay in the interface has to finish |
 | `sync` | your app loads something in the background and you need the result |
+| `wait busy MS` | the app shall stall, as with a slow frame |
 | `wait real MS` | threads of your own need real time to work |
 
 #### `wait`: move the virtual clock
@@ -5480,6 +5487,24 @@ The virtual clock stands still meanwhile, so timers of the app do not fire durin
 click "Load"
 sync
 expect text:"42 entries" exists
+```
+
+#### `wait busy`: let the app be busy
+
+```syntax
+wait busy MS
+```
+
+The virtual clock jumps by `MS` milliseconds, as when one frame of the app takes that long. There are no frames in
+between. Timers and animations that are due by then come with the next command that lets time pass. Input from that
+time follows with its `age`:
+
+```uis
+finger down button:"Save"
+wait busy 1000
+
+# the finger lifted 60 ms after it came down
+finger up age 940
 ```
 
 #### `wait real`: let real time pass
@@ -15659,6 +15684,10 @@ A finger that stops a fling and then moves on scrolls again.
 After 400 ms the right button comes. On Android the system gives its long-press feedback. If the finger then moves, the
 same decision as for every other movement follows.
 
+An app that was busy gets the finger late. What counts then is how long the finger itself rested, by the times of its
+samples: a short tap stays a click however late it is handled. As long as only the late touch is known, the 400 ms count
+from the moment the app handled it. The same goes for the hover after 100 ms and for `TF_HOLD`.
+
 #### Second finger
 
 A second finger takes nothing from the first.
@@ -15708,7 +15737,7 @@ plat::finger(win, plat::FingerPhase::Down, id, x, y, age_ms);   // also Move, Up
 | `win` | the window, as for every pointer event |
 | `id` | the host's number of this finger while it is down. A second finger has another one. |
 | `x`, `y` | the position in pixels of that window |
-| `age_ms` | how old the sample is now. 0 if unknown. The speed needs it. |
+| `age_ms` | how old the sample is now. 0 if unknown. The speed needs it, and so does a tap that is handled late. |
 
 * A finger that goes away without an `Up` gets a `Cancel`.
 * The system's mouse emulation of these fingers must be off, because a mouse event ends the finger mode.
@@ -15783,6 +15812,7 @@ extra `jfgui_PERF` `1` logs `nativeRender` under the tag `jfgui-perf`.
 | Script | What it is for |
 |---|---|
 | `apps/androidGallery/tests/touch.uis`, `touch_rtl.uis` | the gallery, also from right to left |
+| `apps/androidGallery/tests/touch_late.uis` | a finger that a busy app handles late |
 | `apps/mdviewtest/tests/touch.uis` | the Markdown view |
 | `apps/editortest/tests/touch.uis` | the editor |
 | `apps/termtest/tests/touch.uis` | the console |

@@ -34,7 +34,9 @@
 //   flick S DX DY [MS]   a quick swipe from S by DX, DY (DIP) in MS ms (default 60)
 //   finger [N] down S | move S | up | cancel   one raw finger event (`wait` between them): it stays
 //                   down across other commands; N: the finger's id (default 0), for a second one;
-//                   cancel: the system took it
+//                   cancel: the system took it; `age MS` after down S, move S or up: the app gets
+//                   the sample late, it is MS ms old by now (default 0; from 8191 on: that old or
+//                   older, as from a platform)
 //   pinch S D0 D1 [MS]   two fingers around S, D0 DIP apart, go to D1 DIP apart in MS ms (default 300),
 //                   then they lift
 //   pan2 S DX DY [MS]   two fingers around S (80 DIP apart) move by DX, DY (DIP) in MS ms (default 300),
@@ -66,6 +68,10 @@
 //   wait MS         advance the virtual clock (16 ms frames; timers, animations and the
 //                   sleep()s of async tasks); nothing else happens meanwhile: the same run
 //                   every time
+//   wait busy MS    the app is busy for MS ms: the virtual clock jumps, nothing is handled and no
+//                   frame comes meanwhile (what came in the meantime follows with its `age`; the
+//                   timers and animations due by then come with the next command that lets
+//                   time pass)
 //   wait real MS    MS of real time pass while the app's own threads work: their wake-ups
 //                   (plat::wake) reach App::command (UIC_WAKE) as they come, and the virtual
 //                   clock follows the real one (timers, animations, frames asked for); for apps
@@ -271,6 +277,8 @@ pub(crate) struct S {
     held: [Held; 2],
     /// the id of the next raw finger event (`finger N ...`)
     finger_id: u32,
+    /// how old its sample is (`finger ... age MS`)
+    finger_age: u32,
     warn_mark: u32,
     sc_scope: i32,
     /// the agent session of `agent call` (auto_perm.rs)
@@ -300,6 +308,7 @@ impl Default for S {
             sc_pdata: 0,
             held: Default::default(),
             finger_id: 0,
+            finger_age: 0,
             warn_mark: 0,
             sc_scope: -1, // `window` scope: window id, -1 = any
             agent: Default::default(),
@@ -1062,8 +1071,11 @@ impl Ui {
             }
             "wait" => {
                 if let Some(r) = word_eq(a, "real") {
-                    let (ms, _) = parse_int(r);
+                    let (ms, _) = parse_int(skip_ws(r));
                     self.wait_real(app, ms);
+                } else if let Some(r) = word_eq(a, "busy") {
+                    let t = self.now_ms.wrapping_add(parse_int(skip_ws(r)).0.max(0) as u32);
+                    self.set_time(t);
                 } else {
                     let (ms, _) = parse_int(a);
                     self.advance_time(app, ms);
@@ -1591,7 +1603,7 @@ impl Ui {
 
     fn inject(&mut self, app: &mut dyn App, typ: u8, btn: u32, x: i32, y: i32, data: u32) {
         let w = if matches!(typ, plat::E_KEY_DOWN | plat::E_KEY_UP | plat::E_TEXT) { self.m.win.active } else { self.sc.sc_win };
-        // a finger: its id in the button (plat::finger_event), the sample is new
+        // a finger: its id in the button (plat::finger_event)
         let finger = matches!(typ, plat::E_MOVE | plat::E_DOWN | plat::E_UP) && (data >> plat::PD_TYPE_SHIFT) & 3 == PTR_TOUCH;
         let btn = if finger { self.sc.finger_id } else { btn };
         if matches!(typ, plat::E_MOVE | plat::E_DOWN | plat::E_UP) {
@@ -1808,7 +1820,7 @@ impl Ui {
         self.sc.sc_x = x;
         self.sc.sc_y = y;
         let btn = if typ == plat::E_MOVE { 0 } else { BTN_LEFT };
-        self.inject(app, typ, btn, x, y, PTR_TOUCH << plat::PD_TYPE_SHIFT);
+        self.inject(app, typ, btn, x, y, PTR_TOUCH << plat::PD_TYPE_SHIFT | self.sc.finger_age << plat::PD_AGE_SHIFT);
     }
 
     // tap S / longpress S [MS]: a finger down and up at S, MS ms apart
@@ -1888,7 +1900,7 @@ impl Ui {
         self.finger_path(app, b, e, ms, false);
     }
 
-    // finger down S | move S | up | cancel
+    // finger down S [age MS] | move S [age MS] | up [age MS] | cancel
     fn sc_finger(&mut self, app: &mut dyn App, a: &[u8]) {
         if a.first().is_some_and(|c| c.is_ascii_digit()) {
             let (n, r) = parse_int(a);
@@ -1897,15 +1909,16 @@ impl Ui {
             self.sc.finger_id = 0;
             return;
         }
-        if word_eq(a, "up").is_some() || word_eq(a, "cancel").is_some() {
+        if word_eq(a, "cancel").is_some() {
             let (x, y) = (self.sc.sc_x, self.sc.sc_y);
-            let cancel = word_eq(a, "cancel").is_some();
             self.sc.sel_win = self.sc.sc_win;
-            if cancel {
-                self.inject(app, plat::E_UP, 0, x, y, PTR_TOUCH << plat::PD_TYPE_SHIFT | plat::PD_CANCEL);
-            } else {
-                self.finger_at(app, plat::E_UP, x, y);
-            }
+            self.inject(app, plat::E_UP, 0, x, y, PTR_TOUCH << plat::PD_TYPE_SHIFT | plat::PD_CANCEL);
+            return;
+        }
+        if let Some(r) = word_eq(a, "up") {
+            let (x, y) = (self.sc.sc_x, self.sc.sc_y);
+            self.sc.sel_win = self.sc.sc_win;
+            self.finger_aged(app, plat::E_UP, x, y, r);
             return;
         }
         let (typ, s) = if let Some(r) = word_eq(a, "down") {
@@ -1916,7 +1929,8 @@ impl Ui {
             self.fail(b"finger: down S, move S, up or cancel");
             return;
         };
-        if self.resolve(skip_ws(s)).0.is_none() {
+        let (s, rest) = self.resolve(skip_ws(s));
+        if s.is_none() {
             self.sel_fail();
             return;
         }
@@ -1926,7 +1940,22 @@ impl Ui {
             self.sc.sel_win = self.sc.sc_win;
         }
         let (x, y) = (self.sc.sel_x, self.sc.sel_y);
+        self.finger_aged(app, typ, x, y, rest);
+    }
+
+    // finger_at with what follows on its line: nothing, or `age MS`
+    fn finger_aged(&mut self, app: &mut dyn App, typ: u8, x: i32, y: i32, rest: &[u8]) {
+        let q = skip_ws(rest);
+        let ms = word_eq(q, "age").map(skip_ws).unwrap_or_default();
+        let n = ms.iter().take_while(|c| c.is_ascii_digit()).count();
+        if !q.is_empty() && (n == 0 || !skip_ws(&ms[n..]).is_empty()) {
+            self.bad_option("finger", q);
+            return;
+        }
+        // (at most what an event can say: plat::finger_event)
+        self.sc.finger_age = ms[..n].iter().fold(0, |a, c| (a * 10 + (c - b'0') as u32).min(plat::PD_AGE_MASK));
         self.finger_at(app, typ, x, y);
+        self.sc.finger_age = 0;
     }
 
     // pinch S D0 D1 [MS] / pan2 S DX DY [MS]: two fingers, ids 0 and 1, at the same time
