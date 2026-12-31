@@ -1009,8 +1009,12 @@ impl Test {
                 }
             }
             2 => {
-                if self.view_turn(10) {
-                    let i = self.view_info(ui, 0, VIEW_ID);
+                // (a frame of the view waits for the window's last one: under Linux ten passes can be over before the
+                // display has answered once, so it turns until the view has drawn a few, as under the popup in t_view)
+                let _ = self.view_turn(u32::MAX);
+                let i = self.view_info(ui, 0, VIEW_ID);
+                if (i.frames >= self.mark[0] + 3 && self.passes >= self.since_pass + 10) || self.after(10_000) {
+                    self.mode = 0;
                     self.ok(i.frames >= self.mark[0] + 3 && i.reads >= i.frames, &format!("it turns: {} frames, {} read-backs in all", i.frames - self.mark[0], i.reads));
                     let c = self.one();
                     self.view_check(ui, &c, r, false, true, "the CPU path, turned");
