@@ -149,7 +149,10 @@ class PointerTest(Test):
         """the mouse to (x, y) of the drawing area (the system speeds it up: a few tries)"""
         for _ in range(25):
             _, k = self.state()
-            at = (k[-1]["x"], k[-1]["y"]) if k else self.gone
+            at = (k[-1]["x"], k[-1]["y"]) if k and k[-1]["kind"] == "mouse" else self.gone
+            if at == self.gone:     # (the app does not know: from the corner at the top, never on into the other one)
+                m.move(-4000, -4000)
+                time.sleep(0.05)
             dx, dy = x - at[0], y - at[1]
             if abs(dx) <= 12 and abs(dy) <= 12 and k and k[-1]["kind"] == "mouse":
                 return True

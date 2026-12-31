@@ -960,7 +960,7 @@ waren einer, der zieht.
   Rad, wie auf dem Mac. Davor spielt Android einen ziehenden Finger, dabei bleibt es.
 
 Geprüft mit [`apps/inputtest/tests/android_pointer.py`](../apps/inputtest/tests/android_pointer.py), das Maus, Stift und
-Touchpad über `uinput` beim Kernel anmeldet: **Emulator mit Android 16 und mit Android 15: je @N@ von @N@.** Android 15
+Touchpad über `uinput` beim Kernel anmeldet: **Emulator mit Android 16 und mit Android 15: je 34 von 34.** Android 15
 gibt der App die Neigung ohne ihre Richtung (die Achse ist dort immer 0, das System selbst kennt sie); der Stift
 scheint dann zum Benutzer zu lehnen.
 
