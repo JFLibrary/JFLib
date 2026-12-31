@@ -125,6 +125,22 @@ wait 500
 expect #10 value 100
 swipe 195,600 195,700 300 hold
 expect #10 value 0
+# samples that come in a bunch, then slower ones: the speed at the end never points back
+finger down 195,700
+finger move 195,660
+finger move 195,640
+finger move 195,620
+finger move 195,600
+finger move 195,580
+wait 30
+finger move 195,570
+wait 30
+finger move 195,560
+finger up
+wait 1000
+expect #10 value 140..1000
+swipe 195,500 195,700 300 hold
+expect #10 value 0
 
 # ---- a touch stops the fling and is no click; held it rolls on
 flick 195,700 0 -300 80

@@ -104,6 +104,9 @@ const TIP_LEAVE_MS: u32 = 1500;
 /// none (VelocityTracker's horizon and ASSUME_POINTER_STOPPED_TIME)
 const VEL_HORIZON_MS: u32 = 100;
 const VEL_STOPPED_MS: u32 = 40;
+/// samples closer than this to the last one say nothing about its speed on their own (a report late, the
+/// next ones at once): touch_way
+const VEL_WAY_MS: u32 = 16;
 const SAMPLES: usize = 20;
 /// OverScroller's fling: ViewConfiguration.getScrollFriction, the deceleration ln 0.78 / ln 0.9, the
 /// inflexion, g in inches, its physical coefficient's 0.84 (ppi is scale * 160)
@@ -1128,7 +1131,8 @@ impl Ui {
     }
 
     // the velocity along one axis at the end of the samples (px/s): a least squares parabola over
-    // the last 100 ms, as VelocityTracker's LSQ2; 0 when the finger had stopped
+    // the last 100 ms, as VelocityTracker's LSQ2, within what the finger really did (touch_way); 0 when
+    // the finger had stopped
     fn touch_velocity(&self, k: usize, up: u32) -> f64 {
         let s = &self.m.touch;
         if s.n < 2 || up.wrapping_sub(s.samples[s.n - 1].0) > VEL_STOPPED_MS {
@@ -1170,12 +1174,33 @@ impl Ui {
             let d = if det < 0.0 { -det } else { det };
             if d > 1e-18 {
                 let db = n * (stx * st4 - st3 * st2x) - sx * (st * st4 - st3 * st2) + st2 * (st * st2x - st2 * stx);
-                return db / det;
+                return self.touch_way(k, db / det);
             }
         }
         // two instants: the line
         let det = n * st2 - st * st;
-        if det == 0.0 { 0.0 } else { (n * stx - st * sx) / det }
+        if det == 0.0 { 0.0 } else { self.touch_way(k, (n * stx - st * sx) / det) }
+    }
+
+    // reports that come in bunches (a busy system, a radio link) bend the parabola: its end can be many
+    // times too fast or point back.  So the speed stays between a rest and the fastest way to the last
+    // sample from one of the last 100 ms, or the one before them
+    fn touch_way(&self, k: usize, v: f64) -> f64 {
+        let s = &self.m.touch;
+        let last = s.samples[s.n - 1];
+        let at = |e: &(u32, i32, i32)| if k == 0 { e.1 } else { e.2 };
+        let (mut lo, mut hi, mut any) = (0.0f64, 0.0f64, false);
+        for e in s.samples[..s.n].iter().rev() {
+            let age = last.0.wrapping_sub(e.0);
+            if age >= VEL_WAY_MS {
+                let w = (at(&last) - at(e)) as f64 * 1000.0 / age as f64;
+                (lo, hi, any) = (lo.min(w), hi.max(w), true);
+            }
+            if age > VEL_HORIZON_MS {
+                break;
+            }
+        }
+        if any { v.clamp(lo, hi) } else { v }
     }
 
     // the finger lifted from a pan
