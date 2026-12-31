@@ -2,15 +2,15 @@
 // threshold of the axes, values kept in range), the decoders of every platform (XInput's records,
 // the evdev parser with Xbox, PlayStation and simple HID pads, the browser's record, styles and
 // vendors), and per platform the backend's own path fed by a test hook: Windows XINPUT_STATE
-// records instead of the DLL's, Linux a pipe as a pad's node, macOS a controller of GameController's
-// own (controllerWithExtendedGamepad)
+// records instead of the DLL's, Linux a pipe as a pad's node, macOS and iOS a controller of
+// GameController's own (controllerWithExtendedGamepad); Android: apps/inputtest/tests/android_pads.py
 //
 //   plattest --test pad
 //   plattest --test pad-policy   a manifest without `gamepad`: pad_watch refuses, PERMDENY gamepad
 //   plattest --test pad-ask      `ask gamepad`: refused while nobody answers, watching after a yes
 
 use alloc::format;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -24,6 +24,7 @@ pub fn t_pad(t: &mut T) {
     xinput(t);
     evdev(t);
     web(t);
+    android(t);
     backend(t);
 }
 
@@ -320,6 +321,71 @@ fn web(t: &mut T) {
 
 // ------------------------------------------------------------------ the backend of this platform
 
+// ------------------------------------------------------------------ Android
+
+/// Android's pads: which axes are what, by the ones a pad has (its key layout file), and its keys
+fn android(t: &mut T) {
+    let bits = |v: &[usize]| v.iter().fold(0u32, |m, a| m | 1 << a);
+    let sticks = [APAD_X, APAD_Y, APAD_Z, APAD_RZ, APAD_HAT_X, APAD_HAT_Y];
+    let set = |v: &[(usize, f32)]| {
+        let mut a = [0.0f32; APAD_AXES];
+        for &(k, x) in v {
+            a[k] = x;
+        }
+        a
+    };
+    // a pad Android knows (Vendor_045e_Product_028e.kl): the right stick Z / RZ, LTRIGGER / RTRIGGER
+    let mut p = AndroidPad::new(bits(&sticks) | bits(&[APAD_LTRIGGER, APAD_RTRIGGER]), true);
+    t.check(p.state() == PadState::NEUTRAL, "pad android: at rest");
+    let keys = [(96, PAD_A), (97, PAD_B), (99, PAD_X), (100, PAD_Y), (102, PAD_LB), (103, PAD_RB), (106, PAD_LS), (107, PAD_RS), (108, PAD_START), (109, PAD_BACK),
+                (110, PAD_HOME), (19, PAD_UP), (20, PAD_DOWN), (21, PAD_LEFT), (22, PAD_RIGHT)];
+    let mut bad = Vec::new();
+    for (code, b) in keys {
+        let down = p.key(code, true) && p.state().pressed == 1 << b && p.state().buttons[b] == 1.0;
+        if !(down && p.key(code, false) && p.state() == PadState::NEUTRAL) {
+            bad.push(code);
+        }
+    }
+    t.check(bad.is_empty(), &format!("pad android: every key at its place {bad:?}"));
+    t.check(!p.key(4, true) && !p.key(24, true) && !p.key(188, true) && p.state() == PadState::NEUTRAL, "pad android: Back, the volume, a joystick's button: not the pad's");
+    p.axes(&set(&[(APAD_X, 0.5), (APAD_Y, -0.25), (APAD_Z, -1.0), (APAD_RZ, 0.75), (APAD_LTRIGGER, 0.5), (APAD_RTRIGGER, 0.1), (APAD_HAT_X, -1.0), (APAD_HAT_Y, 1.0)]));
+    let s = p.state();
+    t.check(s.axes == [0.5, -0.25, -1.0, 0.75], &format!("pad android: both sticks, down positive {:?}", s.axes));
+    t.check(s.buttons[PAD_LT] == 0.5 && s.buttons[PAD_RT] == 0.1, "pad android: the triggers' values");
+    t.check(s.pressed == 1 << PAD_LT | 1 << PAD_LEFT | 1 << PAD_DOWN, &format!("pad android: a trigger counts from its threshold, the directional pad as an axis {:#x}", s.pressed));
+    // L2 beside the axis: the axis decides; the directional pad's keys beside its axis
+    p.key(104, true);
+    p.key(19, true);
+    p.axes(&set(&[]));
+    t.check(p.state().pressed == 1 << PAD_UP && p.state().buttons[PAD_LT] == 0.0, "pad android: L2 as a key too: the axis has the value");
+    p.rest();
+    t.check(p.state() == PadState::NEUTRAL, "pad android: nothing held after the focus went");
+    // Generic.kl: RX / RY the right stick, Z / RZ the triggers from -1
+    let mut p = AndroidPad::new(bits(&sticks) | bits(&[APAD_RX, APAD_RY]), true);
+    t.check(p.state() == PadState::NEUTRAL, "pad android: a pad Android does not know: at rest before its first event");
+    p.axes(&set(&[(APAD_RX, 0.25), (APAD_RY, -0.5), (APAD_Z, -1.0), (APAD_RZ, 1.0)]));
+    let s = p.state();
+    t.check(s.axes == [0.0, 0.0, 0.25, -0.5] && s.buttons[PAD_LT] == 0.0 && s.buttons[PAD_RT] == 1.0 && s.pressed == 1 << PAD_RT, "pad android: its right stick is RX / RY, Z / RZ its triggers");
+    // BRAKE / GAS; no analog triggers (Switch Pro): the keys
+    let mut p = AndroidPad::new(bits(&sticks) | bits(&[APAD_BRAKE, APAD_GAS]), true);
+    p.axes(&set(&[(APAD_Z, 0.5), (APAD_BRAKE, 1.0), (APAD_GAS, 0.5)]));
+    let s = p.state();
+    t.check(s.axes[PAD_RX] == 0.5 && s.buttons[PAD_LT] == 1.0 && s.buttons[PAD_RT] == 0.5, "pad android: BRAKE and GAS as triggers");
+    let mut p = AndroidPad::new(bits(&sticks), true);
+    p.key(105, true);
+    p.axes(&set(&[(APAD_RZ, 0.5)]));
+    t.check(p.state().pressed == 1 << PAD_RT && p.state().buttons[PAD_RT] == 1.0 && p.state().axes[PAD_RY] == 0.5, "pad android: L2 and R2 as buttons where no axis has them");
+    // a second look at the device: what is held stays
+    p.remap(bits(&sticks) | bits(&[APAD_LTRIGGER, APAD_RTRIGGER]), true);
+    p.key(105, false);
+    t.check(p.state().axes[PAD_RY] == 0.5 && p.state().pressed == 0, "pad android: read anew: the sticks stay");
+    // a joystick: its buttons by their numbers
+    let mut p = AndroidPad::new(bits(&[APAD_X, APAD_Y]), false);
+    t.check(p.key(188, true) && p.key(203, true) && !p.key(204, true) && p.state().pressed == 1 << 0 | 1 << 15, "pad android: a joystick's buttons as they are numbered");
+    p.axes(&set(&[(APAD_X, f32::NAN), (APAD_Y, 1.0)]));
+    t.check(p.state().axes == [0.0, 1.0, 0.0, 0.0], "pad android: NaN is 0");
+}
+
 #[cfg(windows)]
 fn xrec(packet: u32, buttons: u16, lt: u8, rt: u8, thumbs: [i16; 4]) -> [u8; 16] {
     let mut r = [0u8; 16];
@@ -439,7 +505,7 @@ fn backend(t: &mut T) {
     pad_test_focus(None);
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 fn backend(t: &mut T) {
     pad_test_reset();
     evq_clear();
@@ -474,25 +540,22 @@ fn backend(t: &mut T) {
     pad_test_focus(None);
 }
 
-#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos", target_os = "ios")))]
 fn backend(t: &mut T) {
-    // the browser watches through its page (tools/tests/web_pad.mjs); Android and iOS: none yet
-    let want = cfg!(target_arch = "wasm32");
-    t.check(pad_watch(true) == want, "pad: pad_watch here");
+    // the browser watches through its page (tools/tests/web_pad.mjs), Android through its activity
+    t.check(pad_watch(true), "pad: pad_watch here");
     pad_watch(false);
     t.check(!pad_poll_test(), "pad: no native backend");
     evq_clear();
 }
 
 /// --test pad-policy: a manifest without `gamepad`: pad_watch refuses and opens nothing, the refusal is recorded
-/// (Android and iOS have no pads: false before the manifest is asked)
 pub fn t_pad_policy(t: &mut T) {
     t.check(plat::policy::install("fs.user\n").is_ok(), "pad policy: a manifest installed");
     t.check(!pad_watch(true) && !pad_watching(), "pad policy: no gamepad: pad_watch refuses, nothing watches");
     t.check(!plat::policy::gamepad_granted(), "pad policy: not granted");
-    let native = !cfg!(any(target_os = "android", target_os = "ios"));
     let d = plat::policy::denials();
-    t.check(d.iter().any(|x| x.kind == "gamepad" && x.target.is_empty()) == native, "pad policy: the refusal recorded (PERMDENY gamepad)");
+    t.check(d.iter().any(|x| x.kind == "gamepad" && x.target.is_empty()), "pad policy: the refusal recorded (PERMDENY gamepad)");
     t.check(plat::policy::check("gamepad\nask gamepad \"Mit dem Pad spielen\"\n").is_ok(), "pad policy: the right parses (also asked)");
     t.check(plat::policy::check("gamepad x\n").is_err(), "pad policy: gamepad takes no arguments");
 }
@@ -506,9 +569,7 @@ pub fn t_pad_ask(t: &mut T) {
     t.check(!pad_watch(true) && !pad_watching(), "pad ask: nobody answers: refused");
     t.check(!plat::policy::gamepad_granted(), "pad ask: not granted before the answer");
     key.set_answer(Some(plat::policy::Answer::Once));
-    // (the platforms with pads: the backend starts, as in --test pad)
-    let want = cfg!(any(windows, target_os = "linux", target_os = "macos", target_arch = "wasm32"));
-    t.check(pad_watch(true) == want && pad_watching() == want, "pad ask: allowed: watching starts");
+    t.check(pad_watch(true) && pad_watching(), "pad ask: allowed: watching starts");
     t.check(plat::policy::gamepad_granted(), "pad ask: granted after the answer");
     pad_watch(false);
     let d = plat::policy::decisions();

@@ -15,7 +15,7 @@
 // (G7a) The pointer lock (plock.rs): the page locks the canvas (REQUEST_POINTER_LOCK; Pending) from
 // the user's gesture -- at once while the page still has the activation of the press that made the
 // app ask, else with the next press in it -- and answers with jfgui_pointer_lock; the raw motion
-// comes through jfgui_motion.  Android and iOS: Unsupported.
+// comes through jfgui_motion.  Android: the view's pointer capture, the same answers.  iOS: Unsupported.
 
 use crate::*;
 use alloc::{string::String, vec::Vec};
@@ -185,7 +185,7 @@ pub fn win_create(
 /// Destroy a library surface and return focus to the main window.
 pub fn win_destroy(id: i32) {
     if crate::plock_win() == id {
-        web_pointer_lock(id, false); // (G7a) its pointer lock goes first
+        win_pointer_lock(id, false); // (G7a) its pointer lock goes first
     }
     let mut display = DISPLAY.lock();
     if let Some(slot) = usize::try_from(id)
@@ -348,16 +348,26 @@ pub fn win_cmd(id: i32, command: u32) {
 /// the page answers with jfgui_pointer_lock, the motion comes with jfgui_motion
 pub const REQUEST_POINTER_LOCK: u32 = 31;
 
-/// (G7a, plock.rs) the pointer lock of window w: the page's canvas (one pointer for the page);
-/// Pending until the page says it holds it.  Android, iOS: Unsupported
+/// the host takes the pointer (true) or lets it go -> it may come (Android: false without a mouse and
+/// a touchpad)
+#[cfg(any(target_arch = "wasm32", target_os = "android"))]
+fn host_lock(on: bool) -> bool {
+    #[cfg(target_arch = "wasm32")]
+    super::notice(REQUEST_POINTER_LOCK, &[on as u8]);
+    #[cfg(target_os = "android")]
+    return super::system_host::android_capture(on);
+    #[cfg(target_arch = "wasm32")]
+    true
+}
+
+/// (G7a, plock.rs) the pointer lock of window w: the page's canvas, Android's view (one pointer for all);
+/// Pending until the host says it holds it.  Android without a mouse: Unsupported
+#[cfg(any(target_arch = "wasm32", target_os = "android"))]
 pub(crate) fn web_pointer_lock(w: i32, on: bool) -> crate::PointerLock {
     use crate::PointerLock;
-    if !cfg!(target_arch = "wasm32") {
-        return if on { PointerLock::Unsupported } else { PointerLock::Off };
-    }
     if !on {
         if crate::plock_win() == w && crate::plock_state() != PointerLock::Off {
-            super::notice(REQUEST_POINTER_LOCK, &[0]);
+            host_lock(false);
             crate::plock_set(w, PointerLock::Off);
         }
         return PointerLock::Off;
@@ -370,27 +380,31 @@ pub(crate) fn web_pointer_lock(w: i32, on: bool) -> crate::PointerLock {
         return crate::plock_state();
     }
     crate::plock_set(w, PointerLock::Pending); // (another window's lock: the page's one canvas stays locked)
-    super::notice(REQUEST_POINTER_LOCK, &[1]);
-    PointerLock::Pending
+    if !host_lock(true) {
+        crate::plock_set(w, PointerLock::Unsupported);
+    }
+    crate::plock_state()
 }
 
-/// (G7a) the page's pointer lock changed: 1 the canvas holds it, 0 it let go (Esc, the browser, the
-/// page lost the focus), 2 the browser refused it (pointerlockerror after a press) -> 1 taken
-#[cfg(target_arch = "wasm32")]
+/// (G7a) the host's pointer lock changed: 1 the canvas or view holds it, 0 it let go (Esc, the browser, the
+/// app lost the focus), 2 the browser refused it (pointerlockerror after a press) -> 1 taken
+#[cfg(any(target_arch = "wasm32", target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn jfgui_pointer_lock(state: u32) -> u32 {
     use crate::PointerLock;
     let w = crate::plock_win();
     if w < 0 {
         if state == 1 {
-            super::notice(REQUEST_POINTER_LOCK, &[0]); // nobody wants it (any more)
+            host_lock(false); // nobody wants it (any more)
         }
         return 0;
     }
     let now = crate::plock_state();
     match state {
         1 if now == PointerLock::Pending || now == PointerLock::Locked => crate::plock_set(w, PointerLock::Locked),
-        1 => super::notice(REQUEST_POINTER_LOCK, &[0]), // the app let it go meanwhile
+        1 => {
+            host_lock(false); // the app let it go meanwhile
+        }
         2 if now == PointerLock::Pending => crate::plock_set(w, PointerLock::Refused),
         0 if now != PointerLock::Off && now != PointerLock::Refused => crate::plock_set(w, PointerLock::Off),
         _ => return 0,
@@ -398,9 +412,9 @@ pub extern "C" fn jfgui_pointer_lock(state: u32) -> u32 {
     1
 }
 
-/// (G7a) the locked pointer's motion from the page (movementX / movementY, summed since the last
-/// call): raw with unadjustedMovement, else the browser's CSS pixels -> 1 taken
-#[cfg(target_arch = "wasm32")]
+/// (G7a) the locked pointer's motion from the host: the browser's movementX / movementY, summed since the
+/// last call (raw with unadjustedMovement, else its CSS pixels), Android's counts -> 1 taken
+#[cfg(any(target_arch = "wasm32", target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn jfgui_motion(dx: f64, dy: f64) -> u32 {
     let w = crate::plock_win();

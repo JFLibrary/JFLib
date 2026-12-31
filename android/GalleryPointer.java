@@ -10,6 +10,10 @@
 // after them, as macOS sends one; a pinch is Ctrl and the wheel, as on the other systems.  Before
 // Android 14 the system plays a finger that drags: it stays one.
 //
+// Captured (plat::win_pointer_lock; Android calls it so): the pointer is hidden and stays, the mouse tells
+// how far it moved in its own counts, its buttons and wheel count where the pointer stays.  A touchpad's
+// finger moves like a mouse of 800 counts an inch, two fingers on its button are the right one.
+//
 // The system may take a stylus that writes over a text field for its handwriting input (Android 14).
 // The whole app is one such view, so a stroke on any canvas would end after a few pixels: off here.
 package org.jflib.gallery;
@@ -38,6 +42,8 @@ final class GalleryPointer {
     private static native void nativePointer(int phase, int tool, int buttons, int meta, int x, int y,
         float pressure, float tilt, float orientation, boolean last);
     private static native void nativeWheel(int unit, int meta, int x, int y, float dy, float dx);
+    private static native void nativeCapture(boolean on);
+    private static native void nativeMotion(double dx, double dy);
 
     private final View view;
     private final DoubleSupplier scale; // library px per view px
@@ -47,7 +53,15 @@ final class GalleryPointer {
     private int flingX, flingY, flingMeta;
     private long flingAt;
     private VelocityTracker speed;
+    private final long[] wayAt = new long[32]; // the played finger's last places (a ring), for wayOf
+    private final float[] wayX = new float[32], wayY = new float[32];
+    private int ways;
     private final OverScroller scroller;
+    private float lastX, lastY;     // where the mouse was last
+    private boolean wanted;         // the app wants it captured: now, or once the window has the focus
+    private int held;               // the buttons of the captured mouse
+    private float fingerX, fingerY; // the touchpad's finger while captured
+    private boolean finger;
 
     // the view of the app now, for the pointer's shape
     private static GalleryPointer current;
@@ -90,6 +104,10 @@ final class GalleryPointer {
         view.removeCallbacks(leave); // (it did not leave)
         int tool = stylus(e.getToolType(i)) ? e.getToolType(i) : MOUSE;
         boolean old = h >= 0;
+        if (tool == MOUSE) {
+            lastX = old ? e.getHistoricalX(i, h) : e.getX(i);
+            lastY = old ? e.getHistoricalY(i, h) : e.getY(i);
+        }
         nativePointer(phase, tool, e.getButtonState(), e.getMetaState(),
             px(old ? e.getHistoricalX(i, h) : e.getX(i)), px(old ? e.getHistoricalY(i, h) : e.getY(i)),
             old ? e.getHistoricalPressure(i, h) : e.getPressure(i),
@@ -166,10 +184,15 @@ final class GalleryPointer {
                 padY = e.getY();
                 if (speed != null) speed.recycle();
                 speed = swipe ? VelocityTracker.obtain() : null;
+                ways = 0;
             }
         }
         if (!pad) return false;
-        if (speed != null) speed.addMovement(e);
+        if (speed != null) {
+            speed.addMovement(e);
+            for (int h = 0, n = e.getHistorySize(); h < n; h++) way(e.getHistoricalEventTime(h), e.getHistoricalX(h), e.getHistoricalY(h));
+            way(e.getEventTime(), e.getX(), e.getY());
+        }
         int meta = e.getMetaState();
         if (action == MotionEvent.ACTION_MOVE) {
             float x = 0, y = 0;
@@ -191,7 +214,7 @@ final class GalleryPointer {
             if (speed != null) {
                 ViewConfiguration c = ViewConfiguration.get(view.getContext());
                 speed.computeCurrentVelocity(1000, c.getScaledMaximumFlingVelocity());
-                float vx = speed.getXVelocity(), vy = speed.getYVelocity();
+                float vx = wayOf(speed.getXVelocity(), wayX), vy = wayOf(speed.getYVelocity(), wayY);
                 speed.recycle();
                 speed = null;
                 if (action == MotionEvent.ACTION_UP && Math.hypot(vx, vy) >= c.getScaledMinimumFlingVelocity()) {
@@ -204,6 +227,33 @@ final class GalleryPointer {
             }
         }
         return true;
+    }
+    private void way(long at, float x, float y) {
+        int i = ways++ & 31;
+        wayAt[i] = at;
+        wayX[i] = x;
+        wayY[i] = y;
+    }
+    /* A speed (px/s) within what the fingers really did: between a rest and the fastest way to the last place
+     * from one of the last 100 ms, or the one before them.  Reports that come in bunches (a busy system, a radio
+     * link) bend the tracker's parabola: its end can be many times too fast or point back (lib/ui/touch.rs has
+     * the same for a finger on the screen). */
+    private float wayOf(float v, float[] at) {
+        float lo = 0, hi = 0;
+        boolean any = false;
+        int last = ways - 1 & 31;
+        for (int k = 1; k < Math.min(ways, 32); k++) {
+            int i = last - k & 31;
+            long age = wayAt[last] - wayAt[i];
+            if (age >= 16) {
+                float w = (at[last] - at[i]) * 1000 / age;
+                lo = Math.min(lo, w);
+                hi = Math.max(hi, w);
+                any = true;
+            }
+            if (age > 100) break;
+        }
+        return any ? Math.max(lo, Math.min(hi, v)) : 0;
     }
     private static float axis(MotionEvent e, int axis, int h) {
         return h < e.getHistorySize() ? e.getHistoricalAxisValue(axis, h) : e.getAxisValue(axis);
@@ -223,6 +273,76 @@ final class GalleryPointer {
         scroller.forceFinished(true);
     }
 
+    // ---- captured (plat::win_pointer_lock)
+
+    /** The app wants the pointer -> it can have it: a mouse or a touchpad is there. */
+    private boolean capture(boolean on) {
+        wanted = on && mice();
+        if (wanted) focus();
+        else view.releasePointerCapture();
+        return wanted || !on;
+    }
+    private static boolean mice() {
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual() && (d.supportsSource(InputDevice.SOURCE_MOUSE) || d.supportsSource(InputDevice.SOURCE_TOUCHPAD))) return true;
+        }
+        return false;
+    }
+    /** The window has the focus: only now the system gives the pointer. */
+    void focus() {
+        if (wanted && view.hasWindowFocus() && !view.hasPointerCapture()) view.requestPointerCapture();
+    }
+    /** The system gave it or took it (the focus went elsewhere): never taken back by itself. */
+    void captured(boolean on) {
+        stop();
+        view.removeCallbacks(leave); // (it is hidden, not gone)
+        finger = false;
+        held = 0;
+        if (!on) wanted = false;
+        nativeCapture(on);
+        frame.run();
+    }
+    /** An event of the captured pointer. */
+    boolean relative(MotionEvent e) {
+        int action = e.getActionMasked(), buttons = e.getButtonState();
+        if (e.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE)) {
+            if (action == MotionEvent.ACTION_SCROLL)
+                nativeWheel(NOTCHES, e.getMetaState(), px(lastX), px(lastY), e.getAxisValue(MotionEvent.AXIS_VSCROLL), e.getAxisValue(MotionEvent.AXIS_HSCROLL));
+            else if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP) {
+                // (the events of the buttons beside these repeat their motion)
+                double x = e.getX(), y = e.getY();
+                for (int h = 0; h < e.getHistorySize(); h++) {
+                    x += e.getHistoricalX(h);
+                    y += e.getHistoricalY(h);
+                }
+                nativeMotion(x, y);
+            }
+        } else if (e.isFromSource(InputDevice.SOURCE_TOUCHPAD)) {
+            boolean one = e.getPointerCount() == 1 && action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL;
+            if (one && finger && action == MotionEvent.ACTION_MOVE)
+                nativeMotion((e.getX() - fingerX) * counts(e, MotionEvent.AXIS_X), (e.getY() - fingerY) * counts(e, MotionEvent.AXIS_Y));
+            finger = one;
+            fingerX = e.getX();
+            fingerY = e.getY();
+            if ((buttons & MotionEvent.BUTTON_PRIMARY) != 0 && (e.getPointerCount() > 1 || (held & MotionEvent.BUTTON_SECONDARY) != 0))
+                buttons = buttons & ~MotionEvent.BUTTON_PRIMARY | MotionEvent.BUTTON_SECONDARY;
+        } else return false;
+        if (buttons != held) {
+            held = buttons;
+            nativePointer(MOVE, MOUSE, buttons, e.getMetaState(), px(lastX), px(lastY), 0, 0, 0, true);
+        }
+        frame.run();
+        return true;
+    }
+    // counts of a mouse per unit of the touchpad: 800 an inch; a pad that does not say how large it is, 100 mm
+    private static float counts(MotionEvent e, int axis) {
+        InputDevice.MotionRange r = e.getDevice() == null ? null : e.getDevice().getMotionRange(axis, InputDevice.SOURCE_TOUCHPAD);
+        if (r == null) return 1;
+        float mm = r.getResolution() > 0 ? 1 / r.getResolution() : r.getRange() > 0 ? 100 / r.getRange() : 0;
+        return mm > 0 ? mm * 800 / 25.4f : 1;
+    }
+
     // ---- asked by Rust (web_system.rs CALL_POINTER)
 
     static byte[] call(byte[] in) {
@@ -240,6 +360,7 @@ final class GalleryPointer {
             }
             return new byte[] {(byte)Math.min(n, 100)};
         }
+        if (in[0] == 2 && in.length >= 2) return new byte[] {(byte)(current != null && current.capture(in[1] != 0) ? 1 : 0)};
         return null;
     }
     // CUR_ARROW .. CUR_NONE, then CUR_X0 .. (lib/plat/consts.rs)

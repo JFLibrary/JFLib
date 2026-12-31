@@ -29,6 +29,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **Tests:** render3dtest `--test blank`: blanked parts of a mesh against a mesh without them, byte for byte, with frames on their way
 - **plat:** Android: the mouse, the pen and the touchpad as on Windows and the iPad: every button of a mouse on its own (the side buttons are `BTN_X1` and `BTN_X2`), the wheel sideways and in fine steps, `E_LEAVE`, the pointer's shapes; a pen with pressure, tilt, hovering, barrel buttons and eraser end; two fingers on a touchpad scroll by pixels with a fling, a pinch is Ctrl and the wheel (Android 14); `plat::pen_devices` counts
 - **Tests:** inputtest has a drawing area that shows buttons, pressure, tilt and wheel; `apps/inputtest/tests/android_pointer.py` plugs a mouse, a pen and a touchpad into an emulator
+- **plat:** Android and iOS: game pads (`ui.gamepads`, `plat::pads`) in the layout of the other platforms. Android: pads the system knows, others by its general layout, a joystick with `mapped` false; iOS: Xbox, PlayStation, Switch Pro and MFi pads
+- **plat:** Android: the pointer lock (`ui.pointer_lock`) with a mouse or a touchpad: its motion in counts, without acceleration
+- **Tests:** `apps/inputtest/tests/android_pads.py` plugs game pads into an emulator; `android_pointer.py` has the captured mouse
 
 ### Changed
 
@@ -37,6 +40,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ### Fixed
 
+- **ui:** A fling goes the way the finger went: samples that came in bunches (a busy system, a radio link) could send it back or many times too far. The same for two fingers on an Android touchpad
+- **plat:** Android: the first key or pad button after a start by touch reaches the app (its view had no focus yet)
 - **ui:** A short tap that the app handles late stays a click: while it was busy (a slow first frame, a stall) a waiting tap became a long press. The long press, the hover of a resting finger and the press and hold count by the finger's own time as far as its samples tell it, else from the moment the touch was handled, and come only once no input waits. On Windows and Linux a finger's sample that waited longer than 5 s keeps its age (it counted as new)
 - **physics:** (game 2, houses) A figure on a stair or a slope no longer stands still for good at an edge that leans, such as the rim of a ceiling's opening or the side of the slope itself: it moves on along the crease of the ground and that surface
 - **build:** tools/publish.py uploads the crates a dev-dependency names with a version first (the upload of 0.2.3 stopped at jflib-geom, whose tests use jflib-gfx)

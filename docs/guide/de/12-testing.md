@@ -1431,7 +1431,8 @@ das Gerät.
 | `android_files.py --serial S --apk APK` | Dateien: interner Speicher über einen Neustart, die Dateiauswahl des Systems (beantwortet über UiAutomation), `content://`, die Zwischenablage |
 | `android_back.py --serial S` | Zurück als Taste und als Geste, dazu das Fenster in Tabletgrößen. `--no-resize` lässt die Größe eines echten Telefons in Ruhe. |
 | `apps/inputtest/tests/android_keys.py --serial S` | die Tasten einer Hardware-Tastatur, die Androids Werkzeug `uinput` ansteckt: jede Taste, gehaltene Tasten, AltGr und tote Tasten des deutschen Layouts |
-| `apps/inputtest/tests/android_pointer.py --serial S` | Maus, Stift und Touchpad, genauso angesteckt: jede Taste, das Rad, die Zeigerform, Druck und Neigung, Scrollen mit zwei Fingern |
+| `apps/inputtest/tests/android_pointer.py --serial S` | Maus, Stift und Touchpad, genauso angesteckt: jede Taste, das Rad, die Zeigerform, Druck und Neigung, Scrollen mit zwei Fingern, die eingefangene Maus |
+| `apps/inputtest/tests/android_pads.py --serial S` | Gamepads, genauso angesteckt: eins von Xbox, eins der Switch, eins, das Android nicht kennt, ein Joystick; zwei zugleich, das Abstecken, der Wechsel in den Hintergrund |
 | `android_sensors.py --serial S` | Sensoren und Standort. Funktioniert auch mit einem echten Telefon und sagt dir, was zu tun ist. |
 | `android_gpu.py --serial S` | die Ausgabe über die GPU: Swapchain, ihr Lebenslauf, der Rückfall auf die CPU |
 | `apps/gputest/tests/android.py --serial S` | `gputest` als Programm für `adb shell` |

@@ -60,7 +60,7 @@ class Uinput:
     def __init__(self, d, name, configuration, **more):
         self.d = d
         self.p = subprocess.Popen(d.adb + ["shell", "uinput", "-"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self.send(command="register", name=name, vid=0x1209, pid=0x4A46, bus="usb", configuration=[dict(type=t, data=v) for t, v in configuration], **more)
+        self.send(**dict(dict(command="register", name=name, vid=0x1209, pid=0x4A46, bus="usb", configuration=[dict(type=t, data=v) for t, v in configuration]), **more))
         end = time.time() + 15
         while name not in d.sh("dumpsys", "input") and time.time() < end:
             time.sleep(0.3)

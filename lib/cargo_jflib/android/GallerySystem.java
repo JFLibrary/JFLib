@@ -196,7 +196,7 @@ final class GallerySystem {
             int c = GalleryKeys.label((in[0] & 255) | (in[1] & 255) << 8);
             return new byte[] {(byte) c, (byte) (c >> 8), (byte) (c >> 16), 0};
         }
-        if (kind == CALL_POINTER) return GalleryPointer.call(in); // the mouse pointer's shape, the pens
+        if (kind == CALL_POINTER) return GalleryPointer.call(in); // the mouse pointer's shape, the pens, its capture
         if (kind == CALL_FINISH) { // plat app_finish: the runtime ended, a new start needs a new process
             final Activity a = activity;
             if (a != null) a.getWindow().getDecorView().post(() -> {

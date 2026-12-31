@@ -917,8 +917,8 @@ kamen nur Buchstaben und elf Sondertasten an, und jede Taste galt im selben Auge
   oder der Verlust des Fokus verwirft sie.
 - **Setzt die Bildschirmtastatur gerade ein Wort zusammen,** wird es vor der Taste geschrieben.
 - **Dem System bleiben** Zurück, die Lautstärke und jede Taste, die JFLib nicht kennt (Medien, Helligkeit; vorher
-  verschluckte die App sie). Knöpfe eines Pads nimmt die App an, ohne sie zu melden (AND4), sonst machte Android aus B
-  ein Zurück.
+  verschluckte die App sie). Knöpfe eines Pads sind keine Tasten der App ([AND4](#pads-und-gefangene-maus-and4)), sonst
+  machte Android aus B ein Zurück.
 - **`keyboard|navigation`** steht in `configChanges` der Manifeste: Beim An- und Abstecken einer Tastatur bleibt die
   Activity dieselbe. Ein eigenes Manifest sollte beides ergänzen.
 - Bewegungen der Maus tragen jetzt die gehaltenen Modifikatoren; vorher galt Strg nach einer Bewegung als losgelassen.
@@ -965,7 +965,40 @@ gibt der App die Neigung ohne ihre Richtung (die Achse ist dort immer 0, das Sys
 scheint dann zum Benutzer zu lehnen.
 
 **Nicht geprüft:** eine echte Maus, ein echter Stift (der S Pen eines Galaxy) und ein echtes Touchpad, DeX, ein
-hochauflösendes Rad. Gefangener Zeiger und Pads folgen mit AND4.
+hochauflösendes Rad. Gefangener Zeiger und Pads: [AND4](#pads-und-gefangene-maus-and4).
+
+## Pads und gefangene Maus (AND4)
+
+Seit dem 31.12.2026 gibt es auf Android Pads (`ui.gamepads`, `plat::pads`) und die gefangene Maus
+(`ui.pointer_lock`) wie auf dem Desktop, Pads auch auf iOS ([APPLE.md](APPLE.md#pads-auf-ios-and4)).
+
+- **Pads, der Weg:** [`GalleryPads`](../android/GalleryPads.java) nimmt Tasten- und Bewegungsereignisse der Pads und
+  hört auf `InputManager`, welche kommen und gehen. Erst [`android_pad.rs`](../lib/plat/android_pad.rs) macht daraus die
+  „standard“-Belegung aller Plattformen, geprüft auf jedem Ziel mit `plattest --test pad`. Bis zum ersten
+  `ui.gamepads` fragt die App nach keinem Pad.
+- **Belegung:** Android bringt für bekannte Pads eigene Tabellen mit und nennt die Knöpfe nach ihrem Platz (A ist unten,
+  auch bei Nintendo). Ein Pad ohne Tabelle meldet rechten Stick und Trigger unter anderen Achsen; das erkennt JFLib an
+  den Achsen, die das Gerät hat. Ein Joystick mit nummerierten Knöpfen kommt mit `mapped` false.
+- **Kein Zurück, keine Pfeiltasten:** Solange die App Pads beobachtet, werden B und das Steuerkreuz nicht zu Tasten.
+- **Im Hintergrund** hält kein Pad etwas, beim Zurückkommen auch nicht.
+- **Gefangene Maus:** `View.requestPointerCapture`. Die Bewegung kommt in Schritten der Maus ohne Beschleunigung, der
+  Finger auf einem Touchpad zählt wie eine Maus mit 800 dpi. Esc und der Wechsel der App lassen los, von selbst
+  fängt JFLib nicht wieder ein. Wird die Maus dabei abgesteckt, bleibt der Zustand gefangen, wie auf dem
+  Desktop. Fehlen Maus und Touchpad beim Einfangen, ist er `Unsupported`.
+- **Fokus beim Start:** Nach einem Start mit dem Finger gab Android der Ansicht keinen Fokus, die erste Taste oder der
+  erste Knopf ging verloren. Die Ansicht holt ihn sich jetzt selbst.
+- **Nachlauf des Touchpads:** Kamen die Meldungen gebündelt (unter Last, über Funk), lief er manchmal rückwärts oder viel
+  zu weit, weil Androids `VelocityTracker` eine Parabel anlegt. Das Tempo bleibt jetzt in dem, was die Finger zuletzt
+  zurücklegten; dasselbe gilt für einen Finger auf dem Bildschirm (`lib/ui/touch.rs`, alle Plattformen).
+
+Geprüft mit [`apps/inputtest/tests/android_pads.py`](../apps/inputtest/tests/android_pads.py) (Xbox-Pad, Switch-Pad, ein
+unbekanntes, ein Joystick, zwei zugleich) und der Gruppe `lock` in `android_pointer.py`: **Emulator mit Android 16
+und mit Android 15: je 38 von 38 und 46 von 46.** Kommt die allererste Geste eines neuen Touchpads mit zwei Fingern,
+stürzt im Emulator mit Android 15 der Eingabedienst des Systems selbst ab
+(`InputDispatcher::findTouchedWindowTargetsLocked` im `system_server`); Android 16 tut das nicht.
+
+**Nicht geprüft:** ein echtes Pad und eine echte Maus. **Spiel 1** nimmt Pads auf dem Desktop, für Android wird es
+nicht gebaut (`TARGETS`): die 3D-Ansicht fehlt dort noch.
 
 ## Bewusst nicht
 
@@ -1042,6 +1075,7 @@ Fassade). AN4 braucht AN3 für die Schriften des Systems.
 | Zurück und freie Größe | Emulator mit API 35 und 36: `android_back.py` (Taste, Geste, Tastatur, neue Activity, Tabletgrößen) | auf einem Telefon mit `--no-resize` |
 | Tasten | Emulator mit API 35 und 36: `apps/inputtest/tests/android_keys.py` (eine USB-Tastatur über `uinput`) | das deutsche Layout braucht Android 14 und die AOSP-Tastatur |
 | Maus, Stift, Touchpad | Emulator mit API 35 und 36: `apps/inputtest/tests/android_pointer.py` (Geräte über `uinput`) | Touchpad-Gesten ab Android 14; die Richtung der Neigung erst mit Android 16 |
+| Pads | Emulator mit API 35 und 36: `apps/inputtest/tests/android_pads.py` (Geräte über `uinput`) | kein PlayStation-Pad: dem Kernel des Emulators fehlt der Treiber |
 | Drucken | Emulator und A56 per Skript (`android_system.py`: Dialog, Zurück, „Als PDF speichern“; das A56 mit `--package --only print --save-pdf`) | „Als PDF speichern“, kein echter Drucker nötig; der Speicherdialog ist auf Samsung „Eigene Dateien“ |
 | CI | Ubuntu-Runner mit KVM und Emulator: `.github/workflows/android.yml` (von Hand gestartet) startet `tools/android_ci.py` (lokal genauso, AN5) | kein echtes Gerät, keine Oberfläche, nur x86-64 |
 | `jfWord` | `apps/jfWord/tests/android.py` (Selbsttest, Skripte; Bau mit `jfgui_ANDROID_CONSOLE=1`), das APK von Hand | der Dateiwähler und der Druckdialog nur von Hand |

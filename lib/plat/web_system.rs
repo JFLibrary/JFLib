@@ -204,6 +204,9 @@ const CALL_KEY_LABEL: u32 = 58;
 // (GalleryPointer.call) 0 and a shape: the mouse shows it; 1: how many pens there are
 #[cfg(target_os = "android")]
 const CALL_POINTER: u32 = 59;
+// game pads (android/GalleryPads.java): 1 watch, 0 stop
+#[cfg(target_os = "android")]
+const CALL_PADS: u32 = 80;
 
 /// (Android) while on, the back key reaches the app as Esc instead of ending the activity
 #[cfg(target_os = "android")]
@@ -235,6 +238,19 @@ pub(crate) fn android_cursor(shape: u32) {
 #[cfg(target_os = "android")]
 pub(crate) fn android_pens() -> i32 {
     crate::web::android_host::call(CALL_POINTER, &[1]).and_then(|a| a.first().copied()).map_or(-1, |n| n as i32)
+}
+
+/// (Android) the view captures the pointer or lets it go; false: neither a mouse nor a touchpad is there
+/// (jfgui_pointer_lock says when it holds it)
+#[cfg(target_os = "android")]
+pub(crate) fn android_capture(on: bool) -> bool {
+    crate::web::android_host::call(CALL_POINTER, &[2, on as u8]).and_then(|a| a.first().copied()) == Some(1)
+}
+
+/// (Android) the host watches for game pads (android_pad.rs) or stops
+#[cfg(target_os = "android")]
+pub(crate) fn android_pad_watch(on: bool) -> bool {
+    crate::web::android_host::call(CALL_PADS, &[on as u8]).is_some()
 }
 
 /// (Android) the runtime ended (ui.quit): the activity goes and its process with it, a new start

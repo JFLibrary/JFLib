@@ -35,7 +35,8 @@ python build_rs.py app inputtest --target web    # build/web/inputtest (serve bu
 python build_rs.py test inputtest                # tests/*.uis headless, Windows and Linux
 python build_rs.py app inputtest --target android --android-abi x86_64   # an APK for an emulator
 python apps/inputtest/tests/android_keys.py --serial emulator-5554       # its keys, with a keyboard of its own
-python apps/inputtest/tests/android_pointer.py --serial emulator-5554    # mouse, pen and touchpad
+python apps/inputtest/tests/android_pointer.py --serial emulator-5554    # mouse, pen, touchpad, the captured mouse
+python apps/inputtest/tests/android_pads.py --serial emulator-5554       # game pads
 ```
 
 The scripts play the lock (`motion DX DY`, `keydown z code 26`) and pads (`pad connect 0 xbox

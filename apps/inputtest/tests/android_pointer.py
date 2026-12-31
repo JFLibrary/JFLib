@@ -1,4 +1,4 @@
-"""Android: mouse, pen and touchpad (docs/ANDROID.md, AND3; android/GalleryPointer.java, lib/plat/android_pointer.rs).
+"""Android: mouse, pen and touchpad (docs/ANDROID.md, AND3, AND4; android/GalleryPointer.java, lib/plat/android_pointer.rs).
 
     python apps/inputtest/tests/android_pointer.py [--serial SERIAL] [--apk PATH] [--only GROUP,...]
 
@@ -13,7 +13,9 @@ event goes the way of a real one.
   keyboard (Android's handwriting must not take it), the pen goes away;
 - pad: a touchpad (Android 14 and later): its button, two fingers scroll by pixels in both directions and
   fling, a pinch is Ctrl and the wheel;
-- finger: a finger beside all that is still one.
+- finger: a finger beside all that is still one;
+- lock: the captured mouse (plat::win_pointer_lock): its motion in counts, exactly; buttons and wheel where the
+  pointer stays; Esc and the loss of the focus let it go, and it is not taken back; a touchpad's finger moves too.
 Exit code 0 when everything passes.
 """
 import argparse
@@ -30,7 +32,7 @@ STATE = "files/fs/data/inputtest/pointer-state.txt"
 L, R, M, X1, X2 = 2, 4, 8, 16, 32       # 1 << BTN_*
 KEY, REL, ABS = 1, 2, 3
 BUTTONS = {L: 272, R: 273, M: 274, X1: 275, X2: 276}
-GROUPS = ("mouse", "wheel", "shape", "pen", "pad", "finger", "side")
+GROUPS = ("mouse", "wheel", "shape", "pen", "pad", "finger", "lock", "side")
 
 
 class Device_(Uinput):
@@ -85,7 +87,7 @@ class Pad(Device_):
 
     def fingers(self, path, step=0.012):
         """path: per step the places (x, y) in mm of every finger; the first puts them down, after the last
-        they lift"""
+        they lift; step: the time after each, or a list of them"""
         n = len(path[0])
         for k, places in enumerate(path):
             ev = []
@@ -99,7 +101,7 @@ class Pad(Device_):
                 ev += [(KEY, 330, 1), (KEY, 325 if n == 1 else 333, 1)]
             ev += [(ABS, 0, int(places[0][0] * 32)), (ABS, 1, int(places[0][1] * 32))]
             self.events(*ev)
-            time.sleep(step)
+            time.sleep(step[k] if isinstance(step, list) else step)
         self.events(*[e for slot in range(n) for e in ((ABS, 47, slot), (ABS, 57, -1))], (KEY, 330, 0), (KEY, 325 if n == 1 else 333, 0))
 
 
@@ -123,7 +125,7 @@ class PointerTest(Test):
         self.d.sh("am", "start", "-W", "-n", f"{PKG}/org.jflib.gallery.GalleryActivity", "--es", "jfgui_SELFTEST", "pointer")
         s, _ = self.until(lambda s, k: "rect" in s, 15)
         self.rect = tuple(map(int, s["rect"].split(",")))
-        self.places = {n: self.label(n) for n in ("Zeichenfläche", "Liste leeren", "Text")}
+        self.places = {n: self.label(n) for n in ("Zeichenfläche", "Liste leeren", "Text", "Zeiger fangen")}
         self.size = tuple(map(int, self.d.sh("wm", "size").split()[-1].split("x")))
         # (the drawing area's middle in its own px, and in the screen's)
         self.mid = self.rect[2] // 2, self.rect[3] // 2
@@ -321,6 +323,8 @@ class PointerTest(Test):
         self.go(m, *self.mid)
         p = Pad(self.d)
         try:
+            # (one finger first: two as a new touchpad's very first gesture crash Android 15's own input
+            # dispatcher, findTouchedWindowTargetsLocked, and the system server with it)
             n = self.count()
             p.fingers([[(35 + k * 0.8, 30)] for k in range(40)])
             k = self.since(n, lambda k: k, 3)
@@ -336,6 +340,15 @@ class PointerTest(Test):
                 # (fingers down: the content follows them, the wheel turns up)
                 self.ok(len(px) >= 4 and all(v * sign >= 0 for v in px) and abs(sum(px)) > 40, f"two fingers {name}: {sum(px)} px in {len(px)} steps, {len(k) - lifted} after they lifted" + ("" if all(v * sign >= 0 for v in px) else f" {px}"))
                 self.ok(all(e["kind"] == "mouse" and not e["down"] and e["fine"] for e in k if e["px"] != (0, 0)), f"two fingers {name}: a wheel by pixels, no press")
+            # reports in bunches (a busy system, a radio link): what goes on after the fingers never points back or away
+            for what, step in (("the end late", [0.012] * 8 + [0.09] + [0] * 7), ("late twice", [0.012] * 4 + [0.07] + [0] * 4 + [0.07] + [0] * 6)):
+                self.go(m, *self.mid)
+                n = self.count()
+                p.fingers([[(40, 30 - k * 0.8), (60, 30 - k * 0.8)] for k in range(16)], step)
+                self.since(n, lambda k: any(e["px"] != (0, 0) for e in k), 2)
+                end = self.count()
+                px = [e["px"][1] for e in self.state()[1][n:end] if e["px"] != (0, 0)]
+                self.ok(bool(px) and max(px) <= 0 and -600 < sum(px) < -40, f"two fingers, {what}: {sum(px)} px in {len(px)} steps")
             self.go(m, *self.mid)
             n = self.count()
             p.fingers([[(45 - k * 0.7, 30), (55 + k * 0.7, 30)] for k in range(25)])
@@ -361,6 +374,59 @@ class PointerTest(Test):
         self.d.sh("input", "swipe", *map(str, (x - 100, y, x + 100, y, 300)))
         k = self.since(n, lambda k: len(self.edges(k)) >= 2)
         self.ok(self.edges(k) == [(L, 0, L), (0, L, 0)] and all(e["kind"] == "finger" for e in k if e["btn"]), f"a finger is one {self.edges(k)}")
+
+    def lock(self, m):
+        kb = Keyboard(self.d)
+        locked = lambda on: self.until(lambda s, k: s.get("lock") == ("gefangen" if on else "aus"))[0]  # noqa: E731
+        total = lambda s: tuple(map(float, s["sum"].split(",")))  # noqa: E731
+        try:
+            self.go(m, *self.mid)
+            self.tap("Zeiger fangen")
+            self.ok(locked(True)["lock"] == "gefangen", "the app has the mouse")
+            _, k = self.state()
+            at = k[-1]["x"], k[-1]["y"]
+            for _ in range(20):
+                m.move(7, -3)
+                time.sleep(0.008)
+            s, _ = self.until(lambda s, k: total(s) == (140, -60), 3)
+            self.ok(total(s) == (140, -60), f"20 times 7 to the right and 3 up: {total(s)} counts")
+            n = self.count()
+            for b, down in ((L, True), (R, True), (L, False), (R, False)):
+                m.button(b, down)
+                time.sleep(0.15)
+            m.wheel(1)
+            k = self.since(n, lambda k: any(e["wheel"] != (0, 0) for e in k))
+            self.ok(self.edges(k) == [(L, 0, L), (R, 0, L | R), (0, L, R), (0, R, 0)], f"two buttons at a time {self.edges(k)}")
+            self.ok([e["wheel"] for e in k if e["wheel"] != (0, 0)] == [(0, 120)], "the wheel")
+            self.ok(total(self.state()[0]) == (140, -60), "a button is no motion")
+            kb.events((1, 1))
+            kb.events((1, 0))
+            s = locked(False)
+            self.ok(s["lock"] == "aus" and "Escape" not in s["keys"], f"Esc lets it go and is no key of the app ({s['lock']})")
+            n = self.count()
+            self.ok(self.go(m, self.mid[0] + 60, self.mid[1]) and total(self.state()[0]) == (140, -60), "the pointer moves again")
+            self.tap("Zeiger fangen")
+            self.ok(locked(True)["lock"] == "gefangen", "taken again")
+            self.d.sh("input", "keyevent", "KEYCODE_HOME")
+            time.sleep(1.0)
+            self.d.sh("am", "start", "-W", "-n", f"{PKG}/org.jflib.gallery.GalleryActivity")
+            time.sleep(1.0)
+            self.ok(locked(False)["lock"] == "aus", "the home screen took it: it is not taken back by itself")
+            p = Pad(self.d)
+            try:
+                self.tap("Zeiger fangen")
+                locked(True)
+                p.fingers([[(30 + k, 30)] for k in range(21)])
+                time.sleep(0.4)
+                x, y = total(self.state()[0])
+                self.ok(560 < x < 700 and abs(y) < 8, f"20 mm to the right on a touchpad: {x:.0f} {y:.0f} counts")
+                kb.events((1, 1))
+                kb.events((1, 0))
+                locked(False)
+            finally:
+                p.close()
+        finally:
+            kb.close()
 
     def side(self, m):
         self.go(m, *self.mid)

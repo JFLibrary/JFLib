@@ -2,8 +2,8 @@
 // and disconnect events, the part every platform shares
 //
 //   pad_watch(on) -> bool      start (on) or stop watching for pads -> false: this platform has none
-//                              (Android, iOS: a later stage with touch controls), the system lacks
-//                              the means (Windows without an XInput DLL) or the app's manifest has
+//                              or the system lacks the means (Windows without an XInput DLL) or
+//                              the app's manifest has
 //                              no `gamepad` line (PERMDENY gamepad; docs/PERMISSIONS.md); nothing
 //                              runs before
 //   pad_watching() -> bool     watching now
@@ -32,13 +32,15 @@
 //            /dev/input (linux_pad.rs).  Inside a Flatpak only with --device=input (the
 //            manifest's `gamepad` line gives it; Flatpak 1.15.6 and newer)
 //   macOS    GameController: GCController's extendedGamepad, connect and disconnect
-//            notifications (apple_mac_pad.rs)
+//            notifications (apple_gamepad.rs)
+//   iOS      the same; every change comes through the pad's valueChangedHandler
+//   Android  InputManager's devices with a joystick's axes, their KeyEvents and MotionEvents
+//            (android_pad.rs, android/GalleryPads.java)
 //   browser  the Gamepad API's pads with the "standard" mapping (others pass their first buttons
 //            and axes as the browser numbers them, mapped false): the page polls
 //            navigator.getGamepads() every animation frame while the app watches and hands each
 //            change to the worker (jfgui_pad; loader.js).  The browser shows a pad only after a
 //            button of it was pressed in the page
-//   Android, iOS  Unsupported: pad_watch says false
 //
 // The native backends are polled from the window loop's wait (pad_wait): every 4 ms while a pad is
 // connected, new pads every 250 ms (Windows: one empty slot each time, XInput is slow for empty
@@ -427,10 +429,6 @@ pub fn pad_watch(on: bool) -> bool {
     if on == PADS.lock().watching {
         return true;
     }
-    #[cfg(any(target_os = "android", target_os = "ios"))]
-    if on {
-        return false;
-    }
     if on && !crate::policy::gamepad_allowed() {
         return false;
     }
@@ -444,6 +442,18 @@ pub fn pad_watch(on: bool) -> bool {
         } else {
             pad_os::stop();
         }
+    }
+    #[cfg(target_os = "ios")]
+    if on {
+        if !crate::apple::ios::pad_os::start() {
+            return false;
+        }
+    } else {
+        crate::apple::ios::pad_os::stop();
+    }
+    #[cfg(target_os = "android")]
+    if !crate::android_pad::host::watch(on) {
+        return false;
     }
     #[cfg(target_arch = "wasm32")]
     crate::web::notice(REQUEST_GAMEPAD, &[on as u8]);

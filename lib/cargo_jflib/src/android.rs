@@ -27,6 +27,7 @@ const JAVA: &[(&str, &str)] = &[
     ("GalleryHost.java", include_str!("../android/GalleryHost.java")),
     ("GalleryInputConnection.java", include_str!("../android/GalleryInputConnection.java")),
     ("GalleryKeys.java", include_str!("../android/GalleryKeys.java")),
+    ("GalleryPads.java", include_str!("../android/GalleryPads.java")),
     ("GalleryPointer.java", include_str!("../android/GalleryPointer.java")),
     ("GalleryNotify.java", include_str!("../android/GalleryNotify.java")),
     ("GalleryPrint.java", include_str!("../android/GalleryPrint.java")),

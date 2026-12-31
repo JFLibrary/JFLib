@@ -354,6 +354,52 @@ JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryPointer_nativeWheel(
     jfgui_wheel((uint32_t)unit, (uint32_t)meta, x, y, dy, dx);
     jfgui_input(time_ms());
 }
+/* The captured pointer: the view holds it or not, its motion in the mouse's counts */
+extern uint32_t jfgui_pointer_lock(uint32_t state);
+extern uint32_t jfgui_motion(double dx, double dy);
+JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryPointer_nativeCapture(JNIEnv *env, jclass cls, jboolean on) {
+    (void)env; (void)cls;
+    if (!started) return;
+    jfgui_pointer_lock(on ? 1 : 0);
+    jfgui_input(time_ms());
+}
+JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryPointer_nativeMotion(JNIEnv *env, jclass cls, jdouble dx, jdouble dy) {
+    (void)env; (void)cls;
+    if (started && jfgui_motion(dx, dy)) jfgui_input(time_ms());
+}
+/* Game pads (GalleryPads, lib/plat/android_pad.rs) */
+extern void jfgui_pad_device(int32_t id, uint32_t vendor, uint32_t axes, uint32_t flags, const uint8_t *name, uintptr_t len);
+extern uint32_t jfgui_pad_key(int32_t id, uint32_t code, uint32_t down);
+extern void jfgui_pad_axes(int32_t id, const float *values);
+extern void jfgui_pads_rest(void);
+JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryPads_nativePad(
+        JNIEnv *env, jclass cls, jint id, jint vendor, jint axes, jint flags, jbyteArray name) {
+    (void)cls;
+    jbyte text[400];
+    jsize length = name ? (*env)->GetArrayLength(env, name) : 0;
+    if (length > (jsize)sizeof text) length = sizeof text;
+    if (length > 0) (*env)->GetByteArrayRegion(env, name, 0, length, text);
+    jfgui_pad_device(id, (uint32_t)vendor, (uint32_t)axes, (uint32_t)flags, (const uint8_t *)text, (uintptr_t)length);
+}
+JNIEXPORT jboolean JNICALL Java_org_jflib_gallery_GalleryPads_nativePadKey(JNIEnv *env, jclass cls, jint id, jint code, jboolean down) {
+    (void)env; (void)cls;
+    return jfgui_pad_key(id, (uint32_t)code, down) ? JNI_TRUE : JNI_FALSE;
+}
+JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryPads_nativePadAxes(JNIEnv *env, jclass cls, jint id, jfloatArray values) {
+    (void)cls;
+    float v[12] = {0}; /* APAD_AXES */
+    if (!values || (*env)->GetArrayLength(env, values) != 12) return;
+    (*env)->GetFloatArrayRegion(env, values, 0, 12, v);
+    jfgui_pad_axes(id, v);
+}
+JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryPads_nativePadsRest(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    jfgui_pads_rest();
+}
+JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryPads_nativePadInput(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    if (started) jfgui_input(time_ms());
+}
 JNIEXPORT jboolean JNICALL Java_org_jflib_gallery_GalleryActivity_nativeFingerReached(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     return started && jfgui_touch_reached();

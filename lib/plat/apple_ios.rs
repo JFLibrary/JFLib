@@ -71,6 +71,10 @@ pub use a11y_ios::{IosAxAct, IosAxElem, IosAxText, ios_ax_act, ios_ax_escape, io
 pub(crate) mod pad;
 pub use pad::{IosGpuLayer, IosMenuRow, IosPadMenus, IosPadPointer, IosPadView, ios_dark, ios_pad_keyboard, ios_text_size, ios_pad_menu_build, ios_pad_menu_choose, ios_pad_menus, ios_pad_pointer,
               ios_pad_rotate, ios_pad_view, ios_pad_window};
+// game pads: GameController, the Mac's module (pad.rs is the shared part)
+#[path = "apple_gamepad.rs"]
+pub(crate) mod pad_os;
+pub use pad_os::{gc_test_disconnect, gc_test_pad};
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -433,6 +437,7 @@ extern "C" fn scene_active(_this: Id, _sel: Sel, _scene: Id) {
     GPU_HOLD.store(false, Ordering::Release);
     life(E_FOCUS_IN, 0);
     host().resumed.set(true);
+    pad_os::refresh();
     request_frame();
 }
 
@@ -441,6 +446,7 @@ extern "C" fn scene_inactive(_this: Id, _sel: Sel, _scene: Id) {
     // (before the scene goes to the background: the output leaves the GPU in the tick below)
     GPU_HOLD.store(true, Ordering::Release);
     life(E_FOCUS_OUT, 0);
+    pad_os::refresh();
     tick_now();
     host().resumed.set(false);
 }

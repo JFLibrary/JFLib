@@ -936,6 +936,14 @@ als ungeprüft vermerkt.
 - **Nicht gebaut:** mehrere Fenster einer App (`UIApplicationSupportsMultipleScenes`) und Drag & Drop zwischen Apps.
   Die Bibliothek hat auf iOS ein Fenster pro App; beides wäre ein eigener Schritt, wenn eine App es braucht.
 
+### Pads auf iOS (AND4)
+
+Seit dem 31.12.2026 hat iOS dieselben Pads wie der Mac: [`apple_gamepad.rs`](../lib/plat/apple_gamepad.rs) liest auf beiden
+das GameController-Framework. Auf dem Mac fragt die Schleife der App die Werte ab; auf iOS gehört die Schleife UIKit,
+deshalb meldet dort der `valueChangedHandler` jedes Pads jede Änderung. Ein Pad spricht nur zur App im Vordergrund.
+Geprüft im Simulator mit `plattest --test pad` und einem Pad, das das Framework selbst erzeugt; ein echtes Pad fehlt noch.
+Die gefangene Maus bleibt auf iOS `Unsupported`.
+
 ## Reihenfolge
 
 ```text

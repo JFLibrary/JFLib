@@ -13,6 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - The system's sounds on macOS and iOS: `audio::sound` and `ui.beep` play the alert sound the user chose on macOS (false at alert volume 0) and a generated tone on iOS; message dialogs open without a sound there, as the system's own do
 - Android: the keys of a hardware keyboard as on Windows and Linux: every key (F keys, Page Up and Down, the number block, Ctrl with digits and signs), pressed, repeated and let go each on its own, with its place (`KeyEvent::code`), the character of the layout, AltGr and dead keys; `plat::key_label` asks the keyboard used last. `Event::x` is the evdev code, 0 for the on-screen keyboard. The mapping is `android_key_event`, `key_code_android`, `key_android` (android_keys.rs, built on every target)
 - Android: the mouse, the pen and the touchpad as on Windows and the iPad: every button of a mouse on its own (the side buttons are `BTN_X1` and `BTN_X2`), the wheel sideways and in fine steps, `E_LEAVE`, the pointer's shapes; a pen with pressure, tilt, hovering, barrel buttons and eraser end; two fingers on a touchpad scroll by pixels with a fling, a pinch is Ctrl and the wheel (Android 14). `pen_devices` counts them. The mapping is `AndroidPointer`, `android_pen_data` (android_pointer.rs, built on every target)
+- Android and iOS: game pads (`pad_watch`, `pads`, `E_GAMEPAD`) in the layout of the other platforms. Android: the key and motion events of the pads the system knows, others by its general layout, a joystick with `mapped` false; the mapping is `AndroidPad` (android_pad.rs, built on every target). iOS: GameController, as on macOS
+- Android: `win_pointer_lock` captures a mouse or a touchpad: `win_raw_motion_take` has its counts, without acceleration; `Unsupported` while neither is connected
 
 ### Changed
 
@@ -20,6 +22,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Fixed
 
+- Android: the first key after a start by touch reaches the app (its view had no focus yet); two fingers on a touchpad no longer fling back or many times too far when their reports come in bunches
 - (Windows, Linux) A finger's sample that waited longer than 5 s for the app keeps its age (`finger_event`; it counted as new, so a tap during a long stall looked like a long press). From `PD_AGE_MASK` (8191 ms) on the age says: that old or older
 - `audio::Capture::device` names the microphone on iOS (it gave the loudspeaker's name)
 - Sound and the microphone on Linux with a sound server that hangs: opening one gives up after a second (`AudioError::Unavailable`) and a stream whose server takes nothing is lost after some seconds; both waited forever, and the app with them

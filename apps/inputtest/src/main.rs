@@ -40,7 +40,8 @@
 // With jfgui_SELFTEST=keys (the start intent's extras on Android, debug builds:
 // apps/inputtest/tests/android_keys.py) the keys the field got, the text and the labels go to
 // data://keys-state.txt; with jfgui_SELFTEST=pointer (android_pointer.py) every pass that brought the
-// drawing area something goes to data://pointer-state.txt.
+// drawing area something goes to data://pointer-state.txt, with the lock and its motion; with
+// jfgui_SELFTEST=pads (android_pads.py) the pads and every change of theirs to data://pads-state.txt.
 #![no_std]
 #![no_main]
 #![deny(unsafe_code)]
@@ -90,6 +91,7 @@ const STATE: &str = "data://keys-state.txt";
 const STATE_KEYS_MAX: usize = 400;
 const POINTER_STATE: &str = "data://pointer-state.txt";
 const POINTER_LINES_MAX: usize = 1500;
+const PADS_STATE: &str = "data://pads-state.txt";
 /// the strokes' points kept, the oldest go first
 const INK_MAX: usize = 600;
 /// pad presses and events the lists keep
@@ -120,6 +122,7 @@ struct Inputtest {
     /// (self-test) every key of the field in full, and the file as it was written last
     selftest: Option<bool>,
     selftest_pointer: bool,
+    selftest_pads: bool,
     log: Vec<String>,
     state: String,
     /// --lock: asked in the first frame, the states written to stdout
@@ -255,10 +258,32 @@ impl Inputtest {
                 ));
                 self.pointer_last = line;
             }
-            let s = format!("rect={x},{y},{w},{h}\npens={}\n{}", plat::pen_devices(), self.pointer.concat());
+            let s = format!(
+                "rect={x},{y},{w},{h}\npens={}\nlock={}\nsum={:.1},{:.1}\npresses={}\nkeys={}\n{}",
+                plat::pen_devices(), state_name(self.was).replace(' ', "_"), self.sum.0, self.sum.1, self.presses, self.keys.join(","), self.pointer.concat()
+            );
             if s != self.state && plat::write_file(POINTER_STATE, s.as_bytes()) {
                 self.state = s;
             }
+        }
+    }
+
+    // (self-test) the pads there and a line per change: index, down, up, held, the values of what is held, sticks
+    fn save_pads(&mut self, watching: bool, pads: &[Gamepad]) {
+        let names = |bits: u32| (0..PAD_BUTTONS).filter(|b| bits & 1 << b != 0).map(pad_button_name).collect::<Vec<_>>().join("+");
+        for p in pads {
+            let values: Vec<String> = (0..PAD_BUTTONS).filter(|&b| p.buttons[b] > 0.0).map(|b| format!("{}:{:.3}", pad_button_name(b), p.buttons[b])).collect();
+            let now = format!("held={} values={} axes={:.3},{:.3},{:.3},{:.3}", names(p.pressed), values.join("+"), p.axes[0], p.axes[1], p.axes[2], p.axes[3]);
+            let head = format!("p={} ", p.index);
+            let old = self.log.iter().rev().find(|l| l.starts_with(&head)).is_some_and(|l| l.trim_end().ends_with(&now));
+            if (!old || p.down | p.up != 0) && self.log.len() < POINTER_LINES_MAX {
+                self.log.push(format!("{head}down={} up={} {now}\n", names(p.down), names(p.up)));
+            }
+        }
+        let list: String = pads.iter().map(|p| format!("pad={}|{}|{}|{}\n", p.index, style_name(p.style), p.mapped as u32, p.name)).collect();
+        let s = format!("watching={}\nevents={}\nkeys={}\n{list}{}", watching as u32, self.pad_events.join(","), self.keys.join(","), self.log.concat());
+        if s != self.state && plat::write_file(PADS_STATE, s.as_bytes()) {
+            self.state = s;
         }
     }
 
@@ -333,6 +358,7 @@ impl App for Inputtest {
         let selftest = *self.selftest.get_or_insert_with(|| {
             let v = plat::env("jfgui_SELFTEST");
             self.selftest_pointer = v.as_deref() == Some("pointer");
+            self.selftest_pads = v.as_deref() == Some("pads");
             v.as_deref() == Some("keys")
         });
         self.drawing(ui);
@@ -408,6 +434,9 @@ impl App for Inputtest {
                     push_capped(&mut self.pad_presses, if pads.len() > 1 || p.index != 0 { format!("{}:{n}", p.index) } else { String::from(n) });
                 }
             }
+        }
+        if self.selftest_pads {
+            self.save_pads(ui.gamepads_watching(), &pads);
         }
         ui.text(TS_SUBTITLE, "Gamepads");
         if pads.is_empty() {

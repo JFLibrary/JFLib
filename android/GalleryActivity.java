@@ -281,6 +281,8 @@ public final class GalleryActivity extends Activity {
         if (gpuView != null) root.addView(gpuView, new FrameLayout.LayoutParams(-1, -1));
         root.addView(gallery, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+        // the system focuses nothing by itself after a start by touch: the first key or pad button would be lost
+        gallery.requestFocus();
         // the bars are painted here, their icons chosen to match (barIcons): no scrim of the system
         // (after setContentView: the window takes the theme's values when it builds its decor)
         if (Build.VERSION.SDK_INT >= 29) {
@@ -396,6 +398,7 @@ public final class GalleryActivity extends Activity {
         private float renderScale = 1;
         private boolean resumed, newSurface;
         private final GalleryPointer pointer; // mouse, pen, touchpad
+        private final GalleryPads pads;
         private GalleryInputConnection connection;
         private String failure;
         private final GalleryAccessibility a11y;
@@ -411,6 +414,7 @@ public final class GalleryActivity extends Activity {
             // library px -> view px: the bitmap is drawn scaled by 1 / renderScale
             a11y = new GalleryAccessibility(this, () -> 1.0 / renderScale, this::requestFrame);
             pointer = new GalleryPointer(this, () -> renderScale, this::requestFrame);
+            pads = new GalleryPads(this, this::requestFrame);
             Intent start = ((Activity)context).getIntent();
             if ((context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && start != null
                 && "1".equals(start.getStringExtra("jfgui_PERF"))) perf = new long[120];
@@ -431,6 +435,7 @@ public final class GalleryActivity extends Activity {
             resumed = false;
             cancelGesture();
             pointer.cancel();
+            pads.rest();
             nativeEvent(11, 0, 0, 0, 0, 0);
             Choreographer.getInstance().removeFrameCallback(this);
         }
@@ -600,14 +605,21 @@ public final class GalleryActivity extends Activity {
         }
         @Override public boolean onHoverEvent(MotionEvent event) { return pointer.hover(event) || super.onHoverEvent(event); }
         @Override public boolean performClick() { super.performClick(); return true; }
-        @Override public boolean onGenericMotionEvent(MotionEvent event) { return pointer.motion(event) || super.onGenericMotionEvent(event); }
-        /** Back and the volume keys are the system's; a pad's buttons have no key of their own (and must not
-         * become the system's stand-ins: B would be Back). */
+        @Override public boolean onGenericMotionEvent(MotionEvent event) {
+            return pads.motion(event) || pointer.motion(event) || super.onGenericMotionEvent(event);
+        }
+        @Override public boolean onCapturedPointerEvent(MotionEvent event) { return pointer.relative(event) || super.onCapturedPointerEvent(event); }
+        @Override public void onPointerCaptureChange(boolean captured) {
+            super.onPointerCaptureChange(captured);
+            pointer.captured(captured);
+        }
+        /** Back and the volume keys are the system's; the buttons of a pad nobody watches have no key of their
+         * own (and must not become the system's stand-ins: B would be Back). */
         private boolean key(KeyEvent event) {
             int code = event.getKeyCode();
             if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN
                 || code == KeyEvent.KEYCODE_VOLUME_MUTE) return false;
-            if (KeyEvent.isGamepadButton(code)) return true;
+            if (pads.key(event) || KeyEvent.isGamepadButton(code)) return true;
             // a key of a keyboard while the on-screen one composes: its word is typed first
             if (event.getAction() == KeyEvent.ACTION_DOWN && !KeyEvent.isModifierKey(code) && connection != null) connection.keyComes();
             boolean has = GalleryKeys.key(event);
@@ -618,7 +630,11 @@ public final class GalleryActivity extends Activity {
         @Override public boolean onKeyUp(int code, KeyEvent event) { return key(event) || super.onKeyUp(code, event); }
         @Override public void onWindowFocusChanged(boolean focused) {
             super.onWindowFocusChanged(focused);
-            if (!focused) GalleryKeys.reset();
+            if (focused) pointer.focus();
+            else {
+                GalleryKeys.reset();
+                pads.rest();
+            }
         }
         @Override public boolean onCheckIsTextEditor() { return true; }
         @Override public InputConnection onCreateInputConnection(EditorInfo info) {

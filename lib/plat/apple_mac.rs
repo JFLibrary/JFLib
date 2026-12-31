@@ -79,7 +79,7 @@ mod sysapp;
 #[path = "apple_mac_services.rs"]
 pub(crate) mod services;
 // (G7a part 2) game pads: GameController (pad.rs is the shared part)
-#[path = "apple_mac_pad.rs"]
+#[path = "apple_gamepad.rs"]
 pub(crate) mod pad_os;
 pub use pad_os::{gc_test_disconnect, gc_test_pad};
 // (AP6) the GPU's layer in a window: lib/gpu's Metal swapchains

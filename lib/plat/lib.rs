@@ -424,12 +424,15 @@ pub use android_keys::*;
 // (AND3) Android's mouse and pen as those of every platform (the host: android/GalleryPointer.java)
 mod android_pointer;
 pub use android_pointer::*;
+// (AND4) Android's game pads as the standard layout (the host: android/GalleryPads.java)
+mod android_pad;
+pub use android_pad::*;
 // (G7a) the pointer lock and the raw relative motion (the shared part; win_plock.rs,
 // linux_wl_lock.rs, linux_x11_lock.rs, apple_mac.rs, web_windows.rs)
 mod plock;
 pub use plock::*;
 // (G7a part 2) game pads: the snapshots, events and decoders every platform shares (win_pad.rs,
-// linux_pad.rs, apple_mac_pad.rs, the browser's loader.js)
+// linux_pad.rs, apple_gamepad.rs, android_pad.rs, the browser's loader.js)
 mod pad;
 pub use pad::*;
 mod ime;

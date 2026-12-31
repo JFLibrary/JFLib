@@ -1,4 +1,4 @@
-// apple_mac_pad -- (G7a part 2) game pads on macOS: GameController (the shared part: pad.rs)
+// apple_gamepad -- (G7a part 2, AND4) game pads on macOS and iOS: GameController (the shared part: pad.rs)
 //
 //   start() -> bool             an observer of GCControllerDidConnectNotification and
 //                               ...DidDisconnectNotification, then the controllers there already
@@ -6,6 +6,8 @@
 //   poll(now, focused, full) -> next   the pads' extendedGamepad values (pad_update), once a second
 //                               (and with full) GCController.controllers against the slots: a
 //                               notification that never came still connects or disconnects
+//   refresh()                   (iOS) every pad anew: a value changed (the pads' valueChangedHandler; there is
+//                               no loop to poll from), the app became active or inactive
 //   gc_test_pad(state) / gc_test_disconnect(slot)   (tests) a controller of GameController's own
 //                               (controllerWithExtendedGamepad) with these values, through the
 //                               same paths as a real one
@@ -22,6 +24,8 @@ use core::ffi::c_void;
 use rt::sync::SpinLock;
 
 use super::super::objc::{Id, NIL, Sel, class, msg, string_of, subclass};
+#[cfg(target_os = "macos")]
+use super::wake_app;
 use crate::{PAD_A, PAD_B, PAD_BACK, PAD_DOWN, PAD_HOME, PAD_LB, PAD_LEFT, PAD_LS, PAD_LT, PAD_MAX, PAD_RB, PAD_RIGHT, PAD_RS, PAD_RT, PAD_START, PAD_TRIGGER_PRESS, PAD_UP,
             PAD_X, PAD_Y, PadState, pad_connect, pad_disconnect, pad_style, pad_update};
 
@@ -33,6 +37,51 @@ unsafe extern "C" {
 
 const POLL_US: u64 = 4_000;
 const LIST_US: u64 = 1_000_000;
+
+/// iOS's loop is UIKit's: the events that wait are taken in the next tick
+#[cfg(target_os = "ios")]
+fn wake_app() {
+    super::input_now();
+}
+
+/// the pads speak to the app now
+#[cfg(target_os = "macos")]
+use crate::pad_focused;
+#[cfg(target_os = "ios")]
+fn pad_focused() -> bool {
+    !super::gpu_hold() // (the scene is active)
+}
+
+/// (iOS) a pad's values changed: void (^)(GCExtendedGamepad *, GCControllerElement *)
+#[cfg(target_os = "ios")]
+extern "C" fn on_values(_block: *const c_void, _gp: Id, _element: Id) {
+    refresh();
+}
+
+/// (iOS) every pad's values now, the app awake when something changed
+#[cfg(target_os = "ios")]
+pub(crate) fn refresh() {
+    let any = MP.lock().ctrls.iter().any(|&c| c != 0);
+    if any {
+        let before = crate::evq_count();
+        poll(crate::time_us(), pad_focused(), false);
+        if crate::evq_count() != before {
+            super::input_now();
+        }
+    }
+}
+
+/// (iOS) hear a controller's changes (nil: no longer)
+#[cfg(target_os = "ios")]
+fn listen(ctrl: Id, on: bool) {
+    static BLOCK: core::sync::atomic::AtomicPtr<c_void> = core::sync::atomic::AtomicPtr::new(core::ptr::null_mut());
+    let gp = gamepad(ctrl);
+    if !gp.is_null() {
+        let b = if on { super::super::block::global(&BLOCK, on_values as *const c_void) } else { core::ptr::null() };
+        // SAFETY: the setter of GCExtendedGamepad.valueChangedHandler, a global block of its signature.
+        unsafe { msg!(gp, c"setValueChangedHandler:", b => *const c_void; ()) };
+    }
+}
 
 struct Mp {
     /// the observer (an Id as usize: 0 none)
@@ -155,6 +204,8 @@ fn connect(ctrl: Id, focused: bool) -> Option<usize> {
     let name = if vendor.is_empty() { if category.is_empty() { alloc::string::String::from("Controller") } else { category.clone() } } else { vendor };
     pad_connect(slot, &name, pad_style(0, &alloc::format!("{category} {name}")), true);
     pad_update(slot, &if focused { read(gamepad(ctrl)) } else { PadState::NEUTRAL });
+    #[cfg(target_os = "ios")]
+    listen(ctrl, true);
     Some(slot)
 }
 
@@ -166,6 +217,8 @@ fn disconnect(ctrl: Id) {
         m.ctrls[slot] = 0;
         slot
     };
+    #[cfg(target_os = "ios")]
+    listen(ctrl, false);
     pad_disconnect(slot);
     super::super::objc::release(ctrl);
 }
@@ -173,8 +226,8 @@ fn disconnect(ctrl: Id) {
 extern "C" fn on_connect(_this: Id, _cmd: Sel, note: Id) {
     // SAFETY: the notification's object is the GCController.
     let ctrl: Id = unsafe { msg!(note, c"object"; Id) };
-    if connect(ctrl, crate::pad_focused()).is_some() {
-        super::wake_app(); // the loop may wait in AppKit: let it return
+    if connect(ctrl, pad_focused()).is_some() {
+        wake_app(); // the loop may wait in AppKit: let it return
     }
 }
 
@@ -182,7 +235,7 @@ extern "C" fn on_disconnect(_this: Id, _cmd: Sel, note: Id) {
     // SAFETY: as on_connect.
     let ctrl: Id = unsafe { msg!(note, c"object"; Id) };
     disconnect(ctrl);
-    super::wake_app();
+    wake_app();
 }
 
 /// the controllers GameController knows now against the slots
@@ -220,7 +273,7 @@ pub(crate) fn start() -> bool {
         msg!(nc, c"addObserver:selector:name:object:", obs => Id, super::super::objc::sel(c"jfPadDisconnected:") => Sel, GCControllerDidDisconnectNotification => Id,
              NIL => Id; ());
         MP.lock().observer = obs as usize;
-        sync_list(crate::pad_focused());
+        sync_list(pad_focused());
         super::super::objc::objc_autoreleasePoolPop(pool);
     }
     true

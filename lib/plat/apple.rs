@@ -45,7 +45,7 @@ pub use ios::{ios_share_dismiss, ios_share_shown};
 pub use ios::{ios_bookmark_add, ios_bookmark_paths, ios_bookmarks_clear, ios_bookmarks_restore};
 // (tests) the iPad's window sizes, menus and pointer (apple_ios_pad.rs, AP9)
 #[cfg(target_os = "ios")]
-pub use ios::{IosGpuLayer, IosMenuRow, IosPadMenus, IosPadPointer, IosPadView, ios_dark, ios_pad_keyboard, ios_text_size, ios_pad_menu_build, ios_pad_menu_choose, ios_pad_menus, ios_pad_pointer, ios_pad_rotate,
+pub use ios::{gc_test_disconnect, gc_test_pad, IosGpuLayer, IosMenuRow, IosPadMenus, IosPadPointer, IosPadView, ios_dark, ios_pad_keyboard, ios_text_size, ios_pad_menu_build, ios_pad_menu_choose, ios_pad_menus, ios_pad_pointer, ios_pad_rotate,
               ios_pad_view, ios_pad_window};
 // macOS's windows: AppKit (AP4)
 #[cfg(target_os = "macos")]

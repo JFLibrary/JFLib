@@ -484,7 +484,7 @@ impl Ui {
     /// (G7a) lock the pointer to this window (on) or let it go (off) -> the state right after the
     /// call (plat::win_pointer_lock): Locked, Pending while the platform waits (the window has no
     /// focus yet, the browser waits for the next press in the page, Wayland for the compositor),
-    /// Unsupported (Android, iOS, a display without the means), Refused.  While locked the pointer
+    /// Unsupported (iOS, Android without a mouse, a display without the means), Refused.  While locked the pointer
     /// is hidden and stays put, ui.pointer_motion has its raw motion, a change of the state gives a
     /// pass.  Esc, the window losing the focus, minimizing and closing it always let it go (Esc
     /// then reaches the app as no key); it is never taken back by itself.  A headless run (scripts)

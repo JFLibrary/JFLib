@@ -29,8 +29,8 @@ impl Ui {
     /// (plat::pad_watch): they appear in later frames, each change gives a pass, a pad that comes or
     /// goes gives App::command(UIC_GAMEPAD, index | PADEV_* << 8).  While none of the app's windows
     /// has the focus every pad reports nothing held.  Windows: XInput (Xbox-compatible pads); Linux:
-    /// evdev; macOS: GameController; the browser: the Gamepad API (a pad appears after one of its
-    /// buttons was pressed in the page); Android and iOS: none.  An app with a PERMISSIONS file needs
+    /// evdev; macOS and iOS: GameController; Android: its key and motion events; the browser: the
+    /// Gamepad API (a pad appears after one of its buttons was pressed in the page).  An app with a PERMISSIONS file needs
     /// its line `gamepad` (else no pads, PERMDENY gamepad; `ask gamepad` asks at the first call and
     /// watching starts in the frame after a yes).  A headless run has the pads of its script
     /// (`pad ...`, no permission: the script's own input)
@@ -49,7 +49,7 @@ impl Ui {
     }
 
     /// (G7a) pads are being watched: ui.gamepads was called and the platform has pads (false on
-    /// Android and iOS, on Windows without XInput); a headless run: after ui.gamepads
+    /// Windows without XInput); a headless run: after ui.gamepads
     pub fn gamepads_watching(&self) -> bool {
         self.pads_on && (self.headless || plat::pad_watching())
     }

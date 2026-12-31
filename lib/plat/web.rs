@@ -69,6 +69,8 @@ pub use system_host::{jfgui_note, jfgui_system};
 #[cfg(any(target_os = "android", target_os = "ios"))]
 pub use system_host::jfgui_touch_reached;
 pub(crate) use system_host::sys_settings_host;
+#[cfg(target_os = "android")]
+pub(crate) use system_host::android_pad_watch;
 // sensors.rs: the host's readings and fixes (web/sensors.js, android/GallerySensors.java)
 // (iOS: Core Motion and Core Location answer through it, apple_ios_motion.rs)
 #[path = "web_sensors.rs"]
@@ -1155,7 +1157,15 @@ pub extern "C" fn jfgui_event(
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 pub extern "C" fn jfgui_key(flags: u32, keycode: u32, scan: u32, meta: u32, shown: u32, base: u32) -> u32 {
-    crate::android_key_event(flags & 1 != 0, flags & 2 != 0, keycode, scan, meta, shown, base).is_some_and(windows::event) as u32
+    let Some(e) = crate::android_key_event(flags & 1 != 0, flags & 2 != 0, keycode, scan, meta, shown, base) else { return 0 };
+    // (G7a) Esc belongs to the pointer lock while a window has it
+    if crate::plock_key(e.data, e.typ == crate::E_KEY_DOWN) {
+        if e.typ == crate::E_KEY_DOWN {
+            crate::win_pointer_lock(crate::plock_win(), false);
+        }
+        return 1;
+    }
+    windows::event(e) as u32
 }
 /// (Android) what the mouse and the pen hold down (android_pointer.rs)
 #[cfg(target_os = "android")]

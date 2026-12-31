@@ -204,6 +204,7 @@ der rohen Daten und das Gamepad-Backend jeder Plattform.
 | Linux, Wayland | `zwp_pointer_constraints_v1.lock_pointer` und `zwp_relative_pointer_v1` |
 | Linux, X11 | `XI_RawMotion` (XInput 2) und ein Grab des Mauszeigers, auf das Fenster begrenzt und ohne Mauszeiger |
 | macOS | `CGAssociateMouseAndMouseCursorPosition(false)`, der Mauszeiger unsichtbar |
+| Android | das Einfangen des Mauszeigers (`View.requestPointerCapture`), mit angeschlossener Maus oder Touchpad |
 | Browser | `requestPointerLock` auf dem Canvas |
 
 Unter Windows und X11 steht der Mauszeiger danach wieder an seiner alten Stelle.
@@ -216,13 +217,15 @@ Unter Windows und X11 steht der Mauszeiger danach wieder an seiner alten Stelle.
 | Linux, Wayland | Bewegung ohne Beschleunigung, `dx_unaccel`. libinput liefert die Schritte einer Maus mit 1000 dpi. |
 | Linux, X11 | die rohen Werte des Geräts. Ein absolutes Gerät liefert Pixel. |
 | macOS | `deltaX` und `deltaY` der Ereignisse: Punkte, nach der Beschleunigung des Systems |
+| Android | die Schritte der Maus, ohne Beschleunigung. Der Finger auf einem Touchpad zählt wie eine Maus mit 800 dpi. |
 | Browser | `movementX` und `movementY`. Roh mit `unadjustedMovement`, das Chrome unter Windows und macOS hat. Sonst CSS-Pixel nach der Beschleunigung. |
 
 ### Wo die Sperre nicht geht
 
 Der Zustand ist `Unsupported` bei:
 
-* Android und iOS, wo die Steuerung per Touch später kommt
+* iOS
+* Android, solange weder Maus noch Touchpad angeschlossen ist
 * einem Wayland-Compositor ohne `zwp_pointer_constraints_v1` oder `zwp_relative_pointer_manager_v1`
 * einem X-Server ohne XInput 2
 
@@ -232,15 +235,16 @@ Der Zustand ist `Unsupported` bei:
 |---|---|
 | Windows | Xbox-kompatible, höchstens vier. `index` ist der Slot von XInput. |
 | Linux | Xbox (xpad), PlayStation (hid-playstation, hid-sony), Nintendo, einfache HID-Gamepads |
-| macOS | Xbox, PlayStation, Switch Pro und MFi-Gamepads |
+| macOS, iOS | Xbox, PlayStation, Switch Pro und MFi-Gamepads |
+| Android | jedes, für das das System eine Tastenbelegung hat (Xbox, PlayStation, Nintendo und viele mehr), andere nach Androids allgemeiner Belegung. Ein Joystick mit nummerierten Tasten kommt mit `mapped` false. |
 | Browser | die mit dem „standard“-Mapping. Andere kommen mit `mapped` false und ihren Tasten so, wie der Browser sie zählt. |
-| Android, iOS | noch keine, die Steuerung per Touch kommt später. `ui.gamepads_watching()` sagt `false`. |
 
 | System | Wie die Gamepads gelesen werden |
 |---|---|
 | Windows | XInput aus `xinput1_4.dll`, sonst `xinput9_1_0.dll`. Die Guide-Taste kommt durch `XInputGetStateEx`. Ein verbundenes Gamepad wird alle 4 ms abgefragt, ein leerer Slot alle 250 ms. |
 | Linux | evdev: die Knoten `/dev/input/event*`, die die Tasten eines Gamepads haben und die der Benutzer lesen darf. inotify findet neue. |
-| macOS | GameController: das `extendedGamepad` von `GCController`, mit dessen Benachrichtigungen für Verbinden und Trennen |
+| macOS, iOS | GameController: das `extendedGamepad` von `GCController`, mit dessen Benachrichtigungen für Verbinden und Trennen. Unter iOS kommt jede Änderung eines Werts als Ereignis. |
+| Android | die Tasten- und Bewegungsereignisse der Ansicht, dazu `InputManager` für Gamepads, die kommen und gehen. Solange die App Gamepads beobachtet, ist keine ihrer Tasten eine Taste der App, und B geht nicht zurück. |
 | Browser | die Gamepad-API, von der Seite in jedem Animationsframe abgefragt. Ein Gamepad erscheint erst, nachdem eine seiner Tasten in der Seite gedrückt wurde. |
 
 In einem Flatpak brauchen Gamepads `--device=input`, das aus `gamepad` im Manifest kommt. Vibration ist nicht eingebaut.

@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [process_pty.rs](#platprocess_ptyrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [stdout.rs](#platstdoutrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_crash.rs (Windows)](#platwin_crashrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [android_keys.rs](#platandroid_keysrs) · [android_pointer.rs](#platandroid_pointerrs) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [process_pty.rs](#platprocess_ptyrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [stdout.rs](#platstdoutrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_crash.rs (Windows)](#platwin_crashrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_gamepad.rs (Apple)](#platapple_gamepadrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_gamepad.rs (Apple)](#platapple_gamepadrs-apple-1) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [android_keys.rs](#platandroid_keysrs) · [android_pointer.rs](#platandroid_pointerrs) · [android_pad.rs](#platandroid_padrs) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -773,7 +773,7 @@ uiw_pass_begin / uiw_pass_end (one window), input_event, input_clear_edges, hot_
   (G7a) lock the pointer to this window (on) or let it go (off) -> the state right after the
   call (plat::win_pointer_lock): Locked, Pending while the platform waits (the window has no
   focus yet, the browser waits for the next press in the page, Wayland for the compositor),
-  Unsupported (Android, iOS, a display without the means), Refused.  While locked the pointer
+  Unsupported (iOS, Android without a mouse, a display without the means), Refused.  While locked the pointer
   is hidden and stays put, ui.pointer_motion has its raw motion, a change of the state gives a
   pass.  Esc, the window losing the focus, minimizing and closing it always let it go (Esc
   then reaches the app as no key); it is never taken back by itself.  A headless run (scripts)
@@ -11642,14 +11642,14 @@ the same list.  plat reports pads as nothing held while no window of the app is 
   (plat::pad_watch): they appear in later frames, each change gives a pass, a pad that comes or
   goes gives App::command(UIC_GAMEPAD, index | PADEV_\* &lt;&lt; 8).  While none of the app's windows
   has the focus every pad reports nothing held.  Windows: XInput (Xbox-compatible pads); Linux:
-  evdev; macOS: GameController; the browser: the Gamepad API (a pad appears after one of its
-  buttons was pressed in the page); Android and iOS: none.  An app with a PERMISSIONS file needs
+  evdev; macOS and iOS: GameController; Android: its key and motion events; the browser: the
+  Gamepad API (a pad appears after one of its buttons was pressed in the page).  An app with a PERMISSIONS file needs
   its line `gamepad` (else no pads, PERMDENY gamepad; `ask gamepad` asks at the first call and
   watching starts in the frame after a yes).  A headless run has the pads of its script
   (`pad ...`, no permission: the script's own input)
 - **`fn gamepads_watching(&self) -> bool`**
   (G7a) pads are being watched: ui.gamepads was called and the platform has pads (false on
-  Android and iOS, on Windows without XInput); a headless run: after ui.gamepads
+  Windows without XInput); a headless run: after ui.gamepads
 
 #### `ui/scrollcopy.rs`
 
@@ -40894,6 +40894,43 @@ trackpad's pinch into Ctrl + wheel (as macOS).  None of them takes or delays a f
   (tests, any thread) the recognizers' paths with the values a pointer would give (the simulator
   has no pointer of its own to drive) -> false without the host
 
+### `plat/apple_gamepad.rs` (Apple)
+
+Source: [`lib/plat/apple_gamepad.rs`](../lib/plat/apple_gamepad.rs)
+
+```text
+apple_gamepad -- (G7a part 2, AND4) game pads on macOS and iOS: GameController (the shared part: pad.rs)
+
+  start() -> bool             an observer of GCControllerDidConnectNotification and
+                              ...DidDisconnectNotification, then the controllers there already
+  stop()                      every pad goes, the observer is removed
+  poll(now, focused, full) -> next   the pads' extendedGamepad values (pad_update), once a second
+                              (and with full) GCController.controllers against the slots: a
+                              notification that never came still connects or disconnects
+  refresh()                   (iOS) every pad anew: a value changed (the pads' valueChangedHandler; there is
+                              no loop to poll from), the app became active or inactive
+  gc_test_pad(state) / gc_test_disconnect(slot)   (tests) a controller of GameController's own
+                              (controllerWithExtendedGamepad) with these values, through the
+                              same paths as a real one
+
+Only controllers with the extended gamepad profile count (Xbox, PlayStation, Switch Pro, MFi
+pads); a Siri remote or a single Joy-Con (micro gamepad) does not.  GameController names the
+buttons by their places as the standard layout does (buttonA the bottom one); its sticks have up
+positive (the layout: down).  It hands input to the frontmost app only (shouldMonitorBackgroundEvents
+stays off), as pad.rs wants it anyway.  Everything on the main thread: the notifications come on
+the main queue, inside the window loop's run loop, which a wake-up (wake_app) lets return.
+```
+
+- **`fn gc_test_pad(st: &PadState) -> Option<(PadState, usize)>`**
+  (test aid, plattest --test pad) a controller of GameController's own
+  (+[GCController controllerWithExtendedGamepad], macOS 10.15) with the buttons and sticks of
+  `st` set on its elements (setValue:, setValueForXAxis:yAxis:), read back through the backend's
+  mapping and connected through its path (watching or not) -> (what the mapping read, the slot);
+  None: no such controller here
+
+- **`fn gc_test_disconnect(slot: usize)`**
+  (test aid) the test controller of `slot` goes through the backend's path (pad_disconnect)
+
 ### `plat/apple_mac.rs` (Apple)
 
 Source: [`lib/plat/apple_mac.rs`](../lib/plat/apple_mac.rs)
@@ -41207,12 +41244,12 @@ tool windows as panels, the print dialog
 - **`fn print_dialog_autoclose(ms: u32)`**
   (test aid) the next print panel is cancelled after ms
 
-### `plat/apple_mac_pad.rs` (Apple)
+### `plat/apple_gamepad.rs` (Apple)
 
-Source: [`lib/plat/apple_mac_pad.rs`](../lib/plat/apple_mac_pad.rs)
+Source: [`lib/plat/apple_gamepad.rs`](../lib/plat/apple_gamepad.rs)
 
 ```text
-apple_mac_pad -- (G7a part 2) game pads on macOS: GameController (the shared part: pad.rs)
+apple_gamepad -- (G7a part 2, AND4) game pads on macOS and iOS: GameController (the shared part: pad.rs)
 
   start() -> bool             an observer of GCControllerDidConnectNotification and
                               ...DidDisconnectNotification, then the controllers there already
@@ -41220,6 +41257,8 @@ apple_mac_pad -- (G7a part 2) game pads on macOS: GameController (the shared par
   poll(now, focused, full) -> next   the pads' extendedGamepad values (pad_update), once a second
                               (and with full) GCController.controllers against the slots: a
                               notification that never came still connects or disconnects
+  refresh()                   (iOS) every pad anew: a value changed (the pads' valueChangedHandler; there is
+                              no loop to poll from), the app became active or inactive
   gc_test_pad(state) / gc_test_disconnect(slot)   (tests) a controller of GameController's own
                               (controllerWithExtendedGamepad) with these values, through the
                               same paths as a real one
@@ -42096,7 +42135,7 @@ back: refused without the user's gesture, left with Esc); a tool window covers t
 (G7a) The pointer lock (plock.rs): the page locks the canvas (REQUEST_POINTER_LOCK; Pending) from
 the user's gesture -- at once while the page still has the activation of the press that made the
 app ask, else with the next press in it -- and answers with jfgui_pointer_lock; the raw motion
-comes through jfgui_motion.  Android and iOS: Unsupported.
+comes through jfgui_motion.  Android: the view's pointer capture, the same answers.  iOS: Unsupported.
 ```
 
 - **`fn win_create( title: &str, width: i32, height: i32, _flags: u32, _owner: i32, x: i32, y: i32, ) -> i32`**
@@ -42141,12 +42180,12 @@ REQUEST_POINTER_LOCK: u32 = 31
 ```
 
 - **`extern "C" fn jfgui_pointer_lock(state: u32) -> u32`**
-  (G7a) the page's pointer lock changed: 1 the canvas holds it, 0 it let go (Esc, the browser, the
-  page lost the focus), 2 the browser refused it (pointerlockerror after a press) -> 1 taken
+  (G7a) the host's pointer lock changed: 1 the canvas or view holds it, 0 it let go (Esc, the browser, the
+  app lost the focus), 2 the browser refused it (pointerlockerror after a press) -> 1 taken
 
 - **`extern "C" fn jfgui_motion(dx: f64, dy: f64) -> u32`**
-  (G7a) the locked pointer's motion from the page (movementX / movementY, summed since the last
-  call): raw with unadjustedMovement, else the browser's CSS pixels -> 1 taken
+  (G7a) the locked pointer's motion from the host: the browser's movementX / movementY, summed since the
+  last call (raw with unadjustedMovement, else its CSS pixels), Android's counts -> 1 taken
 
 ```rust
 /// (L7) (browser) ask the page to show the canvas in full screen (one byte, 1 on / 0 off): the
@@ -43860,6 +43899,44 @@ AWHEEL_PIXELS: u32 = 1
   a turn of the wheel at (x, y), up and right positive -> E_WHEEL: notches as 120 each (WHEEL_FINE
   when they are no whole ones), pixels as WHEEL_PIXELS; None while less than one has come together
 
+### `plat/android_pad.rs`
+
+Source: [`lib/plat/android_pad.rs`](../lib/plat/android_pad.rs)
+
+```rust
+/// the axes GalleryPads.java reads, in its order (MotionEvent.AXIS_X ..)
+APAD_X: usize = 0
+APAD_Y: usize = 1
+APAD_Z: usize = 2
+APAD_RZ: usize = 3
+APAD_RX: usize = 4
+APAD_RY: usize = 5
+APAD_HAT_X: usize = 6
+APAD_HAT_Y: usize = 7
+APAD_LTRIGGER: usize = 8
+APAD_RTRIGGER: usize = 9
+APAD_BRAKE: usize = 10
+APAD_GAS: usize = 11
+/// how many
+APAD_AXES: usize = 12
+```
+
+- **`struct AndroidPad`**
+  one pad: how its axes map, what it holds
+
+**`impl AndroidPad`**
+
+- **`fn new(axes: u32, standard: bool) -> AndroidPad`**
+- **`fn remap(&mut self, axes: u32, standard: bool)`**
+  another set of axes (the system read the device anew): what is held stays
+- **`fn key(&mut self, code: u32, down: bool) -> bool`**
+  a key of the pad goes down or up -> it is a button of the layout
+- **`fn axes(&mut self, v: &[f32; APAD_AXES])`**
+  the axes' values now
+- **`fn rest(&mut self)`**
+  nothing held, the sticks in the middle
+- **`fn state(&self) -> PadState`**
+
 ### `plat/plock.rs`
 
 Source: [`lib/plat/plock.rs`](../lib/plat/plock.rs)
@@ -43894,7 +43971,10 @@ device's counts.  Per platform:
   browser  requestPointerLock on the canvas (unadjustedMovement where the browser has it:
            raw; else the browser's accelerated CSS pixels); the browser grants it only from a
            user's gesture: Pending until the next press in the page (web_windows.rs, loader.js)
-  Android, iOS  Unsupported (touch controls are a later stage)
+  Android  the view's pointer capture (Android 8): the mouse's counts before acceleration, a
+           touchpad's finger as a mouse of 800 counts an inch; Unsupported while neither a mouse
+           nor a touchpad is there (web_windows.rs, android/GalleryPointer.java)
+  iOS      Unsupported
 
 The lock always lets go: Esc (the key goes to the lock, not to the app; the browser owns Esc
 itself), the window losing the keyboard focus, being minimized or closed, and
@@ -43911,7 +43991,8 @@ asking for another lets the first go.
   - `Pending` -- asked for, not granted yet: the window has no focus yet, the browser waits for the next
     press in the page, the Wayland compositor has not confirmed it
   - `Locked` -- locked: the pointer is hidden and stays put, win_raw_motion_take has its motion
-  - `Unsupported` -- this platform or display cannot lock the pointer: Android, iOS; a Wayland compositor
+  - `Unsupported` -- this platform or display cannot lock the pointer: iOS; Android without a mouse or a
+    touchpad (asked anew each time, one may come later); a Wayland compositor
     without zwp_pointer_constraints_v1 or zwp_relative_pointer_manager_v1, an X server without
     XInput 2.1
   - `Refused` -- the system said no: the browser's pointerlockerror, another X11 client holds a grab, no
@@ -43932,7 +44013,7 @@ asking for another lets the first go.
 - **`fn win_raw_motion_take(w: i32) -> (f64, f64)`**
   (G7a) the raw relative motion of window w's pointer since the last call, while w holds the
   lock: (dx, dy), right and down positive, in the device's counts where the platform gives them
-  (Windows' Raw Input, Wayland's unaccelerated motion, X11's raw values, the browser with
+  (Windows' Raw Input, Wayland's unaccelerated motion, X11's raw values, Android, the browser with
   unadjustedMovement), else in its accelerated pixels (macOS' deltas, the browser without it);
   (0, 0) when there is none.  E_RAW_MOTION says that some waits
 
@@ -43975,8 +44056,8 @@ pad -- (G7a part 2) game pads: one snapshot per pad in the W3C standard layout a
 and disconnect events, the part every platform shares
 
   pad_watch(on) -> bool      start (on) or stop watching for pads -> false: this platform has none
-                             (Android, iOS: a later stage with touch controls), the system lacks
-                             the means (Windows without an XInput DLL) or the app's manifest has
+                             or the system lacks the means (Windows without an XInput DLL) or
+                             the app's manifest has
                              no `gamepad` line (PERMDENY gamepad; docs/PERMISSIONS.md); nothing
                              runs before
   pad_watching() -> bool     watching now
@@ -44005,13 +44086,15 @@ Per platform:
            /dev/input (linux_pad.rs).  Inside a Flatpak only with --device=input (the
            manifest's `gamepad` line gives it; Flatpak 1.15.6 and newer)
   macOS    GameController: GCController's extendedGamepad, connect and disconnect
-           notifications (apple_mac_pad.rs)
+           notifications (apple_gamepad.rs)
+  iOS      the same; every change comes through the pad's valueChangedHandler
+  Android  InputManager's devices with a joystick's axes, their KeyEvents and MotionEvents
+           (android_pad.rs, android/GalleryPads.java)
   browser  the Gamepad API's pads with the "standard" mapping (others pass their first buttons
            and axes as the browser numbers them, mapped false): the page polls
            navigator.getGamepads() every animation frame while the app watches and hands each
            change to the worker (jfgui_pad; loader.js).  The browser shows a pad only after a
            button of it was pressed in the page
-  Android, iOS  Unsupported: pad_watch says false
 
 The native backends are polled from the window loop's wait (pad_wait): every 4 ms while a pad is
 connected, new pads every 250 ms (Windows: one empty slot each time, XInput is slow for empty

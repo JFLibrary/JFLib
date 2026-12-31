@@ -6119,7 +6119,8 @@ device.
 | `android_files.py --serial S --apk APK` | files: internal storage across a restart, the system's file picker (answered through UiAutomation), `content://`, the clipboard |
 | `android_back.py --serial S` | Back as a key and as a gesture, and the window in tablet sizes. `--no-resize` leaves the size of a real phone alone. |
 | `apps/inputtest/tests/android_keys.py --serial S` | the keys of a hardware keyboard, which Android's `uinput` tool plugs in: every key, held keys, AltGr and dead keys of the German layout |
-| `apps/inputtest/tests/android_pointer.py --serial S` | mouse, pen and touchpad, plugged in the same way: every button, the wheel, the pointer's shape, pressure and tilt, two-finger scrolling |
+| `apps/inputtest/tests/android_pointer.py --serial S` | mouse, pen and touchpad, plugged in the same way: every button, the wheel, the pointer's shape, pressure and tilt, two-finger scrolling, the captured mouse |
+| `apps/inputtest/tests/android_pads.py --serial S` | game pads, plugged in the same way: an Xbox pad, a Switch pad, one Android does not know, a joystick; two at a time, unplugging, going to the background |
 | `android_sensors.py --serial S` | sensors and location. Works with a real phone too and tells you what to do. |
 | `android_gpu.py --serial S` | output through the GPU: the swapchain, its life cycle, the fallback |
 | `apps/gputest/tests/android.py --serial S` | `gputest` as a program for `adb shell` |
@@ -16140,6 +16141,7 @@ records and the pad backend of each platform.
 | Linux, Wayland | `zwp_pointer_constraints_v1.lock_pointer` and `zwp_relative_pointer_v1` |
 | Linux, X11 | `XI_RawMotion` (XInput 2) and a pointer grab, confined to the window and without a cursor |
 | macOS | `CGAssociateMouseAndMouseCursorPosition(false)`, the cursor hidden |
+| Android | pointer capture (`View.requestPointerCapture`), with a mouse or a touchpad connected |
 | Browser | `requestPointerLock` on the canvas |
 
 On Windows and X11 the cursor is back at its old place afterwards.
@@ -16152,13 +16154,15 @@ On Windows and X11 the cursor is back at its old place afterwards.
 | Linux, Wayland | motion without acceleration, `dx_unaccel`. libinput gives the counts of a mouse with 1000 dpi. |
 | Linux, X11 | the raw values of the device. An absolute device gives pixels. |
 | macOS | `deltaX` and `deltaY` of the events: points, after the system's acceleration |
+| Android | the counts of the mouse, without acceleration. A touchpad's finger counts as a mouse with 800 dpi. |
 | Browser | `movementX` and `movementY`. Raw with `unadjustedMovement`, which Chrome has on Windows and macOS. Else CSS pixels after acceleration. |
 
 #### Where the lock is not possible
 
 The state is `Unsupported` on:
 
-* Android and iOS, where touch controls come later
+* iOS
+* Android while neither a mouse nor a touchpad is connected
 * a Wayland compositor without `zwp_pointer_constraints_v1` or `zwp_relative_pointer_manager_v1`
 * an X server without XInput 2
 
@@ -16168,15 +16172,16 @@ The state is `Unsupported` on:
 |---|---|
 | Windows | Xbox-compatible pads, at most four. `index` is XInput's slot. |
 | Linux | Xbox (xpad), PlayStation (hid-playstation, hid-sony), Nintendo, simple HID pads |
-| macOS | Xbox, PlayStation, Switch Pro and MFi pads |
+| macOS, iOS | Xbox, PlayStation, Switch Pro and MFi pads |
+| Android | every pad the system has a key layout for (Xbox, PlayStation, Nintendo and many more), and other pads by Android's general layout. A joystick with numbered buttons comes with `mapped` false. |
 | Browser | pads with the "standard" mapping. Others come with `mapped` false, and their buttons as the browser numbers them. |
-| Android, iOS | none yet, touch controls come later. `ui.gamepads_watching()` says `false`. |
 
 | System | How the pads are read |
 |---|---|
 | Windows | XInput from `xinput1_4.dll`, else `xinput9_1_0.dll`. The guide button comes through `XInputGetStateEx`. A connected pad is polled every 4 ms, an empty slot every 250 ms. |
 | Linux | evdev: the nodes `/dev/input/event*` that have the buttons of a game pad and that the user may read. inotify finds new ones. |
-| macOS | GameController: the `extendedGamepad` of `GCController`, with its notifications for connect and disconnect |
+| macOS, iOS | GameController: the `extendedGamepad` of `GCController`, with its notifications for connect and disconnect. On iOS every change of a value comes as an event. |
+| Android | the key and motion events of the view, and `InputManager` for pads that come and go. No button of a pad is a key of the app while pads are watched, and B does not go back. |
 | Browser | the Gamepad API, polled by the page in every animation frame. A pad appears only after one of its buttons was pressed in the page. |
 
 Inside a Flatpak the pads need `--device=input`, which comes from the manifest's `gamepad`. Rumble is not built.

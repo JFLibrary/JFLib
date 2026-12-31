@@ -65,7 +65,7 @@ Oberfläche schreiben, sehen und prüfen, mit denselben Mitteln. Das gehört in 
 | Oberfläche | rund 100 000 Zeilen in `lib/ui`; Tabelle, Baum, Docking, Ribbon, Rich-Text, Code-Editor, Terminal, Diagramme, sieben Stile | Bearbeiten und Filtern in Tabellen, Formularprüfung, Kombinationsfeld mit Vorschlägen |
 | Windows, Linux | vollständig, x86-64 und ARM64; die Testreihe läuft für x86-64 bei jedem Push auf `main` und jedem Pull Request in CI, zuletzt 919 Skripte unter Linux und 918 unter Windows ohne Fehler (28.12.2026) | in CI rechnet eine Software-GPU, ein Tongerät fehlt; AMD, GNOME und echtes X11 ungeprüft |
 | macOS, iOS | AppKit und UIKit, Metal Stufe Voll, notarisierte Pakete, VoiceOver von Hand geprüft | Drucken mehrerer Seiten, echtes iPad, Metal auf Intel-Macs |
-| Android | Plan AN0 bis AN5 fertig ([ANDROID.md](ANDROID.md)), Emulator und ein Galaxy A56; Tastatur, Maus, Stift und Touchpad wie auf dem Desktop | Pads, gefangener Zeiger, TalkBack, AAB |
+| Android | Plan AN0 bis AN5 fertig ([ANDROID.md](ANDROID.md)), Emulator und ein Galaxy A56; Tastatur, Maus, Stift, Touchpad, Pads und gefangene Maus wie auf dem Desktop | TalkBack, AAB, 3D-Ansicht |
 | Browser | Chromium, Firefox, Safari; Threads, SIMD, WebGPU auf dem Desktop | Drucken, Offline-Betrieb, WebGPU in Safari |
 | Bedienungshilfen | UIA, AT-SPI, NSAccessibility, UIAccessibility, Android, ARIA | nur VoiceOver hat je ein Mensch benutzt |
 | Sicherheit | Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Zeitkonstanz in CI, 98 Fuzz-Ziele jede Nacht, `cargo-deny`, Stückliste in jedem Paket | keine externe Prüfung; UI Automation, Apple und `gpu` nicht durchgesehen |
@@ -166,7 +166,7 @@ Heraus mit dem, was gebaut ist, und die Prüfungen dorthin, wo man sie sieht.
 
 In dieser Reihenfolge. Die Arbeit an Android (1) läuft schon.
 
-1. **AND4** und **AND5**: Pads und gefangene Maus, Eingabemethode.
+1. **AND5**: Eingabemethode.
 2. **ENG1**: Spiel 1 veröffentlichen.
 3. **DOK2** und **REL3**: Tutorial und Bauzeit, bevor man um fremde Entwickler wirbt.
 4. **SEC1** vorbereiten: Umfang, Prüfer, Förderung. Der Vorlauf ist lang, deshalb früh.
@@ -235,7 +235,6 @@ Der Plan AN0 bis AN5 ist fertig. Offen ist, was darüber hinausgeht:
 
 | Nr. | Was | Fertig, wenn | Etappe |
 | --- | --- | --- | --- |
-| AND4 | Pads und gefangene Maus, auch auf iOS die Pads | Spiel 1 lässt sich mit einem Pad steuern | 0.4 |
 | AND5 | Eingabemethode: den Text um die Einfügemarke auch in selbst gezeichneten Feldern geben, Vorschlagstext unterstreichen | Autokorrektur und Vorschläge in jfWord wie in `EditText` | 0.4 |
 | AND6 | TalkBack von Hand, dazu die vergrößerte Schrift | Prüfliste in ANDROID.md, von einem Menschen abgehakt | 0.4 |
 | AND7 | Beenden durch das System überleben: Zustand sichern und wiederherstellen, `onTrimMemory` als Ereignis | jfWord verliert nichts, wenn Android es im Hintergrund beendet | 0.4 |

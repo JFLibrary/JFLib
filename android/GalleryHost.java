@@ -99,6 +99,7 @@ final class GalleryHost {
         if (kind == GalleryAudio.CALL_MICROPHONE) return app == null ? null : GalleryAudio.microphone(activity, app, in);
         if (kind == GalleryActivity.CALL_GPU) return GalleryActivity.gpuCall(in);
         if (kind >= GallerySystem.CALL_FIRST && kind <= GallerySystem.CALL_LAST) return GallerySystem.call(kind, in);
+        if (kind == GalleryPads.CALL_PADS) return GalleryPads.call(in);
         if (kind == GalleryPrint.CALL_PRINT) return GalleryPrint.call(activity);
         Context context = activity;
         if (context == null) return null;

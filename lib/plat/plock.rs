@@ -27,7 +27,10 @@
 //   browser  requestPointerLock on the canvas (unadjustedMovement where the browser has it:
 //            raw; else the browser's accelerated CSS pixels); the browser grants it only from a
 //            user's gesture: Pending until the next press in the page (web_windows.rs, loader.js)
-//   Android, iOS  Unsupported (touch controls are a later stage)
+//   Android  the view's pointer capture (Android 8): the mouse's counts before acceleration, a
+//            touchpad's finger as a mouse of 800 counts an inch; Unsupported while neither a mouse
+//            nor a touchpad is there (web_windows.rs, android/GalleryPointer.java)
+//   iOS      Unsupported
 //
 // The lock always lets go: Esc (the key goes to the lock, not to the app; the browser owns Esc
 // itself), the window losing the keyboard focus, being minimized or closed, and
@@ -53,7 +56,8 @@ pub enum PointerLock {
     Pending,
     /// locked: the pointer is hidden and stays put, win_raw_motion_take has its motion
     Locked,
-    /// this platform or display cannot lock the pointer: Android, iOS; a Wayland compositor
+    /// this platform or display cannot lock the pointer: iOS; Android without a mouse or a
+    /// touchpad (asked anew each time, one may come later); a Wayland compositor
     /// without zwp_pointer_constraints_v1 or zwp_relative_pointer_manager_v1, an X server without
     /// XInput 2.1
     Unsupported,
@@ -91,9 +95,9 @@ pub fn win_pointer_lock(w: i32, on: bool) -> PointerLock {
     return crate::disp_pointer_lock(w, on);
     #[cfg(target_os = "macos")]
     return crate::mac_pointer_lock(w, on);
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(any(target_arch = "wasm32", target_os = "android"))]
     return crate::web::web_pointer_lock(w, on);
-    #[cfg(any(target_os = "android", target_os = "ios"))]
+    #[cfg(target_os = "ios")]
     {
         let s = if on { PointerLock::Unsupported } else { PointerLock::Off };
         plock_set(w, s);
@@ -110,7 +114,7 @@ pub fn win_pointer_lock_state(w: i32) -> PointerLock {
 
 /// (G7a) the raw relative motion of window w's pointer since the last call, while w holds the
 /// lock: (dx, dy), right and down positive, in the device's counts where the platform gives them
-/// (Windows' Raw Input, Wayland's unaccelerated motion, X11's raw values, the browser with
+/// (Windows' Raw Input, Wayland's unaccelerated motion, X11's raw values, Android, the browser with
 /// unadjustedMovement), else in its accelerated pixels (macOS' deltas, the browser without it);
 /// (0, 0) when there is none.  E_RAW_MOTION says that some waits
 pub fn win_raw_motion_take(w: i32) -> (f64, f64) {
