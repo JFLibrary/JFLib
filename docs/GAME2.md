@@ -6932,7 +6932,7 @@ trotzdem noch rund 10 cm über der Schulter. Drei benannte Ausnahmen mit Maß un
 
 **Waffenausgabe.** Jedes Rohr liegt auf seinen zwei Wandhaltern mit seiner eigenen Unterseite auf (`waffenausgabe.rs`, `ROHRE`): J4FFs Rohre haben Griffstücke, Kappen und Riemen, die sonst darin steckten.
 
-## Munster: die eigenen Hände (Stand 29.12.2026)
+## Munster: die eigenen Hände (Stand 30.12.2026)
 
 Aus dem Auge schwebte die Waffe frei vor der Kamera, das Fernglas auch: Von außen hält der Soldat beides seit der zweiten Militär-Welle, vom Spieler selbst war nie etwas zu sehen. Jetzt
 sieht er seine Unterarme und Hände, in Ärmeln und Handschuhen der Uniform, die er gewählt hat.
@@ -6950,7 +6950,7 @@ nur ein weiterer Satz Netze (5.200 bis 5.500 Dreiecke, rund 620 kB für Ecken un
 Hüfte, beim Zielen, Ziehen, Wegstecken, Schwanken und im Rückstoß. Von außen genügt diese Pose, eine Handbreit vor dem Auge sieht man aber, wo eine Handfläche absteht oder ein Finger im
 Griff steckt. `arm_posen.py` sucht deshalb jeden Griff noch einmal: Die rechte Hand umfasst den Pistolengriff, die linke den Handschutz, den Kasten oder an einer Pistole die Finger der
 rechten; der Handschuh gibt 1,5 mm nach, jeder Finger wird gebeugt, bis er aufliegt. Der Zeigefinger liegt gestreckt neben dem Abzug und geht beim Zielen und Schießen darauf. Um jede
-Visierlinie bleibt ein Streifen frei.
+Visierlinie bleibt ein Streifen frei, und bei einem Visier mit Rohr, Fenster oder Ring die ganze Öffnung, 4 mm über ihren Rand hinaus.
 
 **Nachladen.** An jeder Waffe gibt es die Stellen, die sie braucht: Magazin, Ladehebel, Deckel, Gurt, Rohr, Kammer, Klappe. Jede hängt an ihrem Gelenk, die Hand geht also mit dem Teil mit,
 das `Schuetze::gelenke` bewegt. Dazwischen schwingt sie mit offenen Fingern hinüber (`ablauf`, `weg`), der Arm folgt mit zwei Knochen (`anim::ik::two_bone`). Während er die Waffe kippt oder
@@ -6980,6 +6980,15 @@ lädt er von vorn; dafür nimmt er die Waffe bis zu 14 cm an sich heran, sonst w
 jede Bewegung, die fünf anderen beim Zielen und Schießen und in Stichproben. Die Hände sitzen an ihrem
 Platz (Toleranz 1 mm), kein Handgelenk ist über 100 Grad gebeugt (höchstens 97), keine Hand springt (höchstens 3,9 m/s). Beim Zielen bleibt die Visierlinie auf 12 mm frei, und bis 64:27,
 also auch bei 16:9, 21:9 und 4:3, ist nirgends das Ende eines Ärmels im Bild. Ohne gebackene Welt entfällt die Prüfung der Ärmel selbst.
+
+**Die Öffnung des Visiers** (30.12.2026): Der Streifen um die Visierlinie genügt nur bei Kimme und Korn. Am M4A1 stand der Daumen im Rohr des Rotpunktvisiers, am M4A1 mit Schalldämpfer
+und am Mk 18 ragte der Handschuh hinein, und die Prüfung war grün. Jetzt zeichnet sie die gebackene Waffe so, wie das Auge am Visier sie sieht, in Zellen von etwa einem Bildpunkt (720
+Zeilen). Was die Waffe neben der Visierlinie frei lässt und ringsum schließt, ist die Öffnung; kein Dreieck von Hand, Handschuh oder Ärmel darf eine ihrer Zellen treffen, an keiner Waffe
+und in keiner Uniform. 33 Visiere ohne Vergrößerung haben eine, 13 sind nach oben offen; findet die Prüfung an einem Rotpunktvisier keine, schlägt sie an. Visiere mit Vergrößerung bleiben
+außen vor, ihr Bild liegt über allem. `arm_posen.py` rechnet die Öffnung genauso und hält die Hände heraus. Zwischen Öffnung und Handschutz ist wenig Platz, und der Handschutz ist hohl
+und voller Löcher: Der Daumen ging dort durch die Schiene, ohne dass die Suche es sah. Kommt eine Hand der Öffnung nahe (12 mm), gilt der Handschutz deshalb als massiv, und unter mehreren
+Griffen gewinnt der, bei dem alle Finger am wenigsten eindringen und die Daumenkuppe aufliegt. An den drei Waffen liegt der Daumen seither seitlich am Handschutz.
+Dasselbe gilt für den Gurtkasten, der oben offen ist: Am M240B stach die Daumenkuppe durch die Wand und war beim Zielen im Kasten zu sehen; MG5, MAG 58 und L7A2 sind mit neu gesucht.
 
 ```
 python apps/game2/tools/arm_posen.py [--nur g95,mg5] [--netze build/soldat_posen]     # die Griffe neu, nach einer Änderung an einer Waffe oder am Soldaten

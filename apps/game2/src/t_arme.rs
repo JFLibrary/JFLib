@@ -7,6 +7,8 @@
 //             ticks, the shoulders out of the picture
 //   netz      (where the soldier is baked) the same with his real sleeves and gloves, in all six uniforms: nothing before the sight's line at the
 //             eye, no end of an arm in the picture at 4:3, 16:9 and 21:9, nothing at the lens; the field glasses on their way up
+//   (2026-12-30) and nothing in a sight's opening: what the weapon leaves free about the sight's line and closes in all round, as the eye sees it
+//             (the tube or the window of a red dot sight, a ring), stays free as a whole, at every sight that does not magnify
 
 use alloc::format;
 use alloc::string::String;
@@ -16,7 +18,7 @@ use game2_core::handwaffen::Handwaffe;
 use game2_core::soldat::{Haltungen, SoldatDaten, WAFFEN};
 use game2_core::spiel::{Eingabe, Spiel, DT};
 use physics::math::{sin, sqrt};
-use physics::{Iso, Vec3};
+use physics::{Iso, Quat, Vec3};
 
 use crate::bild_arme::{glas_weg, schneiden, Armdaten, Armwerk, Stueck, ARMHALTUNG_JFS};
 use crate::bild_handwaffe::{gruppen, Stand};
@@ -26,6 +28,11 @@ use crate::Ctx;
 const BREIT: f64 = 64.0 / 27.0;
 /// nothing of the arms this near to the sight's line (m), from the eye on
 const FREI: f64 = 0.010;
+/// the picture an eye at a sight has, in cells about the sight's line: a cell's width (the tangent of its angle, about a pixel at 1280x720), how many
+/// there are to each side of the line (17 degrees), how many to a row
+const ZELLE: f64 = 0.0015;
+const ZELLEN: usize = 200;
+const REIHE: usize = 2 * ZELLEN + 1;
 /// the uniforms (soldat.jfs nation=)
 const NATIONEN: [&str; 6] = ["de", "us", "gb", "fr", "ua", "ru"];
 
@@ -257,6 +264,149 @@ impl Haut {
     }
 }
 
+/// each cell whose middle a triangle covers, seen from the origin along +z
+fn rastern(t: [Vec3; 3], mut f: impl FnMut(usize)) {
+    // (what is behind the eye or at it is cut off)
+    const NAH: f64 = 0.02;
+    let bild = |p: Vec3| [p.x / p.z / ZELLE + ZELLEN as f64, p.y / p.z / ZELLE + ZELLEN as f64];
+    let (mut ecken, mut n) = ([[0.0f64; 2]; 4], 0);
+    for k in 0..3 {
+        let (a, b) = (t[k], t[(k + 1) % 3]);
+        if a.z >= NAH {
+            ecken[n] = bild(a);
+            n += 1;
+        }
+        if (a.z >= NAH) != (b.z >= NAH) {
+            ecken[n] = bild(a.lerp(b, (NAH - a.z) / (b.z - a.z)));
+            n += 1;
+        }
+    }
+    for k in 2..n {
+        let d = [ecken[0], ecken[k - 1], ecken[k]];
+        let quer = |a: [f64; 2], b: [f64; 2], x: f64, y: f64| (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+        let flaeche = quer(d[0], d[1], d[2][0], d[2][1]);
+        if flaeche.abs() < 1e-9 {
+            continue;
+        }
+        // (the first cell at or after the least corner, the one after the last)
+        let von = |a: usize| {
+            let x = physics::math::clamp(d.iter().map(|e| e[a]).fold(f64::INFINITY, f64::min), 0.0, REIHE as f64);
+            x as usize + usize::from((x as usize as f64) < x)
+        };
+        let bis = |a: usize| {
+            let x = d.iter().map(|e| e[a]).fold(f64::NEG_INFINITY, f64::max);
+            if x < 0.0 { 0 } else { (x as usize + 1).min(REIHE) }
+        };
+        for y in von(1)..bis(1) {
+            for x in von(0)..bis(0) {
+                if (0..3).all(|i| quer(d[i], d[(i + 1) % 3], x as f64, y as f64) * flaeche >= 0.0) {
+                    f(y * REIHE + x);
+                }
+            }
+        }
+    }
+}
+
+/// a sight's opening as the eye sees it: the cells the weapon leaves free next to the sight's line and closes in all round
+struct Oeffnung {
+    /// the weapon's frame in the sight's: the eye at the origin, the line along +z
+    sicht: Iso,
+    offen: Vec<bool>,
+    zahl: usize,
+}
+
+impl Oeffnung {
+    /// None: open (a notch), what is free reaches the picture's edge
+    fn neu(auge: Vec3, ziel: Vec3, netz: &[[Vec3; 3]]) -> Option<Oeffnung> {
+        let rot = Quat::from_rotation_arc((ziel - auge).normalize_or_zero(), Vec3::Z);
+        let sicht = Iso::new(-rot.rotate(auge), rot);
+        let mut voll = alloc::vec![false; REIHE * REIHE];
+        for t in netz {
+            rastern(t.map(|p| sicht.transform_point(p)), |k| voll[k] = true);
+        }
+        // (the front sight's tip may stand on the line: from the free cell nearest to it)
+        let ab = |k: usize| (k % REIHE).abs_diff(ZELLEN).pow(2) + (k / REIHE).abs_diff(ZELLEN).pow(2);
+        let anfang = (0..voll.len()).filter(|&k| !voll[k] && ab(k) <= 100).min_by_key(|&k| ab(k))?;
+        let (mut offen, mut rand) = (alloc::vec![false; voll.len()], alloc::vec![anfang]);
+        offen[anfang] = true;
+        let mut zahl = 0;
+        while let Some(k) = rand.pop() {
+            zahl += 1;
+            if [k % REIHE, k / REIHE].iter().any(|&x| x == 0 || x == REIHE - 1) {
+                return None;
+            }
+            for m in [k - 1, k + 1, k - REIHE, k + REIHE] {
+                if !voll[m] && !offen[m] {
+                    offen[m] = true;
+                    rand.push(m);
+                }
+            }
+        }
+        Some(Oeffnung { sicht, offen, zahl })
+    }
+
+    /// how many of its cells the arms cover, their corners given in the weapon's frame
+    fn verdeckt(&self, haut: &Haut, ecken: &[Vec3], hoch: f64) -> usize {
+        let p: Vec<Vec3> = ecken.iter().map(|p| self.sicht.transform_point(*p) + Vec3::new(0.0, hoch, 0.0)).collect();
+        let (mut n, mut ab) = (0, 0);
+        for s in &haut.stuecke {
+            for t in s.indizes.chunks_exact(3) {
+                rastern([p[ab + t[0] as usize], p[ab + t[1] as usize], p[ab + t[2] as usize]], |k| n += usize::from(self.offen[k]));
+            }
+            ab += s.positionen.len();
+        }
+        n
+    }
+}
+
+/// a baked weapon's triangles in its frame, its parts where the joints' `werte` have them; without the panes, which are not drawn before the eye
+fn waffennetz(welt: &str, w: &Handwaffe, werte: &[f64]) -> Result<Option<Vec<[Vec3; 3]>>, String> {
+    let ordner = format!("{welt}/munster_waffe_{}", w.datei);
+    let Some(f) = crate::fuhrpark::Lader::neu(alloc::vec![(ordner, Some(crate::bild_handwaffe::gruppierung(w)))]).naechstes()? else { return Ok(None) };
+    let frames = gruppen(w, werte);
+    let mut out = Vec::new();
+    for (name, stoff, netz) in f.netze() {
+        let (frame, da) = w.gelenke.iter().position(|g| g.name == name).map_or((Iso::IDENTITY, true), |k| frames[k]);
+        if da && f.doc.materials.get(stoff).is_none_or(|m| m.alpha_mode != gltf::AlphaMode::Blend) {
+            out.extend(netz.iter().map(|t| t.map(|p| frame.transform_point(Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)))));
+        }
+    }
+    Ok(Some(out))
+}
+
+/// per weapon the openings of its sights that do not magnify (a magnifying one's picture covers all): the sight's number, the opening
+fn oeffnungen(c: &mut Ctx, welt: &str, waffen: &[Handwaffe], filme: &[Vec<(&'static str, Stand)>]) -> Result<Vec<Vec<(usize, Oeffnung)>>, String> {
+    let mut out = Vec::new();
+    let (mut zu, mut offen, mut kleinste) = (0, Vec::new(), (usize::MAX, String::new()));
+    for (w, film) in waffen.iter().zip(filme) {
+        let mut je = Vec::new();
+        // (the parts as they are at the eye: the HK69A1's leaf is up)
+        let am_auge = film.iter().rfind(|x| x.0 == "zielen" && x.1.zielen >= 1.0).ok_or_else(|| format!("{}: nie am Auge", w.datei))?;
+        if let Some(netz) = waffennetz(welt, w, &am_auge.1.gelenke)? {
+            for (k, v) in w.visiere.iter().enumerate().filter(|(_, v)| v.vergroesserung <= 1.0) {
+                let o = Oeffnung::neu(v.auge, v.ziel, &netz);
+                // (a red dot sight has a tube or a window: not to find it would check nothing)
+                c.check(v.name != "Rotpunkt" || o.as_ref().is_some_and(|o| o.zahl > 1000), || format!("{}: die Öffnung des Rotpunktvisiers ist nicht zu finden ({:?} Zellen)", w.datei, o.as_ref().map(|o| o.zahl)));
+                match o {
+                    Some(o) => {
+                        zu += 1;
+                        if o.zahl < kleinste.0 {
+                            kleinste = (o.zahl, String::from(w.datei));
+                        }
+                        je.push((k, o));
+                    }
+                    None => offen.push(w.datei),
+                }
+            }
+        } else {
+            c.note(&format!("{}: nicht gebacken, die Öffnung seines Visiers ist nicht geprüft", w.datei));
+        }
+        out.push(je);
+    }
+    c.note(&format!("{zu} Visiere mit einer Öffnung (die kleinste {} Zellen: {}), offen: {}", kleinste.0, kleinste.1, offen.join(" ")));
+    Ok(out)
+}
+
 fn netz(c: &mut Ctx, waffen: &[Handwaffe], s: &mut Spiel) -> Result<(), String> {
     let Some(welt) = crate::welt::munster() else {
         c.note("keine gebackene Welt: die Ärmel und Handschuhe selbst sind nicht geprüft");
@@ -264,11 +414,13 @@ fn netz(c: &mut Ctx, waffen: &[Handwaffe], s: &mut Spiel) -> Result<(), String> 
     };
     let h = SoldatDaten::eingebaut()?;
     // (per weapon the film's pictures that differ: every sixth, all of the aim's last)
-    let mut filme = Vec::new();
+    let mut filme: Vec<Vec<(&'static str, Stand)>> = Vec::new();
     for (k, w) in waffen.iter().enumerate() {
-        let f: Vec<(&str, Stand)> = film(s, w.datei)?.into_iter().enumerate().filter(|(i, x)| x.1.waffe == Some(k) && (i % 6 == 0 || x.0 == "feuern")).map(|x| x.1).collect();
+        let f: Vec<(&'static str, Stand)> = film(s, w.datei)?.into_iter().enumerate().filter(|(i, x)| x.1.waffe == Some(k) && (i % 6 == 0 || x.0 == "feuern")).map(|x| x.1).collect();
         filme.push(f);
     }
+    let visiere = oeffnungen(c, &welt, waffen, &filme)?;
+    let mut probe = false;
     let (mut frei, mut linse, mut ecken) = ((f64::INFINITY, String::new()), (f64::INFINITY, String::new()), 0usize);
     let mut geprueft = 0u64;
     for (n, nation) in NATIONEN.iter().enumerate() {
@@ -285,6 +437,8 @@ fn netz(c: &mut Ctx, waffen: &[Handwaffe], s: &mut Spiel) -> Result<(), String> 
         for (k, waffe) in waffen.iter().enumerate() {
             // (the first uniform the whole film, the others at the hip and at the eye)
             let mut enden: Vec<String> = Vec::new();
+            let mut verdeckt = (0usize, String::new());
+            let mut punkte: Vec<Vec3> = Vec::new();
             for (_, (wort, st)) in filme[k].iter().enumerate().filter(|(i, x)| n == 0 || x.0 == "zielen" || x.0 == "feuern" || i % 8 == 0) {
                 let lage = w.lage(k, waffe, st);
                 let Some(figur) = w.an_waffe(k, waffe, st, &lage) else { continue };
@@ -293,8 +447,12 @@ fn netz(c: &mut Ctx, waffen: &[Handwaffe], s: &mut Spiel) -> Result<(), String> 
                 // (the sight's line, from the rear sight on; a magnifying sight's picture covers all)
                 let (a, d) = (lage.transform_point(v.auge), lage.rot.rotate(v.ziel - v.auge).normalize_or_zero());
                 let mut im = 0;
+                punkte.clear();
                 haut.stellen(&w, &figur, |p, schnitt| {
                     geprueft += 1;
+                    if auge && !visiere[k].is_empty() {
+                        punkte.push(lage.inverse_transform_point(p));
+                    }
                     im += u32::from(schnitt && im_bild(p, BREIT, 0.0));
                     if auge && v.vergroesserung <= 1.0 {
                         let q = p - a;
@@ -307,10 +465,23 @@ fn netz(c: &mut Ctx, waffen: &[Handwaffe], s: &mut Spiel) -> Result<(), String> 
                         linse = (p.length(), format!("{} {nation} {wort} {:.2}", waffe.datei, st.laden.unwrap_or(-1.0)));
                     }
                 });
+                // (the hands lie on the weapon the same whichever sight he looks through)
+                for (nr, o) in visiere[k].iter().filter(|_| auge) {
+                    let z = o.verdeckt(&haut, &punkte, 0.0);
+                    if z > verdeckt.0 {
+                        verdeckt = (z, format!("{wort}, {} ({} Zellen)", waffe.visiere[*nr].name, o.zahl));
+                    }
+                    // (a hand that does reach into a tube is seen)
+                    if waffe.datei == "m4a1" && !probe {
+                        probe = true;
+                        c.check(o.verdeckt(&haut, &punkte, 0.04) > 200, || String::from("m4a1: vier Zentimeter höher läge die Hand im Rohr, das wird nicht bemerkt"));
+                    }
+                }
                 if im > 0 {
                     enden.push(format!("{wort} {:.2}: {im}", st.laden.unwrap_or(-1.0)));
                 }
             }
+            c.check(verdeckt.0 == 0, || format!("{} {nation}: Hand oder Ärmel verdeckt {} Zellen der Visieröffnung: {}", waffe.datei, verdeckt.0, verdeckt.1));
             c.check(enden.is_empty(), || format!("{} {nation}: das Ende eines Ärmels ist im Bild (Ecken: {})", waffe.datei, enden.join(", ")));
         }
         // ---- the glasses on their way up
