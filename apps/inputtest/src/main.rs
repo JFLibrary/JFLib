@@ -13,6 +13,9 @@
 //                        - up), "Letzte Taste" the details (code, the platform's scan code, the
 //                        layout's character, what the layout prints on the key: plat::key_label)
 //   "Text"               a text field: what the keys write (dead keys, AltGr, the on-screen keyboard)
+//   "Zeichenfläche"      (AND3) what the pointer is and does there: a mouse, a pen (its strokes as wide as
+//                        its pressure), an eraser or a finger, the buttons held, the tilt, the wheel summed
+//                        (a touchpad's pixels apart); "Tasten dort" the buttons pressed in order
 //   "WASD"               the keys at the places of W, A, S and D whatever the layout prints on
 //                        them (Z, Q, S, D on a French keyboard), held or not (ui.key_code_down)
 //   "Gamepads"           (G7a part 2) the pads connected now (ui.gamepads): per pad its name and
@@ -36,7 +39,8 @@
 //
 // With jfgui_SELFTEST=keys (the start intent's extras on Android, debug builds:
 // apps/inputtest/tests/android_keys.py) the keys the field got, the text and the labels go to
-// data://keys-state.txt.
+// data://keys-state.txt; with jfgui_SELFTEST=pointer (android_pointer.py) every pass that brought the
+// drawing area something goes to data://pointer-state.txt.
 #![no_std]
 #![no_main]
 #![deny(unsafe_code)]
@@ -57,6 +61,7 @@ const ID_FREE: u32 = 101;
 const ID_FIELD: u32 = 102;
 const ID_CLEAR: u32 = 103;
 const ID_TEXT: u32 = 104;
+const ID_DRAW: u32 = 105;
 /// the sticks' canvas of pad N: ID_STICKS + N
 const ID_STICKS: u32 = 110;
 
@@ -70,7 +75,7 @@ const DESC: AppDesc = AppDesc {
     title: "Eingabetest",
     flags: AF_RESIZABLE,
     w: 720,
-    h: 720,
+    h: 860,
     min_w: 420,
     min_h: 380,
     cmds: &CMDS,
@@ -83,6 +88,10 @@ const KEYS_MAX: usize = 12;
 /// (self-test) the state for a test outside the app, and the keys it keeps
 const STATE: &str = "data://keys-state.txt";
 const STATE_KEYS_MAX: usize = 400;
+const POINTER_STATE: &str = "data://pointer-state.txt";
+const POINTER_LINES_MAX: usize = 1500;
+/// the strokes' points kept, the oldest go first
+const INK_MAX: usize = 600;
 /// pad presses and events the lists keep
 const PAD_LIST_MAX: usize = 16;
 
@@ -99,8 +108,18 @@ struct Inputtest {
     keys: Vec<String>,
     detail: String,
     text: String,
+    /// the drawing area: its strokes (x, y, radius in px, the pointer's kind), the last pointer there,
+    /// the buttons pressed, the wheel's turns (notches, a touchpad's px)
+    ink: Vec<[i32; 4]>,
+    drawn: String,
+    draw_presses: Vec<String>,
+    wheel: [i32; 4],
+    /// (self-test) what the drawing area got, a line per pass; the last one
+    pointer: Vec<String>,
+    pointer_last: String,
     /// (self-test) every key of the field in full, and the file as it was written last
     selftest: Option<bool>,
+    selftest_pointer: bool,
     log: Vec<String>,
     state: String,
     /// --lock: asked in the first frame, the states written to stdout
@@ -161,7 +180,88 @@ fn code_name(code: u32) -> String {
     }
 }
 
+fn button_names(bits: u32) -> String {
+    let v: Vec<&str> = [(BTN_LEFT, "L"), (BTN_RIGHT, "R"), (BTN_MIDDLE, "M"), (BTN_X1, "X1"), (BTN_X2, "X2")]
+        .into_iter()
+        .filter(|(b, _)| bits & 1 << b != 0)
+        .map(|(_, n)| n)
+        .collect();
+    if v.is_empty() { String::from("–") } else { v.join(" ") }
+}
+
 impl Inputtest {
+    // (AND3) the drawing area: what a canvas gets of the mouse, the pen and the finger
+    fn drawing(&mut self, ui: &mut Ui) {
+        ui.next_size(0, 110);
+        ui.canvas_label("Zeichenfläche");
+        let inp = ui.canvas(ID_DRAW, None, 0, 0).clone();
+        let kind = match inp.ptype {
+            PTR_PEN => "Stift",
+            PTR_ERASER => "Radierer",
+            PTR_TOUCH => "Finger",
+            _ => "Maus",
+        };
+        let held = inp.ev & EV_HELD != 0 && inp.btn != 0;
+        if (inp.pressed != 0 || inp.pts.len() > 1) && held {
+            for (k, p) in inp.pts.iter().enumerate() {
+                let press = inp.ppress.get(k).copied().unwrap_or(0);
+                // (0: no pressure, a line of one width)
+                let r = if press == 0 { 2 } else { 1 + (press * 7 / UI_PRESSURE_ONE) as i32 };
+                self.ink.push([p[0], p[1], r * inp.dpi / 96, inp.ptype as i32]);
+            }
+            let n = self.ink.len().saturating_sub(INK_MAX);
+            self.ink.drain(..n);
+        }
+        for b in BTN_LEFT..=BTN_X2 {
+            if inp.pressed & 1 << b != 0 {
+                push_capped(&mut self.draw_presses, button_names(1 << b));
+            }
+        }
+        for (sum, v) in self.wheel.iter_mut().zip(if inp.wheel_precise { [0, 0, inp.wheel_px_x, inp.wheel_px_y] } else { [inp.wheel_x, inp.wheel_y, 0, 0] }) {
+            *sum += v;
+        }
+        let [x, y, w, h] = inp.rect;
+        let (card, stroke) = (ui.color(T_CARD), ui.color(T_CARD_STROKE));
+        ui.cmd_rrect(x, y, w, h, 6, 1, card, stroke, stroke);
+        for &[px, py, r, kind] in &self.ink {
+            if px < 0 || py < 0 || px >= w || py >= h {
+                continue;
+            }
+            ui.draw_color(match kind as u32 {
+                PTR_ERASER => ui.color(T_CARD_STROKE),
+                PTR_PEN => ui.color(T_ACCENT),
+                _ => ui.color(T_TEXT2),
+            });
+            ui.draw_circle((x + px) << 8, (y + py) << 8, r << 8, 0);
+        }
+        if inp.ev & EV_HOVER != 0 || inp.btn != 0 {
+            let percent = (inp.pressure as u64 * 100 + UI_PRESSURE_ONE as u64 / 2) / UI_PRESSURE_ONE as u64;
+            self.drawn = format!("{kind} · Tasten {} · Druck {percent} % · Neigung {} {}", button_names(inp.btn), inp.tilt_x, inp.tilt_y);
+        }
+        ui.text(TS_BODY, &format!("Zeichenfläche: {}", if self.drawn.is_empty() { "–" } else { &self.drawn }));
+        let pressed = if self.draw_presses.is_empty() { String::from("–") } else { self.draw_presses.join(" ") };
+        ui.text(TS_BODY | TX_SECONDARY, &format!("Tasten dort: {pressed} · Rad {} {} · Pixel {} {}", self.wheel[0], self.wheel[1], self.wheel[2], self.wheel[3]));
+        if self.selftest_pointer {
+            let wheel = inp.wheel_x != 0 || inp.wheel_y != 0 || inp.wheel_px_x != 0 || inp.wheel_px_y != 0;
+            let line = format!(
+                "{} hot={} x={} y={} btn={} press={} tilt={},{} mods={}",
+                ["mouse", "pen", "eraser", "finger"][inp.ptype as usize & 3],
+                (inp.ev & EV_HOVER != 0) as u32, inp.x, inp.y, inp.btn, inp.pressure, inp.tilt_x, inp.tilt_y, inp.mods
+            );
+            if (line != self.pointer_last || inp.pressed | inp.released != 0 || wheel) && self.pointer.len() < POINTER_LINES_MAX {
+                self.pointer.push(format!(
+                    "{line} down={} up={} wheel={},{} px={},{} fine={} pts={}\n",
+                    inp.pressed, inp.released, inp.wheel_x, inp.wheel_y, inp.wheel_px_x, inp.wheel_px_y, inp.wheel_precise as u32, inp.pts.len()
+                ));
+                self.pointer_last = line;
+            }
+            let s = format!("rect={x},{y},{w},{h}\npens={}\n{}", plat::pen_devices(), self.pointer.concat());
+            if s != self.state && plat::write_file(POINTER_STATE, s.as_bytes()) {
+                self.state = s;
+            }
+        }
+    }
+
     // (self-test) the state as lines, written when it changed
     fn save(&mut self, focus: bool, held: &str, labels: &str) {
         let s = format!("focus={}\nheld={held}\nlabels={}\ntext={}\n{}", focus as u32, labels.trim(), self.text, self.log.concat());
@@ -218,6 +318,11 @@ impl App for Inputtest {
             self.text.clear();
             self.log.clear();
             self.presses = 0;
+            self.ink.clear();
+            self.drawn.clear();
+            self.draw_presses.clear();
+            self.wheel = [0; 4];
+            self.pointer.clear();
             self.pad_presses.clear();
             self.pad_events.clear();
         }
@@ -225,12 +330,18 @@ impl App for Inputtest {
         // (above the rest: a phone's on-screen keyboard covers the lower half)
         ui.next_size(-1, 0);
         ui.textbox(ID_TEXT, Some("Text"), &mut self.text, 200);
+        let selftest = *self.selftest.get_or_insert_with(|| {
+            let v = plat::env("jfgui_SELFTEST");
+            self.selftest_pointer = v.as_deref() == Some("pointer");
+            v.as_deref() == Some("keys")
+        });
+        self.drawing(ui);
         ui.text(TS_BODY, &format!("Zeiger: {}", state_name(st)));
         ui.text(TS_BODY, &format!("Summe: {:.0} {:.0}", self.sum.0, self.sum.1));
         ui.text(TS_BODY | TX_SECONDARY, &format!("Letzte Bewegung: {:.1} {:.1} · Bewegungen: {}", self.last.0, self.last.1, self.moves));
 
         // the field: a press asks for the lock, it takes the keys while focused
-        ui.next_size(0, 160);
+        ui.next_size(0, 110);
         ui.next_flags(HB_KEYS);
         ui.canvas_label("Feld");
         let inp = ui.canvas(ID_FIELD, None, 0, 0).clone();
@@ -253,7 +364,6 @@ impl App for Inputtest {
         ui.text(TS_CAPTION | TX_SECONDARY, hint);
         ui.text(TS_BODY, &format!("Im Feld gedrückt: {}", self.presses));
 
-        let selftest = *self.selftest.get_or_insert_with(|| plat::env("jfgui_SELFTEST").as_deref() == Some("keys"));
         if inp.ev & EV_FOCUS != 0 {
             while let Some(k) = ui.key_event_take() {
                 let name = code_name(k.code);

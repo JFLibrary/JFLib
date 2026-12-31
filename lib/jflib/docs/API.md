@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [process_pty.rs](#platprocess_ptyrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [stdout.rs](#platstdoutrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_crash.rs (Windows)](#platwin_crashrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [android_keys.rs](#platandroid_keysrs) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [process_pty.rs](#platprocess_ptyrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [stdout.rs](#platstdoutrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_crash.rs (Windows)](#platwin_crashrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [android_keys.rs](#platandroid_keysrs) · [android_pointer.rs](#platandroid_pointerrs) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -41809,7 +41809,7 @@ REQUEST_UNSAVED: u32 = 22
   Process spawning is unavailable in the browser.
 
 - **`fn pen_devices() -> i32`**
-  Number of pen devices is not exposed by browser pointer events.
+  Number of pen devices: Android counts them, a browser's pointer events do not say (-1).
 
 - **`fn ime_pos(x: i32, y: i32, height: i32)`**
   Update the DOM IME/composition caret position in physical pixels.
@@ -41874,6 +41874,14 @@ REQUEST_UNSAVED: u32 = 22
   (Android) a key went down (flags 1; 3: a held key repeats) or up (0): KeyEvent's key code, scan
   code and meta state with the characters of the layout (android_keys.rs android_key_event) -> 1:
   the app has it, 0: a key it does not know.
+
+- **`extern "C" fn jfgui_pointer(phase: u32, tool: u32, buttons: u32, meta: u32, x: i32, y: i32, pressure: f32, tilt: f32, orientation: f32)`**
+  (Android) one sample of a MotionEvent of a mouse or a stylus: APTR_\*, its tool type, button and meta
+  state, px of the canvas, pressure, tilt and orientation as Android has them.  The host calls
+  jfgui_input after a batch.
+
+- **`extern "C" fn jfgui_wheel(unit: u32, meta: u32, x: i32, y: i32, dy: f32, dx: f32)`**
+  (Android) a turn of the wheel or of a touchpad's fingers at x, y (AWHEEL_\*; up, right positive)
 
 - **`extern "C" fn jfgui_env(len: u32) -> u32`**
   Set a per-instance environment value from the host before jfgui_start; inbox: UTF-8
@@ -43761,6 +43769,96 @@ AKEY_DEAD: u32 = 0x8000_0000
   Num Lock and AltGr as they are whatever Ctrl, Alt and Meta say, `base` the one without any
   modifier (0 none; AKEY_DEAD for a dead key).  None: a key without a virtual key (it may still
   write its character).
+
+### `plat/android_pointer.rs`
+
+Source: [`lib/plat/android_pointer.rs`](../../../lib/plat/android_pointer.rs)
+
+```text
+android_pointer -- Android's mouse and pen (android/GalleryPointer.java) as the events of every
+platform
+
+  AndroidPointer::sample(&AndroidSample, out)       one sample of a MotionEvent of a mouse or a
+                                        stylus -> E_MOVE, E_DOWN, E_UP, E_LEAVE
+  AndroidPointer::wheel(unit, dy, dx, meta, x, y) -> Option<Event>    a wheel's notches
+                                        (AWHEEL_NOTCHES) or a touchpad's pixels (AWHEEL_PIXELS)
+  android_pen_data(tool, pressure, tilt, orientation) -> u32          Event::data of a pen
+
+The mouse: Android says with every event which buttons are held (getButtonState), and tells of the
+first press and the last release with ACTION_DOWN / ACTION_UP; what changed since the last sample is a
+press or a release here, so each button has its own, whatever the order.  A press without a button
+(an injected one) is the left button.  BUTTON_BACK / FORWARD are BTN_X1 / X2, as on Windows.
+
+The pen, as win_pen.rs: the tip's contact is BTN_LEFT, with the barrel button held BTN_RIGHT, with the
+second one BTN_MIDDLE (linux_wl_tablet.rs); the button of the press comes up whatever the barrel does
+meanwhile; the eraser end is PTR_ERASER.  Android gives the tilt as an angle from upright and the
+direction the tip points to; here it is the two angles of Windows and the W3C's Pointer Events (right
+and towards the user positive).
+
+What the system takes away (ACTION_CANCEL, the app going) is let go outside everything: no click.
+
+All of it is plain arithmetic, built on every target (plattest --test input); only Android calls it
+(web.rs jfgui_pointer, jfgui_wheel).
+```
+
+```rust
+// AndroidSample::phase
+/// it moved, hovered, or a button changed (ACTION_MOVE, HOVER_ENTER / MOVE, BUTTON_PRESS / RELEASE)
+APTR_MOVE: u32 = 0
+/// ACTION_DOWN
+APTR_DOWN: u32 = 1
+/// ACTION_UP
+APTR_UP: u32 = 2
+/// ACTION_CANCEL, or the app goes: every button of the mouse and the pen is let go
+APTR_CANCEL: u32 = 3
+/// ACTION_HOVER_EXIT: it left the window
+APTR_LEAVE: u32 = 4
+// MotionEvent.TOOL_TYPE_*: any other is a mouse here (fingers go through jfgui_finger)
+/// TOOL_TYPE_STYLUS
+ATOOL_STYLUS: u32 = 2
+/// TOOL_TYPE_ERASER
+ATOOL_ERASER: u32 = 4
+// MotionEvent.BUTTON_*
+/// BUTTON_STYLUS_PRIMARY: the barrel button
+ABTN_STYLUS: u32 = 0x20
+/// BUTTON_STYLUS_SECONDARY: the second barrel button
+ABTN_STYLUS2: u32 = 0x40
+/// BUTTON_SECONDARY (a stylus before Android 6 has it for its barrel button)
+ABTN_SECONDARY: u32 = 2
+// AndroidPointer::wheel's unit
+/// notches of a wheel, 1.0 each (AXIS_VSCROLL, AXIS_HSCROLL)
+AWHEEL_NOTCHES: u32 = 0
+/// pixels of the window (a touchpad's two fingers)
+AWHEEL_PIXELS: u32 = 1
+```
+
+- **`struct AndroidSample`**
+  one sample of a MotionEvent of a mouse or a stylus
+  - `phase: u32` -- APTR_\*
+  - `tool: u32` -- getToolType
+  - `buttons: u32` -- getButtonState
+  - `meta: u32` -- getMetaState
+  - `x: i32`
+  - `y: i32`
+  - `pressure: f32` -- getPressure: 1.0 is the usual full pressure
+  - `tilt: f32` -- AXIS_TILT: radians from upright
+  - `orientation: f32` -- AXIS_ORIENTATION: radians, where the tip points to: 0 up, a quarter turn right
+
+- **`struct AndroidPointer`**
+  what the mouse and the pen hold down now
+
+- **`fn android_pen_data(tool: u32, pressure: f32, tilt: f32, orientation: f32) -> u32`**
+  Event::data of a stylus: its pressure (1.0 full), the tilt from upright and the direction the tip points
+  to, in radians, as the two angles of the plane (evq_pen_data)
+
+**`impl AndroidPointer`**
+
+- **`const fn new() -> AndroidPointer`**
+- **`fn sample(&mut self, s: &AndroidSample, out: &mut dyn FnMut(Event))`**
+  one sample -> the events of it, in order
+- **`fn wheel(&mut self, unit: u32, dy: f32, dx: f32, meta: u32, x: i32, y: i32) -> Option<Event>`**
+  a turn of the wheel at (x, y), up and right positive -> E_WHEEL: notches as 120 each (WHEEL_FINE
+  when they are no whole ones), pixels as WHEEL_PIXELS; None while less than one has come together
 
 ### `plat/plock.rs`
 

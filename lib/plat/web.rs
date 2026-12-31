@@ -879,9 +879,12 @@ pub fn spawn_self(_args: &[&str]) -> i32 {
 pub fn restart_self(_args: &[&str]) -> i32 {
     -1
 }
-/// Number of pen devices is not exposed by browser pointer events.
+/// Number of pen devices: Android counts them, a browser's pointer events do not say (-1).
 #[cfg(not(target_os = "ios"))]
 pub fn pen_devices() -> i32 {
+    #[cfg(target_os = "android")]
+    return system_host::android_pens();
+    #[cfg(not(target_os = "android"))]
     -1
 }
 
@@ -1153,6 +1156,29 @@ pub extern "C" fn jfgui_event(
 #[unsafe(no_mangle)]
 pub extern "C" fn jfgui_key(flags: u32, keycode: u32, scan: u32, meta: u32, shown: u32, base: u32) -> u32 {
     crate::android_key_event(flags & 1 != 0, flags & 2 != 0, keycode, scan, meta, shown, base).is_some_and(windows::event) as u32
+}
+/// (Android) what the mouse and the pen hold down (android_pointer.rs)
+#[cfg(target_os = "android")]
+static POINTER: rt::sync::SpinLock<crate::AndroidPointer> = rt::sync::SpinLock::new(crate::AndroidPointer::new());
+/// (Android) one sample of a MotionEvent of a mouse or a stylus: APTR_*, its tool type, button and meta
+/// state, px of the canvas, pressure, tilt and orientation as Android has them.  The host calls
+/// jfgui_input after a batch.
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub extern "C" fn jfgui_pointer(phase: u32, tool: u32, buttons: u32, meta: u32, x: i32, y: i32, pressure: f32, tilt: f32, orientation: f32) {
+    let s = crate::AndroidSample { phase, tool, buttons, meta, x, y, pressure, tilt, orientation };
+    POINTER.lock().sample(&s, &mut |e| {
+        let _ = windows::event(e);
+    });
+}
+/// (Android) a turn of the wheel or of a touchpad's fingers at x, y (AWHEEL_*; up, right positive)
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub extern "C" fn jfgui_wheel(unit: u32, meta: u32, x: i32, y: i32, dy: f32, dx: f32) {
+    let e = POINTER.lock().wheel(unit, dy, dx, meta, x, y);
+    if let Some(e) = e {
+        let _ = windows::event(e);
+    }
 }
 /// Set a per-instance environment value from the host before jfgui_start; inbox: UTF-8
 /// "NAME=value" (the host's languages arrive as LANGUAGE=de-DE:en-US).  1 = set.

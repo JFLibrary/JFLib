@@ -1729,9 +1729,9 @@ notch of three lines scrolls 48 DIP. Text boxes, editors and the terminal use th
 
 | System | Report |
 |---|---|
-| macOS and iPad (trackpad), Wayland (fingers) | pixels, `plat::WHEEL_PIXELS` |
+| macOS and iPad (trackpad), Wayland (fingers), Android 14 and later (touchpad) | pixels, `plat::WHEEL_PIXELS` |
 | Windows (precision touchpad, high-resolution wheel) | fine steps of the 120, `plat::WHEEL_FINE` |
-| Wayland (high-resolution wheel) | the same fine steps |
+| Wayland, Android (high-resolution wheel) | the same fine steps |
 | X11 | only notches. Its smooth scrolling through XInput 2 is not read yet. |
 | Browser | 120 per notch |
 
@@ -6119,6 +6119,7 @@ device.
 | `android_files.py --serial S --apk APK` | files: internal storage across a restart, the system's file picker (answered through UiAutomation), `content://`, the clipboard |
 | `android_back.py --serial S` | Back as a key and as a gesture, and the window in tablet sizes. `--no-resize` leaves the size of a real phone alone. |
 | `apps/inputtest/tests/android_keys.py --serial S` | the keys of a hardware keyboard, which Android's `uinput` tool plugs in: every key, held keys, AltGr and dead keys of the German layout |
+| `apps/inputtest/tests/android_pointer.py --serial S` | mouse, pen and touchpad, plugged in the same way: every button, the wheel, the pointer's shape, pressure and tilt, two-finger scrolling |
 | `android_sensors.py --serial S` | sensors and location. Works with a real phone too and tells you what to do. |
 | `android_gpu.py --serial S` | output through the GPU: the swapchain, its life cycle, the fallback |
 | `apps/gputest/tests/android.py --serial S` | `gputest` as a program for `adb shell` |
@@ -15750,7 +15751,7 @@ plat::finger(win, plat::FingerPhase::Down, id, x, y, age_ms);   // also Move, Up
 
 | System | Where fingers come from |
 |---|---|
-| Android | every tool but a mouse |
+| Android | every tool but a mouse and a pen |
 | Browser | `pointerType` touch |
 | Windows | `WM_POINTER` of `PT_TOUCH` |
 | Wayland | `wl_touch` |

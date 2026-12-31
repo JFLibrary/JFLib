@@ -15,6 +15,9 @@ whatever the layout prints on them, and game pads. The calls are described in
   keys at the places of W, A, S and D are held; *Beschriftung der Lagen* what the layout prints on
   them.
 - **Text** is a text field: what the keys write, with dead keys and AltGr.
+- **Zeichenfläche** takes strokes: a pen's are as wide as its pressure, an eraser's are grey. The line below names what
+  points there (Maus, Stift, Radierer, Finger), the buttons held (L R M X1 X2), the pressure and the tilt; *Tasten
+  dort* lists the buttons pressed in order and sums the wheel, a touchpad's pixels apart.
 - **Gamepads** lists every pad connected (`ui.gamepads`): *Pad N: name · style* (Xbox,
   PlayStation, Nintendo, andere; *eigene Belegung* for a browser pad without the standard
   mapping), *Knöpfe* the buttons held in the standard layout's names (A B X Y LB RB LT RT Back
@@ -32,6 +35,7 @@ python build_rs.py app inputtest --target web    # build/web/inputtest (serve bu
 python build_rs.py test inputtest                # tests/*.uis headless, Windows and Linux
 python build_rs.py app inputtest --target android --android-abi x86_64   # an APK for an emulator
 python apps/inputtest/tests/android_keys.py --serial emulator-5554       # its keys, with a keyboard of its own
+python apps/inputtest/tests/android_pointer.py --serial emulator-5554    # mouse, pen and touchpad
 ```
 
 The scripts play the lock (`motion DX DY`, `keydown z code 26`) and pads (`pad connect 0 xbox
@@ -82,7 +86,7 @@ Where and how:
 | Linux, KDE Wayland (ThinkPad) | copy `build/linux/inputtest` and its `.glibc` folder to the laptop, `./inputtest` | *Zeiger: wartet* turns into *gefangen* once the compositor confirms; KDE may show its own "pointer locked" note and has its own unlock shortcut -- that must end the lock too (*aus*) |
 | Linux, X11 (ThinkPad, "Plasma (X11)" session or `jfgui_BACKEND=x11` under XWayland) | `jfgui_BACKEND=x11 ./inputtest` | as above; after the release the cursor is back where it was |
 | macOS (Mac mini) | `python tools/apple.py gui build/mac/inputtest` after `python build_rs.py app inputtest --target mac` on the Mac | the cursor stays where it was (moved into the window first if it was outside); on an ISO keyboard (German) the key left of 1 shows `Backquote`, the one left of Y `IntlBackslash` |
-| Android with a USB or Bluetooth keyboard | `python build_rs.py app inputtest --target android`, install `build/android/inputtest-arm64-v8a-debug.apk` | the keys only (step 5, with a tap into the field; *Zeiger: nicht möglich*, no pads yet); the labels follow the layout chosen in Android's settings; Back, volume, the Windows key and Alt+Tab stay Android's |
+| Android with a USB or Bluetooth keyboard, a mouse, a pen | `python build_rs.py app inputtest --target android`, install `build/android/inputtest-arm64-v8a-debug.apk` | the keys (step 5, with a tap into the field) and the drawing area with a mouse, a pen and a touchpad; *Zeiger: nicht möglich*, no pads yet; the labels follow the layout chosen in Android's settings; Back, volume, the Windows key and Alt+Tab stay Android's |
 | Chrome, Firefox | `python build_rs.py app inputtest --target web`, `python tools/serve_web.py build/web`, open http://127.0.0.1:8766/inputtest/ | **Zeiger fangen** locks at once (the click's activation); after Esc the browser may want a second before it locks again; a press in the field locks too; Firefox shows its own note at the top |
 
 The pads per platform: Windows reads XInput (Xbox-compatible pads only; a PlayStation pad shows

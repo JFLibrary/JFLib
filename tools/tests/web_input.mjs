@@ -3,7 +3,7 @@
 //   python build_rs.py app inputtest --target web
 //   node tools/tests/web_input.mjs build [--engine=chromium,firefox]
 // Checks: a press in the field locks the canvas (requestPointerLock from the press), the motion while locked adds up in
-// the app (movementX / movementY -> jfgui_motion), the presses of all three buttons while locked reach it, the keys carry KeyboardEvent.code as USB HID usages (KeyEvent::code),
+// the app (movementX / movementY -> jfgui_motion), the presses of all three buttons while locked reach it, two at once too (and without the lock), the keys carry KeyboardEvent.code as USB HID usages (KeyEvent::code),
 // Esc lets the lock go and is no key of the app; the button "Zeiger fangen" locks at once (the press's activation still
 // holds when the app asks), and no error of the page in all that.  A lock asked for and not granted yet: the next press
 // in the canvas asks again and still reaches the app.  The page's first requests are held back there (an init script: as
@@ -123,6 +123,18 @@ for(const engine of engines) {
       await until(page,has(`Im Feld gedrückt: ${++presses}`),`a press of the ${button} button while locked`);
       await page.mouse.up({button});
     }
+    // the right button beside the left one, as aiming and shooting: the browser tells the second one as a move
+    // (until 2026-12-31 it was lost, and the first one stayed down)
+    const chord=async (text)=>{
+      await page.mouse.down({button:'left'});
+      await page.mouse.down({button:'right'});
+      await text(true);
+      await page.mouse.up({button:'left'});
+      await page.mouse.up({button:'right'});
+      await text(false);
+    };
+    presses+=2;
+    await chord(()=>until(page,has(`Im Feld gedrückt: ${presses}`),'two buttons at once while locked'));
     assert.equal(await page.evaluate(()=>document.pointerLockElement?.id),'screen','still locked after the presses');
     // keys by their place
     await page.keyboard.press('KeyW');
@@ -144,6 +156,12 @@ for(const engine of engines) {
     await page.mouse.click(rx,ry); // (locked: the click lands where the pointer stands, the button's press)
     await page.evaluate(()=>document.exitPointerLock());
     await until(page,has('Zeiger: aus'),'let go');
+    // the same without the lock, in the drawing area: which are held, none afterwards
+    const area=(await texts(page)).find(w=>w.label==='Zeichenfläche');
+    assert.ok(area,'the drawing area');
+    await page.mouse.move(...at(area.rect,0.5,0.5));
+    await chord(held=>until(page,l=>l.some(s=>s.startsWith(`Zeichenfläche: Maus · Tasten ${held?'L R':'–'} ·`)),held?'both buttons held':'both let go'));
+    await until(page,l=>l.some(s=>s.startsWith('Tasten dort: L R ·')),'each pressed once');
     assert.deepEqual(errors,[],'errors of the page');
     // a lock asked for and not granted yet (a second page whose first requests are held back): the press in the canvas
     // asks the browser again and must reach the app all the same

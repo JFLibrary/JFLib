@@ -1,0 +1,20 @@
+# inputtest: the drawing area gets every button of the mouse, the wheel in both directions, a touchpad's
+# pixels, a pen's pressure and tilt and its eraser end
+expect text:"Zeichenfläche: –" exists
+click canvas:"Zeichenfläche"
+rclick canvas:"Zeichenfläche"
+expect text:"Tasten dort: L R · Rad 0 0 · Pixel 0 0" exists
+wheel canvas:"Zeichenfläche" -120 240
+expect text:"Tasten dort: L R · Rad 240 -120 · Pixel 0 0" exists
+wheel canvas:"Zeichenfläche" -24 10 pixels
+expect text:"Tasten dort: L R · Rad 240 -120 · Pixel 10 -24" exists
+pointer pen 60 20 -30
+click canvas:"Zeichenfläche"
+expect text:"Zeichenfläche: Stift · Tasten – · Druck 60 % · Neigung 20 -30" exists
+pointer eraser 25
+move canvas:"Zeichenfläche"
+expect text:"Zeichenfläche: Radierer · Tasten – · Druck 25 % · Neigung 0 0" exists
+pointer mouse
+shot build/inputtest_pointer.png
+click "Liste leeren"
+expect text:"Tasten dort: – · Rad 0 0 · Pixel 0 0" exists

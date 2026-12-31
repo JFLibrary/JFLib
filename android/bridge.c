@@ -333,6 +333,27 @@ JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryActivity_nativeFinger(
     (void)jfgui_finger((uint32_t)phase, (uint32_t)id, x, y, age > 0 ? (uint32_t)age : 0);
     if (last) jfgui_input(time_ms());
 }
+/* One sample of a mouse or a pen (GalleryPointer.java; lib/plat/android_pointer.rs): px of the bitmap, the
+ * rest as MotionEvent has it.  The samples of one event are handed over together (last). */
+extern void jfgui_pointer(uint32_t phase, uint32_t tool, uint32_t buttons, uint32_t meta, int32_t x, int32_t y,
+    float pressure, float tilt, float orientation);
+JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryPointer_nativePointer(
+        JNIEnv *env, jclass cls, jint phase, jint tool, jint buttons, jint meta, jint x, jint y,
+        jfloat pressure, jfloat tilt, jfloat orientation, jboolean last) {
+    (void)env; (void)cls;
+    if (!started) return;
+    jfgui_pointer((uint32_t)phase, (uint32_t)tool, (uint32_t)buttons, (uint32_t)meta, x, y, pressure, tilt, orientation);
+    if (last) jfgui_input(time_ms());
+}
+/* A turn of the wheel (unit 0: notches) or of a touchpad's two fingers (1: px), up and right positive */
+extern void jfgui_wheel(uint32_t unit, uint32_t meta, int32_t x, int32_t y, float dy, float dx);
+JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryPointer_nativeWheel(
+        JNIEnv *env, jclass cls, jint unit, jint meta, jint x, jint y, jfloat dy, jfloat dx) {
+    (void)env; (void)cls;
+    if (!started) return;
+    jfgui_wheel((uint32_t)unit, (uint32_t)meta, x, y, dy, dx);
+    jfgui_input(time_ms());
+}
 JNIEXPORT jboolean JNICALL Java_org_jflib_gallery_GalleryActivity_nativeFingerReached(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     return started && jfgui_touch_reached();

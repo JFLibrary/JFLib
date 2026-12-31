@@ -644,9 +644,9 @@ eigenen Zeilen.
 
 | System | Meldung |
 |---|---|
-| macOS und iPad (Trackpad), Wayland (Finger) | Pixel, `plat::WHEEL_PIXELS` |
+| macOS und iPad (Trackpad), Wayland (Finger), Android ab 14 (Touchpad) | Pixel, `plat::WHEEL_PIXELS` |
 | Windows (Präzisions-Touchpad, hochauflösendes Rad) | feine Schritte der 120, `plat::WHEEL_FINE` |
-| Wayland (hochauflösendes Rad) | dieselben feinen Schritte |
+| Wayland, Android (hochauflösendes Rad) | dieselben feinen Schritte |
 | X11 | nur Rasten. Das weiche Scrollen über XInput 2 wird noch nicht gelesen. |
 | Browser | 120 pro Raste |
 

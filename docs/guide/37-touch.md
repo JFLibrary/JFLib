@@ -278,7 +278,7 @@ plat::finger(win, plat::FingerPhase::Down, id, x, y, age_ms);   // also Move, Up
 
 | System | Where fingers come from |
 |---|---|
-| Android | every tool but a mouse |
+| Android | every tool but a mouse and a pen |
 | Browser | `pointerType` touch |
 | Windows | `WM_POINTER` of `PT_TOUCH` |
 | Wayland | `wl_touch` |

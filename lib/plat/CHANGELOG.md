@@ -12,6 +12,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - The system's sounds on macOS and iOS: `audio::sound` and `ui.beep` play the alert sound the user chose on macOS (false at alert volume 0) and a generated tone on iOS; message dialogs open without a sound there, as the system's own do
 - Android: the keys of a hardware keyboard as on Windows and Linux: every key (F keys, Page Up and Down, the number block, Ctrl with digits and signs), pressed, repeated and let go each on its own, with its place (`KeyEvent::code`), the character of the layout, AltGr and dead keys; `plat::key_label` asks the keyboard used last. `Event::x` is the evdev code, 0 for the on-screen keyboard. The mapping is `android_key_event`, `key_code_android`, `key_android` (android_keys.rs, built on every target)
+- Android: the mouse, the pen and the touchpad as on Windows and the iPad: every button of a mouse on its own (the side buttons are `BTN_X1` and `BTN_X2`), the wheel sideways and in fine steps, `E_LEAVE`, the pointer's shapes; a pen with pressure, tilt, hovering, barrel buttons and eraser end; two fingers on a touchpad scroll by pixels with a fling, a pinch is Ctrl and the wheel (Android 14). `pen_devices` counts them. The mapping is `AndroidPointer`, `android_pen_data` (android_pointer.rs, built on every target)
+
+### Changed
+
+- Android: a pen no longer counts as a finger: it draws and drags like a mouse, as on Windows and the iPad, and scrolls through the scroll bar
 
 ### Fixed
 
@@ -20,6 +25,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Sound and the microphone on Linux with a sound server that hangs: opening one gives up after a second (`AudioError::Unavailable`) and a stream whose server takes nothing is lost after some seconds; both waited forever, and the app with them
 - Android: a mouse move no longer forgets a held Ctrl, Shift or Alt; a key of a hardware keyboard while the on-screen one composes writes the word first
 - `audio::Stream::played` gives every frame the moment the stream is `State::Ended`; on Windows it was up to one device period (10 ms) short for a moment, on macOS and iOS it could stay a buffer short
+- Browser: a second mouse button pressed beside the first reaches the app, and the first one comes up again (it stayed down); the eraser end of a pen stays an eraser while it moves; the window of the press keeps the pointer until the last button is up
 
 ## [0.2.3] - 2026-12-30
 

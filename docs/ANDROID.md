@@ -933,6 +933,40 @@ und Feststelltaste, gehaltene Tasten, Schreiben in einem Textfeld, das deutsche 
 (Gboard und die Samsung-Tastatur können das auch für Hardware-Tasten; dann kommt der Text ohne Taste an, wie von der
 Bildschirmtastatur). Kombinationen mit der Windows-Taste, Alt+Tab und Druck behält Android für sich.
 
+## Maus, Stift und Touchpad (AND3)
+
+Seit dem 31.12.2026 meldet `plat` Maus, Stift und Touchpad auf Android wie auf Windows und dem iPad. Vorher hatte die
+Maus eine einzige Taste auf einmal und ein senkrechtes Rad, ein Stift war ein Finger, und zwei Finger auf dem Touchpad
+waren einer, der zieht.
+
+- **Der Weg:** `GalleryActivity` gibt jedes `MotionEvent`, das kein Finger ist, an
+  [`GalleryPointer`](../android/GalleryPointer.java), das jeden Messwert über `jfgui_pointer` an
+  [`android_pointer.rs`](../lib/plat/android_pointer.rs) reicht. Dort entstehen Tasten, Druck und Neigung, geprüft auf
+  jedem Ziel mit `plattest --test input`.
+- **Maus:** jede Taste für sich, auch mehrere zugleich; die Seitentasten sind `BTN_X1` und `BTN_X2`. Zur hinteren
+  schickt Android zusätzlich sein eigenes Zurück. Verlässt der Zeiger das Fenster, kommt `E_LEAVE`; das kurze
+  Verlassen, das Android vor jedem Druck meldet, zählt nicht.
+- **Rad:** 120 je Raste, auch waagrecht, feinere Schritte als `WHEEL_FINE`.
+- **Zeigerform:** `CUR_*` zeigt Android mit seinen eigenen Formen; ein eigener Zeiger (`cursor_create`) fehlt weiter.
+- **Stift:** `PTR_PEN` und `PTR_ERASER` mit Druck, Neigung und Schweben. Die Spitze ist die linke Taste, mit gehaltener
+  Seitentaste die rechte, mit der zweiten die mittlere. Ein Stift zieht und zeichnet also wie eine Maus, zum Scrollen
+  dient der Finger oder die Bildlaufleiste, wie auf Windows und dem iPad. `plat::pen_devices()` zählt die Stifte.
+- **Handballen:** Solange der Stift da ist, zählt kein Finger (das entscheidet `lib/ui/touch.rs`). Einen Finger, den
+  Android 13 als Handballen zurücknimmt, bricht der Host ab.
+- **Handschrift aus:** Ab Android 14 nimmt das System einen Stiftstrich über einem Textfeld für seine Handschrift an
+  sich. Für Android ist die ganze App ein solches Feld, jeder Strich endete nach wenigen Pixeln. Deshalb ist
+  `setAutoHandwritingEnabled(false)` gesetzt. Handschrift in Textfeldern gibt es damit nicht.
+- **Touchpad ab Android 14:** Zwei Finger rollen in Pixeln (`WHEEL_PIXELS`) mit Nachlauf, Spreizen ist Strg und das
+  Rad, wie auf dem Mac. Davor spielt Android einen ziehenden Finger, dabei bleibt es.
+
+Geprüft mit [`apps/inputtest/tests/android_pointer.py`](../apps/inputtest/tests/android_pointer.py), das Maus, Stift und
+Touchpad über `uinput` beim Kernel anmeldet: **Emulator mit Android 16 und mit Android 15: je @N@ von @N@.** Android 15
+gibt der App die Neigung ohne ihre Richtung (die Achse ist dort immer 0, das System selbst kennt sie); der Stift
+scheint dann zum Benutzer zu lehnen.
+
+**Nicht geprüft:** eine echte Maus, ein echter Stift (der S Pen eines Galaxy) und ein echtes Touchpad, DeX, ein
+hochauflösendes Rad. Gefangener Zeiger und Pads folgen mit AND4.
+
 ## Bewusst nicht
 
 | Was | Warum |
@@ -1007,6 +1041,7 @@ Fassade). AN4 braucht AN3 für die Schriften des Systems.
 | Oberfläche | Skripte der `androidGallery`, `GalleryInstrumentation` | keine echte Eingabe, solange der Nutzer das Telefon bedient |
 | Zurück und freie Größe | Emulator mit API 35 und 36: `android_back.py` (Taste, Geste, Tastatur, neue Activity, Tabletgrößen) | auf einem Telefon mit `--no-resize` |
 | Tasten | Emulator mit API 35 und 36: `apps/inputtest/tests/android_keys.py` (eine USB-Tastatur über `uinput`) | das deutsche Layout braucht Android 14 und die AOSP-Tastatur |
+| Maus, Stift, Touchpad | Emulator mit API 35 und 36: `apps/inputtest/tests/android_pointer.py` (Geräte über `uinput`) | Touchpad-Gesten ab Android 14; die Richtung der Neigung erst mit Android 16 |
 | Drucken | Emulator und A56 per Skript (`android_system.py`: Dialog, Zurück, „Als PDF speichern“; das A56 mit `--package --only print --save-pdf`) | „Als PDF speichern“, kein echter Drucker nötig; der Speicherdialog ist auf Samsung „Eigene Dateien“ |
 | CI | Ubuntu-Runner mit KVM und Emulator: `.github/workflows/android.yml` (von Hand gestartet) startet `tools/android_ci.py` (lokal genauso, AN5) | kein echtes Gerät, keine Oberfläche, nur x86-64 |
 | `jfWord` | `apps/jfWord/tests/android.py` (Selbsttest, Skripte; Bau mit `jfgui_ANDROID_CONSOLE=1`), das APK von Hand | der Dateiwähler und der Druckdialog nur von Hand |

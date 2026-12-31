@@ -421,6 +421,9 @@ pub use keycode::*;
 // (AND2) Android's key events as those of every platform (the host: android/GalleryKeys.java)
 mod android_keys;
 pub use android_keys::*;
+// (AND3) Android's mouse and pen as those of every platform (the host: android/GalleryPointer.java)
+mod android_pointer;
+pub use android_pointer::*;
 // (G7a) the pointer lock and the raw relative motion (the shared part; win_plock.rs,
 // linux_wl_lock.rs, linux_x11_lock.rs, apple_mac.rs, web_windows.rs)
 mod plock;

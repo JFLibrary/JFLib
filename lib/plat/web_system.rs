@@ -201,6 +201,9 @@ const CALL_LONG_PRESS: u32 = 56;
 const CALL_FINISH: u32 = 57;
 #[cfg(target_os = "android")]
 const CALL_KEY_LABEL: u32 = 58;
+// (GalleryPointer.call) 0 and a shape: the mouse shows it; 1: how many pens there are
+#[cfg(target_os = "android")]
+const CALL_POINTER: u32 = 59;
 
 /// (Android) while on, the back key reaches the app as Esc instead of ending the activity
 #[cfg(target_os = "android")]
@@ -218,6 +221,20 @@ pub(crate) fn android_key_label(code: u32) -> Option<alloc::string::String> {
     }
     let a = crate::web::android_host::call(CALL_KEY_LABEL, &key.to_le_bytes())?;
     crate::keycode::label_of(u32::from_le_bytes(a.get(..4)?.try_into().ok()?))
+}
+
+/// (Android) the mouse pointer's shape (CUR_*): the system has nearly all of them
+#[cfg(target_os = "android")]
+pub(crate) fn android_cursor(shape: u32) {
+    let mut b = [0u8; 5];
+    b[1..].copy_from_slice(&shape.to_le_bytes());
+    let _ = crate::web::android_host::call(CALL_POINTER, &b);
+}
+
+/// (Android) the input devices that are a pen (plat::pen_devices); -1: the host does not say
+#[cfg(target_os = "android")]
+pub(crate) fn android_pens() -> i32 {
+    crate::web::android_host::call(CALL_POINTER, &[1]).and_then(|a| a.first().copied()).map_or(-1, |n| n as i32)
 }
 
 /// (Android) the runtime ended (ui.quit): the activity goes and its process with it, a new start

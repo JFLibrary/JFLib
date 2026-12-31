@@ -55,23 +55,34 @@ SIGNS = [(98, "NumpadDivide", 0x6F, "/"), (55, "NumpadMultiply", 0x6A, "*"), (74
          (96, "NumpadEnter", 0x0D, "")]
 
 
-class Keyboard:
-    """a USB keyboard the kernel makes for us (`uinput`), plugged in while this object is open"""
-    def __init__(self, d):
+class Uinput:
+    """an input device the kernel makes for us (`uinput`), plugged in while this object is open"""
+    def __init__(self, d, name, configuration, **more):
         self.d = d
         self.p = subprocess.Popen(d.adb + ["shell", "uinput", "-"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        # (EVBIT 100: EV_KEY; KEYBIT 101: the keys without power, volume and media)
-        keys = [k for k in range(1, 195) if k not in (113, 114, 115, 116)]
-        self.send(command="register", name="jfgui test keyboard", vid=0x1209, pid=0x4A46, bus="usb",
-                  configuration=[{"type": 100, "data": [1]}, {"type": 101, "data": keys}])
+        self.send(command="register", name=name, vid=0x1209, pid=0x4A46, bus="usb", configuration=[dict(type=t, data=v) for t, v in configuration], **more)
         end = time.time() + 15
-        while "jfgui test keyboard" not in d.sh("dumpsys", "input") and time.time() < end:
+        while name not in d.sh("dumpsys", "input") and time.time() < end:
             time.sleep(0.3)
-        time.sleep(1.0)     # (the app hears of it, the layout is chosen)
+        time.sleep(1.0)     # (the app hears of it, a keyboard's layout is chosen)
 
     def send(self, **o):
         self.p.stdin.write((json.dumps(dict(id=1, **o)) + "\n").encode())
         self.p.stdin.flush()
+
+    def close(self):
+        try:
+            self.p.stdin.close()
+            self.p.wait(10)
+        except (OSError, subprocess.TimeoutExpired):
+            self.p.kill()
+
+
+class Keyboard(Uinput):
+    """a USB keyboard"""
+    def __init__(self, d):
+        # (EVBIT 100: EV_KEY; KEYBIT 101: the keys without power, volume and media)
+        super().__init__(d, "jfgui test keyboard", [(100, [1]), (101, [k for k in range(1, 195) if k not in (113, 114, 115, 116)])])
 
     def events(self, *keys):
         """(evdev code, 1 down / 0 up) one after the other, a few at a time: the kernel keeps 64 entries (32 of
@@ -84,13 +95,6 @@ class Keyboard:
     def tap(self, *codes, held=()):
         """the keys one after the other, with `held` down around them"""
         self.events(*[(h, 1) for h in held], *[e for c in codes for e in ((c, 1), (c, 0))], *[(h, 0) for h in reversed(held)])
-
-    def close(self):
-        try:
-            self.p.stdin.close()
-            self.p.wait(10)
-        except (OSError, subprocess.TimeoutExpired):
-            self.p.kill()
 
 
 class Test:

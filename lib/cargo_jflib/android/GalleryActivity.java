@@ -394,8 +394,8 @@ public final class GalleryActivity extends Activity {
         private final Rect dest = new Rect();
         private int dpi, fingers; // (fingers: a bit per pointer id that is down)
         private float renderScale = 1;
-        private boolean resumed, newSurface, mouseDown;
-        private int mouseButton = 1;
+        private boolean resumed, newSurface;
+        private final GalleryPointer pointer; // mouse, pen, touchpad
         private GalleryInputConnection connection;
         private String failure;
         private final GalleryAccessibility a11y;
@@ -410,6 +410,7 @@ public final class GalleryActivity extends Activity {
             setContentDescription("jfgui Pocket Gallery");
             // library px -> view px: the bitmap is drawn scaled by 1 / renderScale
             a11y = new GalleryAccessibility(this, () -> 1.0 / renderScale, this::requestFrame);
+            pointer = new GalleryPointer(this, () -> renderScale, this::requestFrame);
             Intent start = ((Activity)context).getIntent();
             if ((context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 && start != null
                 && "1".equals(start.getStringExtra("jfgui_PERF"))) perf = new long[120];
@@ -429,6 +430,7 @@ public final class GalleryActivity extends Activity {
         void pause() {
             resumed = false;
             cancelGesture();
+            pointer.cancel();
             nativeEvent(11, 0, 0, 0, 0, 0);
             Choreographer.getInstance().removeFrameCallback(this);
         }
@@ -510,9 +512,6 @@ public final class GalleryActivity extends Activity {
                 canvas.drawText(failure, 16, 80, paint);
             } else if (frame != null) canvas.drawBitmap(frame, null, dest, paint);
         }
-        private void pointer(int type, float x, float y, int meta) {
-            nativeEvent(type, 0, modifiers(meta), Math.round(x * renderScale), Math.round(y * renderScale), 0);
-        }
         private void finger(int phase, int id, float x, float y, long time, boolean last) {
             nativeFinger(phase, id, Math.round(x * renderScale), Math.round(y * renderScale), time, last);
         }
@@ -521,27 +520,6 @@ public final class GalleryActivity extends Activity {
             for (int id = 0; fingers >>> id != 0; id++)
                 if ((fingers >>> id & 1) != 0) nativeFinger(3, id, 0, 0, now, true);
             fingers = 0;
-        }
-        // a real mouse (DeX, USB): an ordinary pointer, no gestures; the scroll bars come back
-        private boolean mouse(MotionEvent event) {
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                if (connection != null) connection.finishComposingText();
-                requestFocus();
-                int buttons = event.getButtonState();
-                mouseButton = (buttons & MotionEvent.BUTTON_SECONDARY) != 0 ? 2 : (buttons & MotionEvent.BUTTON_TERTIARY) != 0 ? 3 : 1;
-                pointer(1, event.getX(), event.getY(), event.getMetaState());
-                nativeEvent(2, mouseButton, modifiers(event.getMetaState()), Math.round(event.getX() * renderScale), Math.round(event.getY() * renderScale), 0);
-                mouseDown = true;
-            } else if (action == MotionEvent.ACTION_MOVE) {
-                pointer(1, event.getX(), event.getY(), event.getMetaState());
-            } else if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) && mouseDown) {
-                mouseDown = false;
-                nativeEvent(3, mouseButton, modifiers(event.getMetaState()), Math.round(event.getX() * renderScale), Math.round(event.getY() * renderScale), 0);
-                afterGesture();
-            }
-            requestFrame();
-            return true;
         }
         // a tap or a drag ended: the system's click, the text field's state, the keyboard follows
         // the focused box is another kind (password, multi-line, one line) than the keyboard's
@@ -559,41 +537,60 @@ public final class GalleryActivity extends Activity {
             else ime.hideSoftInputFromWindow(getWindowToken(), 0);
         }
         @Override public boolean onTouchEvent(MotionEvent event) {
-            if (event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE || mouseDown) return mouse(event);
+            if (pointer.gesture(event)) { // two fingers on a touchpad
+                requestFrame();
+                return true;
+            }
             int action = event.getActionMasked(), index = event.getActionIndex();
             long time = event.getEventTime();
             switch (action) {
                 case MotionEvent.ACTION_DOWN:
                     if (connection != null) connection.finishComposingText();
                     requestFocus();
-                    cancelGesture(); // (a finger that never lifted)
+                    pointer.begins(event);
+                    if (!pointer.has(event, index)) cancelGesture(); // (a finger that never lifted)
                     // fall through
                 case MotionEvent.ACTION_POINTER_DOWN: {
+                    if (pointer.has(event, index)) {
+                        pointer.down(event, index);
+                        break;
+                    }
                     int id = event.getPointerId(index);
                     fingers |= 1 << id;
                     finger(0, id, event.getX(index), event.getY(index), time, true);
                     break;
                 }
                 case MotionEvent.ACTION_MOVE: {
-                    // every finger, every sample of the batch with its own time: the velocity needs them
+                    // every pointer, every sample of the batch with its own time: a fling's velocity and a
+                    // pen's stroke need them
                     int pointers = event.getPointerCount();
                     for (int h = 0, n = event.getHistorySize(); h < n; h++)
                         for (int p = 0; p < pointers; p++)
-                            finger(1, event.getPointerId(p), event.getHistoricalX(p, h), event.getHistoricalY(p, h), event.getHistoricalEventTime(h), false);
+                            if (pointer.has(event, p)) pointer.move(event, p, h, false);
+                            else finger(1, event.getPointerId(p), event.getHistoricalX(p, h), event.getHistoricalY(p, h), event.getHistoricalEventTime(h), false);
                     for (int p = 0; p < pointers; p++)
-                        finger(1, event.getPointerId(p), event.getX(p), event.getY(p), time, p == pointers - 1);
+                        if (pointer.has(event, p)) pointer.move(event, p, -1, p == pointers - 1);
+                        else finger(1, event.getPointerId(p), event.getX(p), event.getY(p), time, p == pointers - 1);
                     break;
                 }
                 case MotionEvent.ACTION_POINTER_UP:
                 case MotionEvent.ACTION_UP: {
+                    if (pointer.has(event, index)) {
+                        pointer.up(event, index);
+                        afterGesture();
+                        break;
+                    }
                     int id = event.getPointerId(index);
                     fingers &= ~(1 << id);
-                    finger(2, id, event.getX(index), event.getY(index), time, true);
+                    // (Android 13 calls a palm off this way while other fingers stay)
+                    boolean palm = Build.VERSION.SDK_INT >= 33 && (event.getFlags() & MotionEvent.FLAG_CANCELED) != 0;
+                    finger(palm ? 3 : 2, id, event.getX(index), event.getY(index), time, true);
                     if (action == MotionEvent.ACTION_UP && nativeFingerReached()) afterGesture();
                     break;
                 }
                 case MotionEvent.ACTION_CANCEL:
-                    cancelGesture();
+                    if (pointer.has(event, 0)) pointer.cancel();
+                    else cancelGesture();
                     break;
                 default:
                     break;
@@ -601,28 +598,9 @@ public final class GalleryActivity extends Activity {
             requestFrame();
             return true;
         }
-        @Override public boolean onHoverEvent(MotionEvent event) {
-            // a mouse moving without a button: hover, the scroll bars
-            if (event.isFromSource(InputDevice.SOURCE_MOUSE) && event.getActionMasked() == MotionEvent.ACTION_HOVER_MOVE) {
-                pointer(1, event.getX(), event.getY(), event.getMetaState());
-                requestFrame();
-                return true;
-            }
-            return super.onHoverEvent(event);
-        }
+        @Override public boolean onHoverEvent(MotionEvent event) { return pointer.hover(event) || super.onHoverEvent(event); }
         @Override public boolean performClick() { super.performClick(); return true; }
-        @Override public boolean onGenericMotionEvent(MotionEvent event) {
-            if (event.getActionMasked() != MotionEvent.ACTION_SCROLL) return super.onGenericMotionEvent(event);
-            pointer(1, event.getX(), event.getY(), event.getMetaState());
-            nativeEvent(4, 0, modifiers(event.getMetaState()), Math.round(event.getX() * renderScale),
-                Math.round(event.getY() * renderScale), ((int)(event.getAxisValue(MotionEvent.AXIS_VSCROLL) * 120)) & 0xffff);
-            requestFrame();
-            return true;
-        }
-        private static int modifiers(int meta) {
-            return ((meta & KeyEvent.META_SHIFT_ON) != 0 ? 1 : 0)
-                | ((meta & KeyEvent.META_CTRL_ON) != 0 ? 2 : 0) | ((meta & KeyEvent.META_ALT_ON) != 0 ? 4 : 0);
-        }
+        @Override public boolean onGenericMotionEvent(MotionEvent event) { return pointer.motion(event) || super.onGenericMotionEvent(event); }
         /** Back and the volume keys are the system's; a pad's buttons have no key of their own (and must not
          * become the system's stand-ins: B would be Back). */
         private boolean key(KeyEvent event) {

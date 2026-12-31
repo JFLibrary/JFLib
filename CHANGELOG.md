@@ -27,10 +27,13 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **Tests:** inputtest is an Android app too, with a text field; `apps/inputtest/tests/android_keys.py` plugs a keyboard into an emulator
 - **render3d:** (game 2, the region) `Renderer::blank_indices(mesh, first, count)`: some of a mesh's triangles are gone from the next frame on, from every view and shadow, while the frames before still show them
 - **Tests:** render3dtest `--test blank`: blanked parts of a mesh against a mesh without them, byte for byte, with frames on their way
+- **plat:** Android: the mouse, the pen and the touchpad as on Windows and the iPad: every button of a mouse on its own (the side buttons are `BTN_X1` and `BTN_X2`), the wheel sideways and in fine steps, `E_LEAVE`, the pointer's shapes; a pen with pressure, tilt, hovering, barrel buttons and eraser end; two fingers on a touchpad scroll by pixels with a fling, a pinch is Ctrl and the wheel (Android 14); `plat::pen_devices` counts
+- **Tests:** inputtest has a drawing area that shows buttons, pressure, tilt and wheel; `apps/inputtest/tests/android_pointer.py` plugs a mouse, a pen and a touchpad into an emulator
 
 ### Changed
 
 - **cargo-jflib:** The Android manifests name `keyboard|navigation` in `configChanges`, so the activity stays when a keyboard comes or goes; an app with a manifest of its own should add them. Keys the library does not know (media, brightness) stay the system's
+- **plat:** Android: a pen no longer counts as a finger: it draws and drags like a mouse, as on Windows and the iPad, and scrolls through the scroll bar
 
 ### Fixed
 
@@ -41,6 +44,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **plat:** Sound and the microphone on Linux with a sound server that hangs: opening one gives up after a second (`AudioError::Unavailable`) and a stream whose server takes nothing is lost after some seconds; both waited forever, and the app with them
 - **plat:** Android: a mouse move no longer forgets a held Ctrl, Shift or Alt
 - **plat:** `audio::Stream::played` gives every frame the moment the stream is `State::Ended`; on Windows it was up to one device period (10 ms) short for a moment, on macOS and iOS it could stay a buffer short
+- **plat:** Browser: a second mouse button pressed beside the first reaches the app, and the first one comes up again (it stayed down); the eraser end of a pen stays an eraser while it moves; the window of the press keeps the pointer until the last button is up
 
 ## [0.2.3] - 2026-12-30
 

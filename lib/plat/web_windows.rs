@@ -47,6 +47,8 @@ struct Display {
     dpi: i32,
     active: i32,
     capture: Option<i32>,
+    /// the mouse's and the pen's buttons down: the window of the press has them until the last is up
+    held: u32,
     windows: [Option<Window>; PW_MAX],
     popups: [Option<Popup>; PPW_MAX as usize],
     dirty: bool,
@@ -70,6 +72,7 @@ static DISPLAY: SpinLock<Display> = SpinLock::new(Display {
     dpi: 96,
     active: 0,
     capture: None,
+    held: 0,
     windows: [const { None }; PW_MAX],
     popups: [const { None }; PPW_MAX as usize],
     dirty: false,
@@ -582,6 +585,9 @@ pub fn win_set_cursor(_id: i32, shape: u32) {
         changed
     };
     if changed {
+        #[cfg(target_os = "android")]
+        super::system_host::android_cursor(shape);
+        #[cfg(not(target_os = "android"))]
         super::notice(super::REQUEST_CURSOR, &shape.to_le_bytes());
     }
 }
@@ -899,7 +905,16 @@ pub(super) fn event(mut event: Event) -> bool {
                 d.capture = Some(target);
                 d.active = target;
             }
-            if event.typ == E_UP && (!finger || d.fingers == 0) {
+            if !finger {
+                let bit = 1u32 << (event.btn & 31);
+                if event.typ == E_DOWN {
+                    d.held |= bit;
+                } else if event.typ == E_UP {
+                    // (the release of a press nobody saw: the host lost count, nothing is held)
+                    d.held = if d.held & bit != 0 { d.held & !bit } else { 0 };
+                }
+            }
+            if event.typ == E_UP && if finger { d.fingers == 0 } else { d.held == 0 } {
                 d.capture = None;
             }
             if let Some(w) = window(&d, target) {

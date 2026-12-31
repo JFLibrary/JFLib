@@ -630,9 +630,9 @@ notch of three lines scrolls 48 DIP. Text boxes, editors and the terminal use th
 
 | System | Report |
 |---|---|
-| macOS and iPad (trackpad), Wayland (fingers) | pixels, `plat::WHEEL_PIXELS` |
+| macOS and iPad (trackpad), Wayland (fingers), Android 14 and later (touchpad) | pixels, `plat::WHEEL_PIXELS` |
 | Windows (precision touchpad, high-resolution wheel) | fine steps of the 120, `plat::WHEEL_FINE` |
-| Wayland (high-resolution wheel) | the same fine steps |
+| Wayland, Android (high-resolution wheel) | the same fine steps |
 | X11 | only notches. Its smooth scrolling through XInput 2 is not read yet. |
 | Browser | 120 per notch |
 

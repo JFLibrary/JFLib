@@ -1,8 +1,9 @@
 // t_input -- (G7a) where keys sit and the pointer lock without real input: the translation
 // tables of the platforms' key codes to USB HID usages, the decoding of raw motion (Windows'
 // RAWINPUT records, XInput 2 raw events, Wayland's fixed point), the shared state of the lock
-// (events, motion that adds up, Esc), Android's key events (android_keys.rs) and, on Linux, the Wayland and X11 paths with synthetic
-// events (no compositor, no server)
+// (events, motion that adds up, Esc), Android's key events (android_keys.rs), its mouse and pen
+// (android_pointer.rs) and, on Linux, the Wayland and X11 paths with synthetic events (no compositor,
+// no server)
 //
 //   plattest --test input
 
@@ -16,6 +17,8 @@ use crate::T;
 pub fn t_input(t: &mut T) {
     tables(t);
     android(t);
+    android_mouse(t);
+    android_pen(t);
     decoding(t);
     state(t);
     #[cfg(target_os = "linux")]
@@ -65,6 +68,84 @@ fn android(t: &mut T) {
     t.check(e.typ == E_KEY_DOWN && e.x == 0 && e.data == 0x41 | 1 << 31, "input: Android's repeated A without a place");
     t.check(r.typ == E_KEY_UP && r.x == 30 && r.data == 0x41, "input: Android's A let go");
     t.check(akey(85, 164, 0, 0, 0).is_none() && akey(0, 0, 0, 0, 0).is_none(), "input: Android's media keys are none of ours");
+}
+
+// (AND3) Android's mouse and pen (android_pointer.rs): what its MotionEvents become
+type Got = (u8, u8, i32, i32); // type, button, x, y
+
+fn sampled(p: &mut AndroidPointer, phase: u32, tool: u32, buttons: u32, x: i32, y: i32) -> Vec<Event> {
+    let mut v = Vec::new();
+    p.sample(&AndroidSample { phase, tool, buttons, x, y, pressure: 0.5, ..Default::default() }, &mut |e| v.push(e));
+    v
+}
+
+fn android_mouse(t: &mut T) {
+    let short = |v: Vec<Event>| -> Vec<Got> { v.iter().map(|e| (e.typ, e.btn, e.x, e.y)).collect() };
+    let mut p = AndroidPointer::new();
+    let mut go = |phase, buttons, x, y| short(sampled(&mut p, phase, 3, buttons, x, y));
+    // left, right beside it, left up, right up, as the system sends it: ACTION_DOWN and BUTTON_PRESS say
+    // the same press, ACTION_UP follows the last BUTTON_RELEASE
+    t.check(go(APTR_MOVE, 0, 5, 6) == [(E_MOVE, 0, 5, 6)] && go(APTR_MOVE, 0, 5, 6).is_empty(), "input: Android's mouse moves, a second sample of the same place is none");
+    t.check(go(APTR_DOWN, 1, 5, 6) == [(E_DOWN, BTN_LEFT, 5, 6)] && go(APTR_MOVE, 1, 5, 6).is_empty(), "input: Android's left button goes down once");
+    t.check(go(APTR_MOVE, 3, 7, 6) == [(E_MOVE, 0, 7, 6), (E_DOWN, BTN_RIGHT, 7, 6)], "input: Android's right button beside the left one");
+    t.check(go(APTR_MOVE, 2, 7, 6) == [(E_UP, BTN_LEFT, 7, 6)], "input: Android's left button up, the right one stays");
+    t.check(go(APTR_MOVE, 0, 7, 6) == [(E_UP, BTN_RIGHT, 7, 6)] && go(APTR_UP, 0, 7, 6).is_empty(), "input: Android's last button up once");
+    // the middle one, the side buttons (they come without ACTION_DOWN)
+    t.check(go(APTR_DOWN, 4, 7, 6) == [(E_DOWN, BTN_MIDDLE, 7, 6)] && go(APTR_UP, 0, 7, 6) == [(E_UP, BTN_MIDDLE, 7, 6)], "input: Android's middle button");
+    t.check(go(APTR_MOVE, 8, 7, 6) == [(E_DOWN, BTN_X1, 7, 6)] && go(APTR_MOVE, 16, 7, 6) == [(E_UP, BTN_X1, 7, 6), (E_DOWN, BTN_X2, 7, 6)], "input: Android's side buttons are X1 and X2");
+    t.check(go(APTR_LEAVE, 0, 0, 0).is_empty() && go(APTR_MOVE, 0, 7, 6) == [(E_UP, BTN_X2, 7, 6)], "input: Android's mouse does not leave while a button is held");
+    t.check(go(APTR_LEAVE, 0, 0, 0) == [(E_LEAVE, 0, 0, 0)] && go(APTR_MOVE, 0, 7, 6) == [(E_MOVE, 0, 7, 6)], "input: Android's mouse leaves and comes back to the same place");
+    // an injected press has no button
+    t.check(go(APTR_DOWN, 0, 7, 6) == [(E_DOWN, BTN_LEFT, 7, 6)] && go(APTR_MOVE, 0, 9, 6) == [(E_MOVE, 0, 9, 6)] && go(APTR_UP, 0, 9, 6) == [(E_UP, BTN_LEFT, 9, 6)],
+        "input: Android's press without a button is the left one until it goes up");
+    // the system takes it away: let go outside, nothing stays
+    go(APTR_DOWN, 1, 9, 6);
+    let v = go(APTR_CANCEL, 0, 0, 0);
+    t.check(v.len() == 1 && v[0].0 == E_UP && v[0].1 == BTN_LEFT && v[0].2 < -1000 && go(APTR_CANCEL, 0, 0, 0).is_empty(), "input: Android's cancelled press ends outside, once");
+    // the modifiers
+    let mut v = Vec::new();
+    p.sample(&AndroidSample { phase: APTR_MOVE, tool: 3, meta: AMETA_CTRL | AMETA_SHIFT, x: 1, ..Default::default() }, &mut |e| v.push(e));
+    t.check(v.len() == 1 && v[0].mods == MOD_CTRL | MOD_SHIFT && v[0].data == 0, "input: Android's mouse has the modifiers and no pen data");
+    // the wheel: notches, fractions that add up, both directions, pixels
+    let mut w = |unit, dy, dx| p.wheel(unit, dy, dx, 0, 3, 4).map(|e| (e.typ, e.btn, e.data as u16 as i16, (e.data >> 16) as i16, e.x, e.y));
+    t.check(w(AWHEEL_NOTCHES, 1.0, 0.0) == Some((E_WHEEL, 0, 120, 0, 3, 4)) && w(AWHEEL_NOTCHES, -2.0, 1.0) == Some((E_WHEEL, 0, -240, 120, 3, 4)), "input: Android's wheel by notches, sideways too");
+    t.check(w(AWHEEL_NOTCHES, 0.125, 0.0) == Some((E_WHEEL, WHEEL_FINE, 15, 0, 3, 4)), "input: Android's fine wheel");
+    t.check((0..10).filter_map(|_| w(AWHEEL_NOTCHES, 0.1, 0.0)).map(|e| e.2 as i32).sum::<i32>() == 120, "input: ten tenths of Android's wheel are a notch");
+    t.check(w(AWHEEL_PIXELS, 0.4, 0.0).is_none() && w(AWHEEL_PIXELS, 0.4, -3.0) == Some((E_WHEEL, WHEEL_PIXELS, 0, -3, 3, 4)) && w(AWHEEL_PIXELS, 0.4, 0.0) == Some((E_WHEEL, WHEEL_PIXELS, 1, 0, 3, 4)),
+        "input: Android's touchpad by pixels, the fractions add up");
+    t.check(w(AWHEEL_PIXELS, f32::NAN, f32::INFINITY).is_none() && w(AWHEEL_PIXELS, 1e30, 0.0).is_some_and(|e| e.2 == 32767), "input: Android's wheel with a number that is none");
+}
+
+fn android_pen(t: &mut T) {
+    // the data: pressure, type, the two angles from tilt and direction
+    let parts = |d: u32| (d & PD_PRESSURE, d >> PD_TYPE_SHIFT & 3, (d << 7) as i32 >> 25, d as i32 >> 25);
+    let d = |tilt: f32, turn: f32| {
+        let p = parts(android_pen_data(ATOOL_STYLUS, 1.0, tilt.to_radians(), turn.to_radians()));
+        (p.2, p.3)
+    };
+    t.check(parts(android_pen_data(ATOOL_STYLUS, 0.5, 0.0, 0.0)) == (32768, PTR_PEN, 0, 0), "input: Android's pen at half its pressure, upright");
+    t.check(parts(android_pen_data(ATOOL_ERASER, 2.0, 0.0, 1.0)) == (65535, PTR_ERASER, 0, 0), "input: Android's eraser, more than full pressure");
+    // (the tip points up: the pen leans towards the user; to the right: it leans left)
+    t.check(d(30.0, 0.0) == (0, 30) && d(30.0, 90.0) == (-30, 0) && d(30.0, -90.0) == (30, 0) && d(30.0, 180.0) == (0, -30), &format!("input: Android's tilt in the four directions {:?}", d(30.0, 90.0)));
+    t.check(d(45.0, -45.0) == (35, 35) && d(90.0, 0.0) == (0, 63), "input: Android's tilt between them, and flat (63 at most)");
+    t.check(parts(android_pen_data(ATOOL_STYLUS, f32::NAN, f32::NAN, f32::INFINITY)) == (1, PTR_PEN, 0, 0), "input: Android's pen with numbers that are none");
+    let short = |v: Vec<Event>| -> Vec<(u8, u8, u32)> { v.iter().map(|e| (e.typ, e.btn, e.data >> PD_TYPE_SHIFT & 3)).collect() };
+    let mut p = AndroidPointer::new();
+    let mut go = |phase, tool, buttons| short(sampled(&mut p, phase, tool, buttons, 5, 6));
+    t.check(go(APTR_MOVE, ATOOL_STYLUS, ABTN_STYLUS) == [(E_MOVE, 0, PTR_PEN)], "input: Android's pen hovers, its barrel button alone is no press");
+    t.check(go(APTR_DOWN, ATOOL_STYLUS, 0) == [(E_MOVE, 0, PTR_PEN), (E_DOWN, BTN_LEFT, PTR_PEN)], "input: Android's pen touches: the left button");
+    t.check(go(APTR_MOVE, ATOOL_STYLUS, ABTN_STYLUS) == [(E_MOVE, 0, PTR_PEN)] && go(APTR_UP, ATOOL_STYLUS, ABTN_STYLUS) == [(E_UP, BTN_LEFT, PTR_PEN)], "input: Android's pen lifts the button it pressed");
+    go(APTR_DOWN, ATOOL_STYLUS, ABTN_STYLUS);
+    t.check(go(APTR_UP, ATOOL_STYLUS, 0) == [(E_UP, BTN_RIGHT, PTR_PEN)], "input: Android's barrel button makes it the right one");
+    go(APTR_DOWN, ATOOL_STYLUS, ABTN_STYLUS2);
+    t.check(go(APTR_UP, ATOOL_STYLUS, 0) == [(E_UP, BTN_MIDDLE, PTR_PEN)], "input: Android's second barrel button: the middle one");
+    t.check(go(APTR_DOWN, ATOOL_ERASER, 0) == [(E_MOVE, 0, PTR_ERASER), (E_DOWN, BTN_LEFT, PTR_ERASER)], "input: Android's eraser end");
+    t.check(go(APTR_LEAVE, ATOOL_ERASER, 0).is_empty() && go(APTR_CANCEL, 3, 0) == [(E_UP, BTN_LEFT, 0)] && go(APTR_LEAVE, 3, 0) == [(E_LEAVE, 0, 0)], "input: Android's cancelled pen is let go, then it leaves");
+    // pen input off: a plain mouse
+    pen_enable(false);
+    let off = go(APTR_DOWN, ATOOL_STYLUS, 0) == [(E_MOVE, 0, 0), (E_DOWN, BTN_LEFT, 0)] && go(APTR_UP, ATOOL_STYLUS, 0) == [(E_UP, BTN_LEFT, 0)];
+    pen_enable(true);
+    t.check(off, "input: Android's pen is a mouse while pen input is off");
 }
 
 // every key of the US keymap gives on Android what it gives on Linux: virtual key, side, character
